@@ -47,6 +47,8 @@ select{height:44px;border-radius:10px;border:1px solid #2f3846;background:#000;p
 .file{display:inline-grid;place-items:center;cursor:pointer}
 .inbox{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border:2px solid var(--amber);border-radius:12px;padding:10px 14px;margin:0 0 16px}
 .inbox span{color:var(--amber);font-weight:800;font-size:14px}
+.genbar{border-color:#2f3846}.genbar b{font-weight:600;color:#c9d1db}
+.lact .del,.crumbs .del{color:#ff8a80;border-color:#5a2a2a}
 .inbox b{flex:1 1 240px;font-size:18px}
 </style>
 <header>
@@ -200,6 +202,7 @@ body.focus .slide.hascode #code{font-size:clamp(14px,1.1vw,19px)}
 .tn{cursor:pointer}.tn:focus{outline:none}.tn:focus-visible rect{stroke:#fff}
 </style>
 <main>
+<div class="inbox genbar" id="genBar" hidden><span id="genKind">Writing</span><b id="genTitle"></b><button type="button" class="sm" id="genKeep" hidden>Stop here</button><button type="button" class="btn" id="genCancel">Cancel</button></div>
 <div class="inbox" id="inboxBar" hidden><span>From chat</span><b id="inboxTitle"></b><button type="button" class="btn" id="inboxGo">Start lesson</button><button type="button" class="sm" id="inboxLater">Later</button></div>
 <section class="slide">
 <div class="lcol" id="lcol"><div class="vwrap"><div id="vis"></div></div></div>
@@ -301,7 +304,7 @@ body.focus #ckQ{font-size:clamp(24px,2.4vw,36px)}
 .pcard b{font-size:17px;line-height:1.25}
 .pcard small{color:var(--mute);font-size:13px}
 .empty{color:var(--mute);font-size:18px}
-#toast{position:fixed;left:50%;bottom:130px;transform:translateX(-50%);background:#161b24;border:1px solid #2f3846;padding:10px 16px;border-radius:10px;font-size:15px;max-width:90vw;z-index:5}
+#toast{display:flex;gap:14px;align-items:center;position:fixed;left:50%;bottom:130px;transform:translateX(-50%);background:#161b24;border:1px solid #2f3846;padding:10px 16px;border-radius:10px;font-size:15px;max-width:90vw;z-index:5}
 </style>
 <footer>
 <div class="metro"><span id="count"></span><div id="line"></div></div>
@@ -809,7 +812,9 @@ function fromRef(s,src){
 }
 const numbered=src=>String(src).split('\n').map((l,i)=>String(i+1).padStart(4,' ')+'| '+l).join('\n');
 function parse(line){line=String(line||'').trim();if(!line.startsWith('{'))return null;try{return norm(JSON.parse(line))}catch(e){return null}}
-function note(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(note.h);note.h=setTimeout(()=>{el.hidden=true},6000)}
+function note(t,act){const el=$('toast');el.replaceChildren(document.createTextNode(t));
+  if(act){const b=document.createElement('button');b.type='button';b.className='sm';b.textContent=act.label||'Undo';b.onclick=()=>{el.hidden=true;clearTimeout(note.h);act.run()};el.append(b)}
+  el.hidden=false;clearTimeout(note.h);note.h=setTimeout(()=>{el.hidden=true},act?10000:6000)}
 const why=e=>{const c=e&&e.code;return c==='not_granted'?'Claude was not allowed for this page, so nothing can be generated.':c==='rate_limited'?'Usage limit reached. Try again in a while.':c==='no_ai'?'No AI here: open this page in Claude.':(e&&(e.message||e.code))||'Unknown error'};
 
 /* ---------- the tree: nodes with slides, the current node is L.at ---------- */
@@ -1314,6 +1319,7 @@ function crumbs(){
     const b=document.createElement('button');b.type='button';b.textContent=short(n.title,30);
     const next=ch[i+1];b.addEventListener('click',()=>openNode(n.id,Math.max(0,next.from)));c.append(b);
   });
+  if(!L.sample&&!genSet.has(L.at)){const d=document.createElement('button');d.type='button';d.className='del';d.textContent='Delete branch';d.title='Delete this branch and the branches under it';d.addEventListener('click',deleteBranch);c.append(' ',d)}
 }
 function costText(l){if(l.usage)return fmt(l.usage.inputTokens+l.usage.outputTokens)+' tokens · $'+l.usage.cost.toFixed(2);return l.tokens?'≈'+fmt(l.tokens)+' tokens':''}
 function tagText(s){const n=L.nodes[L.at];return[L.sample?'Sample lesson':'',L.at===L.rootId?L.topic:n.kind==='question'?'question branch':'zoom branch',s&&s.extra?'follow-up':'',costText(L)].filter(Boolean).join(' · ')}
@@ -1563,7 +1569,34 @@ async function grow(t,node,prompt,o={}){
   return ok;
 }
 
+let job=null;
+function showJob(){
+  const b=$('genBar');if(!job){b.hidden=true;clearInterval(showJob.h);return}
+  b.hidden=false;$('genKind').textContent=job.kind==='lesson'?'Writing a lesson':job.kind==='branch'?'Writing a branch':'Writing a slide';$('genTitle').textContent=job.title;
+  const has=job.node&&job.node.slides.length>0;$('genKeep').hidden=!has;
+  $('genCancel').textContent=has?'Discard':'Cancel';$('genCancel').title=job.prev?'Stop and go back to “'+short(job.prev.L.topic,50)+'”':'Stop and go back';
+  clearInterval(showJob.h);showJob.h=setInterval(()=>{if(job&&job.node){const h=job.node.slides.length>0;if(h===$('genKeep').hidden)showJob()}},400);
+}
+function endJob(ac){if(job&&job.ac===ac){job=null;showJob()}}
+function restorePrev(p){
+  if(!p){load(SAMPLE);return}
+  L=p.L;back=p.back||[];L.at=L.nodes[p.at]?p.at:L.rootId;cur=Math.max(0,Math.min(p.cur,L.slides.length-1));
+  playing=false;paused=false;phase='idle';doneCur=false;waiting=false;
+  if(p.view&&p.view!=='slides')setView(p.view);else{closeTree();render(cur)}
+  icon();
+}
+function cancelJob(keep){
+  const j=job;if(!j)return;job=null;showJob();
+  j.ac.keep=!!keep;j.ac.abort();tok++;stopSp();
+  if(j.kind!=='lesson')return;
+  if(j.node)genSet.delete(j.node.id);
+  if(keep&&j.node&&j.node.slides.length){saveTree(j.t);note('Stopped. The slides written so far are kept.');return}
+  if(j.inboxId){later.delete(j.inboxId);if(DB)quiet(()=>DB.doc('inbox/'+j.inboxId).update({status:'new'}))}
+  restorePrev(j.prev);recent();note('Cancelled.');
+}
 async function begin(topic,makePrompt,source,o={}){
+  const prev=job&&job.kind==='lesson'?job.prev:(L&&!genSet.has(L.rootId)?{L,at:L.at,cur,back:back.slice(),view}:null);
+  if(job&&job.kind==='lesson'){job.ac.abort();job=null}
   if(ctrl)ctrl.abort();
   tok++;stopSp();
   const lang=o.lang||$('lang').value;
@@ -1572,8 +1605,10 @@ async function begin(topic,makePrompt,source,o={}){
   if(!T)fillVoices();
   showMsg('Preparing: '+topic,'The first slide shows up in about 10–60 seconds; the rest arrives while you watch.',true);metro();crumbs();icon();
   const ac=new AbortController();ctrl=ac;lastErr='';
+  job={kind:'lesson',title:topic,ac,t,node:t.nodes.root,prev,inboxId:String(o.id||'').startsWith('inbox-')?String(o.id).slice(6):''};showJob();
   await grow(t,t.nodes.root,makePrompt(lang),{signal:ac.signal,onPlan:p=>{if(o.autoTitle&&p.title){t.topic=p.title;t.nodes.root.title=p.title;if(L===t){crumbs();if(L.slides[cur])$('tag').textContent=tagText(L.slides[cur])}}},progress:n=>{if(L===t&&L.at===t.rootId)$('cap').textContent='Writing the lesson… ≈'+fmt(est(n))+' tokens so far'}});
   if(ctrl===ac)ctrl=null;
+  endJob(ac);
   if(ac.signal.aborted)return;
   spend();
   if(t.nodes.root.slides.length){if(L===t&&L.slides[cur])$('tag').textContent=tagText(L.slides[cur]);saveTree(t);if(L===t&&waiting&&L.at===t.rootId){waiting=false;playing=false;icon()}}
@@ -1640,13 +1675,16 @@ async function branch(kind,text,frag){
   const head=(kind==='zoom'?'Going deeper: “'+text+'”':'Claude is answering: '+text);
   $('cap').textContent=head;
   const prompt=kind==='zoom'?zoomPrompt(text,s):kind==='fragq'?fragPrompt(frag,text,s):growPrompt(text);
-  await grow(t,node,prompt,{
+  const ac=new AbortController();job={kind:'branch',title:short(text,80),ac,t,node};showJob();
+  await grow(t,node,prompt,{signal:ac.signal,
     meta:kind==='question'?m=>{if(t.nodes[m.parent]&&m.parent!==node.id){if(m.parent!==origin)node.from=-1;node.parent=m.parent}if(typeof m.title==='string'&&m.title.trim()){node.title=m.title.trim().replace(/[?.]+$/,'').slice(0,60);node.named=1}if(treeOpen&&L===t)drawTree()}:null,
     progress:n=>{if(L===t&&L.at===origin&&cur===oc)$('cap').textContent=head+' (≈'+fmt(est(n))+' tokens)'},
     enter:()=>{back.push({at:L.at,cur});L.at=node.id;playing=true;playFrom(0)}
   });
-  if(node.slides.length){if(kind==='zoom'&&node.title===short(text,60))node.title=short(text,60);if(!genSet.has(t.rootId))saveTree(t,node.id)}
-  else{delete t.nodes[node.id];if(L===t){if(L.at===node.id)L.at=origin;render(Math.min(cur,L.slides.length-1));if(treeOpen)drawTree()}}
+  endJob(ac);
+  const dropped=ac.signal.aborted&&!ac.keep;
+  if(node.slides.length&&!dropped){if(kind==='zoom'&&node.title===short(text,60))node.title=short(text,60);if(!genSet.has(t.rootId))saveTree(t,node.id);if(ac.signal.aborted)note('Stopped. The slides written so far are kept.')}
+  else{delete t.nodes[node.id];if(L===t){if(L.at===node.id){L.at=origin;cur=oc;if(back.length&&back[back.length-1].at===origin)back.pop()}playing=false;icon();metro();crumbs();render(Math.min(cur,L.slides.length-1));if(treeOpen)drawTree()}if(dropped)note('Cancelled.')}
   asking=false;busy(false);spend();
 }
 const zoomQ=f=>{f=String(f||'').replace(/\s+/g,' ').trim().slice(0,300);if(f)branch('zoom',f)};
@@ -1662,8 +1700,9 @@ async function askQ(kind){
   tok++;stopSp();playing=false;paused=false;phase='idle';icon();
   const head='Claude is answering: '+question;$('cap').textContent=head;
   const prompt=askPrompt(question,s);
+  const ac=new AbortController();job={kind:'extra',title:question,ac,t};showJob();
   try{
-    const r=await callAI(prompt,{onText:({text})=>{if(L===t&&L.at===nid)$('cap').textContent=head+' (≈'+fmt(est(text.length))+' tokens)'}});
+    const r=await callAI(prompt,{signal:ac.signal,onText:({text})=>{if(L===t&&L.at===nid)$('cap').textContent=head+' (≈'+fmt(est(text.length))+' tokens)'}});
     const o=r.text.split('\n').map(parse).find(Boolean);
     if(!o)throw{message:'The answer came back in the wrong format.'};
     o.extra=true;o.quiz=null;addUsage(t,r,prompt);
@@ -1672,8 +1711,8 @@ async function askQ(kind){
     if(!genSet.has(nid)&&!genSet.has(t.rootId))saveTree(t,nid);
     spend();
     if(L===t&&L.at===nid){playing=true;playFrom(pos)}
-  }catch(e){note(why(e));if(L===t&&L.at===nid)render(cur)}
-  asking=false;busy(false);
+  }catch(e){if(ac.signal.aborted)note('Cancelled.');else note(why(e));if(L===t&&L.at===nid)render(cur)}
+  endJob(ac);asking=false;busy(false);
 }
 
 /* ---------- storage: the artifact's database (every device), else this browser ---------- */
@@ -1718,12 +1757,55 @@ async function listTrees(){
   if(db){try{const s=await db.collection('trees').orderBy('updatedAt','desc').limit(60).get();return s.docs.filter(d=>d.exists).map(d=>{const m=d.data();return{id:d.id,topic:String(m.topic||''),n:+m.nodeCount||1,shape:Array.isArray(m.shape)?m.shape:null,rootId:String(m.rootId||'root'),updatedAt:String(m.updatedAt||''),dues:Array.isArray(m.dues)?m.dues.map(Number):[],mastery:Array.isArray(m.mastery)?m.mastery.map(Number):[0,0],patterns:m.plan&&Array.isArray(m.plan.patterns)?m.plan.patterns.filter(x=>typeof x==='string').slice(0,12):[],mode:String(m.mode||''),projectId:String(m.projectId||''),hasSrc:!!m.source}})}catch(e){return[]}}
   return get('trees',[]).filter(Boolean).map(t=>({id:t.id,topic:t.topic,n:Object.keys(t.nodes||{}).length,shape:Object.values(t.nodes||{}).map(n=>[n.id,n.parent,n.title,n.kind]),rootId:t.rootId,updatedAt:t.updatedAt||'',dues:Object.values(t.nodes||{}).flatMap(n=>(n.slides||[]).filter(s=>s.check||s.quiz).map(s=>s.srs&&+s.srs.due||(+n.at||0)+DAY))}));
 }
-function load(t){
+function load(t,stay){
   if(!t)return;
   if(ctrl)ctrl.abort();tok++;stopSp();
   L=t;back=[];L.at=L.rootId;cur=0;playing=false;paused=false;phase='idle';doneCur=false;waiting=false;
   if(!T)fillVoices();
-  closeTree();render(0);icon();
+  if(!stay)closeTree();render(0);icon();
+}
+async function dropTreeDocs(id,nodeIds){
+  const db=DB||await pDB;if(!db)return;
+  const ids=nodeIds||(await db.collection('trees/'+id+'/nodes').get()).docs.map(d=>d.id);
+  for(const n of ids)await db.doc('trees/'+id+'/nodes/'+n).delete();
+  if(!nodeIds)await db.doc('trees/'+id).delete();
+}
+async function deleteLesson(id){
+  const t=L&&L.id===id&&!genSet.has(L.rootId)?L:await loadTreeById(id);
+  const db=DB||await pDB,inId=id.startsWith('inbox-')?id.slice(6):'';
+  let inDoc=null;
+  try{
+    if(db){if(inId){const d=await db.doc('inbox/'+inId).get();if(d.exists)inDoc=Object.assign({},d.data())}
+      await dropTreeDocs(id);if(inDoc)await db.doc('inbox/'+inId).delete()}
+    else put('trees',get('trees',[]).filter(x=>x&&x.id!==id));
+  }catch(e){note('Could not delete the lesson ('+((e&&e.code)||'error')+').');return}
+  const wasOpen=L&&L.id===id;if(wasOpen)load(SAMPLE,view!=='slides');
+  recent();if(view==='park')renderPark();
+  note('Lesson deleted: '+short(t?t.topic:'',50),t?{label:'Undo',run:async()=>{if(inDoc&&db)await db.doc('inbox/'+inId).set(inDoc);saveTree(t);if(wasOpen&&L===SAMPLE)load(t,view!=='slides');note('Lesson restored.')}}:null);
+}
+async function deleteInboxItem(x){
+  const db=DB||await pDB;if(!db)return;
+  let d=null;try{const s0=await db.doc('inbox/'+x.id).get();if(s0.exists)d=Object.assign({},s0.data());await db.doc('inbox/'+x.id).delete()}catch(e){note('Could not remove it.');return}
+  inbox=inbox.filter(i=>i.id!==x.id);renderInbox();recent();
+  note('Removed: '+short(x.title,50),d?{label:'Undo',run:async()=>{await db.doc('inbox/'+x.id).set(d);if(!inbox.some(i=>i.id===x.id))inbox.unshift(x);renderInbox();recent();note('Restored.')}}:null);
+}
+function deleteBranch(){
+  const t=L,n=t&&t.nodes[t.at];if(!n||n.id===t.rootId||t.sample||genSet.has(n.id))return;
+  const kids={};Object.values(t.nodes).forEach(x=>{if(x.parent!=null)(kids[x.parent]=kids[x.parent]||[]).push(x.id)});
+  const gone=[],walk=id=>{gone.push(id);(kids[id]||[]).forEach(walk)};walk(n.id);
+  const saved=gone.map(id=>t.nodes[id]);gone.forEach(id=>{delete t.nodes[id]});
+  const parent=t.nodes[n.parent]?n.parent:t.rootId,at=n.from>=0?n.from:0;
+  openNode(parent,Math.min(at,Math.max(0,t.nodes[parent].slides.length-1)));
+  quiet(async()=>{await dropTreeDocs(t.id,gone);saveTree(t,'-')});
+  note('Branch deleted: '+short(n.title,50),{label:'Undo',run:()=>{saved.forEach(x=>{t.nodes[x.id]=x});saveTree(t,...gone);if(L===t)openNode(n.id,0);note('Branch restored.')}});
+}
+async function deleteProject(meta){
+  const db=DB||await pDB;let files=null;try{files=await idb.get(meta.id)}catch(e){}
+  try{if(db)await db.doc('projects/'+meta.id).delete();else put('projects',get('projects',[]).filter(x=>x.id!==meta.id));quiet(()=>idb.del(meta.id))}catch(e){note('Could not delete the project.');return}
+  if(PJ&&PJ.id===meta.id)PJ=null;
+  if(view==='atlas')renderAtlas();
+  const doc=Object.assign({},meta);delete doc.id;
+  note('Project deleted: '+short(meta.name||'',50),{label:'Undo',run:async()=>{if(db)await db.doc('projects/'+meta.id).set(doc);else{const l=get('projects',[]);l.unshift(meta);put('projects',l)}if(files)quiet(()=>idb.set(meta.id,files));if(view==='atlas')renderAtlas();note('Project restored.')}});
 }
 async function openTreeById(id){const t=await loadTreeById(id);if(t)load(t);else note('Could not open that lesson.')}
 async function recent(){
@@ -1863,7 +1945,8 @@ async function renderPark(){
     m.append(t,meta);
     const act=el('div','lact');
     act.append(btn('Tree',e=>{e.stopPropagation();Promise.resolve(openTreeById(x.id)).then(()=>{if(L&&L.id===x.id)openTree()})}),
-      btn('Notes',async e=>{e.stopPropagation();const tr=await loadTreeById(x.id);if(tr)showExport(treeNotes(tr),(tr.topic||'lesson').replace(/[^\p{L}\p{N} _.-]+/gu,'').trim().slice(0,60)+'.md')}));
+      btn('Notes',async e=>{e.stopPropagation();const tr=await loadTreeById(x.id);if(tr)showExport(treeNotes(tr),(tr.topic||'lesson').replace(/[^\p{L}\p{N} _.-]+/gu,'').trim().slice(0,60)+'.md')}),
+      btn('Delete',e=>{e.stopPropagation();deleteLesson(x.id)},'sm del'));
     r.append(m,act);
     const open=()=>openTreeById(x.id);r.addEventListener('click',open);r.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();open()}});
     return r;
@@ -1878,7 +1961,7 @@ async function renderPark(){
       if(!items.length)list.append(el('p','atmute','Nothing matches.'));return;
     }
     if(pend.length){list.append(el('div','libsec','FROM YOUR CHATS · NOT STARTED'));
-      pend.forEach(x=>{const r=el('div','lrow new');const m=el('div','lmain'),t=el('div','lt');t.append(el('span','badge chat','Chat'),document.createTextNode(x.title));m.append(t,el('div','lm',when(x.createdAt)));r.append(el('span'),m,btn('Start',e=>{e.stopPropagation();openInbox(x)},'btn'));r.onclick=()=>openInbox(x);list.append(r)})}
+      pend.forEach(x=>{const r=el('div','lrow new');const m=el('div','lmain'),t=el('div','lt');t.append(el('span','badge chat','Chat'),document.createTextNode(x.title));m.append(t,el('div','lm',when(x.createdAt)));const ia=el('div','lact');ia.append(btn('Start',e=>{e.stopPropagation();openInbox(x)},'btn'),btn('Delete',e=>{e.stopPropagation();deleteInboxItem(x)},'sm del'));r.append(el('span'),m,ia);r.onclick=()=>openInbox(x);list.append(r)})}
     const now=new Date(),day=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime(),week=day-6*DAY;
     const groups=[['TODAY',x=>Date.parse(x.updatedAt)>=day],['THIS WEEK',x=>{const t=Date.parse(x.updatedAt);return t<day&&t>=week}],['EARLIER',x=>!(Date.parse(x.updatedAt)>=week)]];
     groups.forEach(([name,f])=>{const g=items.filter(f);if(!g.length)return;list.append(el('div','libsec',name+' · '+g.length));g.forEach(x=>list.append(row(x)))});
@@ -1978,7 +2061,7 @@ const CONF_FILE=/(^|\/)(appsettings[^/]*\.json|launchSettings\.json|Dockerfile|d
 const SKIP_FILE=/(\.min\.js|\.d\.ts|\.Designer\.cs|\.g\.cs|\.g\.i\.cs|AssemblyInfo\.cs|ModelSnapshot\.cs)$/i;
 const idb=(()=>{let pr=null;const open=()=>pr||(pr=new Promise((res,rej)=>{try{const r=indexedDB.open('lector',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}));
   const tx=(mode,f)=>open().then(db=>new Promise((res,rej)=>{const t=db.transaction('files',mode),st=t.objectStore('files'),q=f(st);t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)}));
-  return{get:k=>tx('readonly',st=>st.get(k)),set:(k,v)=>tx('readwrite',st=>{st.put(v,k)})}})();
+  return{get:k=>tx('readonly',st=>st.get(k)),set:(k,v)=>tx('readwrite',st=>{st.put(v,k)}),del:k=>tx('readwrite',st=>{st.delete(k)})}})();
 function splitFiles(src){
   const m=new Map();let path='material',buf=[];
   for(const line of String(src).split('\n')){const h=/^\s*\/\/ File: (.+?)\s*(\(.*\))?$/.exec(line);if(h){if(buf.join('').trim())m.set(path,buf.join('\n'));path=h[1].trim();buf=[]}else buf.push(line)}
@@ -2134,7 +2217,7 @@ async function renderAtlas(){
     box.append(dropZone(),archCard());
     const list=await listProjects();if(view!=='atlas'||PJ)return;
     if(list.length){const c=el('div','atcard');c.append(el('h3',null,'YOUR PROJECTS'));const l=el('div','atlist');
-      list.forEach(x=>{const r=el('div','atitem');const s=el('span',null,(x.atlas&&x.atlas.title||x.name)+'  ');s.append(el('small',null,(x.fileCount||0)+' files'));r.append(s,btn('Open',()=>openProject(x)));l.append(r)});c.append(l);box.append(c)}
+      list.forEach(x=>{const r=el('div','atitem');const s=el('span',null,(x.atlas&&x.atlas.title||x.name)+'  ');s.append(el('small',null,(x.fileCount||0)+' files'));r.append(s,btn('Open',()=>openProject(x)));const a=el('span','acts');a.append(r.lastChild,btn('Delete',()=>deleteProject(x),'sm del'));r.append(a);l.append(r)});c.append(l);box.append(c)}
     return;
   }
   const A=PJ.atlas;
@@ -2295,6 +2378,8 @@ $('atOther').addEventListener('click',()=>{PJ=null;renderAtlas()});
 $('atExport').addEventListener('click',()=>{if(PJ)showExport(atlasNotes(PJ),(PJ.name||'project')+'-map.md')});
 $('patBtn').addEventListener('click',()=>view==='patterns'?closeTree():setView('patterns'));
 $('patClose').addEventListener('click',closeTree);
+$('genCancel').addEventListener('click',()=>cancelJob(false));
+$('genKeep').addEventListener('click',()=>cancelJob(true));
 $('patPics').addEventListener('click',()=>{patMode=patMode==='pics'?'patterns':'pics';renderPatterns()});
 $('treeExport').addEventListener('click',()=>{if(L)showExport(treeNotes(L),(L.topic||'lesson').replace(/[^\p{L}\p{N} _.-]+/gu,'').trim().slice(0,60)+'.md')});
 
@@ -2747,7 +2832,7 @@ document.addEventListener('keydown',e=>{
     if(e.key==='m'||e.key==='M'){e.preventDefault();mic('ckA');return}
     if(e.key==='Escape'){ckDone({action:'skip'});return}
   }
-  if(e.key==='Escape'){if(!$('exportView').hidden)$('exportView').hidden=true;else if(!exBtn.hidden)hideEx();else if(view==='file')fvBack();else if(view!=='slides')closeTree();else if(inFocus())fs();return}
+  if(e.key==='Escape'){if(!$('exportView').hidden)$('exportView').hidden=true;else if(!exBtn.hidden)hideEx();else if(view==='file')fvBack();else if(view!=='slides')closeTree();else if(job&&!job.node?.slides.length)cancelJob(false);else if(inFocus())fs();return}
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   if((e.key==='e'||e.key==='E')&&!exBtn.hidden){e.preventDefault();$('goDeeper').click();return}
   if((e.key==='s'||e.key==='S')&&!exBtn.hidden){e.preventDefault();quickEx();return}

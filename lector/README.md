@@ -73,7 +73,10 @@ Type a topic and press **Teach me**. Choose:
 - **language**: English or Polish;
 - **model**: *Standard* or *Best* (slower, better drawings).
 
-The first slide appears after 10 to 60 seconds and the rest stream in while you watch. Every lesson starts from
+The first slide appears after 10 to 60 seconds and the rest stream in while you watch. While anything is being
+written (a lesson, a branch, an extra slide), a bar above the slide offers **Cancel**: it stops and takes you back to
+the lesson, slide and view you came from, as if the click never happened (`Esc` does the same before the first
+slide). Once some slides are in, **Stop here** keeps them instead. Every lesson starts from
 the problem the topic solves, keeps one running example with real names and numbers, defines every term the first
 time it appears, and ends with a recap. Code on slides is C# unless another language is the norm, and uses real
 .NET libraries (Microsoft.Extensions.AI, Semantic Kernel, ML.NET, ONNX Runtime, the official OpenAI and Anthropic
@@ -219,6 +222,9 @@ not available (Claude Code without the artifacts connector), the skill prints th
 - **Patterns** collects every design pattern found in your code lessons and project atlases: where it occurs in
   *your* code and why, with **Explain this pattern** for a lesson on it. Its **Moving pictures** tab plays the
   43 ready scenes.
+- **Delete** is on every lesson in the Park, on chats not started yet, on projects (Projects → your projects) and,
+  as **Delete branch**, in the path above a branch's title. Every deletion can be taken back with **Undo** for
+  10 seconds.
 - **Export notes** turns a lesson tree or a project atlas into Markdown (plan, patterns, terms, slides with file
   and line ranges, questions) to keep next to the repository.
 
@@ -264,7 +270,7 @@ and the part of the picture lit up together (signaling, temporal contiguity), na
 | `P` | Park | `/` | search the Park |
 | `A` | Projects | `R` | review |
 | `C` | captions | `F` | focus mode |
-| `H` | hide or show the bottom bar | `Esc` | close, cancel, leave focus mode |
+| `H` | hide or show the bottom bar | `Esc` | close, cancel what is being written, leave focus mode |
 
 During a question: `1`–`4` rate it (or pick a prediction), `Enter` checks or continues, `M` dictates, `Esc` skips.
 
