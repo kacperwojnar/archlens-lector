@@ -154,6 +154,7 @@ main{flex:1;display:flex;flex-direction:column;max-width:1400px;width:100%;margi
 .drop.over{border-color:var(--amber);color:var(--ink)}
 .snip{margin:4px 0 0;padding:6px 10px;background:#000;border-radius:8px;font:13px/1.5 'JetBrains Mono',ui-monospace,monospace;white-space:pre;overflow:auto;color:#c9d1db}
 #patBox{grid-template-columns:repeat(auto-fill,minmax(320px,1fr));align-items:stretch}
+.picbox{aspect-ratio:2/1;border:1px solid #232a35;border-radius:10px;background:#000;contain:paint}
 #patBox>.atcard{grid-template-rows:auto 1fr auto;align-content:stretch}
 .patuses{align-self:start;display:grid;min-width:0}
 .patuse{color:#c9d1db;font-size:15px}
@@ -218,7 +219,7 @@ body.focus .slide.hascode #code{font-size:clamp(14px,1.1vw,19px)}
 <section class="treev" id="reviewView" hidden><div class="treehead"><b>Review</b><span id="rvInfo"></span><button type="button" class="sm" id="rvClose">Back to slides</button></div><div id="rvBox"></div></section>
 <section class="treev" id="treeView" hidden><div class="treehead"><b>Topic tree</b><span id="treeInfo"></span><button type="button" class="sm" id="treeExport">Export notes</button><button type="button" class="sm" id="treeClose">Back to slides</button></div><div class="treebox" id="treeBox"></div></section>
 <section class="treev" id="atlasView" hidden><div class="treehead"><b id="atTitle">Projects</b><span id="atInfo"></span><button type="button" class="sm" id="atOther" hidden>Other projects</button><button type="button" class="sm" id="atExport" hidden>Export notes</button><button type="button" class="sm" id="atRebuild" hidden>Rebuild map</button><button type="button" class="sm" id="atClose">Back to slides</button></div><div id="atBox"></div></section>
-<section class="treev" id="patView" hidden><div class="treehead"><b>Patterns</b><span id="patInfo"></span><button type="button" class="sm" id="patClose">Back to slides</button></div><div id="patBox"></div></section>
+<section class="treev" id="patView" hidden><div class="treehead"><b>Patterns</b><span id="patInfo"></span><button type="button" class="sm" id="patPics">Moving pictures</button><button type="button" class="sm" id="patClose">Back to slides</button></div><div id="patBox"></div></section>
 <section class="treev" id="fileView" hidden><div class="treehead"><b id="fvPath"></b><span id="fvInfo"></span><button type="button" class="sm" id="fvExplain">Explain line by line</button><button type="button" class="sm" id="fvSkim">Skim</button><button type="button" class="sm" id="fvClose">Back</button></div><pre id="fvCode" class="num"></pre></section>
 <section class="treev" id="parkView" hidden><div class="treehead"><b>Park</b><span id="parkInfo"></span><button type="button" class="sm" id="parkClose">Back to slides</button></div><div class="park" id="parkBox"></div></section>
 </main>
@@ -355,12 +356,12 @@ const SAMPLE_RAW={topic:'What an AI agent is',lang:'en',sample:true,slides:[
 pre:'What do you think: how is an AI agent different from an ordinary chat with a language model?',
 check:{q:'What four parts make up how an AI agent works?',a:'A goal, a model that decides the next step, tools that do the work, and the result.'},
 points:['Goal: what needs doing','Model: decides the next step','Tools: do the work','Result: the finished answer'],
-lines:[{t:'An AI agent is a language model that does not just answer, but takes the next steps by itself.',s:0,k:'AI agent',v:{term:{w:'AI agent',d:'a model that takes steps by itself'}}},{t:'It starts from a goal, for example: find the cheapest flight to Rome.',s:1,k:'Goal',v:{seq:['find','the cheapest','flight','to Rome'],on:1}},{t:'A language model is a program that predicts the next words of a text. Here it decides which step to take now.',s:2,k:'decides the next step',v:{seq:['The','cheapest','flight','to','Rome','is','?'],on:6}},{t:'For the actual work it uses tools, for example a flight search.',s:3,k:'do the work',v:{flow:['Model','Flight search','Flights']}},{t:'Once it has everything, it returns the result: the cheapest flight and its price.',s:4,k:'the finished answer',v:{num:{v:'$79',l:'cheapest flight to Rome'}}}],
+lines:[{t:'An AI agent is a language model that does not just answer, but takes the next steps by itself.',s:0,k:'AI agent',v:{term:{w:'AI agent',d:'a model that takes steps by itself'}}},{t:'It starts from a goal, for example: find the cheapest flight to Rome.',s:1,k:'Goal',v:{seq:['find','the cheapest','flight','to Rome'],on:1}},{t:'A language model is a program that predicts the next words of a text. Here it decides which step to take now.',s:2,k:'decides the next step',v:{seq:['The','cheapest','flight','to','Rome','is','?'],on:6}},{t:'For the actual work it uses tools, for example a flight search.',s:3,k:'do the work',v:{fan:{from:'Model',to:['Flight search','Weather','Calendar'],item:'task'}}},{t:'Once it has everything, it returns the result: the cheapest flight and its price.',s:4,k:'the finished answer',v:{num:{v:'$79',l:'cheapest flight to Rome'}}}],
 svg:SV(`<g data-s='1'>${BOX(30,190,170,70,'#4d8dff')}${TX(115,234,'Goal',{s:28})}${TX(115,300,'“cheapest flight',{c:'#8b95a5',s:20,w:400})}${TX(115,326,'to Rome”',{c:'#8b95a5',s:20,w:400})}${AR('M204 225L296 225')}</g><g data-s='2'><circle cx='400' cy='225' r='95' fill='#161b24' stroke='#ffb400' stroke-width='6'/>${TX(400,222,'Model',{s:36,w:800})}${TX(400,256,'decides',{c:'#8b95a5',s:21,w:400})}</g><g data-s='3'>${BOX(300,22,200,66,'#19c37d')}${TX(400,64,'Tools')}${AR('M378 94L378 124')}${AR('M422 126L422 96')}${TX(520,62,'e.g. a flight search',{c:'#8b95a5',s:20,w:400,a:'start'})}</g><g data-s='4'>${AR('M504 225L596 225')}${BOX(600,190,170,70,'#19c37d')}${TX(685,234,'Result',{s:28})}${TX(685,300,'a flight for $79',{c:'#19c37d',s:20})}</g>`)},
 {title:'A tool is just a function',
 check:{q:'Who actually runs the tool function, and in what form does the model get its result?',a:'The application runs it; the model only gets the result, as text.'},
 points:['The model asks for a function call','The app runs the real code','The result goes back as text'],
-lines:[{t:'A tool is an ordinary function in the application’s code, for example SearchFlights.',s:0,k:'just a function',c:[1,3],n:'an ordinary C# method'},{t:'The model does not run it. It only sends a request: call SearchFlights for Rome.',s:1,k:'asks for a function call',c:[9,12],n:'the model gets the tool list',v:{seq:['SearchFlights','city:','"Rome"'],on:0}},{t:'The application receives that request and runs the real code.',s:2,k:'runs the real code',v:{flow:['Request','App','Function']}},{t:'In .NET the Microsoft.Extensions.AI library does this for you: UseFunctionInvocation calls the function and sends the result back.',s:2,k:'The app',c:[5,7],n:'here the app calls the function'},{t:'The result, for example three flights from seventy-nine dollars, goes back to the model as plain text.',s:3,k:'as text',v:{vs:[{l:'Flight A',v:79,u:'$'},{l:'Flight B',v:95,u:'$'},{l:'Flight C',v:120,u:'$'}]}},{t:'The model reads that text and plans its next step.',s:3,k:'goes back',v:{flow:['Result','Model','Next step']}}],
+lines:[{t:'A tool is an ordinary function in the application’s code, for example SearchFlights.',s:0,k:'just a function',c:[1,3],n:'an ordinary C# method'},{t:'The model does not run it. It only sends a request: call SearchFlights for Rome.',s:1,k:'asks for a function call',c:[9,12],n:'the model gets the tool list',v:{seq:['SearchFlights','city:','"Rome"'],on:0}},{t:'The application receives that request and runs the real code.',s:2,k:'runs the real code',v:{pipe:{stages:['App','SearchFlights'],item:'request',back:'result'}}},{t:'In .NET the Microsoft.Extensions.AI library does this for you: UseFunctionInvocation calls the function and sends the result back.',s:2,k:'The app',c:[5,7],n:'here the app calls the function'},{t:'The result, for example three flights from seventy-nine dollars, goes back to the model as plain text.',s:3,k:'as text',v:{vs:[{l:'Flight A',v:79,u:'$'},{l:'Flight B',v:95,u:'$'},{l:'Flight C',v:120,u:'$'}]}},{t:'The model reads that text and plans its next step.',s:3,k:'goes back',v:{morph:{from:'3 flights',via:'to text',to:'Model'}}}],
 code:`[Description("Searches flights to a city")]
 static string SearchFlights(string city)
     => "3 flights, from $79";
@@ -379,7 +380,7 @@ svg:SV(`<g data-s='1'>${BOX(20,40,190,370,'#ffb400')}${TX(115,96,'Model',{s:30,w
 {title:'The agent loop',
 check:{q:'What are the three steps of the agent loop, and when does the loop end?',a:'Plan, run a tool, and judge the result; it ends when the result is enough to answer.'},
 points:['Plan: the model picks one step','Tool: the app runs it','Judge: enough, or another step?'],
-lines:[{t:'The heart of an agent is a loop of three steps.',s:0,k:'loop',v:{flow:['Plan','Tool','Judge']}},{t:'First the model plans one step, for example: check flights on Friday.',s:1,k:'picks one step',v:{seq:['check','flights','on Friday'],on:0}},{t:'Then the application runs the tool and collects the result.',s:2,k:'the app runs it',v:{flow:['App','Tool','Result']}},{t:'Finally the model judges the result. If it is not enough, it goes back to planning.',s:3,k:'another step',v:{seq:['Plan','Tool','Judge','Plan','…'],on:3}},{t:'If it is enough, it leaves the loop and gives the answer.',s:3,k:'enough',v:{flow:['Judge','enough','Answer']}}],
+lines:[{t:'The heart of an agent is a loop of three steps.',s:0,k:'loop',v:{loop:{steps:['Plan','Tool','Judge'],exit:'Answer',n:2}}},{t:'First the model plans one step, for example: check flights on Friday.',s:1,k:'picks one step',v:{seq:['check','flights','on Friday'],on:0}},{t:'Then the application runs the tool and collects the result.',s:2,k:'the app runs it',v:{flow:['App','Tool','Result']}},{t:'Finally the model judges the result. If it is not enough, it goes back to planning.',s:3,k:'another step',v:{gate:{item:'result',rule:'enough?',ok:false}}},{t:'If it is enough, it leaves the loop and gives the answer.',s:3,k:'enough',v:{gate:{item:'result',rule:'enough?',ok:true}}}],
 svg:SV(`${TX(400,196,'loop',{c:'#8b95a5',s:26,w:400})}<g data-s='1'>${BOX(300,24,200,76,'#ffb400')}${TX(400,72,'1 Plan',{s:28,w:800})}${AR('M505 66Q640 80 668 228')}</g><g data-s='2'>${BOX(560,236,220,76,'#4d8dff')}${TX(670,284,'2 Tool',{s:28,w:800})}${AR('M556 274L246 274')}</g><g data-s='3'>${BOX(20,236,220,76,'#19c37d')}${TX(130,284,'3 Judge',{s:28,w:800})}${AR('M132 230Q160 80 293 64')}${AR('M130 318L130 370','#19c37d','m3')}${TX(40,412,'done? → answer',{c:'#19c37d',s:24,a:'start'})}</g>`)},
 {title:'Summary',
 points:['The model decides','Tools do the work','The loop repeats until the goal'],
@@ -398,7 +399,7 @@ const AUDIENCE=`Audience: a .NET engineer (C#, ASP.NET Core, EF Core, async/awai
 - Prefer .NET tools where they fit: Microsoft.Extensions.AI, Semantic Kernel, ML.NET, ONNX Runtime, TorchSharp, Azure AI Search, the official OpenAI and Anthropic .NET SDKs. Mention Python only where it is the norm in AI/ML, and say so.
 - Never invent APIs, packages or numbers. If unsure of an exact signature, write simplified code and mark it with a "// simplified" comment.`;
 const EX_SVG=`<svg viewBox='0 0 800 450' xmlns='http://www.w3.org/2000/svg'><defs><marker id='a' viewBox='0 0 10 10' refX='8' refY='5' markerWidth='6' markerHeight='6' orient='auto'><path d='M0 0L10 5L0 10z' fill='#ffb400'/></marker></defs><g data-s='1'><rect x='30' y='180' width='190' height='90' rx='14' fill='#161b24' stroke='#4d8dff' stroke-width='4'/><text x='125' y='234' fill='#ffffff' font-size='26' font-weight='700' text-anchor='middle'>Browser</text><line x1='224' y1='225' x2='300' y2='225' stroke='#ffb400' stroke-width='5' marker-end='url(#a)'/></g><g data-s='2'><rect x='305' y='180' width='190' height='90' rx='14' fill='#161b24' stroke='#19c37d' stroke-width='4'/><text x='400' y='234' fill='#ffffff' font-size='26' font-weight='700' text-anchor='middle'>Cache</text><text x='400' y='312' fill='#19c37d' font-size='22' text-anchor='middle'>copy: 10 ms</text></g><g data-s='3'><line x1='499' y1='225' x2='575' y2='225' stroke='#ffb400' stroke-width='5' marker-end='url(#a)'/><rect x='580' y='180' width='190' height='90' rx='14' fill='#161b24' stroke='#ff5a4f' stroke-width='4'/><text x='675' y='234' fill='#ffffff' font-size='26' font-weight='700' text-anchor='middle'>Server</text><text x='675' y='312' fill='#ff5a4f' font-size='22' text-anchor='middle'>build: 300 ms</text></g></svg>`;
-const EXAMPLE_O=({title:'A cache saves a trip',points:['Browser asks for the page','Cache answers if it has a copy','Otherwise the server builds it'],pre:'Why does the second visit to a page often load much faster?',svg:EX_SVG,code:'var page = await cache.GetOrCreateAsync(url,\n    async _ => await BuildPageAsync(url)); // ~300 ms',say:[{t:'A cache is a store of ready answers kept close to you.',s:0,k:'cache',v:{term:{w:'cache',d:'ready answers kept close to you'}}},{t:'Your browser asks for a page, for example the news front page.',s:1,k:'asks for the page',v:{flow:['Browser','Cache','Server']}},{t:'If the cache already has a copy, it answers at once, in about ten milliseconds.',s:2,k:'has a copy',v:{num:{v:'10 ms',l:'answer from the cache'}}},{t:'If not, the request goes on to the server, which builds the page in about three hundred milliseconds.',s:3,k:'server builds it',v:{vs:[{l:'cache',v:10,u:'ms'},{l:'server',v:300,u:'ms'}]}},{t:'In ASP.NET Core one call does both: GetOrCreateAsync returns the copy, or builds the page and stores it.',s:3,k:'Otherwise',c:[1,2]}],check:{q:'Why is the second request for the same page faster, and what happens when the cache has no copy?',a:'The cache returns a stored copy in about ten milliseconds; without a copy the server builds the page, which takes about three hundred.'}});
+const EXAMPLE_O=({title:'A cache saves a trip',points:['Browser asks for the page','Cache answers if it has a copy','Otherwise the server builds it'],pre:'Why does the second visit to a page often load much faster?',svg:EX_SVG,code:'var page = await cache.GetOrCreateAsync(url,\n    async _ => await BuildPageAsync(url)); // ~300 ms',say:[{t:'A cache is a store of ready answers kept close to you.',s:0,k:'cache',v:{term:{w:'cache',d:'ready answers kept close to you'}}},{t:'Your browser asks for a page, for example the news front page.',s:1,k:'asks for the page',v:{flow:['Browser','Cache','Server']}},{t:'If the cache already has a copy, it answers at once, in about ten milliseconds.',s:2,k:'has a copy',v:{num:{v:'10 ms',l:'answer from the cache'}}},{t:'If not, the request goes on to the server, which builds the page in about three hundred milliseconds.',s:3,k:'server builds it',v:{race:[{l:'cache',t:10,u:'ms'},{l:'server',t:300,u:'ms'}]}},{t:'In ASP.NET Core one call does both: GetOrCreateAsync returns the copy, or builds the page and stores it.',s:3,k:'Otherwise',c:[1,2]}],check:{q:'Why is the second request for the same page faster, and what happens when the cache has no copy?',a:'The cache returns a stored copy in about ten milliseconds; without a copy the server builds the page, which takes about three hundred.'}});
 const TEACH=`Teaching (what the slides and the narration contain):
 - Start from the problem: what goes wrong without this, in one concrete situation; that question drives the lesson, and the answer comes as the payoff.
 - Where a design pattern or a design decision appears, name it, say why it is used here, and give it one "A vs B" slide: the naive alternative or the main competitor next to it, what changes, and when to choose which.
@@ -434,16 +435,33 @@ const LIVE=`
 Live pictures: while a sentence is spoken, the page zooms the diagram to part "s", highlights the words "k" and the code lines "c", and shows that sentence's live picture "v" in a small panel beside the bullets, so something on screen changes with almost every sentence.
 - Give "v" to most sentences, at least 3 per slide; leave it out only when the sentence just points at the diagram.
 - It shows the concrete thing the sentence says (its example, number, step or term), not decoration, and never repeats the sentence as text.
-- Exactly one of these forms, labels in the lesson's language:
+- When the sentence says how something works or moves (passing through steps, waiting in line, repeating, splitting, being filtered or checked, racing, changing form, calling along a chain), use a moving picture: it plays that mechanism as a small animation with the sentence's own example as its labels, so the viewer sees it happen. When a slide explains a mechanism, give at least one of its sentences a moving picture, and do not use the same form for two sentences in a row.
+- Exactly one of these forms, labels in the lesson's language, max 2 words per label unless stated:
+Moving pictures (prefer a preset when the mechanism is one of them, then the forms below; compose a "scene" only when none fits):
+{"preset": "cache-aside", "l": {"app":"API","cache":"Redis","db":"SQL","item":"user 42","data":"row"}}: a ready moving picture of a well-known mechanism; fill every label in "l" with the sentence's own example, in the lesson's language. Presets with their labels: @PRESETS@;
+{"pipe": {"stages":["Auth","Logging","Handler"],"item":"request","back":"response"}}: something passes through 2 to 5 stages in order (middleware, pipeline, filters); "back" optional, what comes back;
+{"queue": {"in":"API","items":["order 1","order 2","order 3"],"out":"Worker"}}: 2 to 4 items wait in line and are taken one by one (message queue, channel, background job, buffer);
+{"fan": {"from":"API","to":["Search","Mail","Audit"],"item":"FileUploaded","in":false}}: one sends to 2 to 4 at once (event, publish/subscribe, broadcast); "in": true for many into one (merge, aggregate);
+{"layers": {"items":["Controller","Service","Repository","Database"],"item":"query","on":2}}: a call goes down through 2 to 5 layers and back (architecture, call depth); "on" the layer that matters, optional;
+{"loop": {"steps":["Plan","Act","Check"],"exit":"Answer","n":2}}: 2 to 4 steps repeated until a condition (agent loop, retry, polling, state machine); "exit" optional, "n" rounds before it, 1 to 3;
+{"funnel": {"in":["a","b","c","d","e"],"keep":[0,3],"by":"rule"}}: 3 to 6 go in, only those in "keep" (indexes from 0) pass (filter, validation, WHERE, top k); "by" max 3 words;
+{"split": {"whole":"report.pdf","parts":["part 1","part 2","part 3"],"join":false}}: one thing cut into 2 to 5 pieces (chunking, sharding, batching); "join": true for pieces joined into one;
+{"race": [{"l":"cache","t":10,"u":"ms"},{"l":"database","t":300,"u":"ms"}]}: 2 or 3 things racing to the finish, "t" the real time (latency, fast and slow path);
+{"time": {"ev":[{"l":"try","t":0},{"l":"retry","t":1},{"l":"retry","t":3}],"u":"s"}}: 2 to 6 events at their real times (async order, backoff, timeout, schedule);
+{"gate": {"item":"request","rule":"valid token?","ok":false}}: a check that lets something through ("ok": true) or stops it ("ok": false) (auth, validation, rate limit, circuit breaker); "rule" max 4 words;
+{"graph": {"nodes":["Controller","Service","Repo","DbContext"],"edges":[[0,1],[1,2],[2,3]],"path":[0,1,2,3]}}: who calls or depends on whom, 3 to 6 nodes, edges as [from, to] indexes; "path" lights a route (dependency injection, call chain, routing);
+{"morph": {"from":"JSON text","via":"deserialize","to":"Order object"}}: one form turned into another (parsing, mapping, serialization, text to embedding);
+{"scene": {"n":[{"id":"api","l":"API","i":"api","at":[0,1]},{"id":"db","l":"SQL","i":"db","at":[4,1]}],"s":[{"go":["api","db"],"t":"SELECT"},{"mark":"db","t":"✓"},{"go":["db","api"],"t":"3 rows","c":"g"}]}}: your own moving picture of any other mechanism: 2 to 7 nodes ("at": [column 0 to 4, row 0 to 2]; "i" a pictogram, optional), then 1 to 10 steps played in order: "go" moves a token labelled "t" along the listed nodes ("back": true brings it back; "wait": n parks it before the last node for the next n steps), "hit" turns a node to colour "c" (a, b, g, r) to show its new state, "mark" puts a badge "t" on a node (✓, ✗, a number or one word), "and": true starts a step together with the one before;
+Still pictures:
 {"flow": ["A", {"l":"B","i":"db"}, "C"]}: 2 to 4 steps, max 2 words each, for something that moves through steps; a step may carry a pictogram name (from the diagram list) in "i";
 {"vs": [{"l":"label","v":300,"u":"ms"},{"l":"label","v":10,"u":"ms"}]}: 2 or 3 bars comparing real amounts;
 {"num": {"v":"1536","l":"max 5 words"}}: one number that matters, with its unit in "v";
 {"seq": ["chip","chip"], "on": 1}: 2 to 8 short chips (tokens, list items, characters, layers); "on" is the index of the one that matters, optional;
-{"map": [{"l":"dog","x":0.2,"y":0.3,"c":"b"}]}: 2 to 6 labelled points on a plane, x and y from 0 to 1, c one of a, b, g, r (amber, blue, green, red); close points mean similar things: vectors, embeddings, clusters, distances;
+{"map": [{"l":"dog","x":0.2,"y":0.3,"c":"b"}]}: 2 to 6 labelled points on a plane, x and y from 0 to 1, c one of a, b, g, r (amber, blue, green, red); close points mean similar things: vectors, embeddings, clusters, distances; add "q": index of the query point, next to "map", to draw lines to its nearest points (similarity search);
 {"term": {"w":"word","d":"max 8 words"}}: a new term, at the moment it is first used;
 {"vars": [{"n":"name","v":"current value","c":true}]}: 1 to 5 variables and their values at this line, like a debugger watch window; "c": true on the ones this line changes; for walking through code;
 {"svg": "<svg viewBox='0 0 400 200' xmlns='http://www.w3.org/2000/svg'>…</svg>"}: only when nothing above fits; same drawing rules as the diagram, max 5 labels.`;
-function slideSpec(){const on=LS.live!=='off',g=gamesOn();return SLIDE.replace('@V@',on?', "v": its live picture (rules below)':'')+(g&&LS.guess==='on'?SPEC_PRE:'')+(g&&LS.checks!=='off'?SPEC_CHECK:'')+(g&&LS.bets==='on'?SPEC_BET:'')+(on?LIVE:'')+(L&&L.source?CODEREF:'')}
+function slideSpec(){const on=LS.live!=='off',g=gamesOn();return SLIDE.replace('@V@',on?', "v": its live picture (rules below)':'')+(g&&LS.guess==='on'?SPEC_PRE:'')+(g&&LS.checks!=='off'?SPEC_CHECK:'')+(g&&LS.bets==='on'?SPEC_BET:'')+(on?LIVE.replace('@PRESETS@',PRESET_NAMES.map(n=>n+'('+Object.keys(PRESETS[n][1]).join(',')+')').join('; ')):'')+(L&&L.source?CODEREF:'')}
 function exampleLine(){const o=Object.assign({},EXAMPLE_O);if(!gamesOn()||LS.guess!=='on')delete o.pre;if(!gamesOn()||LS.checks==='off')delete o.check;return JSON.stringify(o)}
 const planJ=s=>s.replace('@J@',gamesOn()&&LS.explain==='junior'?', "junior": "one naive question a junior developer would ask about this, in the lesson language"':'');
 const DIAGRAM=`Diagram rules:
@@ -731,12 +749,31 @@ if(window.DOMPurify&&DOMPurify.addHook)DOMPurify.addHook('uponSanitizeAttribute'
 const PURE={USE_PROFILES:{svg:true},ADD_TAGS:['use'],FORBID_TAGS:['style','image','foreignObject','foreignobject','a','script'],FORBID_ATTR:['style','color','bgcolor','class'],RETURN_DOM_FRAGMENT:true};
 const liveOf=v=>{
   if(!v||typeof v!=='object')return null;
-  const S=(x,n)=>String(x==null?'':x).trim().slice(0,n),u01=n=>Math.max(0,Math.min(1,+n||0));
+  const S=(x,n)=>String(x==null?'':x).trim().slice(0,n),u01=n=>Math.max(0,Math.min(1,+n||0)),ix=(x,n)=>x!=null&&x!==''&&Number.isInteger(+x)&&+x>=0&&+x<n?+x:-1;
   if(Array.isArray(v.flow)){const a=v.flow.map(x=>x&&typeof x==='object'?(S(x.l,24)?{l:S(x.l,24),i:ICON_NAMES.has(x.i)?x.i:''}:''):S(x,24)).filter(Boolean).slice(0,4);return a.length>=2?{flow:a}:null}
   if(Array.isArray(v.vs)){const a=v.vs.filter(x=>x&&isFinite(+x.v)&&+x.v>=0).map(x=>({l:S(x.l,18),v:+x.v,u:S(x.u,8)})).slice(0,3);return a.length>=2&&a.some(x=>x.v>0)?{vs:a}:null}
   if(v.num&&v.num.v!=null&&S(v.num.v,14))return{num:{v:S(v.num.v,14),l:S(v.num.l,40)}};
   if(Array.isArray(v.seq)){const a=v.seq.map(x=>S(x,16)).filter(Boolean).slice(0,8);return a.length?{seq:a,on:Number.isInteger(+v.on)&&v.on!==null&&v.on!==''?+v.on:-1}:null}
-  if(Array.isArray(v.map)){const a=v.map.filter(p=>p&&S(p.l,18)).map(p=>({l:S(p.l,18),x:u01(p.x),y:u01(p.y),c:['a','b','g','r'].includes(p.c)?p.c:'b'})).slice(0,6);return a.length>=2?{map:a}:null}
+  if(Array.isArray(v.map)){const a=v.map.filter(p=>p&&S(p.l,18)).map(p=>({l:S(p.l,18),x:u01(p.x),y:u01(p.y),c:['a','b','g','r'].includes(p.c)?p.c:'b'})).slice(0,6);return a.length>=2?{map:a,q:ix(v.q,a.length)}:null}
+  const O=k=>v[k]&&typeof v[k]==='object'&&!Array.isArray(v[k])?v[k]:null,arr=(a,n,m)=>Array.isArray(a)?a.map(x=>S(x,n)).filter(Boolean).slice(0,m):[];
+  let q;
+  if(q=O('pipe')){const st=arr(q.stages,16,5);return st.length>=2?{pipe:{stages:st,item:S(q.item,16)||'•',back:S(q.back,16)}}:null}
+  if(q=O('queue')){const it=arr(q.items,14,4);return it.length>=2?{queue:{in:S(q.in,16),items:it,out:S(q.out,16)}}:null}
+  if(q=O('fan')){const to=arr(q.to,16,4);return S(q.from,16)&&to.length>=2?{fan:{from:S(q.from,16),to,item:S(q.item,18),in:q.in===true}}:null}
+  if(q=O('layers')){const it=arr(q.items,20,5);return it.length>=2?{layers:{items:it,item:S(q.item,14),on:ix(q.on,it.length)}}:null}
+  if(q=O('loop')){const st=arr(q.steps,14,4);return st.length>=2?{loop:{steps:st,exit:S(q.exit,16),n:Math.max(1,Math.min(3,Math.round(+q.n)||2))}}:null}
+  if(q=O('funnel')){const it=arr(q.in,12,6),kp=Array.isArray(q.keep)?[...new Set(q.keep.map(x=>ix(x,it.length)).filter(x=>x>=0))].sort((a,b)=>a-b):[];return it.length>=3&&kp.length&&kp.length<it.length?{funnel:{in:it,keep:kp,by:S(q.by,24)}}:null}
+  if(q=O('split')){const pt=arr(q.parts,14,5);return S(q.whole,22)&&pt.length>=2?{split:{whole:S(q.whole,22),parts:pt,join:q.join===true}}:null}
+  if(Array.isArray(v.race)){const a=v.race.filter(x=>x&&S(x.l,16)&&isFinite(+x.t)&&+x.t>=0).map(x=>({l:S(x.l,16),t:+x.t,u:S(x.u,6)})).slice(0,3);return a.length>=2&&a.some(x=>x.t>0)?{race:a}:null}
+  if(q=O('time')){const ev=(Array.isArray(q.ev)?q.ev:[]).filter(e=>e&&S(e.l,16)&&isFinite(+e.t)).map(e=>({l:S(e.l,16),t:+e.t})).slice(0,6).sort((a,b)=>a.t-b.t);return ev.length>=2?{time:{ev,u:S(q.u,6)}}:null}
+  if(q=O('gate')){return S(q.rule,30)?{gate:{item:S(q.item,16)||'•',rule:S(q.rule,30),ok:q.ok!==false}}:null}
+  if(q=O('graph')){const nd=arr(q.nodes,14,6),okI=x=>ix(x,nd.length)>=0;
+    const ed=(Array.isArray(q.edges)?q.edges:[]).filter(e=>Array.isArray(e)&&okI(e[0])&&okI(e[1])&&+e[0]!==+e[1]).map(e=>[+e[0],+e[1]]).slice(0,10);
+    const pa=(Array.isArray(q.path)?q.path:[]).filter(okI).map(Number).slice(0,6);
+    return nd.length>=3&&ed.length?{graph:{nodes:nd,edges:ed,path:pa}}:null}
+  if(typeof v.preset==='string'){const sc=presetOf(v.preset.trim().toLowerCase(),v.l);return sc?{scene:sc}:null}
+  if(q=O('scene')){const sc=sceneOf(q);return sc?{scene:sc}:null}
+  if(q=O('morph')){return S(q.from,18)&&S(q.to,18)?{morph:{from:S(q.from,18),via:S(q.via,18),to:S(q.to,18)}}:null}
   if(Array.isArray(v.vars)){const a=v.vars.filter(x=>x&&S(x.n,28)).map(x=>({n:S(x.n,28),v:S(x.v,48),c:!!x.c})).slice(0,5);return a.length?{vars:a}:null}
   if(v.term&&S(v.term.w,28))return{term:{w:S(v.term.w,28),d:S(v.term.d,60)}};
   if(typeof v.svg==='string'&&v.svg.includes('<svg'))return{svg:v.svg.slice(0,6000)};
@@ -941,8 +978,11 @@ function lvSeq(a,on){
       o+=`<g class='pop'${dl(i*.15)}><rect${hot?" class='pulse'":''} x='${x.toFixed(1)}' y='${y.toFixed(1)}' width='${c.toFixed(1)}' height='40' rx='10' fill='${hot?'#2a2108':'#161b24'}' stroke='${hot?'#ffb400':'#4d8dff'}' stroke-width='3'/>${TXT((x+c/2).toFixed(1),(y+20).toFixed(1),t,fitF(t,c-14,fs),`fill='${hot?'#ffd36b':'#ffffff'}' font-weight='700' text-anchor='middle'`)}</g>`;x+=c+10})});
   return o;
 }
-function lvMap(a){
+function lvMap(a,q){
   let o=`<line x1='24' y1='186' x2='388' y2='186' stroke='#2f3846' stroke-width='2'/><line x1='24' y1='10' x2='24' y2='186' stroke='#2f3846' stroke-width='2'/>`;
+  const P=a.map(p=>[36+p.x*330,176-p.y*156]);
+  if(q>=0&&a[q]){a.map((p,i)=>[i,Math.hypot(P[i][0]-P[q][0],P[i][1]-P[q][1])]).filter(x=>x[0]!==q).sort((x,y)=>x[1]-y[1]).slice(0,2).forEach(([i],j)=>{o+=`<path class='draw'${dl(.5+j*.25)} d='M${P[q][0].toFixed(1)} ${P[q][1].toFixed(1)}L${P[i][0].toFixed(1)} ${P[i][1].toFixed(1)}' stroke='#ffb400' stroke-width='3' fill='none'/>`});
+    o+=`<circle class='pulse' cx='${P[q][0].toFixed(1)}' cy='${P[q][1].toFixed(1)}' r='18' fill='none' stroke='#ffb400' stroke-width='3'/>`}
   a.forEach((p,i)=>{const x=36+p.x*330,y=176-p.y*156,right=p.x<.72;
     o+=`<g class='pop'${dl(i*.18)}><circle cx='${x.toFixed(1)}' cy='${y.toFixed(1)}' r='9' fill='${LCOL[p.c]||LCOL.b}'/>${TXT((right?x+15:x-15).toFixed(1),y.toFixed(1),p.l,fitF(p.l,140,20),`fill='#ffffff' font-weight='700' text-anchor='${right?'start':'end'}'`)}</g>`});
   return o;
@@ -951,14 +991,303 @@ function lvTerm(o){
   const ls=wrapW(o.d||'',30).slice(0,2),fs=fitF(o.w,360,46),y=ls.length?70:100,half=Math.min(170,[...o.w].length*fs*.28);
   return `<g class='in'>${TXT(200,y,o.w,fs,"fill='#ffb400' font-weight='800' text-anchor='middle'")}</g><path class='draw'${dl(.15)} d='M${(200-half).toFixed(1)} ${(y+fs*.62).toFixed(1)}h${(2*half).toFixed(1)}' stroke='#ffb400' stroke-width='4' fill='none'/>`+ls.map((l,i)=>`<g class='in'${dl(.3+i*.1)}>${TXT(200,132+i*30,l,22,"fill='#d7dce3' text-anchor='middle'")}</g>`).join('');
 }
+/* moving pictures: small animated metaphors that play the mechanism a sentence describes */
+const AN=s=>reduceMo()?'':s;
+const KT=a=>{const k=a.map(x=>Math.max(0,Math.min(1,+x)));k[0]=0;k[k.length-1]=1;for(let i=1;i<k.length;i++)k[i]=Math.max(k[i],k[i-1]+.002);for(let i=k.length-1;i>0;i--)if(k[i]>1||k[i]<=k[i-1]){k[i]=Math.min(k[i],1);if(k[i-1]>=k[i])k[i-1]=k[i]-.002}return k.map(x=>x.toFixed(3)).join(';')};
+const f1=x=>(+x).toFixed(1);
+const nfmt=v=>(+v).toLocaleString(L&&L.lang==='en'?'en-US':'pl-PL',{maximumFractionDigits:2});
+const cwid=(t,fs)=>Math.min(170,[...String(t)].length*fs*.56+26);
+function fitChip(t,w,fs){const f=fitF(t,w-14,fs),a=[...String(t)];if(a.length*f*.56<=w-10)return[t,f];const n=Math.max(3,Math.floor((w-16)/(12*.56))-1),tl=n>5?2:0;return[a.slice(0,n-tl).join('')+'…'+(tl?a.slice(-tl).join(''):''),12]}
+function chipS(t,col,fs,w,fill){w=w||cwid(t,fs);const [tt,ff]=fitChip(t,w,fs);return `<rect x='${f1(-w/2)}' y='-14' width='${f1(w)}' height='28' rx='14' fill='${fill||'#2a2108'}' stroke='${col}' stroke-width='3'/>${TXT(0,0,tt,ff,"fill='#ffffff' font-weight='700' text-anchor='middle'")}`}
+function flashAt(attr,base,hot,fr,D,w){
+  w=w||.05;const v=[base],k=[0];
+  fr.slice().sort((a,b)=>a-b).forEach(f=>{const a=Math.max(k[k.length-1],f-w),m=Math.max(a,Math.min(1,f)),b=Math.max(m,Math.min(1,f+w));v.push(base,hot,base);k.push(a,m,b)});
+  v.push(base);k.push(1);
+  return AN(`<animate attributeName='${attr}' values='${v.join(';')}' keyTimes='${KT(k)}' dur='${D}s' repeatCount='indefinite'/>`);
+}
+/* a group that travels along a path; o.still: where it stands when motion is off */
+function mover(inner,path,D,o){
+  o=o||{};
+  if(reduceMo())return o.still==null?'':`<g transform='translate(${o.still})'>${inner}</g>`;
+  const kp=o.kp?` keyPoints='${o.kp}' keyTimes='${o.kt}' calcMode='linear'`:'';
+  const op=o.op?`<animate attributeName='opacity' values='${o.op}' keyTimes='${o.opk}' dur='${D}s' repeatCount='indefinite'/>`:'';
+  return `<g${o.op?` opacity='${o.op.split(';')[0]}'`:''}>${inner}<animateMotion path='${path}' dur='${D}s' repeatCount='indefinite'${kp}/>${op}</g>`;
+}
+const WT="fill='#ffffff' font-weight='700' text-anchor='middle'";
+function lvPipe(o){
+  const n=o.stages.length,bk=!!o.back,ty=bk?78:104,by=ty+72,D=bk?5.2:3.4,g=300/n,xs=o.stages.map((_,i)=>50+g*(i+.5));
+  let s=`<path d='M10 ${ty}H390${bk?`M10 ${by}H390`:''}' stroke='#2f3846' stroke-width='3' stroke-dasharray='2 9' stroke-linecap='round' fill='none'/>`;
+  xs.forEach((x,i)=>{const fr=bk?[.45*(x-30)/340,.5+.45*(370-x)/340]:[(x+60)/520];
+    s+=`<g class='pop'${dl(i*.12)}><rect x='${f1(x-7)}' y='${ty-30}' width='14' height='${bk?by-ty+60:60}' rx='7' fill='#161b24' stroke='#4d8dff' stroke-width='3'>${flashAt('stroke','#4d8dff','#ffb400',fr,D)}</rect>${TXT(f1(x),ty-46,o.stages[i],fitF(o.stages[i],g-8,20),WT)}</g>`});
+  const it=chipS(o.item,'#ffb400',17,Math.min(130,cwid(o.item,17)));
+  if(!bk)return s+mover(it,`M-70 ${ty}H470`,D,{still:`${f1(Math.max(70,xs[0]-g/2))} ${ty}`});
+  s+=mover(it,`M40 ${ty}H360`,D,{kp:'0;1;1',kt:'0;.45;1',op:'1;1;0;0',opk:'0;.47;.47;1',still:`60 ${ty}`});
+  s+=mover(chipS(o.back,'#19c37d',17,Math.min(130,cwid(o.back,17)),'#0d2a1d'),`M360 ${by}H40`,D,{kp:'0;0;1;1',kt:'0;.5;.95;1',op:'0;0;1;1',opk:'0;.49;.49;1'});
+  return s;
+}
+function lvQueue(o){
+  const n=o.items.length,y=92,a=100,b=292,D=1.5*n,gap=(b+40-a)/n,cw=Math.min(Math.max(...o.items.map(t=>cwid(t,14))),gap-8);
+  let s=`<rect x='${a-12}' y='${y-24}' width='${b-a+24}' height='48' rx='24' fill='none' stroke='#2f3846' stroke-width='3'/>`;
+  s+=`<g class='pop'><circle cx='48' cy='${y}' r='22' fill='#161b24' stroke='#4d8dff' stroke-width='3'/><circle class='pulse' cx='48' cy='${y}' r='6' fill='#ffb400'/></g>`+(o.in?TXT(48,y+46,o.in,fitF(o.in,92,18),WT):'');
+  s+=`<g class='pop'${dl(.1)}><circle cx='352' cy='${y}' r='24' fill='#161b24' stroke='#19c37d' stroke-width='3'>${AN(`<animate attributeName='r' values='24;29;24' keyTimes='0;.15;1' dur='${D/n}s' repeatCount='indefinite'/>`)}</circle><g transform='translate(340 ${y-12})'><g>${AN(`<animateTransform attributeName='transform' type='rotate' from='0 12 12' to='360 12 12' dur='4s' repeatCount='indefinite'/>`)}<use href='#gear' width='24' height='24' stroke='#19c37d' stroke-width='2'/></g></g></g>`+(o.out?TXT(352,y+48,o.out,fitF(o.out,92,18),WT):'');
+  o.items.forEach((t,i)=>{const c=chipS(t,'#ffb400',14,cw),bg=f1(-(n-1-i)*D/n);
+    s+=reduceMo()?`<g transform='translate(${f1(b-i*gap)} ${y})'>${c}</g>`:`<g opacity='0'>${c}<animateMotion path='M${a} ${y}H${b+40}' dur='${D}s' begin='${bg}s' repeatCount='indefinite'/><animate attributeName='opacity' values='0;1;1;0' keyTimes='0;.1;.84;1' dur='${D}s' begin='${bg}s' repeatCount='indefinite'/></g>`});
+  return s;
+}
+function lvFan(o){
+  const n=o.to.length,sx=70,sy=100,tx=318,D=2.6,inn=o.in,ys=o.to.map((_,i)=>24+i*152/(n-1));
+  let s='';
+  ys.forEach((y,i)=>{const p=`M${sx+54} ${sy}C214 ${sy} 204 ${f1(y)} ${tx-70} ${f1(y)}`;
+    s+=`<path class='draw'${dl(i*.1)} d='${p}' stroke='#2f3846' stroke-width='3' fill='none'/>`+mover(`<circle r='7' fill='#ffb400'/>`,p,D,{kp:inn?'1;0;0':'0;1;1',kt:'0;.7;1'})});
+  s+=`<g class='pop'><rect x='${sx-54}' y='${sy-24}' width='108' height='48' rx='12' fill='#161b24' stroke='#ffb400' stroke-width='3'>${inn?flashAt('fill','#161b24','#3a2d08',[.72],D,.1):''}</rect>${TXT(sx,sy,o.from,fitF(o.from,96,20),WT)}</g>`;
+  if(o.item)s+=`<g class='in'${dl(.2)}><g transform='translate(${sx} ${sy-48})'>${chipS(o.item,'#ffb400',14,Math.min(132,cwid(o.item,14)))}</g></g>`;
+  ys.forEach((y,i)=>{s+=`<g class='pop'${dl(.15+i*.1)}><rect x='${tx-68}' y='${f1(y-17)}' width='136' height='34' rx='9' fill='#161b24' stroke='#4d8dff' stroke-width='3'>${inn?'':flashAt('stroke','#4d8dff','#19c37d',[.72],D,.1)}</rect>${TXT(tx,f1(y),o.to[i],fitF(o.to[i],124,18),WT)}</g>`});
+  return s;
+}
+function lvLayers(o){
+  const n=o.items.length,top=12,h=176/n,lw=236,px=324,D=3.8,cy=i=>top+i*h+h/2;
+  let s=`<line x1='${px}' y1='${f1(cy(0))}' x2='${px}' y2='${f1(cy(n-1))}' stroke='#2f3846' stroke-width='3' stroke-dasharray='2 8' stroke-linecap='round'/>`;
+  o.items.forEach((t,i)=>{const on=i===o.on,fr=[.5*i/(n-1),1-.5*i/(n-1)];
+    s+=`<g class='in'${dl(i*.1)}><path d='M${lw+16} ${f1(cy(i))}H${px-6}' stroke='#232a35' stroke-width='2'/><rect x='16' y='${f1(top+i*h+3)}' width='${lw}' height='${f1(h-6)}' rx='9' fill='${on?'#2a2108':'#161b24'}' stroke='${on?'#ffb400':'#4d8dff'}' stroke-width='3'>${on?'':flashAt('stroke','#4d8dff','#ffb400',fr,D)}</rect>${TXT(32,f1(cy(i)),t,fitF(t,lw-32,Math.min(22,h*.5)),`fill='${on?'#ffd36b':'#ffffff'}' font-weight='700'`)}</g>`});
+  const p=`M${px} ${f1(cy(0))}V${f1(cy(n-1))}V${f1(cy(0))}`;
+  return s+mover(o.item?chipS(o.item,'#ffb400',14,Math.min(116,cwid(o.item,14))):`<circle r='8' fill='#ffb400'/>`,p,D,{still:`${px} ${f1(cy(0))}`});
+}
+function lvLoop(o){
+  const n=o.steps.length,ex=!!o.exit,cx=ex?150:200,cy=100,r=64,N=ex?o.n:1,lap=2.6,b0=n===4?-45:-90,R=Math.PI/180,P=a=>[cx+r*Math.cos(a*R),cy+r*Math.sin(a*R)];
+  const [qx,qy]=P(b0),[ox,oy]=P(b0+180),C=2*Math.PI*r,ebx=330,arcEx=-b0*R*r,lineEx=ex?ebx-60-(cx+r):0,len=N*C+(ex?arcEx+lineEx:0),T=ex?.9:1,D=+(len/(C/lap)/T).toFixed(2);
+  let path=`M${f1(qx)} ${f1(qy)}`;for(let k=0;k<N;k++)path+=`A${r} ${r} 0 1 1 ${f1(ox)} ${f1(oy)}A${r} ${r} 0 1 1 ${f1(qx)} ${f1(qy)}`;
+  if(ex)path+=`A${r} ${r} 0 0 1 ${cx+r} ${cy}H${ebx-60}`;
+  let s=`<circle cx='${cx}' cy='${cy}' r='${r}' fill='none' stroke='#2f3846' stroke-width='3'/>`;
+  if(ex)s+=`<path class='draw'${dl(.3)} d='M${cx+r} ${cy}H${ebx-62}' stroke='#2f3846' stroke-width='3' fill='none'/><g class='pop'${dl(.35)}><rect x='${ebx-60}' y='${cy-20}' width='120' height='40' rx='10' fill='#0d2a1d' stroke='#19c37d' stroke-width='3'>${flashAt('fill','#0d2a1d','#19c37d',[T],D,.04)}</rect>${TXT(ebx,cy,o.exit,fitF(o.exit,104,20),WT)}</g>`+(N>1?TXT(cx,cy,N+'×',22,"fill='#7d8694' font-weight='800' text-anchor='middle'"):'');
+  s+=mover(`<circle r='8' fill='#ffb400'/>`,path,D,{kp:ex?'0;1;1':null,kt:'0;'+T+';1',still:`${f1(qx)} ${f1(qy)}`});
+  o.steps.forEach((t,i)=>{const a=b0+360*i/n,[x,y]=P(a),w=Math.min(cwid(t,15),n===4?84:104),fr=[];for(let k=0;k<N;k++)fr.push(T*(k*C+(a-b0)*R*r)/len);
+    s+=`<g class='pop'${dl(i*.12)}><g transform='translate(${f1(x)} ${f1(y)})'><rect x='${f1(-w/2)}' y='-14' width='${f1(w)}' height='28' rx='14' fill='#161b24' stroke='#4d8dff' stroke-width='3'>${flashAt('stroke','#4d8dff','#ffb400',fr,D,.04)}</rect>${TXT(0,0,t,fitF(t,w-14,15),WT)}</g></g>`});
+  return s;
+}
+function lvFunnel(o){
+  const n=o.in.length,cw=Math.min(64,360/n-8),pos=i=>200+(i-(n-1)/2)*(cw+8),k=o.keep.length,qos=j=>200+(j-(k-1)/2)*(cw+8),y0=22,y1=178,b=.8;
+  let s=`<path d='M70 50H330L226 118V138H174V118Z' fill='#0f141c' stroke='#4d8dff' stroke-width='3' stroke-linejoin='round'/>`+(o.by?TXT(200,74,o.by,fitF(o.by,170,18),"fill='#ffb400' font-weight='700' text-anchor='middle'"):'');
+  o.in.forEach((t,i)=>{const kj=o.keep.indexOf(i),x=f1(pos(i)),c=chipS(t,'#4d8dff',14,cw,'#161b24');
+    if(reduceMo()){s+=`<g transform='translate(${x} ${y0})' opacity='.3'>${c}</g>`+(kj<0?`<path d='M${f1(pos(i)-cw/2+8)} ${y0}H${f1(pos(i)+cw/2-8)}' stroke='#ff5a4f' stroke-width='3'/>`:'');return}
+    const strike=`<path d='M${f1(pos(i)-cw/2+8)} ${y0}H${f1(pos(i)+cw/2-8)}' stroke='#ff5a4f' stroke-width='3' stroke-linecap='round' opacity='0'><animate attributeName='opacity' to='1' begin='${b}s' dur='.3s' fill='freeze'/></path>`;
+    s+=kj<0?`<g transform='translate(${x} ${y0})'><g class='pop'${dl(i*.08)}>${c}</g><animate attributeName='opacity' to='0.3' begin='${b}s' dur='.4s' fill='freeze'/></g>${strike}`
+      :`<g transform='translate(${x} ${y0})'><g class='pop'${dl(i*.08)}>${c}</g><animate attributeName='opacity' to='0.2' begin='${(b+kj*.3).toFixed(2)}s' dur='.2s' fill='freeze'/></g>`;
+  });
+  o.keep.forEach((i,j)=>{const c=chipS(o.in[i],'#19c37d',14,cw,'#0d2a1d'),bj=(b+j*.3).toFixed(2);
+    s+=reduceMo()?`<g transform='translate(${f1(qos(j))} ${y1})'>${c}</g>`:`<g opacity='0'>${c}<animate attributeName='opacity' from='0' to='1' begin='${bj}s' dur='.15s' fill='freeze'/><animateMotion path='M${f1(pos(i))} ${y0}C${f1(pos(i))} 70 200 60 200 110S${f1(qos(j))} 150 ${f1(qos(j))} ${y1}' begin='${bj}s' dur='1.1s' fill='freeze'/></g>`});
+  return s;
+}
+function lvSplit(o){
+  const n=o.parts.length,X=40,W=320,gap=14,pw=(W-(n-1)*gap)/n,sw=W/n,wy=30,py=136,h=42,j=!!o.join,b=.5,rm=reduceMo();
+  let s=`<g opacity='${j?(rm?1:.25):(rm?.3:1)}'><rect x='${X}' y='${wy}' width='${W}' height='${h}' rx='10' fill='#161b24' stroke='#ffb400' stroke-width='3'/>${TXT(200,wy+h/2,o.whole,fitF(o.whole,W-20,22),"fill='#ffffff' font-weight='800' text-anchor='middle'")}${AN(`<animate attributeName='opacity' to='${j?1:.3}' begin='${j?b+1:b}s' dur='.4s' fill='freeze'/>`)}</g>`;
+  if(!j)for(let i=1;i<n;i++){const x=X+i*sw;s+=`<path class='draw'${dl(b-.3+i*.05)} d='M${f1(x)} ${wy-4}l6 ${h/2}l-10 ${h/2+8}' stroke='#ffb400' stroke-width='2' fill='none'/>`}
+  o.parts.forEach((t,i)=>{const px=X+i*(pw+gap),dx=f1(X+i*sw-px),dy=wy-py,box=`<rect x='${f1(px)}' y='${py}' width='${f1(pw)}' height='${h}' rx='10' fill='#161b24' stroke='#4d8dff' stroke-width='3'/>${TXT(f1(px+pw/2),py+h/2,t,fitF(t,pw-12,18),WT)}`;
+    if(rm){s+=`<g opacity='${j?.3:1}'>${box}</g>`;return}
+    s+=j?`<g>${box}<animateTransform attributeName='transform' type='translate' from='0 0' to='${dx} ${dy}' begin='${(b+i*.08).toFixed(2)}s' dur='.7s' fill='freeze'/><animate attributeName='opacity' to='0' begin='${b+1}s' dur='.3s' fill='freeze'/></g>`
+      :`<g transform='translate(${dx} ${dy})' opacity='0'>${box}<animate attributeName='opacity' to='1' begin='${b}s' dur='.2s' fill='freeze'/><animateTransform attributeName='transform' type='translate' from='${dx} ${dy}' to='0 0' begin='${(b+.1+i*.08).toFixed(2)}s' dur='.7s' fill='freeze'/></g>`});
+  return s;
+}
+function lvRace(a){
+  const n=a.length,tm=Math.max(...a.map(x=>x.t))||1,lh=Math.min(62,176/n),top=(200-lh*n)/2,x0=118,x1=292,D=3.8,cols=['#19c37d','#4d8dff','#ffb400'];
+  let s=`<path d='M${x1+10} ${f1(top+4)}V${f1(top+lh*n-4)}' stroke='#ffb400' stroke-width='3' stroke-dasharray='5 5'/>`;
+  a.forEach((x,i)=>{const y=f1(top+i*lh+lh/2),f=Math.max(.05,.78*x.t/tm),lab=nfmt(x.t)+(x.u?' '+x.u:'');
+    s+=`<g class='in'${dl(i*.1)}>${TXT(x0-16,y,x.l,fitF(x.l,x0-22,20),"fill='#d7dce3' text-anchor='end'")}<line x1='${x0}' y1='${y}' x2='${x1}' y2='${y}' stroke='#2f3846' stroke-width='3' stroke-linecap='round'/></g>`;
+    s+=mover(`<circle r='10' fill='${cols[i%3]}'/>`,`M${x0} ${y}H${x1}`,D,{kp:'0;1;1',kt:`0;${f.toFixed(3)};1`,still:`${x1} ${y}`});
+    s+=`<g opacity='${reduceMo()?1:0}'>${TXT(x1+22,y,lab,fitF(lab,84,20),"fill='#ffffff' font-weight='800'")}${AN(`<animate attributeName='opacity' values='0;0;1;1' keyTimes='0;${f.toFixed(3)};${Math.min(1,f+.02).toFixed(3)};1' dur='${D}s' repeatCount='indefinite'/>`)}</g>`});
+  return s;
+}
+function lvTime(o){
+  const ev=o.ev,n=ev.length,t0=ev[0].t,sp=(ev[n-1].t-t0)||1,x0=40,x1=352,y=104,D=4.2,T=.85,X=t=>x0+(t-t0)/sp*(x1-x0);
+  let s=`<path d='M18 ${y}H378' stroke='#2f3846' stroke-width='3'/><path d='M386 ${y}l-10 -6v12z' fill='#2f3846'/>`;
+  s+=mover(`<path d='M0 -62V62' stroke='#ffb400' stroke-width='2' opacity='.6'/>`,`M${x0} ${y}H${x1}`,D,{kp:'0;1;1',kt:`0;${T};1`});
+  ev.forEach((e,i)=>{const x=X(e.t),up=i%2===0,f=T*(x-x0)/(x1-x0),tl=nfmt(e.t)+(o.u?' '+o.u:''),sw=Math.max(40,Math.min(150,(x1-x0)/Math.max(1,n-1)*2-8,2*Math.min(x,400-x)-8));
+    s+=`<g class='in'${dl(i*.08)}>${TXT(f1(x),up?y-50:y+50,e.l,fitF(e.l,sw,20),WT)}${TXT(f1(x),up?y-26:y+26,tl,fitF(tl,sw,15),"fill='#a3acb9' text-anchor='middle'")}</g><circle cx='${f1(x)}' cy='${y}' r='8' fill='#ffb400'>${AN(`<animate attributeName='r' values='3;3;12;8;8' keyTimes='${KT([0,f,f+.03,f+.07,1])}' dur='${D}s' repeatCount='indefinite'/>`)}</circle>`});
+  return s;
+}
+function lvGate(o){
+  const gx=236,y=114,D=3.4,ok=o.ok,cw=Math.min(130,cwid(o.item,16)),stop=gx-cw/2-14,fa=.9*(stop+70)/540,rm=reduceMo();
+  let s=TXT(gx,28,o.rule,fitF(o.rule,330,22),"fill='#ffb400' font-weight='800' text-anchor='middle'")+`<path d='M10 ${y}H390' stroke='#2f3846' stroke-width='3' stroke-dasharray='2 9' stroke-linecap='round'/><rect x='${gx-9}' y='${y-62}' width='18' height='10' rx='3' fill='#2f3846'/><rect x='${gx-9}' y='${y+52}' width='18' height='10' rx='3' fill='#2f3846'/>`;
+  s+=`<rect x='${gx-6}' y='${y-50}' width='12' height='${ok&&rm?10:100}' rx='6' fill='#161b24' stroke='#4d8dff' stroke-width='3'>${ok?flashAt('stroke','#4d8dff','#19c37d',[fa+.04],D,.08)+AN(`<animate attributeName='height' values='100;100;10;10;100;100' keyTimes='${KT([0,fa-.1,fa-.02,.8,.9,1])}' dur='${D}s' repeatCount='indefinite'/>`):flashAt('stroke','#4d8dff','#ff5a4f',[.44],D,.12)}</rect>`;
+  const it=chipS(o.item,'#ffb400',16,cw);
+  if(ok){s+=mover(it,`M-70 ${y}H470`,D,{kp:'0;1;1',kt:'0;.9;1',still:`${gx+cw/2+30} ${y}`});
+    s+=`<g opacity='${rm?1:0}'><use href='#check' x='${gx+22}' y='${y+28}' width='30' height='30' stroke='#19c37d' stroke-width='3'/>${AN(`<animate attributeName='opacity' values='0;0;1;1;0' keyTimes='${KT([0,fa,fa+.03,.85,1])}' dur='${D}s' repeatCount='indefinite'/>`)}</g>`}
+  else{const l1=stop+70,l2=stop-24,ka=(l1/(l1+l2)).toFixed(3);
+    s+=mover(it,`M-70 ${y}H${f1(stop)}H24`,D,{kp:`0;${ka};1;1`,kt:'0;.4;.78;1',still:`${f1(stop)} ${y}`});
+    s+=`<g opacity='${rm?1:0}'><use href='#cross' x='${gx+16}' y='${y+28}' width='30' height='30' stroke='#ff5a4f' stroke-width='3'/>${AN(`<animate attributeName='opacity' values='0;0;1;1;0' keyTimes='${KT([0,.39,.42,.85,1])}' dur='${D}s' repeatCount='indefinite'/>`)}</g>`}
+  return s;
+}
+function lvGraph(o){
+  const n=o.nodes.length,E=o.edges,lev=Array(n).fill(-1),inc=Array(n).fill(0);
+  E.forEach(e=>inc[e[1]]++);
+  for(let i=0;i<n;i++)if(!inc[i])lev[i]=0;
+  if(lev.every(l=>l<0))lev[0]=0;
+  for(let it=0;it<n;it++){let ch=false;E.forEach(([a,b])=>{if(lev[a]>=0&&lev[b]<lev[a]+1&&lev[a]<3){lev[b]=lev[a]+1;ch=true}});if(!ch)break}
+  for(let i=0;i<n;i++)if(lev[i]<0)lev[i]=0;
+  const C=Math.max(...lev)+1,cols=[...Array(C)].map(()=>[]);lev.forEach((l,i)=>cols[l].push(i));
+  const colW=372/C,nw=Math.min(130,colW-22),pos=[];
+  cols.forEach((c,ci)=>c.forEach((i,ri)=>{pos[i]=[14+colW*(ci+.5),200*(ri+1)/(c.length+1)]}));
+  const pe=new Set();for(let i=1;i<o.path.length;i++)pe.add(o.path[i-1]+'>'+o.path[i]);
+  let s=`<defs><marker id='ga' viewBox='0 0 10 10' refX='5' refY='5' markerWidth='4' markerHeight='4' orient='auto'><path d='M0 0L10 5L0 10z' fill='#7d8694'/></marker><marker id='gb' viewBox='0 0 10 10' refX='5' refY='5' markerWidth='3.5' markerHeight='3.5' orient='auto'><path d='M0 0L10 5L0 10z' fill='#ffb400'/></marker></defs>`;
+  E.forEach(([a,b],i)=>{const [ax,ay]=pos[a],[bx,by]=pos[b],on=pe.has(a+'>'+b);
+    s+=`<path class='draw'${dl(.2+i*.06)} d='M${f1(ax)} ${f1(ay)}L${f1((ax+bx)/2)} ${f1((ay+by)/2)}L${f1(bx)} ${f1(by)}' stroke='${on?'#ffb400':'#3a4352'}' stroke-width='${on?4:3}' fill='none' marker-mid='url(#${on?'gb':'ga'})'/>`});
+  let D=0,cum=[0];
+  if(o.path.length>1){for(let i=1;i<o.path.length;i++){const [ax,ay]=pos[o.path[i-1]],[bx,by]=pos[o.path[i]];cum.push(cum[i-1]+Math.hypot(bx-ax,by-ay))}
+    D=+(1+o.path.length*.7).toFixed(1);
+    s+=mover(`<circle r='8' fill='#ffb400'/>`,'M'+o.path.map(i=>f1(pos[i][0])+' '+f1(pos[i][1])).join('L'),D,{kp:'0;1;1',kt:'0;.85;1'})}
+  const tot=cum[cum.length-1]||1;
+  o.nodes.forEach((t,i)=>{const [x,y]=pos[i],k=o.path.indexOf(i);
+    s+=`<g class='pop'${dl(i*.08)}><rect x='${f1(x-nw/2)}' y='${f1(y-15)}' width='${f1(nw)}' height='30' rx='8' fill='#161b24' stroke='${k>=0?'#ffb400':'#4d8dff'}' stroke-width='3'>${k>=0&&D?flashAt('fill','#161b24','#3a2d08',[.85*cum[k]/tot],D,.06):''}</rect>${TXT(f1(x),f1(y),t,fitF(t,nw-12,16),WT)}</g>`});
+  return s;
+}
+function lvMorph(o){
+  const D=3.6,y=92,lab=(x,t,c)=>t?TXT(x,154,t,fitF(t,124,18),`fill='${c}' font-weight='700' text-anchor='middle'`):'';
+  let s=`<g class='pop'><rect x='20' y='57' width='96' height='70' rx='10' fill='none' stroke='#4d8dff' stroke-width='3' stroke-dasharray='6 5'/><path d='M34 72h40M44 86h56M30 100h28M50 114h44' stroke='#7d8694' stroke-width='4' stroke-linecap='round'/></g>${lab(68,o.from,'#ffffff')}`;
+  s+=`<path d='M118 ${y}H156M244 ${y}H282' stroke='#2f3846' stroke-width='3'/>`;
+  s+=`<g class='pop'${dl(.15)}><rect x='160' y='60' width='80' height='64' rx='14' fill='#161b24' stroke='#ffb400' stroke-width='3'>${flashAt('fill','#161b24','#3a2d08',[.42],D,.12)}</rect><g transform='translate(182 74)'><g>${AN(`<animateTransform attributeName='transform' type='rotate' from='0 18 18' to='360 18 18' dur='5s' repeatCount='indefinite'/>`)}<use href='#gear' width='36' height='36' stroke='#ffb400' stroke-width='2'/></g></g></g>${lab(200,o.via,'#ffb400')}`;
+  s+=`<g class='pop'${dl(.3)}><rect x='284' y='57' width='96' height='70' rx='10' fill='#0d2a1d' stroke='#19c37d' stroke-width='3'>${flashAt('stroke','#19c37d','#ffffff',[.86],D,.06)}</rect><path d='M284 80h96M284 104h96M318 57v70' stroke='#19c37d' stroke-width='2' opacity='.6'/></g>${lab(332,o.to,'#ffffff')}`;
+  s+=mover(`<circle r='7' fill='#ffb400'/>`,`M116 ${y}H182`,D,{kp:'0;1;1;1',kt:'0;.3;.31;1',op:'1;1;0;0',opk:'0;.3;.31;1'});
+  s+=mover(`<circle r='7' fill='#19c37d'/>`,`M218 ${y}H300`,D,{kp:'0;0;1;1',kt:'0;.55;.85;1',op:'0;0;1;1;0',opk:'0;.55;.56;.86;1'});
+  return s;
+}
+/* scenes: a small language for moving pictures. Nodes on a 5×3 grid, then timed steps:
+   go (a token travels along nodes), hit (a node changes state), mark (a badge on a node).
+   Presets are ready scenes of well-known mechanisms; their labels are slots the lesson fills in its own language. */
+const PRESETS={
+'cache-aside':['app:0,1:server cache:4,0:cache db:4,2:db',{app:'App',cache:'Cache',db:'Database',item:'get key',data:'value'},'app>cache $item|@cache ✗|app>db $item|db>app $data !g|app>cache $data !g|@cache ✓'],
+'request-response':['client:0,1:browser server:2,1:server db:4,1:db',{client:'Browser',server:'Server',db:'Database',req:'request',res:'response'},'client>server>db $req|db>server>client $res !g'],
+'load-balancer':['client:0,1:user lb:2,1:gear s1:4,0:server s2:4,1:server s3:4,2:server',{client:'Clients',lb:'Load balancer',s1:'Server 1',s2:'Server 2',s3:'Server 3'},'client>lb>s1 1|client>lb>s2 2|client>lb>s3 3|client>lb>s1 4'],
+'rate-limit':['client:0,1:user limiter:2,1:clock api:4,1:api',{client:'Client',limiter:'Limiter',api:'API',req:'request'},'@limiter 2|client>limiter>api $req|@limiter 1|client>limiter>api $req|@limiter 0|client>limiter 429 !r +back|#limiter r'],
+'circuit-breaker':['svc:0,1:server breaker:2,1:warn dep:4,1:cloud',{svc:'Service',breaker:'Breaker',dep:'Dependency',req:'call',open:'open'},'svc>breaker>dep $req|@dep ✗|svc>breaker>dep $req|@dep ✗|#breaker r|@breaker $open|svc>breaker ✗ !r +back'],
+'retry-dead-letter':['queue:0,1:queue consumer:2,1:gear dlq:4,2:warn',{queue:'Queue',consumer:'Consumer',dlq:'Dead letters',msg:'message'},'queue>consumer $msg|@consumer 1✗|queue>consumer $msg|@consumer 2✗|queue>consumer $msg|@consumer 3✗|consumer>dlq $msg !r|@dlq 1'],
+'outbox':['api:0,1:api db:2,0:db outbox:2,2:table relay:4,2:gear bus:4,0:queue',{api:'API',db:'Orders',outbox:'Outbox',relay:'Relay',bus:'Bus',item:'order',event:'event'},'api>db $item|api>outbox $event +and|@db ✓|@outbox ✓ +and|outbox>relay>bus $event !g'],
+'saga':['orch:0,1:gear a:4,0:server b:4,1:server c:4,2:server',{orch:'Saga',a:'Payment',b:'Stock',c:'Shipping',undo:'undo'},'orch>a 1|@a ✓|orch>b 2|@b ✓|orch>c 3|@c ✗|orch>b $undo !r|@b ↩|orch>a $undo !r|@a ↩'],
+'competing-consumers':['queue:0,1:queue w1:4,0:gear w2:4,1:gear w3:4,2:gear',{queue:'Queue',w1:'Worker 1',w2:'Worker 2',w3:'Worker 3'},'queue>w1 1|queue>w2 2 +and|queue>w3 3 +and|queue>w1 4|queue>w2 5 +and'],
+'pub-sub':['pub:0,1:api bus:2,1:queue s1:4,0:server s2:4,1:server s3:4,2:server',{pub:'Publisher',bus:'Bus',s1:'Search',s2:'Mail',s3:'Audit',event:'event'},'pub>bus $event|bus>s1 $event|bus>s2 $event +and|bus>s3 $event +and|@s1 ✓|@s2 ✓ +and|@s3 ✓ +and'],
+'idempotency':['client:0,1:user api:2,1:api keys:2,0:key db:4,1:db',{client:'Client',api:'API',keys:'Keys',db:'Database',key:'key 7f3',res:'saved'},'client>api>db $key|@db 1|api>keys $key +and|client>api $key|api>keys $key !g +back|@keys ✓|api>client $res !g'],
+'cqrs':['user:0,1:user write:2,0:db bus:4,1:queue read:2,2:db',{user:'User',write:'Write model',bus:'Events',read:'Read model',cmd:'command',event:'event',query:'query'},'user>write $cmd|write>bus>read $event|@read ✓|user>read $query !g +back'],
+'event-sourcing':['app:0,1:server log:2,1:table state:4,1:doc',{app:'App',log:'Event log',state:'State',event:'event',replay:'replay'},'app>log $event|@log 1|app>log $event|@log 2|app>log $event|@log 3|log>state $replay !g|@state ✓'],
+'dependency-injection':['container:0,1:gear ctrl:2,0:code svc:4,0:code repo:4,2:code dbc:2,2:db',{container:'Container',ctrl:'Controller',svc:'Service',repo:'Repository',dbc:'DbContext',need:'needs'},'container>ctrl $need|ctrl>svc $need|svc>repo $need|repo>dbc $need|@dbc ✓|@repo ✓|@svc ✓|@ctrl ✓'],
+'async-await':['r1:0,0:user r2:0,2:user thread:2,1:gear io:4,1:db',{r1:'Request 1',r2:'Request 2',thread:'Thread',io:'Database',await:'await',done:'done'},'r1>thread 1|thread>io $await|r2>thread 2|thread>r2 2 !g|io>thread $done !g|thread>r1 1 !g'],
+'deadlock':['t1:0,0:gear t2:0,2:gear a:4,0:lock b:4,2:lock',{t1:'Thread 1',t2:'Thread 2',a:'Lock A',b:'Lock B'},'t1>a 1|@a 1|t2>b 2 +and|@b 2 +and|t1>b 1 !r +wait|t2>a 2 !r +wait +and|@t1 ⏳|@t2 ⏳ +and'],
+'race-condition':['t1:0,0:gear t2:0,2:gear counter:4,1:table',{t1:'Thread 1',t2:'Thread 2',counter:'counter'},'@counter 5|counter>t1 5|counter>t2 5 +and|t1>counter 6|t2>counter 6 +and|@counter 6≠7|#counter r'],
+'mutex':['t1:0,0:gear t2:0,2:gear lock:2,1:lock res:4,1:db',{t1:'Thread 1',t2:'Thread 2',lock:'lock',res:'Resource'},'t1>lock>res 1|t2>lock 2 +wait2 +and|res>lock>t1 1 !g|lock>res 2|res>lock>t2 2 !g'],
+'pagination':['client:0,1:browser api:4,1:api',{client:'Client',api:'API',page:'page',rows:'20 rows'},'client>api $page 1|api>client $rows !g|@client 20|client>api $page 2|api>client $rows !g|@client 40|client>api $page 3|api>client $rows !g|@client 60'],
+'sharding':['router:0,1:gear s1:4,0:db s2:4,1:db s3:4,2:db',{router:'Router',s1:'Shard 1',s2:'Shard 2',s3:'Shard 3'},'router>s2 id 7|router>s1 id 12|router>s3 id 3|router>s2 id 25'],
+'replication':['client:0,1:user primary:2,1:db r1:4,0:db r2:4,2:db',{client:'App',primary:'Primary',r1:'Replica 1',r2:'Replica 2',write:'write',read:'read'},'client>primary $write|@primary ✓|primary>r1 $write|primary>r2 $write +and|@r1 ✓|@r2 ✓ +and|client>r1 $read !g +back'],
+'cdn':['user:0,1:user edge:2,1:cloud origin:4,1:server',{user:'User',edge:'CDN edge',origin:'Origin',file:'image'},'user>edge>origin $file|origin>edge>user $file !g|@edge ✓|user>edge $file !g +back'],
+'jwt-auth':['user:0,1:user auth:4,0:key api:4,2:api',{user:'User',auth:'Auth server',api:'API',login:'login',token:'JWT',data:'data'},'user>auth $login|auth>user $token !g|user>api $token|@api ✓|api>user $data !g'],
+'webhook':['provider:0,1:cloud app:4,1:api',{provider:'Provider',app:'Your API',event:'event'},'provider>app $event|@app ✓|app>provider 200 !g'],
+'polling':['client:0,1:browser server:4,1:server',{client:'Client',server:'Server',data:'data'},'client>server ? +back|client>server ? +back|client>server ?|server>client $data !g'],
+'garbage-collection':['root:0,1:folder a:2,0:doc b:4,0:doc c:3,2:doc',{root:'Roots',a:'Order',b:'Items',c:'Old cart',mark:'reach'},'root>a>b $mark|@a ✓|@b ✓ +and|#c r|@c ✗'],
+'change-tracking':['code:0,1:code ctx:2,1:table db:4,1:db',{code:'Your code',ctx:'DbContext',db:'Database',change:'Name = "X"',state:'Modified',sql:'UPDATE'},'code>ctx $change|@ctx $state|ctx>db $sql|@db ✓'],
+'n-plus-one':['app:0,1:server db:4,1:db',{app:'App',db:'Database'},'app>db 1 +back|app>db +1 +back|app>db +1 +back|app>db +1 +back|@app N+1|#app r'],
+'transaction':['app:0,1:server a:4,0:db b:4,2:db',{app:'App',a:'Account A',b:'Account B',debit:'−100',credit:'+100',undo:'rollback'},'app>a $debit|@a ✓|app>b $credit|@b ✗|#b r|app>a $undo !r|@a ↩'],
+'background-job':['timer:0,1:clock job:2,1:gear db:4,1:db',{timer:'Timer',job:'Job',db:'Database',tick:'tick',item:'cleanup'},'timer>job $tick|job>db $item|@db 1|timer>job $tick|job>db $item|@db 2'],
+'routing':['client:0,1:browser router:2,1:gear e1:4,0:code e2:4,1:code e3:4,2:code',{client:'Client',router:'Router',e1:'GET /orders',e2:'GET /users',e3:'POST /users',route:'GET /users'},'client>router>e2 $route|@e2 ✓|e2>router>client 200 !g'],
+'config-layers':['s1:0,0:doc s2:0,1:gear s3:0,2:key opt:4,1:code',{s1:'appsettings',s2:'Environment',s3:'Secrets',opt:'IOptions'},'s1>opt 1|s2>opt 2|s3>opt 3|@opt ✓'],
+'rag':['user:0,1:user embed:2,0:vector vdb:4,0:db llm:3,2:model',{user:'User',embed:'Embedding',vdb:'Vector DB',llm:'LLM',q:'question',chunks:'3 chunks',answer:'answer'},'user>embed>vdb $q|vdb>llm $chunks !g|user>llm $q +and|llm>user $answer !g'],
+'tokenizer':['text:0,1:doc tok:2,1:gear model:4,1:model',{text:'Text',tok:'Tokenizer',model:'Model',input:'"Hello world"',ids:'[15496, 995]'},'text>tok $input|tok>model $ids !g|@model ✓'],
+'next-token':['prompt:0,1:doc model:4,1:model',{prompt:'Prompt',model:'LLM',text:'context',tok:'+ token'},'prompt>model $text|model>prompt $tok !g|@prompt 1|prompt>model $text|model>prompt $tok !g|@prompt 2|prompt>model $text|model>prompt $tok !g|@prompt 3'],
+'tool-calling':['model:0,1:model app:2,1:server tool:4,1:gear',{model:'LLM',app:'App',tool:'Tool',call:'tool call',args:'city=Rome',result:'result'},'model>app $call|app>tool $args|tool>app>model $result !g|@model ✓'],
+'reranking':['ret:0,1:search rr:2,1:chart llm:4,1:model',{ret:'Retriever',rr:'Reranker',llm:'LLM',many:'50 docs',few:'top 5'},'ret>rr $many|@rr $few|rr>llm $few !g'],
+'batching':['r1:0,0:user r2:0,1:user r3:0,2:user batcher:2,1:queue gpu:4,1:model',{r1:'Request 1',r2:'Request 2',r3:'Request 3',batcher:'Batcher',gpu:'GPU',batch:'batch ×3'},'r1>batcher 1|r2>batcher 2 +and|r3>batcher 3 +and|batcher>gpu $batch|@gpu ✓'],
+'streaming':['llm:0,1:model client:4,1:browser',{llm:'LLM',client:'Client',p1:'Hel',p2:'lo',p3:' wor',p4:'ld!'},'llm>client $p1|llm>client $p2|llm>client $p3|llm>client $p4|@client ✓'],
+'prompt-cache':['app:0,1:server cache:2,1:cache llm:4,1:model',{app:'App',cache:'Prompt cache',llm:'LLM',prefix:'prefix',fast:'fast'},'app>cache>llm $prefix|@cache ✓|app>cache $prefix !g +back|@app $fast'],
+'mcp':['host:0,1:chat server:2,1:server tool:4,1:gear',{host:'Claude',server:'MCP server',tool:'Tool',list:'tools/list',tools:'3 tools',call:'call',result:'result'},'host>server $list|server>host $tools !g|host>server>tool $call|tool>server>host $result !g'],
+'fine-tuning':['base:0,0:model data:0,2:doc train:2,1:gear tuned:4,1:model',{base:'Base model',data:'Examples',train:'Training',tuned:'Tuned model',w:'weights',ex:'1000 pairs'},'base>train $w|data>train $ex +and|train>tuned $w !g|@tuned ✓'],
+'guardrails':['user:0,0:user inf:2,0:lock llm:4,0:model outf:4,2:lock out:2,2:chat',{user:'User',inf:'Input check',llm:'LLM',outf:'Output check',out:'Answer',q:'question',a:'answer',bad:'injection'},'user>inf>llm $q|llm>outf>out $a !g|@outf ✓|user>inf $bad !r +back|@inf ✗']
+};
+const PRESET_NAMES=Object.keys(PRESETS);
+function sceneOf(sc){
+  if(!sc||typeof sc!=='object'||Array.isArray(sc))return null;
+  const S=(x,n)=>String(x==null?'':x).trim().slice(0,n),CO=c=>['a','b','g','r'].includes(c)?c:'';
+  const N=[],ids=new Set();
+  (Array.isArray(sc.n)?sc.n:[]).slice(0,7).forEach(x=>{if(!x||typeof x!=='object')return;const id=S(x.id,16);if(!id||ids.has(id))return;ids.add(id);
+    const at=Array.isArray(x.at)&&x.at.length===2&&isFinite(+x.at[0])&&isFinite(+x.at[1])?[Math.max(0,Math.min(4,+x.at[0])),Math.max(0,Math.min(2,+x.at[1]))]:null;
+    N.push({id,l:S(x.l,22)||id,i:ICON_NAMES.has(x.i)?x.i:'',c:CO(x.c)||'b',at})});
+  if(N.length<2)return null;
+  if(N.some(x=>!x.at))N.forEach((x,i)=>{x.at=[i*4/(N.length-1),1]});
+  const steps=[];
+  (Array.isArray(sc.s)?sc.s:[]).slice(0,10).forEach(st=>{if(!st||typeof st!=='object')return;const and=st.and===true;
+    if(Array.isArray(st.go)){const p=st.go.map(x=>S(x,16)).filter(x=>ids.has(x)).filter((x,i,a)=>!i||x!==a[i-1]).slice(0,6);if(p.length<2)return;
+      const w=st.wait===true?99:Number.isInteger(+st.wait)&&+st.wait>0?Math.min(9,+st.wait):0;
+      steps.push({go:p,t:S(st.t,18),c:CO(st.c)||'a',back:st.back===true,wait:w,and})}
+    else if(ids.has(S(st.hit,16)))steps.push({hit:S(st.hit,16),c:CO(st.c)||'a',and});
+    else if(ids.has(S(st.mark,16))&&S(st.t,10))steps.push({mark:S(st.mark,16),t:S(st.t,10),and})});
+  if(!steps.length)return null;
+  steps[0].and=false;
+  const E=[],seen=new Set(),add=(a,b)=>{const q=a<b?a+'|'+b:b+'|'+a;if(a!==b&&!seen.has(q)){seen.add(q);E.push([a,b])}};
+  (Array.isArray(sc.e)?sc.e:[]).forEach(e=>{if(Array.isArray(e)&&ids.has(S(e[0],16))&&ids.has(S(e[1],16)))add(S(e[0],16),S(e[1],16))});
+  steps.forEach(s=>{if(s.go)for(let i=1;i<s.go.length;i++)add(s.go[i-1],s.go[i])});
+  return{n:N,e:E.slice(0,14),s:steps};
+}
+function presetOf(name,l){
+  const p=PRESETS[name];if(!p)return null;
+  const L=Object.assign({},p[1]);
+  if(l&&typeof l==='object')for(const k in l)if(k in L){const v=String(l[k]==null?'':l[k]).trim().slice(0,22);if(v)L[k]=v}
+  const sub=t=>t.replace(/\$(\w+)/g,(m,k)=>L[k]!=null?L[k]:m);
+  const n=p[0].split(' ').map(e=>{const [id,at,i,c]=e.split(':'),xy=at.split(',').map(Number);return{id,l:L[id]||id,at:xy,i:i||'',c:c||'b'}});
+  const s=p[2].split('|').map(str=>{const tk=str.trim().split(' '),f=tk.filter(x=>/^\+(and|back|wait\d*)$/.test(x)),col=(tk.find(x=>/^![abgr]$/.test(x))||'').slice(1),rest=tk.filter(x=>!f.includes(x)&&!/^![abgr]$/.test(x)),o={and:f.includes('+and')};
+    const w=f.find(x=>x.startsWith('+wait'));
+    if(rest[0].startsWith('@')){o.mark=rest[0].slice(1);o.t=sub(rest.slice(1).join(' '))}
+    else if(rest[0].startsWith('#')){o.hit=rest[0].slice(1);o.c=rest[1]||'a'}
+    else{o.go=rest[0].split('>');o.t=sub(rest.slice(1).join(' '));o.c=col||'a';o.back=f.includes('+back');if(w)o.wait=w.length>5?+w.slice(5):true}
+    return o});
+  return sceneOf({n,s});
+}
+const TINT={a:'#2a2108',b:'#0f1a2e',g:'#0d2a1d',r:'#2a1214'};
+function holdAnim(attr,base,ch,D){
+  if(!ch.length||reduceMo())return'';
+  const v=[base],k=[0];
+  ch.slice().sort((a,b)=>a[0]-b[0]).forEach(([f,val])=>{v.push(v[v.length-1],val);k.push(f,f+.015)});
+  v.push(v[v.length-1],base,base);k.push(.975,.99,1);
+  return `<animate attributeName='${attr}' values='${v.join(';')}' keyTimes='${KT(k)}' dur='${D}s' repeatCount='indefinite'/>`;
+}
+function lvScene(o){
+  const N=o.n,ix={};N.forEach((x,i)=>{ix[x.id]=i});
+  const cs=N.map(x=>x.at[0]),rs=N.map(x=>x.at[1]),c0=Math.min(...cs),c1=Math.max(...cs),r0=Math.min(...rs),r1=Math.max(...rs);
+  const P=N.map(x=>[c1>c0?62+(x.at[0]-c0)/(c1-c0)*276:200,r1>r0?30+(x.at[1]-r0)/(r1-r0)*140:100]);
+  const NW=N.map((x,i)=>{let g=999;N.forEach((y,j)=>{if(i!==j&&Math.abs(P[i][1]-P[j][1])<50)g=Math.min(g,Math.abs(P[i][0]-P[j][0]))});return Math.max(50,Math.min(120,g-12,2*Math.min(P[i][0],400-P[i][0])-6))});
+  const H=x=>x.i?48:32,rm=reduceMo();
+  // timeline: each step gets a start and an end, in seconds
+  const T=[];let gs=.4,ge=.4;
+  o.s.forEach(st=>{const d=st.go?(.7+.42*(st.go.length-1))*(st.back?2:1):st.hit?.45:.4,s=st.and?gs:ge;if(!st.and)gs=s;T.push([s,s+d]);ge=Math.max(ge,s+d)});
+  const D=+(ge+1.4).toFixed(2),F=x=>x/D;
+  let s='';
+  o.e.forEach(([a,b])=>{const [x1,y1]=P[ix[a]],[x2,y2]=P[ix[b]];s+=`<path class='draw' d='M${f1(x1)} ${f1(y1)}L${f1(x2)} ${f1(y2)}' stroke='#2f3846' stroke-width='3' fill='none'/>`});
+  // nodes, their state changes and badges
+  const hits={},marks={};
+  o.s.forEach((st,i)=>{if(st.hit)(hits[st.hit]=hits[st.hit]||[]).push([F(T[i][0]),st.c]);if(st.mark)(marks[st.mark]=marks[st.mark]||[]).push([F(T[i][0]),st.t])});
+  N.forEach((x,i)=>{const [cx,cy]=P[i],h=H(x),nw=NW[i],[tt,ff]=fitChip(x.l,nw,16),hs=hits[x.id]||[];
+    const last=hs.length?hs[hs.length-1][1]:'';
+    s+=`<g transform='translate(${f1(cx)} ${f1(cy)})'><g class='pop'${dl(i*.07)}><rect x='${f1(-nw/2)}' y='${-h/2}' width='${f1(nw)}' height='${h}' rx='9' fill='${rm&&last?TINT[last]:'#161b24'}' stroke='${rm&&last?LCOL[last]:LCOL[x.c]}' stroke-width='3'>${holdAnim('stroke',LCOL[x.c],hs.map(([f,c])=>[f,LCOL[c]]),D)}${holdAnim('fill','#161b24',hs.map(([f,c])=>[f,TINT[c]]),D)}</rect>`
+      +(x.i?`<use href='#${x.i}' x='-11' y='${-h/2+4}' width='22' height='22' stroke='#ffb400' stroke-width='2'/>`:'')
+      +TXT(0,x.i?11:0,tt,ff,WT)+'</g></g>'});
+  N.forEach((x,i)=>{const ms=marks[x.id];if(!ms)return;const [cx,cy]=P[i],h=H(x),nw=NW[i];
+    ms.forEach(([f,t],j)=>{const end=j+1<ms.length?ms[j+1][0]:.975,col=t==='✓'?'#19c37d':t==='✗'||/✗/.test(t)?'#ff5a4f':'#ffb400',w=Math.min(74,cwid(t,13)-6);
+      if(rm&&j<ms.length-1)return;
+      s+=`<g transform='translate(${f1(Math.min(cx+nw/2-6,398-w/2))} ${f1(Math.max(12,cy-h/2-2))})' opacity='${rm?1:0}'><rect x='${f1(-w/2)}' y='-11' width='${f1(w)}' height='22' rx='11' fill='${col}'/>${TXT(0,0,t,fitF(t,w-8,13),"fill='#000000' font-weight='800' text-anchor='middle'")}${AN(`<animate attributeName='opacity' values='0;0;1;1;0;0' keyTimes='${KT([0,f,f+.015,end,end+.012,1])}' dur='${D}s' repeatCount='indefinite'/>`)}</g>`})});
+  // tokens travelling along the nodes
+  if(!rm)o.s.forEach((st,i)=>{if(!st.go)return;
+    let pts=st.go.map(id=>P[ix[id]]);
+    if(st.wait){const a=pts[pts.length-2],b=pts[pts.length-1];pts=pts.slice(0,-1).concat([[a[0]+(b[0]-a[0])*.62,a[1]+(b[1]-a[1])*.62]])}
+    if(st.back)pts=pts.concat(pts.slice(0,-1).reverse());
+    const path='M'+pts.map(p=>f1(p[0])+' '+f1(p[1])).join('L'),fs=F(T[i][0]),fe=F(T[i][1]);
+    let hide=fe+.012;
+    if(st.wait){let k=0,j=i+1;for(;j<o.s.length;j++)if(!o.s[j].and&&++k>=st.wait)break;hide=st.wait>=99||j>=o.s.length?.975:F(T[j][0])}
+    const tok=st.t?chipS(st.t,LCOL[st.c],13,Math.min(98,cwid(st.t,13)),TINT[st.c]):`<circle r='8' fill='${LCOL[st.c]}'/>`;
+    s+=`<g opacity='0'>${tok}<animateMotion path='${path}' dur='${D}s' repeatCount='indefinite' keyPoints='0;0;1;1' keyTimes='${KT([0,fs,fe,1])}' calcMode='linear'/><animate attributeName='opacity' values='0;0;1;1;0;0' keyTimes='${KT([0,fs,fs+.012,hide,hide+.012,1])}' dur='${D}s' repeatCount='indefinite'/></g>`});
+  return s;
+}
 let liveCur=null,cntA=0;
 function liveShow(v){
   const box=$('live');
   if(!v||LS.live==='off'){box.hidden=true;liveCur=null;live.innerHTML='';return}
   if(v===liveCur)return;
   liveCur=v;box.hidden=false;
-  const body=v.vars?lvVars(v.vars):v.flow?lvFlow(v.flow):v.vs?lvVs(v.vs):v.num?lvNum(v.num):v.seq?lvSeq(v.seq,v.on):v.map?lvMap(v.map):v.term?lvTerm(v.term):'';
-  live.innerHTML='<style>'+LCSS+'</style>'+ICONS+(body?`<svg viewBox='0 0 400 200' xmlns='http://www.w3.org/2000/svg'>${body}</svg>`:'');
+  const LVR={vars:lvVars,flow:lvFlow,vs:lvVs,num:lvNum,term:lvTerm,pipe:lvPipe,queue:lvQueue,fan:lvFan,layers:lvLayers,loop:lvLoop,funnel:lvFunnel,split:lvSplit,race:lvRace,time:lvTime,gate:lvGate,graph:lvGraph,morph:lvMorph,scene:lvScene},lk=Object.keys(LVR).find(k=>v[k]);
+  const body=lk?LVR[lk](v[lk]):v.seq?lvSeq(v.seq,v.on):v.map?lvMap(v.map,v.q):'';
+  live.innerHTML='<style>'+LCSS+'</style>'+ICONS+(body?`<svg viewBox='0 0 400 200' xmlns='http://www.w3.org/2000/svg'>${body}${AN("<rect width='1' height='1' fill='none'><animate attributeName='opacity' values='0;1' dur='1s' repeatCount='indefinite'/></rect>")}</svg>`:'');
   if(v.svg&&window.DOMPurify){
     const f=DOMPurify.sanitize(v.svg,PURE);
     const s=f.querySelector&&f.querySelector('svg');if(s)s.classList.add('in');live.append(f);
@@ -1966,10 +2295,22 @@ $('atOther').addEventListener('click',()=>{PJ=null;renderAtlas()});
 $('atExport').addEventListener('click',()=>{if(PJ)showExport(atlasNotes(PJ),(PJ.name||'project')+'-map.md')});
 $('patBtn').addEventListener('click',()=>view==='patterns'?closeTree():setView('patterns'));
 $('patClose').addEventListener('click',closeTree);
+$('patPics').addEventListener('click',()=>{patMode=patMode==='pics'?'patterns':'pics';renderPatterns()});
 $('treeExport').addEventListener('click',()=>{if(L)showExport(treeNotes(L),(L.topic||'lesson').replace(/[^\p{L}\p{N} _.-]+/gu,'').trim().slice(0,60)+'.md')});
 
 /* ================= the pattern catalog: patterns found in your own code ================= */
+let patMode='patterns';
+function renderPics(){
+  const box=$('patBox');box.replaceChildren();
+  $('patInfo').textContent=PRESET_NAMES.length+' ready moving pictures · lessons also compose their own';
+  PRESET_NAMES.forEach(n=>{const c=el('div','atcard'),title=n.replace(/-/g,' ').replace(/^./,x=>x.toUpperCase());c.append(el('h3',null,title.toUpperCase()));
+    const pb=el('div','picbox'),sh=pb.attachShadow({mode:'open'});
+    sh.innerHTML='<style>'+LCSS+'</style>'+ICONS+`<svg viewBox='0 0 400 200' xmlns='http://www.w3.org/2000/svg'>${lvScene(presetOf(n))}${AN("<rect width='1' height='1' fill='none'><animate attributeName='opacity' values='0;1' dur='1s' repeatCount='indefinite'/></rect>")}</svg>`;
+    c.append(pb,btn('Explain '+title.toLowerCase(),()=>start(title+': how it works, why it is used and when to use it'),'btn'));box.append(c)});
+}
 async function renderPatterns(){
+  $('patPics').textContent=patMode==='pics'?'Patterns':'Moving pictures';
+  if(patMode==='pics'){renderPics();return}
   const box=$('patBox');box.replaceChildren(el('p','atmute','Collecting…'));
   const [trees,projects]=await Promise.all([listTrees(),listProjects()]);if(view!=='patterns')return;
   const map=new Map();

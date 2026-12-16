@@ -16,6 +16,7 @@ black, which such glasses show as transparent, so only the text and drawings flo
 
 - [Running it](#running-it)
 - [Lessons](#lessons)
+- [Moving pictures](#moving-pictures)
 - [Going deeper: branches, the topic tree and quick answers](#going-deeper-branches-the-topic-tree-and-quick-answers)
 - [Explaining code](#explaining-code)
 - [Projects: the atlas of a whole application](#projects-the-atlas-of-a-whole-application)
@@ -83,13 +84,47 @@ SDKs). The prompt forbids inventing APIs or numbers.
   of 25 pictograms (database, queue, model, vector, cache, user…). Each bullet owns one group of the drawing.
 - While the narrator speaks, the camera **zooms** to the part being explained, the **exact words** of the bullet
   are swept with a highlight, and the **live picture** under the bullets shows the concrete thing the sentence
-  says: a flow of steps, bars comparing amounts, one number that matters, a row of tokens, points on a plane
-  (embeddings), a new term with its definition, or a debugger-style watch window of variables.
+  says. When the sentence says how something works, the picture moves: a request passes through middleware, a
+  queue drains, a breaker trips (see [Moving pictures](#moving-pictures)). Otherwise it is a still: a flow of
+  steps, bars comparing amounts, one number that matters, a row of tokens, points on a plane (embeddings), a new
+  term with its definition, or a debugger-style watch window of variables.
 - The **metro line** at the bottom shows the slides; click a station to jump. Click a bullet, a caption sentence
   or a part of the diagram to start reading from there.
 - **Next:** the last slide offers three follow-up questions, which grow the tree when clicked.
 
 ![A slide with code; the live picture under it shows the call the model asks for](../docs/images/lector-code-slide.jpg)
+
+## Moving pictures
+
+A live picture can be a small animation of the mechanism the narrator is describing, labelled with the lesson's
+own example (`user 42`, `Redis`, `429`) in the lesson's language. There are three layers:
+
+1. **Ready scenes (presets)**: 43 well-known mechanisms, each with named label slots the lesson fills in:
+   cache-aside, request-response, load balancer, rate limit, circuit breaker, retry with a dead-letter queue,
+   outbox, saga, competing consumers, pub/sub, idempotency, CQRS, event sourcing, dependency injection,
+   async/await, deadlock, race condition, mutex, pagination, sharding, replication, CDN, JWT auth, webhook,
+   polling, garbage collection, EF Core change tracking, N+1 queries, transaction, background job, routing,
+   configuration layers, RAG, tokenizer, next-token generation, tool calling, reranking, batching, streaming,
+   prompt caching, MCP, fine-tuning and guardrails.
+   `{"preset": "rate-limit", "l": {"client": "Mobile app", "limiter": "Limiter", "api": "Orders API", "req": "POST /order"}}`
+2. **Mechanism forms**: twelve animated shapes the model fills directly: `pipe` (stages in order), `queue`,
+   `fan` (one to many, or many to one), `layers`, `loop` (repeat until a condition), `funnel` (filtering),
+   `split` (chunking, or joining), `race` (latency), `time` (events on a timeline: backoff, timeouts), `gate`
+   (a check that passes or stops), `graph` (who calls whom, with a route lit up) and `morph` (one form turned
+   into another).
+3. **Scenes**: when nothing above fits, the model composes its own. Up to 7 nodes on a 5×3 grid, each with an
+   optional pictogram, then up to 10 steps played in order and looped: `go` moves a labelled token along nodes
+   (`back` returns it, `wait` parks it before the last node), `hit` turns a node to a colour to show a new state,
+   and `mark` puts a badge on a node (✓, ✗, a count, one word). Steps marked `and` run together.
+   ```json
+   {"scene": {"n": [{"id": "api", "l": "API", "i": "api", "at": [0, 1]}, {"id": "db", "l": "SQL", "i": "db", "at": [4, 1]}],
+              "s": [{"go": ["api", "db"], "t": "SELECT"}, {"mark": "db", "t": "✓"}, {"go": ["db", "api"], "t": "3 rows", "c": "g"}]}}
+   ```
+
+Every picture is drawn by Lector itself from that data, in one flat style (four colours on black, transparent
+on AR glasses); the model never writes animation code. Animations use SVG SMIL and stop for
+`prefers-reduced-motion`, which shows the end state instead. **Patterns → Moving pictures** plays every ready
+scene, with a button for a lesson on each.
 
 ## Going deeper: branches, the topic tree and quick answers
 
@@ -182,7 +217,8 @@ not available (Claude Code without the artifacts connector), the skill prints th
   earlier), searchable, filtered by kind (*From chats*, *Code*, *Traces*, *Changes*, *Topics*), with due review
   questions and a mastery bar. A *Trees* mode shows every lesson as a tree.
 - **Patterns** collects every design pattern found in your code lessons and project atlases: where it occurs in
-  *your* code and why, with **Explain this pattern** for a lesson on it.
+  *your* code and why, with **Explain this pattern** for a lesson on it. Its **Moving pictures** tab plays the
+  43 ready scenes.
 - **Export notes** turns a lesson tree or a project atlas into Markdown (plan, patterns, terms, slides with file
   and line ranges, questions) to keep next to the repository.
 
@@ -256,7 +292,8 @@ Every request asks for **JSON Lines**, so slides can appear while the rest is st
    input to follow, the patterns and any issues;
 2. one line per slide: `title`, `points`, `svg`, optional `code` or `ref` (line range of the material), and `say`:
    the narration as 4 to 8 sentences (up to 12 on line-by-line slides), each with the diagram part `s`, the exact words `k`, the code lines `c`, a
-   margin note `n` and a live picture `v`; plus `check`, `pre`, `bet` and `next` where they apply.
+   margin note `n` and a live picture `v` (a still, a mechanism form, a preset or a scene); plus `check`, `pre`,
+   `bet` and `next` where they apply.
 
 Every slide is validated and its SVG sanitized with DOMPurify before it is shown; code shown with `ref` is cut
 from your material, never retyped by the model.

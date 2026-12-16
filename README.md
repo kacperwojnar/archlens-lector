@@ -50,8 +50,8 @@ uncommitted change laid over it: customers can cancel an order, and the worker r
 | Inspector: every member opens to its body or its diff, with what it calls and who calls it. | The project atlas from archlens, with the CHANGES card and a lesson about the change. |
 | ![Flow: from the cancel endpoint through a message to the worker and the refund](docs/images/archlens-flow.jpg) | ![Entry points with Trace, glossary and patterns](docs/images/lector-project-atlas.jpg) |
 | Flow: a call graph that crosses message hops (publish → consume). | Entry points with **Trace ▶** along the real path, a glossary and the patterns found. |
-| ![Ask Lector: two connections and a type picked, with a question](docs/images/archlens-ask-lector.jpg) | |
-| Ask Lector: pick connections (arrows), cards and members, then ask by text or voice. | |
+| ![Ask Lector: two connections and a type picked, with a question](docs/images/archlens-ask-lector.jpg) | ![Moving pictures: ready scenes of mechanisms playing, each with a lesson button](docs/images/lector-moving-pictures.jpg) |
+| Ask Lector: pick connections (arrows), cards and members, then ask by text or voice. | Moving pictures: 43 ready scenes (cache-aside, circuit breaker, outbox, RAG…); lessons also compose their own. |
 
 ## Quick start
 
