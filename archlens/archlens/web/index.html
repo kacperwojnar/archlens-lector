@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>archlens</title>
+<link rel="stylesheet" href="app.css">
+<!--ARCHLENS:HEAD-->
+</head>
+<body>
+<header id="topbar">
+  <div class="brand"><span class="logo">◈</span> archlens <span id="repoName" class="repo"></span></div>
+  <div id="scopeBar" class="scope-bar">
+    <select id="scopeKind" title="Which changes to lay over the map">
+      <option value="worktree">Uncommitted changes</option>
+      <option value="staged">Staged changes</option>
+      <option value="branch">Branch vs default (PR preview)</option>
+      <option value="pr">Pull request…</option>
+      <option value="range">Range…</option>
+      <option value="none">No overlay</option>
+    </select>
+    <input id="scopePr" class="scope-input" type="number" min="1" placeholder="PR #" hidden>
+    <input id="scopeBase" class="scope-input" placeholder="base ref" list="branchList" hidden>
+    <input id="scopeHead" class="scope-input" placeholder="head ref (empty = working tree)" list="branchList" hidden>
+    <datalist id="branchList"></datalist>
+    <button id="scopeLoad" class="btn primary">Load</button>
+    <span id="live" class="live" title="The map refreshes when files change" hidden>● live</span>
+  </div>
+  <div id="scopeStatic" class="scope-static" hidden></div>
+  <div class="spacer"></div>
+  <div class="search-wrap">
+    <input id="search" placeholder="Search types and members  /" autocomplete="off" spellcheck="false">
+    <div id="searchResults" class="search-results" hidden></div>
+  </div>
+  <div class="view-switch">
+    <button id="viewMap" class="btn seg active">Map</button>
+    <button id="viewFlow" class="btn seg">Flow</button>
+  </div>
+</header>
+
+<main id="layout">
+  <aside id="left">
+    <div class="tabs">
+      <button class="tab active" data-tab="changes">Changes</button>
+      <button class="tab" data-tab="explorer">Explorer</button>
+      <button class="tab" data-tab="display">Display</button>
+    </div>
+    <section id="tab-changes" class="tab-body"></section>
+    <section id="tab-explorer" class="tab-body" hidden></section>
+    <section id="tab-display" class="tab-body" hidden>
+      <div class="opt-group">
+        <h4>Focus</h4>
+        <label class="opt"><input type="checkbox" id="optNotes" checked> Draw the reviewer's notes on the map</label>
+        <label class="opt"><input type="checkbox" id="optFocus"> Only changed types and their neighbours</label>
+        <label class="opt"><input type="checkbox" id="optImpact" checked> Mark impacted dependents</label>
+        <label class="opt"><input type="checkbox" id="optTests"> Show test modules</label>
+        <label class="opt"><input type="checkbox" id="optSmall" checked> Show data types (records, DTOs, enums)</label>
+      </div>
+      <div class="opt-group">
+        <h4>Cards</h4>
+        <label class="opt"><input type="radio" name="optMembers" value="all" checked> All members</label>
+        <label class="opt"><input type="radio" name="optMembers" value="changed"> Changed members only</label>
+        <label class="opt"><input type="radio" name="optMembers" value="none"> Names only</label>
+      </div>
+      <div class="opt-group">
+        <h4>Relations</h4>
+        <label class="opt"><input type="checkbox" class="optEdge" value="inherits" checked><span class="sw sw-inherits"></span> inherits</label>
+        <label class="opt"><input type="checkbox" class="optEdge" value="implements" checked><span class="sw sw-implements"></span> implements</label>
+        <label class="opt"><input type="checkbox" class="optEdge" value="calls" checked><span class="sw sw-calls"></span> calls</label>
+        <label class="opt"><input type="checkbox" class="optEdge" value="message" checked><span class="sw sw-message"></span> messages (publish → consume)</label>
+        <label class="opt"><input type="checkbox" class="optEdge" value="uses"><span class="sw sw-uses"></span> uses (types, DI, new)</label>
+      </div>
+      <div class="opt-group">
+        <h4>Layout</h4>
+        <label class="opt"><input type="radio" name="optDir" value="RIGHT" checked> Left → right</label>
+        <label class="opt"><input type="radio" name="optDir" value="DOWN"> Top → bottom</label>
+        <button id="expandAll" class="btn small">Expand all modules</button>
+        <button id="collapseAll" class="btn small">Collapse all modules</button>
+      </div>
+      <div class="opt-group legend">
+        <h4>Legend</h4>
+        <div><span class="chip st-added">added</span> <span class="chip st-modified">modified</span> <span class="chip st-removed">removed</span> <span class="chip st-impacted">impacted</span></div>
+        <p class="muted">Impacted: unchanged code that uses, calls or derives from something that changed.</p>
+        <p class="muted">Keys: <kbd>/</kbd> search · <kbd>F</kbd> fit · <kbd>C</kbd> focus changes · <kbd>N</kbd> notes · <kbd>A</kbd> ask Lector · <kbd>Esc</kbd> clear · double-click a module header to collapse it, a member to open its flow.</p>
+      </div>
+    </section>
+  </aside>
+
+  <section id="center">
+    <div id="viewport">
+      <div id="world"></div>
+    </div>
+    <div id="notes" class="notes-layer" hidden><svg id="notesSvg"></svg></div>
+    <div id="flowport" hidden>
+      <div id="flowbar">
+        <span id="flowTitle" class="flow-title">Flow</span>
+        <label>depth <input id="flowDepth" type="range" min="1" max="6" value="3"> <span id="flowDepthVal">3</span></label>
+        <label class="opt inline"><input type="checkbox" id="flowCallers" checked> callers</label>
+        <label class="opt inline"><input type="checkbox" id="flowMessages" checked> follow messages</label>
+        <label class="opt inline"><input type="checkbox" id="flowExternal"> external calls</label>
+      </div>
+      <div id="flowview"><div id="flowworld"></div></div>
+    </div>
+    <div id="hud">
+      <button id="zoomIn" class="btn icon" title="Zoom in">+</button>
+      <button id="zoomOut" class="btn icon" title="Zoom out">−</button>
+      <button id="zoomFit" class="btn icon" title="Fit (F)">⤢</button>
+      <button id="toggleNotes" class="btn icon" title="Notes on the map (N)">✎</button>
+      <button id="toggleSide" class="btn icon" title="Change list panel">☰</button>
+    </div>
+    <div id="ask" class="ask" hidden>
+      <div class="ask-top"><b>Ask Lector</b><span id="askChips" class="ask-chips"></span><button id="askClear" class="btn small" type="button">Clear</button></div>
+      <div class="ask-row">
+        <button id="askMic" class="btn icon" type="button" title="Say it: the question goes as soon as you stop speaking">🎙</button>
+        <input id="askQ" placeholder="What should Lector explain?" autocomplete="off">
+        <select id="askDepth" title="How far the connections reach"><option value="0">Only the picked</option><option value="1" selected>+ direct connections</option></select>
+        <button id="askSend" class="btn primary" type="button">Send to Lector</button>
+        <button id="askCopy" class="btn" type="button" title="Copy the pack, paste it into Lector → Explain code">Copy</button>
+      </div>
+      <div class="muted">Pick more: click arrows (connections), Shift+click cards and members, Shift+click steps in Flow. A asks about the selection.</div>
+    </div>
+    <div id="busy" class="busy" hidden><div class="spinner"></div><span id="busyText">Laying out…</span></div>
+    <div id="toast" class="toast" hidden></div>
+  </section>
+
+  <aside id="right" hidden>
+    <div id="rightResize" class="resize"></div>
+    <button id="closeInspector" class="btn icon close" title="Close">×</button>
+    <div id="inspector"></div>
+  </aside>
+</main>
+
+<script src="vendor/elk.bundled.js"></script>
+<!--ARCHLENS:MODEL-->
+<script src="app.js"></script>
+</body>
+</html>

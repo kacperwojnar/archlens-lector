@@ -1,0 +1,262 @@
+# Lector
+
+A narrated, visual lesson player. You give it a topic, a piece of code, a `git diff`, a whole project folder or the
+topic of a chat; it gives you a lesson: slides with a simple diagram, 2 to 4 short bullets, code where it helps,
+and a narrator who reads everything aloud. While each sentence is spoken, the part of the diagram and the bullet
+it is about light up, the exact words are highlighted, the code line being read is marked, and a small live
+picture changes with the sentence. Slides advance on their own.
+
+It is tuned for .NET engineers (C#, ASP.NET Core, EF Core, DI, Azure) who are learning AI and machine learning and
+want to understand code and applications quickly. It also works well on **AR glasses**: the background is pure
+black, which such glasses show as transparent, so only the text and drawings float in front of you.
+
+![A slide: diagram, bullets and the live picture for the sentence being read](../docs/images/lector-slide.jpg)
+
+## Contents
+
+- [Running it](#running-it)
+- [Lessons](#lessons)
+- [Going deeper: branches, the topic tree and quick answers](#going-deeper-branches-the-topic-tree-and-quick-answers)
+- [Explaining code](#explaining-code)
+- [Projects: the atlas of a whole application](#projects-the-atlas-of-a-whole-application)
+- [Lessons from chats: /tolearn](#lessons-from-chats-tolearn)
+- [archlens](#archlens)
+- [Park, patterns and notes](#park-patterns-and-notes)
+- [Learning games (optional)](#learning-games-optional)
+- [Voice, captions and focus mode](#voice-captions-and-focus-mode)
+- [Keyboard](#keyboard)
+- [What it costs](#what-it-costs)
+- [Where data lives](#where-data-lives)
+- [How a lesson is written](#how-a-lesson-is-written)
+
+## Running it
+
+Lector is one file, [`index.html`](index.html), meant to run as a **Claude artifact**. Inside Claude it asks the
+page runtime for its capabilities with `claude.use(...)`:
+
+| capability | used for |
+| --- | --- |
+| `sample` | asking Claude to write lessons, answers and feedback, within your Claude plan |
+| `tts` | Claude's narrator voices (four voices to choose from) |
+| `dictation` | asking by voice |
+| `db` | lessons, projects and the inbox, saved to your account and shared by your devices |
+| `downloads` | saving exported notes as `.md` |
+| `desktop` | the archlens bridge when Lector is installed as a desktop app |
+| `ui` | the page's own controls |
+
+To publish your own copy, ask Claude (on claude.ai, or in Claude Code with the artifacts connector) to publish
+`index.html` as a new artifact and declare:
+
+```json
+{
+  "db": { "rules": [{ "path": "", "read": "owner", "write": "owner" }] },
+  "dictation": {}, "downloads": {}, "sample": {}, "tts": {}, "ui": { "claims": "all" }, "desktop": {}
+}
+```
+
+The database rule keeps everything private to you. Then point the other tools at your artifact: replace
+`<LECTOR_ARTIFACT_ID>` and `<LECTOR_LINK>` in [`tolearn/skills/tolearn/SKILL.md`](tolearn/skills/tolearn/SKILL.md),
+and set the `LECTOR_ARTIFACT` environment variable (the artifact's id or link) for archlens's commands.
+
+Outside Claude, the page falls back to the browser's own voices and speech recognition (Chrome, Edge), and to
+`localStorage` for saving. Generating lessons there needs a small backend at the same origin (`GET api/config`,
+streaming `POST api/generate`, `GET api/usage`) holding an Anthropic API key; that backend (an ASP.NET Core server
+in Docker) was dropped in favour of the artifact and is not in this repository. Without either, only the built-in
+sample lesson plays.
+
+## Lessons
+
+Type a topic and press **Teach me**. Choose:
+- **level**: *New to AI/ML*, *Know AI basics* or *Advanced AI/ML*;
+- **length**: a 3-slide skim, 5, 8 or 12 slides;
+- **language**: English or Polish;
+- **model**: *Standard* or *Best* (slower, better drawings).
+
+The first slide appears after 10 to 60 seconds and the rest stream in while you watch. Every lesson starts from
+the problem the topic solves, keeps one running example with real names and numbers, defines every term the first
+time it appears, and ends with a recap. Code on slides is C# unless another language is the norm, and uses real
+.NET libraries (Microsoft.Extensions.AI, Semantic Kernel, ML.NET, ONNX Runtime, the official OpenAI and Anthropic
+SDKs). The prompt forbids inventing APIs or numbers.
+
+**On screen**
+- The **diagram** is drawn by Claude as SVG in a fixed, flat style: boxes, circles, arrows, short labels and a set
+  of 25 pictograms (database, queue, model, vector, cache, user…). Each bullet owns one group of the drawing.
+- While the narrator speaks, the camera **zooms** to the part being explained, the **exact words** of the bullet
+  are swept with a highlight, and the **live picture** under the bullets shows the concrete thing the sentence
+  says: a flow of steps, bars comparing amounts, one number that matters, a row of tokens, points on a plane
+  (embeddings), a new term with its definition, or a debugger-style watch window of variables.
+- The **metro line** at the bottom shows the slides; click a station to jump. Click a bullet, a caption sentence
+  or a part of the diagram to start reading from there.
+- **Next:** the last slide offers three follow-up questions, which grow the tree when clicked.
+
+![A slide with code; the live picture under it shows the call the model asks for](../docs/images/lector-code-slide.jpg)
+
+## Going deeper: branches, the topic tree and quick answers
+
+Select any phrase on a slide (title, bullets, captions, code) or click a label on the diagram. A bubble appears:
+- **Quick** (`S`): two or three spoken sentences about that fragment, right in the bubble;
+- **Go deeper** (`E`): a new 3-slide branch that fills exactly the gap in that fragment, in the context of the
+  slide and of the whole lesson;
+- **…or ask about it**: a question about the fragment, answered as a 2–3 slide branch.
+
+Questions typed in the bottom bar (or dictated) are about the topic as a whole: Claude picks the node of the tree
+they belong under and grows a branch there. **Simpler** and **Example** add one slide to the current branch.
+
+Every branch is a node in the **topic tree** (`T`). Click a node to open it; breadcrumbs above the slide show the
+path. When a branch ends, the lesson returns to where you left the parent and carries on. Branches get short
+titles that name what they explain, not the question that grew them.
+
+## Explaining code
+
+**Explain code** opens a panel: paste code (or a whole chat about code) or drop files, add an optional focus, and
+choose how to explain it:
+
+| mode | what you get |
+| --- | --- |
+| **Line by line, as a story** (default) | One concrete input with real values (a request, a message, a file) is the main character. Slide 1 maps the parts; then the code follows the order the character meets it, 6 to 18 lines per slide. Each sentence covers 1 to 3 lines, which are highlighted with a margin note, and the watch window shows the values the character carries at that line. About one slide per 14 meaningful lines, 4 to 20 slides. |
+| **Overview** | One idea per slide in the order data flows, the patterns named with an A-vs-B slide for the most important one, bugs and risks on their own slides. |
+| **Skim (1 minute)** | Three slides: what it does, the main flow, what to watch out for. Ends with **▶ Line by line**. |
+| **Changes (git diff)** | Detected automatically from a diff. What the change does and why, one slide per meaningful hunk (old lines red, new green), a risks slide and a review checklist. |
+
+Slides point at the material's own line numbers, so the code on screen is exactly yours, with its numbers and file
+name. Click a name in the code to **go to its definition** in the material; if it is not there, you get a quick
+explanation instead.
+
+## Projects: the atlas of a whole application
+
+**Projects** (`A`) takes a whole folder. Drop it or choose it; only code and configuration files are read (`bin`,
+`obj`, `node_modules`, `.git` and generated files are skipped; up to about 1,500 files and 6 MB). The code stays in
+the browser (IndexedDB). Claude only gets an outline: files, classes, methods with line numbers, endpoints,
+consumers, jobs, DI registrations and tables, found by Lector itself.
+
+From that outline Claude draws the **atlas**:
+- a summary of what the application is and how it is built;
+- a **map** of 3 to 9 areas with arrows for what flows between them; click an area to get a Skim, an Overview or a
+  Line-by-line lesson on its files;
+- **entry points** (HTTP endpoints, message consumers, background jobs, functions), each with **Trace ▶**, which
+  picks the files a request passes through and walks it through them line by line, and **Open**;
+- **Where is…?**: ask (or say) "where do we save files?" and get a short answer with file:line places and the code
+  around them;
+- a **glossary** of domain words, the **patterns** used, and a filterable file list with a code viewer.
+
+The atlas is saved; the code has to be added again on another device.
+
+![Entry points with Trace, the glossary and the patterns of a project mapped by archlens](../docs/images/lector-project-atlas.jpg)
+
+## Lessons from chats: /tolearn
+
+Nothing outside a claude.ai chat can read it, so the chat sends its own topic. The [`tolearn`](tolearn/) skill does
+this: type `/tolearn` (optionally with a focus, `/tolearn the retry part`) in any chat about code. That chat writes
+a short item into Lector's inbox: the topic, the question, 4 to 10 lines of what the chat concluded, and the key
+code with each file marked `// File: path`. Secrets are replaced with `<secret>`.
+
+Lector then writes the lesson itself, with its own model: the chat's question and answer first, the reasons, the
+code as evidence. If Lector is open, or opened within 15 minutes, the lesson starts by itself; otherwise it waits
+on the "From chat" bar and in the Park under *From your chats*.
+
+To install the skill, add the `tolearn` folder as a Claude plugin (or upload `skills/tolearn/SKILL.md` as a skill in
+claude.ai settings) and change the artifact id and link in `SKILL.md` to your own copy. Where the database tool is
+not available (Claude Code without the artifacts connector), the skill prints the material to paste into
+**Explain code** instead.
+
+## archlens
+
+[archlens](../archlens/) knows a repository exactly, so it feeds Lector what a model would otherwise guess:
+
+- **Exact atlas.** Areas come from real modules and namespaces, entry points carry their real file and line,
+  flows come from real calls and messages, and every entry point lists the files a request really passes through.
+  **Trace ▶** follows that path instead of asking a model to pick files. The header says "exact map from archlens".
+- **CHANGES card.** The change archlens explained (numbered places, the changed lines, why) shows above the map,
+  with **Lesson about this change ▶**, which turns the diff into a narrated lesson. Changed entry points are marked.
+- **Ask Lector.** Pick cards, members and connections on the archlens map, ask by text or voice, and send. When
+  Lector is **installed as a desktop app** (Claude desktop app → *Install as app*) and connected once (Projects →
+  *Connect archlens*, allow full access), it watches `~/.archlens/outbox`, moves each pack to `outbox/sent` and
+  starts the lesson within two seconds. In the browser, `/to-lector` in Claude Code puts the packs in the inbox,
+  and an open Lector starts the newest one by itself.
+
+![The project atlas from archlens, with the explained change and a lesson about it](../docs/images/lector-project-changes.jpg)
+
+## Park, patterns and notes
+
+- **Park** (`P`) is the library: every lesson with a small picture of its tree, newest first (today, this week,
+  earlier), searchable, filtered by kind (*From chats*, *Code*, *Traces*, *Changes*, *Topics*), with due review
+  questions and a mastery bar. A *Trees* mode shows every lesson as a tree.
+- **Patterns** collects every design pattern found in your code lessons and project atlases: where it occurs in
+  *your* code and why, with **Explain this pattern** for a lesson on it.
+- **Export notes** turns a lesson tree or a project atlas into Markdown (plan, patterns, terms, slides with file
+  and line ranges, questions) to keep next to the repository.
+
+## Learning games (optional)
+
+Lector is first of all a tool for understanding code, so these can be switched off together (**Learning →
+Learning games: Off**) or one by one. Each follows a well-studied effect:
+
+| game | what happens | based on |
+| --- | --- | --- |
+| **Guess first** | Before slide 1, you answer one question about the topic. | pretesting effect: trying before the answer improves learning of it |
+| **Predictions** | On a slide or two, pick what the code will do, with how sure you are. The narration then reveals it. A confident wrong answer brings its question back soon. | hypercorrection effect: confident errors, once corrected, are remembered best |
+| **Questions** | Every few slides (or every slide) a short recall question, answered by text or voice and checked by Claude, then rated 1–4. | retrieval practice (testing effect) |
+| **At the end** | Explain the branch in your own words, or to a junior developer who asks a naive question (*Teach a junior*), and get feedback in their voice. | self-explanation, learning by teaching |
+| **Review** (`R`) | Due questions from every lesson, scheduled with FSRS-4.5 for 90% recall; missed ones come back in the same session. | spaced repetition |
+| **Adapt level** | After 8 answers, the level moves up when you are right about 90% of the time and down at 50% or less, to stay near 85%. | the "85% rule" for optimal difficulty |
+
+The slides themselves follow multimedia-learning principles: one idea per slide (segmenting), the spoken word
+and the part of the picture lit up together (signaling, temporal contiguity), narration instead of on-screen text
+(modality), and flat drawings without decoration (coherence).
+
+## Voice, captions and focus mode
+
+- **Voices**: Claude's narrator voices inside Claude; the browser's voices elsewhere (Edge's *Natural* voices sound
+  best). Speed from 0.7× to 1.5×.
+- **Ask by voice**: the microphone in the bottom bar, `M`, or in a check question. `V` asks about the line being
+  read right now ("why is there a CancellationToken here?"); the answer is spoken, then the lesson picks up the
+  sentence it stopped at.
+- **Captions** (`C`): the narration under the slide, the current sentence highlighted. Auto: on for English
+  lessons, off for others.
+- **Focus mode** (`F`): the top menu disappears, text grows, the bottom bar hides and comes back only when the
+  mouse goes to the bottom of the screen. `H` hides the bar for good. On AR glasses: open Lector in its own tab,
+  press F11, then F.
+
+## Keyboard
+
+| key | action | key | action |
+| --- | --- | --- | --- |
+| `Space` | play / pause | `←` `→` | previous / next slide |
+| `Q` | type a question | `M` | dictate a question |
+| `V` | ask by voice about the current line | `E` / `S` | go deeper / quick answer (with a selection) |
+| `T` | topic tree | `B`, `Backspace` | up one branch |
+| `P` | Park | `/` | search the Park |
+| `A` | Projects | `R` | review |
+| `C` | captions | `F` | focus mode |
+| `H` | hide or show the bottom bar | `Esc` | close, cancel, leave focus mode |
+
+During a question: `1`–`4` rate it (or pick a prediction), `Enter` checks or continues, `M` dictates, `Esc` skips.
+
+## What it costs
+
+Inside Claude, lessons use your Claude plan's limits like ordinary messages: nothing is billed separately (unless
+extra usage credits are turned on in your account). As a rough guide, an 8-slide lesson is on the order of 10–15k
+tokens, and a quick answer or a short branch a few thousand. Code lessons with long material cost more. Each lesson
+shows an estimate of its tokens next to its title.
+
+## Where data lives
+
+| what | where |
+| --- | --- |
+| lessons (`trees/<id>` and `trees/<id>/nodes/<node>`), projects (`projects/<id>`), inbox (`inbox/<id>`) | the artifact's database, readable and writable only by you |
+| project code | this browser's IndexedDB; never stored in the database |
+| settings | this browser's `localStorage` |
+
+Only an outline of a project and the parts you open are sent to Claude.
+
+## How a lesson is written
+
+Every request asks for **JSON Lines**, so slides can appear while the rest is still being written:
+1. a hidden **plan** line: the goal, the 3 to 5 key ideas, the running example, the terms; for code also the
+   input to follow, the patterns and any issues;
+2. one line per slide: `title`, `points`, `svg`, optional `code` or `ref` (line range of the material), and `say`:
+   the narration as 4 to 8 sentences (up to 12 on line-by-line slides), each with the diagram part `s`, the exact words `k`, the code lines `c`, a
+   margin note `n` and a live picture `v`; plus `check`, `pre`, `bet` and `next` where they apply.
+
+Every slide is validated and its SVG sanitized with DOMPurify before it is shown; code shown with `ref` is cut
+from your material, never retyped by the model.

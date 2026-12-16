@@ -1,0 +1,180 @@
+# archlens
+
+An interactive architecture map of any repository, with the changes from your working tree, a branch or a
+pull request laid over it.
+
+The map shows modules (projects), namespaces or folders, and types as cards. Each card lists the type's members.
+Each member opens to its body. The changes are coloured on top: added, modified, removed, plus the unchanged code
+that depends on what changed. Flow view follows a method through what it calls, the messages it publishes and the
+consumers that handle them, so you can see how a change travels through the system.
+
+![The whole project map with the change explained place by place](../docs/images/archlens-explained-changes.jpg)
+
+| | |
+| --- | --- |
+| ![Type cards with their members](../docs/images/archlens-map.jpg) | ![The inspector: a member's body, what it publishes and calls, who calls it](../docs/images/archlens-inspector.jpg) |
+| ![Flow from an endpoint through a message to its consumer](../docs/images/archlens-flow.jpg) | ![Ask Lector: connections and a type picked, with a question](../docs/images/archlens-ask-lector.jpg) |
+
+## Install
+
+```powershell
+py -m venv .venv
+.venv\Scripts\python -m pip install -e .
+```
+
+Requires Python 3.10+ and git. The `gh` CLI is optional: it only adds titles and authors to pull requests.
+
+## Use
+
+```powershell
+archlens serve C:\path\to\repo
+```
+
+This opens <http://127.0.0.1:7317>. Pick the scope in the top bar:
+
+| scope | base → head | for |
+| --- | --- | --- |
+| Uncommitted changes | `HEAD` → working tree (staged, unstaged, untracked) | what you are about to commit |
+| Staged changes | `HEAD` → index | the next commit |
+| Branch vs default | merge-base(default branch, `HEAD`) → working tree | what your PR will contain |
+| Pull request | merge-base(base, PR head) → PR head | reviewing a PR without checking it out |
+| Range | any ref → any ref (or → working tree) | comparing releases or commits |
+| No overlay | working tree | just the architecture |
+
+Pull requests are fetched as `pull/N/head` from `origin` and read with `git cat-file`, so your working tree
+is never touched. For a merged PR, the base is the parent of its merge commit, so the view shows what the PR
+contained. While a scope includes the working tree, the page refreshes itself whenever you save a file.
+
+To produce a single file you can attach to a PR or send to someone:
+
+```powershell
+archlens export C:\path\to\repo --scope branch -o review.html
+archlens export C:\path\to\repo --scope pr --pr 42 -o pr-42.html
+archlens model  C:\path\to\repo --scope range --base v1.0 --head v1.1 -o model.json
+```
+
+## Change explanations on the map
+
+The main view of a change is the whole project map with the change explained on top of it:
+- every place that changed carries a number on the map;
+- the same number labels a callout at the side, which says in plain words what changed there, shows the
+  changed line or two, and says why (or what to watch out for);
+- yellow arrows follow the story across modules, for example button → endpoint → message → consumer.
+
+The callouts stay readable at any zoom and never cover each other. When they don't fit, they tighten up and
+clean-ups fold to their title; hovering a callout shows all of it. Click a callout to open the full code and
+diff. Press `N` to hide the callouts.
+
+The explanations are written by an AI from a digest of the change:
+
+```powershell
+archlens digest C:\path\to\repo --scope worktree -o change.md     # give this to Claude
+archlens notes  C:\path\to\repo --scope worktree --set notes.json # store its JSON answer
+```
+
+The end of the digest describes the JSON format. Notes are stored per scope in the repository's `.git/archlens`
+folder, so they never appear as a change. When the code moves on after the notes were written, the page says
+they may be out of date. Without notes, the map shows simple automatic callouts listing what changed.
+
+## Lector: the same change as a narrated lesson
+
+[Lector](../lector/) is a narrated lesson app that runs as a Claude artifact. archlens feeds it:
+
+- **An exact atlas.** `archlens lector` writes Lector's project document from the model:
+  - areas come from the modules and namespaces;
+  - entry points carry their real file and line;
+  - flows come from the calls and messages;
+  - every entry point lists the files a request passes through, so Lector's **Trace ▶** follows the real path
+    instead of asking a model to guess it.
+
+  Prose that Lector's model wrote earlier (summary, area roles, glossary, patterns) is kept.
+- **The change.** The same document carries a CHANGES card: the explanations, the changed lines, and a
+  **Lesson about this change ▶** button. A copy also goes to Lector's inbox, so the lesson waits in the Park.
+
+```powershell
+archlens lector C:\path\to\repo --scope worktree --existing existing.json -o project.json --inbox inbox.json
+```
+
+Lector lives on claude.ai, so a Claude session writes these documents into its database. The
+`/explain-changes` command in `.claude/commands` runs the whole loop with no API key, because Claude writes the
+explanations itself:
+1. read the digest;
+2. write the explanations;
+3. store them on the map;
+4. send the atlas and the lesson to Lector.
+
+On the map, **▶** in the story panel (or `P`) plays the explanations: the camera flies to each place and the
+browser's voice reads its note. `Esc` stops it.
+
+## Ask Lector: explain what you pick
+
+Pick what you want explained, as many pieces as you like:
+
+- **connections**: click an arrow between two cards (it turns purple);
+- **cards** and **members**: Shift+click (or Ctrl+click) them on the map, or Shift+click steps in **Flow**;
+- **the selection**: press `A`, or **Ask Lector about this ↗** in the inspector.
+
+A bar appears with the picks. Type the question, or press 🎙 and say it ("explain this object and its connections"):
+it goes as soon as you stop speaking. Leave it empty for "explain these pieces and how they connect". The pack
+holds the code of what you picked; for a connection, the members on both ends that make it (the calls, the
+publisher and the consumer, the base). It also holds how the picks connect, what the current change did to them
+and, with *direct connections*, the neighbours by signature. A whole card brings its changed members and the ones
+that touch your other picks, not every private helper.
+
+**Send to Lector** saves the pack in `~/.archlens/outbox` (or `$ARCHLENS_OUTBOX`) and copies it:
+
+- **Lector installed as an app** (open Lector in the Claude desktop app, *Install as app*, then in the app's
+  Projects press *Connect archlens* once and allow full access): it watches that folder, takes the pack within two seconds and starts the lesson. archlens says "Lector took it".
+- **Lector in the browser**: run `/to-lector` in Claude Code. The pack goes to Lector's inbox, and an open Lector
+  starts the lesson by itself; otherwise it waits in Park → "From your chats".
+- **Neither**: paste the copied pack into Lector → Explain code.
+
+## In the app
+
+- **Map**: modules, then groups (namespaces or folders), then type cards. Relations between cards: inherits,
+  implements, calls, messages (publish → consume) and, optionally, uses. Click a card to highlight its
+  neighbours. Double-click a module header to collapse it. Zoom out for an overview with readable module names.
+- **Changes** panel: a summary of files, types and members, the changed symbols grouped by module, and the other
+  changed files. **Focus** reduces the map to the changed types and their neighbours.
+- **Inspector**: doc comment, bases, derived types, endpoints, messages, depends on and used by, and every member.
+  A member shows its body, or a diff (diff, new or old) when it changed, plus the calls it makes and its callers.
+- **Flow**: a call graph from a member. It walks callees to a chosen depth, crosses message hops to consumers, and
+  shows callers and the publishers of the consumed message. Double-click any member to re-root the graph.
+- Keys: `/` search, `F` fit, `C` focus on changes, `N` explanations on or off, `P` play them, `A` ask Lector about
+  the selection, `Esc` clear the selection.
+
+## What it understands
+
+| language | types | also |
+| --- | --- | --- |
+| C# | classes, records, structs, interfaces, enums, delegates, nested and partial types, primary constructors, top-level statements | minimal-API routes (each `MapGet/MapPost` lambda is its own member, `MapGroup` prefixes), controller routes, MassTransit/MediatR/NServiceBus consumers, `Publish/Send(new X())`, saga `Event<X>` |
+| Python | classes, properties, fields (class level and `self.x` in `__init__`), one module card per file | Flask/FastAPI routes, relative and absolute imports |
+| TypeScript / JavaScript | classes, interfaces, type aliases, enums, functions, React components (JSX use counts as a call) | Next.js `page`/`route` files, Express-style routes, `tsconfig` path aliases |
+| Java | classes, interfaces, enums, records | Spring mappings, Kafka/Rabbit listeners |
+| Go | structs, interfaces, methods attached to receivers, package functions | `HandleFunc`/gin routes, embedded fields |
+
+Modules come from `.csproj`, `package.json`, `pyproject.toml`, `setup.py`, `requirements.txt`, `go.mod`,
+`pom.xml` and `build.gradle`. A folder without a manifest groups by its top-level directory.
+
+## How it works
+
+1. `gitscope.py` builds two snapshots (working tree, index or any commit) and the list of changed files.
+2. `langs/*` parse every source file with tree-sitter into types, members, calls, type references, endpoints and
+   messages.
+3. `analyzer.py` resolves names the way each language does: namespaces and usings, packages and imports,
+   Python and TypeScript imports. It resolves calls through the receiver's declared type: locals, parameters,
+   fields, primary constructors, `this` and `base`. It then parses the base side of the changed files and
+   compares symbol by symbol. Moved types and changed signatures count as modifications, not as a removal and
+   an addition.
+4. The viewer (`web/`) lays out each level with [ELK](https://eclipse.dev/elk/) (vendored, EPL-2.0), then draws
+   the cards, the relations, and the change explanations on top.
+
+Resolution is syntactic, not a compiler. Calls into frameworks or through dynamic dispatch stay listed as
+"external".
+
+## Tests
+
+```powershell
+.venv\Scripts\python -m pip install -e .[test]
+.venv\Scripts\python -m pytest
+```
