@@ -140,6 +140,9 @@ that touch your other picks, not every private helper.
   A member shows its body, or a diff (diff, new or old) when it changed, plus the calls it makes and its callers.
 - **Flow**: a call graph from a member. It walks callees to a chosen depth, crosses message hops to consumers, and
   shows callers and the publishers of the consumed message. Double-click any member to re-root the graph.
+- **Voice**: 🎙 next to search, the Explorer filter and Ask Lector (Chrome or Edge). Say a name and it is joined
+  into one word, so "worktree snapshot" finds `WorktreeSnapshot`; in Ask Lector the question is sent as soon as
+  you stop speaking.
 - Keys: `/` search, `F` fit, `C` focus on changes, `N` explanations on or off, `P` play them, `A` ask Lector about
   the selection, `Esc` clear the selection.
 

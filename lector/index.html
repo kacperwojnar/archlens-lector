@@ -248,6 +248,8 @@ footer{background:var(--chrome);border-top:1px solid var(--line);padding:4px 16p
 .ic svg{width:20px;height:20px;fill:currentColor}
 .ic.big{width:52px;height:52px;background:var(--amber);color:#000;border:0}
 .ic.rec{background:var(--red);border-color:var(--red);color:#000}
+.micb{width:40px;height:40px}#explain .micb{height:44px;width:44px}
+#explain.filectx .micb{display:none}
 .rate{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)}
 .rate input{width:90px;accent-color:var(--amber)}
 .rate output{min-width:44px}
@@ -723,11 +725,13 @@ const pS=use('sample'),pT=use('tts'),pD=use('dictation'),pDB=use('db');
 const pBE=cl?Promise.resolve(null):fetch('api/config',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>j&&j.ok===true?j:null).catch(()=>null);
 pS.then(s=>{Smp=s});
 pT.then(t=>{T=t;if(t)quiet(()=>t.onLine(({id})=>hl(id)));fillVoices()});
-pD.then(d=>{D=d||webDict();if(!D)return;$('mic').hidden=false;$('ckMic').hidden=false;
-  D.onPartial(({text})=>{$(micT).value=dictBase+text});
-  D.onFinal(({text})=>{dictBase+=text+' ';$(micT).value=dictBase});
-  D.onState(({state,reason})=>{dictOn=state==='listening';$(micT==='ckA'?'ckMic':'mic').classList.toggle('rec',dictOn);if(!dictOn){$('mic').classList.remove('rec');$('ckMic').classList.remove('rec')}
-    if(!dictOn&&dictUsed){dictUsed=false;if(reason==='hidden'||!$(micT).value.trim())return;
+pD.then(d=>{D=d||webDict();if(!D)return;$('mic').hidden=false;$('ckMic').hidden=false;document.querySelectorAll('.micb').forEach(b=>{b.hidden=false});
+  const put=t=>{const e=$(micT);if(!e)return;const m=MIC[micT];t=t.replace(/\s+$/,'');e.value=m&&m.squash?t.replace(/[\s.,!?]+/g,''):t;if(m&&m.live)e.dispatchEvent(new Event('input',{bubbles:true}))};
+  D.onPartial(({text})=>{put(dictBase+text)});
+  D.onFinal(({text})=>{dictBase+=text+' ';put(dictBase)});
+  D.onState(({state,reason})=>{dictOn=state==='listening';$(micT==='ckA'?'ckMic':'mic').classList.toggle('rec',dictOn&&(micT==='ckA'||!MIC[micT]));if(!dictOn){$('mic').classList.remove('rec');$('ckMic').classList.remove('rec')}micMark();
+    if(!dictOn&&dictUsed){dictUsed=false;if(reason==='hidden'||!$(micT)||!$(micT).value.trim())return;
+      const m=MIC[micT];if(m){if(m.done)m.done($(micT).value.trim());return}
       if(micT==='vq'){lineAsk($('vq').value);return}
       if(micT==='whereIn'){whereQ($('whereIn').value);return}
       if(micT==='ckA'){if(ckRes&&!ckBusy&&$('ckRes').hidden)$('ckForm').requestSubmit()}else questionQ($('q').value)}});
@@ -1932,7 +1936,7 @@ async function renderPark(){
   [['all','All'],['chat','From chats'],['code','Code'],['trace','Traces'],['diff','Changes'],['topic','Topics']].forEach(([k,t])=>{
     const n=k==='all'?trees.length+pending.length:k==='chat'?trees.filter(x=>kindOf(x)==='chat').length+pending.length:trees.filter(x=>kindOf(x)===k||(k==='code'&&kindOf(x)==='skim')).length;
     if(k!=='all'&&!n)return;const b=btn(t+' '+n,()=>{libF=k;draw()},'chip');b.dataset.k=k;chips.append(b)});
-  bar.append(q,chips,btn(libMode==='list'?'Trees':'List',()=>{libMode=libMode==='list'?'trees':'list';put('libMode',libMode);renderPark()},'sm'));
+  bar.append(q);micFor(q,{live:true});bar.append(chips,btn(libMode==='list'?'Trees':'List',()=>{libMode=libMode==='list'?'trees':'list';put('libMode',libMode);renderPark()},'sm'));
   const list=el('div');box.append(bar,list);
   const match=(...ss)=>{const f=fold(libQ).trim();return !f||f.split(/\s+/).every(w=>ss.some(s=>fold(s).includes(w)))};
   function row(x){
@@ -2237,14 +2241,14 @@ async function renderAtlas(){
   const w=el('div','atcard');w.append(el('h3',null,'WHERE IS…?'));
   const row=el('div','atrow'),inp=el('input');inp.id='whereIn';inp.placeholder='for example: where do we save files?';inp.autocomplete='off';
   inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();whereQ(inp.value)}});
-  row.append(inp,btn('Ask',()=>whereQ(inp.value),'btn'));if(D)row.append(btn('🎙',()=>{inp.value='';mic('whereIn')},'sm'));
+  row.append(inp);micFor(inp,{clear:true,done:v=>whereQ(v)});row.append(btn('Ask',()=>whereQ(inp.value),'btn'));
   const res=el('div');res.id='whereRes';w.append(row,res);right.append(w);
   if(A.terms.length){const c=el('div','atcard');c.append(el('h3',null,'GLOSSARY'));const l=el('div','atlist');
     A.terms.forEach(t=>{const r=el('div','atitem'),s=el('span');s.append(el('b',null,t.term+' '),document.createTextNode('— '+t.meaning));r.append(s);if(t.file&&PJ.files&&PJ.files.has(t.file))r.append(btn('Open',()=>openFile(t.file,1,'pj')));l.append(r)});c.append(l);capList(l,8);right.append(c)}
   if(A.patterns.length){const c=el('div','atcard');c.append(el('h3',null,'PATTERNS'));A.patterns.forEach(x=>c.append(el('div','patuse',x)));right.append(c)}
-  if(PJ.files){const c=el('div','atcard');c.append(el('h3',null,'FILES'));const f=el('input');f.placeholder='Filter files…';f.autocomplete='off';
+  if(PJ.files){const c=el('div','atcard');c.append(el('h3',null,'FILES'));const f=el('input');f.id='fileQ';f.placeholder='Filter files…';f.autocomplete='off';
     const l=el('div','atlist scroll');const draw=()=>{l.replaceChildren();const q=f.value.toLowerCase();PJ.paths.filter(x=>x.toLowerCase().includes(q)).slice(0,200).forEach(x=>{const r=el('div','atitem');r.append(el('span',null,x),btn('Open',()=>openFile(x,1,'pj')));l.append(r)})};
-    f.oninput=draw;draw();const rw=el('div','atrow');rw.append(f);c.append(rw,l);right.append(c)}
+    f.oninput=draw;draw();const rw=el('div','atrow');rw.append(f);micFor(f,{live:true,squash:true});c.append(rw,l);right.append(c)}
 }
 /* the change archlens found, explained step by step; the lesson button turns its diff into a narrated lesson */
 function changesCard(C){
@@ -2470,13 +2474,25 @@ function lineAsk(q){
 }
 
 let micT='q';
+/* a microphone next to every field where you can type a question or a search */
+const MIC={};
+function micFor(inp,o){
+  o=o||{};MIC[inp.id]=o;
+  const b=document.createElement('button');b.type='button';b.className='ic micb';b.dataset.for=inp.id;
+  b.setAttribute('aria-label',o.label||'Speak instead of typing');b.title=o.done?'Speak: it goes as soon as you stop':'Speak instead of typing';
+  b.innerHTML=$('mic').innerHTML;b.hidden=!D;
+  b.addEventListener('mousedown',e=>e.preventDefault());
+  b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(!dictOn&&o.clear)inp.value='';mic(inp.id)});
+  inp.after(b);micMark();return b;
+}
+function micMark(){document.querySelectorAll('.micb').forEach(b=>b.classList.toggle('rec',dictOn&&b.dataset.for===micT))}
 function mic(target){
   if(!D)return;
   if(dictOn){quiet(()=>D.stop());return}
   micT=target||(ckRes?'ckA':'q');
   dictBase=$(micT).value.trim()?$(micT).value.trim()+' ':'';
   dictUsed=true;
-  quiet(()=>D.start().catch(e=>{dictUsed=false;if(e&&e.code==='not_granted'){$('mic').hidden=true;$('ckMic').hidden=true}}));
+  quiet(()=>D.start().catch(e=>{dictUsed=false;if(e&&e.code==='not_granted'){$('mic').hidden=true;$('ckMic').hidden=true;document.querySelectorAll('.micb').forEach(b=>{b.hidden=true})}}));
   if(ckRes)stopSp();
   else if(playing){playing=false;if(phase==='speak'){pauseSp();paused=true}icon()}
 }
@@ -2611,6 +2627,9 @@ $('ckRate').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if
 $('ckNext').addEventListener('click',()=>{if(ckRes)ckDone({action:'done',answer:$('ckA').value})});
 $('ckOpen').addEventListener('click',()=>{if(ckRes)ckDone({action:'open'})});
 $('ckMic').addEventListener('click',()=>mic('ckA'));
+micFor($('topic'),{done:()=>$('topic').focus()});
+micFor($('focus'),{done:()=>$('focus').focus()});
+micFor($('fq'),{label:'Ask about the fragment by voice',done:()=>exBtn.requestSubmit()});
 
 /* ---------- spaced review: due cards from every topic, misses come back until recalled ---------- */
 let rvRun=0;
