@@ -1026,6 +1026,7 @@ function renderExplorer() {
     h += '</details>';
   }
   $('#tab-explorer').innerHTML = h;
+  micFor($('#tab-explorer .filter'), { squash: true, title: 'Say a type name' });
   void ix;
 }
 function filterExplorer(q) {
@@ -1072,6 +1073,8 @@ function wireSearch() {
     box.hidden = true; input.blur();
     if (r.member) selectMember(r.member, { center: S.view === 'map' }); else selectType(r.id, { center: S.view === 'map' });
   };
+  // say a name: results show as you speak; Enter or a click picks one
+  micFor(input, { squash: true, title: 'Say a type or member name', onFinal: () => { input.focus(); render(); } });
   input.addEventListener('keydown', ev => {
     if (ev.key === 'ArrowDown') { active = Math.min(results.length - 1, active + 1); render(); ev.preventDefault(); }
     if (ev.key === 'ArrowUp') { active = Math.max(0, active - 1); render(); ev.preventDefault(); }
@@ -1816,30 +1819,47 @@ async function sendPack(copyOnly) {
   }
   toast('Waiting for Lector. Open the Lector app (installed from Claude), or run /to-lector in Claude Code. It is also copied: paste it into Lector → Explain code.', '', 10000);
 }
-let recog = null;
-function askMic() {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+// ---------------------------------------------------------------------------------------------------------
+// speak instead of typing: every field you can type a question or a search into has a microphone
+let recog = null, recogBtn = null;
+const SpeechRec = () => window.SpeechRecognition || window.webkitSpeechRecognition;
+// listen once and write what is heard into the field; squash joins words, so "order service" finds OrderService
+function listen(input, btn, { onFinal, squash } = {}) {
+  const SR = SpeechRec();
   if (!SR) { toast('Voice input needs Chrome or Edge.', 'error', 3000); return; }
-  if (recog) { recog.stop(); return; }
-  recog = new SR();
-  recog.lang = navigator.language || 'en-US'; recog.interimResults = true; recog.maxAlternatives = 1;
-  const q = $('#askQ'), mic = $('#askMic');
-  mic.classList.add('on');
-  recog.onresult = ev => {
-    const r = ev.results[ev.results.length - 1];
-    q.value = r[0].transcript;
-    if (r.isFinal && q.value.trim()) { recog.stop(); sendPack(false); }
+  if (recog) { const same = recogBtn === btn; recog.stop(); if (same) return; }
+  const r = new SR(); recog = r; recogBtn = btn;
+  r.lang = navigator.language || 'en-US'; r.interimResults = true; r.maxAlternatives = 1;
+  btn.classList.add('on');
+  r.onresult = ev => {
+    const res = ev.results[ev.results.length - 1];
+    let t = res[0].transcript.trim();
+    if (squash) t = t.replace(/[\s.,!?]+/g, '');
+    input.value = t;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    if (res.isFinal && t) { r.stop(); if (onFinal) onFinal(t); }
   };
-  recog.onend = () => { recog = null; mic.classList.remove('on'); };
-  recog.onerror = ev => { toast('Voice: ' + ev.error, 'error', 3000); };
-  recog.start();
+  r.onend = () => { if (recog === r) { recog = null; recogBtn = null; } btn.classList.remove('on'); };
+  r.onerror = ev => { if (ev.error !== 'aborted' && ev.error !== 'no-speech') toast('Voice: ' + ev.error, 'error', 3000); };
+  r.start();
+}
+// a microphone button right after a field; hidden where the browser cannot listen
+function micFor(input, opts = {}) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'btn icon mic'; b.textContent = '🎙';
+  b.title = opts.title || 'Speak instead of typing';
+  b.hidden = !SpeechRec();
+  b.addEventListener('mousedown', ev => ev.preventDefault());
+  b.addEventListener('click', ev => { ev.preventDefault(); ev.stopPropagation(); listen(input, b, opts); });
+  input.after(b);
+  return b;
 }
 function wireAsk() {
   $('#askChips').addEventListener('click', ev => { const c = ev.target.closest('[data-k]'); if (c) { Pick.items.delete(c.dataset.k); markPicks(); renderAsk(); } });
   $('#askDepth').addEventListener('change', ev => { Pick.depth = +ev.target.value; });
   $('#askSend').addEventListener('click', () => sendPack(false));
   $('#askCopy').addEventListener('click', () => sendPack(true));
-  $('#askMic').addEventListener('click', askMic);
+  $('#askMic').addEventListener('click', () => listen($('#askQ'), $('#askMic'), { onFinal: () => sendPack(false) }));
   $('#askClear').addEventListener('click', () => { Pick.items.clear(); markPicks(); renderAsk(); });
   $('#askQ').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); sendPack(false); } if (ev.key === 'Escape') ev.target.blur(); ev.stopPropagation(); });
   // arrows: click one to pick that connection

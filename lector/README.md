@@ -252,7 +252,9 @@ and the part of the picture lit up together (signaling, temporal contiguity), na
   best). Speed from 0.7× to 1.5×.
 - **Ask by voice**: the microphone in the bottom bar, `M`, or in a check question. `V` asks about the line being
   read right now ("why is there a CancellationToken here?"); the answer is spoken, then the lesson picks up the
-  sentence it stopped at.
+  sentence it stopped at. Every other field you can type into has a microphone too: the topic, what to focus on,
+  the quick question about a selected fragment, the Park search, *Where is…?* and the file filter. Questions go as
+  soon as you stop speaking; searches filter while you speak; the topic waits for Enter.
 - **Captions** (`C`): the narration under the slide, the current sentence highlighted. Auto: on for English
   lessons, off for others.
 - **Focus mode** (`F`): the top menu disappears, text grows, the bottom bar hides and comes back only when the

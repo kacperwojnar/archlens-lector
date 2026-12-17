@@ -303,7 +303,11 @@ svg.edges .ehit { fill: none; stroke: transparent; stroke-width: 14; pointer-eve
 .edge.picked { stroke: #bc8cff !important; stroke-width: 3.4 !important; opacity: 1 !important; stroke-dasharray: none; }
 .fnode.picked { outline: 3px solid #bc8cff; outline-offset: 2px; }
 .ask-chips .edgechip { border-color: #bc8cff; }
-#askMic.on { background: #da3633; border-color: #da3633; color: #fff; }
+.mic.on, #askMic.on { background: #da3633; border-color: #da3633; color: #fff; }
+.search-wrap { display: flex; gap: 4px; align-items: center; }
+.search-wrap .mic { flex: none; height: 30px; }
+#tab-explorer .filter { width: calc(100% - 38px); margin-right: 4px; }
+#tab-explorer .mic { vertical-align: top; height: 30px; }
 .askbtn { border-color: #bc8cff; color: #d2a8ff; }
 .mrow.picked { outline: 2px solid #bc8cff; outline-offset: -2px; background: rgba(188,140,255,.18); }
 .ask { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(760px, calc(100% - 24px)); z-index: 6; background: #161b22; border: 1px solid #bc8cff; border-radius: 10px; padding: 10px 12px; box-shadow: 0 10px 30px rgba(0,0,0,.55); }
