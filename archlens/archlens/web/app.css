@@ -299,7 +299,9 @@ pre.code .l.mark { background: rgba(210,153,34,.12); }
 .story .legend i.story-line { width: 16px; height: 0; border-top: 2.5px solid #e3b341; border-radius: 0; vertical-align: 3px; }
 .story .sh { margin-top: 8px; font-size: 11.5px; color: var(--faint); }
 .story .play { margin-top: 10px; width: 100%; background: #e3b341; border-color: #e3b341; color: #1a1400; font-weight: 600; }
-.story .next { margin-top: 6px; width: 100%; }
+.story .next, .story .prev { margin-top: 6px; width: 100%; }
+.note.dimstep { opacity: .28; }
+.story .stepnow { color: var(--text); }
 .notes-layer.l1 .note { font-size: 12.5px; padding: 7px 10px 8px; }
 .notes-layer.l1 .note .nt { font-size: 13.5px; }
 .notes-layer.l1 .note .ncode div:nth-child(n+3) { display: none; }

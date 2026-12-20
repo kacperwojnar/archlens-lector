@@ -1477,19 +1477,37 @@ function prepareNotes() {
     <div class="legend">${kindsUsed.map(k => `<span><i style="background:${PEN[k]}"></i>${esc(W.kinds[k])}</span>`).join('')}${N.links || (data.links || []).length ? `<span><i class="story-line"></i>order of steps</span>` : ''}</div>
     <div class="sh">${data.auto ? W.auto : W.ai} · ${data.notes.length} ${W.notes} · ${W.hide}</div>
     <button class="btn small play" type="button">${W.play}</button>
+    <div class="sh stepnow"></div>
+    <button class="btn small prev" type="button">Previous step</button>
     <button class="btn small next" type="button">Next step</button>`;
   story.addEventListener('pointerdown', ev => ev.stopPropagation());
   story.querySelector('.play').addEventListener('click', () => (Play.on ? stopPlay() : startPlay()));
-  story.querySelector('.next').addEventListener('click', () => {
+  const walk = dir => {
     const items = N.items.filter(it => !it.n.finding);
     if (!items.length) return;
-    S.storyStep = ((S.storyStep == null ? -1 : S.storyStep) + 1) % items.length;
+    const at = S.storyStep == null ? (dir > 0 ? -1 : 0) : S.storyStep;
+    S.storyStep = (at + dir + items.length) % items.length;
     const it = items[S.storyStep];
     N.hover = it.i;
+    const next = items[(S.storyStep + 1) % items.length];
+    const line = story.querySelector('.stepnow');
+    if (line) line.textContent = `Step ${S.storyStep + 1} of ${items.length}. Next: ${next.n.title || 'the start'}.`;
+    try { localStorage.setItem('archlens.step', JSON.stringify({ repo: S.model.meta.repo, step: S.storyStep, title: it.n.title || '' })); } catch (_) { /* no storage */ }
     const t = it.targets[0];
     if (t) { if (t.member) selectMember(t.member); else selectType(t.type); }
+    N.items.forEach(other => other.el.classList.toggle('dimstep', other !== it && !other.n.finding));
     scheduleNotes();
-  });
+  };
+  story.querySelector('.next').addEventListener('click', () => walk(1));
+  story.querySelector('.prev').addEventListener('click', () => walk(-1));
+  try {
+    const saved = JSON.parse(localStorage.getItem('archlens.step') || 'null');
+    if (saved && S.model && saved.repo === S.model.meta.repo && saved.step != null) {
+      S.storyStep = saved.step - 1;
+      const line = story.querySelector('.stepnow');
+      if (line) line.textContent = `Stopped at: ${saved.title || 'a step'}. Next step continues from there.`;
+    }
+  } catch (_) { /* no storage */ }
   layer.appendChild(story);
   N.story = story;
   N.links = (data.links || []).map(l => {
@@ -2135,6 +2153,8 @@ function wire() {
     else if (ev.key === 'n' || ev.key === 'N') toggleNotes();
     else if (ev.key === 'a' || ev.key === 'A') { ev.preventDefault(); if (S.sel.member) askAbout('m', S.sel.member); else if (S.sel.type) askAbout('t', S.sel.type); else if (Pick.items.size) $('#askQ').focus(); else toast('Select or pick something first, then press A.', '', 2500); }
     else if (ev.key === 'p' || ev.key === 'P') { if (Play.on) stopPlay(); else startPlay(); }
+    else if (ev.key === 'ArrowRight' && N.story) { ev.preventDefault(); N.story.querySelector('.next').click(); }
+    else if (ev.key === 'ArrowLeft' && N.story) { ev.preventDefault(); N.story.querySelector('.prev').click(); }
     else if (ev.key === 'Escape') { if (Play.on) stopPlay(); else if (S.view === 'flow') setView('map'); else clearSelection(); }
   });
   window.addEventListener('resize', () => { N.placedK = null; if (S.view === 'map' && !S.sel.type) fit(); scheduleNotes(); });
