@@ -364,8 +364,11 @@ def _changes(ix: _Index, model: dict, notes: dict | None, diff: str) -> dict | N
         header.append("// " + out["summary"])
     if not brief.get("explained"):
         header.append("// These notes only list what changed. Explain the outcome first, then the path.")
+    pictures = {step.get("n"): step.get("picture") for step in brief.get("steps") or []}
     for n in items:
         line = f"// {n['n']}. {n['title']}" + (f" ({n['where']})" if n["where"] else "") + (f": {n['text']}" if n["text"] else "")
+        if pictures.get(n["n"]):
+            line += f" Picture: {pictures[n['n']]}."
         if n.get("before"):
             line += f" Before: {n['before']}"
         if n.get("after"):

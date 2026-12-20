@@ -69,10 +69,27 @@ def test_check_rejects_a_line_that_is_not_in_the_change(repo):
         ],
     }
     brief = change_brief(model)
-    assert brief["checked"] is False
-    assert any("repeats" in p for p in brief["problems"])
-    assert any("not in this change" in p for p in brief["problems"])
-    assert "Check" in brief_markdown(brief)
+    assert brief.get("repaired") is True
+    assert len(brief["steps"]) == 1
+    assert brief["steps"][0]["title"] == "Cancel"
+    assert brief["checked"] is True
+
+
+def test_repair_replaces_a_missing_line_from_the_target(repo):
+    seed(repo)
+    mixed_change(repo)
+    model = model_for(repo)
+    model["notes"] = {
+        "goal": "Customers can cancel an order.",
+        "summary": "Cancel works.",
+        "notes": [{"id": "n1", "title": "Cancel method", "text": "Cancel exists.",
+                   "targets": ["Cancel"], "code": ["+ invented line"]}],
+    }
+    brief = change_brief(model)
+    assert brief["repaired"] is True
+    assert "invented" not in (brief["steps"][0].get("code") or "")
+    assert brief["steps"][0]["code"]
+    assert brief["checked"] is True
 
 
 def test_chat_answers_consumers_from_the_model(repo):

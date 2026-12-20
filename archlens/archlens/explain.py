@@ -106,6 +106,7 @@ def change_brief(model: dict) -> dict:
                 "code": code[0] if code else "",
                 "why": _short(note.get("why") or "", 140),
                 "group": note.get("group") or "",
+                "targets": list(note.get("targets") or []),
             })
     else:
         clusters = model.get("clusters") or {}
@@ -152,6 +153,52 @@ def change_brief(model: dict) -> dict:
     }
     brief["problems"] = check_brief(model, brief)
     brief["checked"] = not brief["problems"]
+    if brief["explained"] and brief["problems"]:
+        brief = repair_brief(model, brief)
+    return brief
+
+
+def _cited(code: str) -> str:
+    return str(code or "").strip().lstrip("+-").strip()
+
+
+def _line_from_targets(model: dict, targets: list) -> str:
+    members = model.get("members") or []
+    for target in targets or []:
+        needle = str(target).lower()
+        for member in members:
+            if not member.get("status"):
+                continue
+            labels = {str(member.get("id") or "").lower(), str(member.get("name") or "").lower()}
+            if needle not in labels and not any(needle.endswith(label) for label in labels if label):
+                continue
+            for line in member_diff(member, model) or []:
+                if line.startswith("+") and line[1:].strip():
+                    return line.strip()
+    return ""
+
+
+def repair_brief(model: dict, brief: dict) -> dict:
+    """Drop a repeated step and replace a cited line that is not in the change."""
+    blob = _changed_text(model)
+    kept, seen = [], set()
+    for step in brief.get("steps") or []:
+        title = (step.get("title") or "").strip().lower()
+        if title and title in seen:
+            continue
+        if title:
+            seen.add(title)
+        code = _cited(step.get("code") or "")
+        if not code or code not in blob:
+            found = _line_from_targets(model, step.get("targets") or [])
+            step = {**step, "code": found}
+        kept.append(step)
+    for i, step in enumerate(kept, 1):
+        step["n"] = i
+    brief["steps"] = kept
+    brief["problems"] = check_brief(model, brief)
+    brief["checked"] = not brief["problems"]
+    brief["repaired"] = True
     return brief
 
 
@@ -180,6 +227,8 @@ def brief_markdown(brief: dict) -> str:
                 lines.append(f"   After: {step['after']}")
         if step.get("code"):
             lines.append(f"   `{step['code']}`")
+        if step.get("picture"):
+            lines.append(f"   Picture: {step['picture']}")
     if brief.get("moreSteps"):
         lines.append(f"{brief['moreSteps']} more step(s) are on the map.")
     if brief.get("split"):

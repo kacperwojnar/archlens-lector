@@ -1672,7 +1672,7 @@ ${focus?`The viewer especially wants to understand: ${focus}\n`:''}Viewer level:
 Language of every text (titles, bullets, narration, notes, SVG labels): ${langName(lang)}. Keep the code and its identifiers as they are.
 Slides: exactly ${n}.
 - Do not open with a long monologue. The first narration sentence says what a person can do now that they could not do before, or what stopped working.
-- If the material starts with numbered change notes from archlens, follow that order. Each note is one step: the outcome, before, after, and the line that proves it.
+- If the material starts with numbered change notes from archlens, follow that order. Each note is one step: the outcome, before, after, and the line that proves it. If a note names a Picture, use that preset for the slide's live picture.
 - Slide 1: the outcome in one sentence, who it is for, and which parts of the app it touches, drawn as a diagram with the changed parts highlighted. No code here.
 - Then one slide per meaningful step, in the order the change travels (entry point, then effect), not file order: show its hunk with "ref"; say what was there before (lines starting with -), what is there now (lines starting with +), and what that makes possible. One idea per slide. Give that slide one live picture whose preset is the same fact as the sentence: before-after, request-path, message-consumer, state-change, missing-migration, covering-test, or risk-line. Group trivial edits (renames, formatting, usings) into one sentence on the last content slide.
 - Do not invent a member, route, message or line that is not in the material. A slide with no cited lines will be marked as unchecked.
@@ -2284,6 +2284,8 @@ function changesCard(C){
   if(C.brief&&C.brief.goal)c.append(el('p','atsum',C.brief.goal));
   else if(C.summary)c.append(el('p','atsum',C.summary));
   if(C.brief&&!C.brief.explained)c.append(el('p','atmute','This card lists the changed pieces. The short explanation is not written yet.'));
+  if(C.brief&&Array.isArray(C.brief.problems)&&C.brief.problems.length)c.append(el('p','atmute','Check: '+C.brief.problems.join(' ')));
+  if(C.brief&&Array.isArray(C.brief.steps)&&C.brief.steps.length){const ol=el('div','atlist');C.brief.steps.slice(0,6).forEach(st=>{const r=el('div','atitem'),s=el('span');s.append(el('b',null,st.n+'. '+st.title));if(st.text)s.append(el('div','atmute',st.text));if(st.before)s.append(el('div','atmute','Before: '+st.before));if(st.after)s.append(el('div','atmute','After: '+st.after));if(st.picture)s.append(el('div','atmute','Picture: '+st.picture));r.append(s);ol.append(r)});c.append(ol)}
   if(C.material){const row=el('div','atrow');row.append(btn('Lesson about this change ▶',()=>startCode(C.material,(C.brief&&C.brief.goal)||C.summary||'',{title:'Change: '+(C.title||C.label||PJ.name),projectId:PJ.id}),'btn'));c.append(row)}
   const l=el('div','atlist');
   C.notes.forEach(n=>{const r=el('div','atitem'),s=el('span');
