@@ -39,7 +39,7 @@ def test_brief_uses_notes_in_order(repo):
              "code": ["+ Cancel"], "why": "Starts the flow."},
             {"id": "n2", "title": "Refund", "text": "The worker refunds.",
              "before": "Nothing consumed a cancel.", "after": "The worker refunds.",
-             "code": ["+ Refund"], "why": "Closes the order."},
+             "code": ["+ Consume"], "why": "Closes the order."},
         ],
         "groups": [{"id": "g2", "title": "Rename", "kind": "unrelated", "fitsGoal": False,
                     "suggestSplit": True, "why": "Not part of cancel."}],
@@ -52,6 +52,27 @@ def test_brief_uses_notes_in_order(repo):
     assert "Does not fit the goal" in text
     answer = answer_question(model, "Explain this change")
     assert answer and "Cancel endpoint" in answer["answer"]
+    assert brief["checked"] is True
+    assert brief["steps"][0]["picture"] == "before-after"
+
+
+def test_check_rejects_a_line_that_is_not_in_the_change(repo):
+    seed(repo)
+    mixed_change(repo)
+    model = model_for(repo)
+    model["notes"] = {
+        "goal": "Customers can cancel an order.",
+        "summary": "Cancel works.",
+        "notes": [
+            {"id": "n1", "title": "Cancel", "text": "Cancel exists.", "code": ["+ Cancel"]},
+            {"id": "n2", "title": "Cancel", "text": "Same step again.", "code": ["+ invented line"]},
+        ],
+    }
+    brief = change_brief(model)
+    assert brief["checked"] is False
+    assert any("repeats" in p for p in brief["problems"])
+    assert any("not in this change" in p for p in brief["problems"])
+    assert "Check" in brief_markdown(brief)
 
 
 def test_chat_answers_consumers_from_the_model(repo):

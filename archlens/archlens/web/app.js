@@ -2082,6 +2082,18 @@ function wireDisplay() {
     $('#optFindings').checked = S.opts.findings !== false;
     $('#optFindings').addEventListener('change', ev => { S.opts.findings = ev.target.checked; saveOpts(); prepareNotes(); });
   }
+  const theme = localStorage.getItem('archlens.theme') === 'review' ? 'review' : 'focus';
+  document.body.classList.toggle('theme-review', theme === 'review');
+  document.body.classList.toggle('theme-focus', theme !== 'review');
+  document.querySelectorAll('input[name="optTheme"]').forEach(input => {
+    input.checked = input.value === theme;
+    input.addEventListener('change', () => {
+      if (!input.checked) return;
+      localStorage.setItem('archlens.theme', input.value);
+      document.body.classList.toggle('theme-review', input.value === 'review');
+      document.body.classList.toggle('theme-focus', input.value !== 'review');
+    });
+  });
   $('#toggleNotes').classList.toggle('on', S.opts.notes);
   $('#toggleNotes').addEventListener('click', () => toggleNotes());
   if ($('#toggleChat')) $('#toggleChat').addEventListener('click', () => { $('#chat').hidden = !$('#chat').hidden; });

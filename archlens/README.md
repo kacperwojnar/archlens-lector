@@ -87,7 +87,8 @@ date. Without notes, the map shows simple automatic callouts listing what change
 "consider a separate PR". It never posts the text.
 
 For a chat, `archlens explain` prints the short version: the goal, what is possible now, the steps in
-order, work that does not fit the goal, and what to watch. `/explain-in-chat` tells the agent to reply
+order, work that does not fit the goal, and what to watch. Each explained step must cite a line from
+the change. A repeated step, or a line that is not in the change, is listed under Check. `/explain-in-chat` tells the agent to reply
 with that brief only. Each note can carry `before` and `after`, so the map and the description say what
 changed instead of listing symbols.
 
