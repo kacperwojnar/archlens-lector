@@ -21,8 +21,13 @@ def test_brief_lists_clusters_until_notes_exist(repo):
     brief = change_brief(model)
     text = brief_markdown(brief)
     assert brief["explained"] is False
-    assert "not an explanation yet" in text
-    assert brief["steps"]
+    assert brief["walked"] is True
+    assert "not an explanation yet" not in text
+    assert any("cancel" in (step["title"] + step["text"]).lower() for step in brief["steps"])
+    assert any("OrderCancelled" in step["text"] for step in brief["steps"])
+    assert any(step.get("picture") == "message-consumer" for step in brief["steps"])
+    assert brief["checked"] is True
+    assert all(step.get("code") for step in brief["steps"] if step.get("picture") == "request-path")
     assert "Open the map" in text
 
 

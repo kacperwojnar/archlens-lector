@@ -1419,6 +1419,16 @@ function whereLabel(targets) {
 }
 function autoNotes() {
   if (!S.ix.hasChanges) return null;
+  const walk = S.model.walk || [];
+  if (walk.length) {
+    const notes = walk.map((step, i) => ({
+      id: 'w' + i, targets: step.targets || [], kind: 'flow',
+      title: step.title, text: step.text, before: step.before, after: step.after,
+      code: step.code ? [step.code] : [], why: step.why || '',
+    }));
+    const links = notes.slice(1).map((note, i) => ({ from: notes[i].id, to: note.id, label: 'then' }));
+    return { title: S.model.meta.label, summary: walk.slice(0, 3).map(step => step.text).join(' '), notes, links, auto: true };
+  }
   const rank = t => (t.status === 'added' ? 0 : t.status === 'modified' ? 1 : 2);
   const types = S.model.types.filter(t => t.status && !isTestType(t))
     .map(t => ({ t, n: (S.ix.typeMembers.get(t.id) || []).filter(m => m.status).length }))
