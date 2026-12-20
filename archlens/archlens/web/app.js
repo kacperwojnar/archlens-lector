@@ -46,8 +46,9 @@ const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(
 const S = {
   model: null, ix: null,
   collapsed: new Set(),
-  opts: { notes: true, focus: false, impact: true, tests: false, small: true, members: 'all', dir: 'RIGHT',
+  opts: { notes: true, findings: true, focus: false, impact: true, tests: false, small: true, members: 'all', dir: 'RIGHT',
           edges: { inherits: true, implements: true, calls: true, message: true, uses: false } },
+  groupFocus: null,
   sel: { type: null, member: null, module: null },
   view: 'map',
   boxes: new Map(), bounds: null, dom: { cards: new Map(), rows: new Map(), edges: [], labels: [] },
@@ -142,6 +143,17 @@ function visibleTypes() {
     }
     if (!S.opts.small && isSmall(t) && !t.status) continue;
     out.add(t.id);
+  }
+  if (S.groupFocus && ix.hasChanges) {
+    const keep = new Set();
+    for (const id of groupTypeIds(S.groupFocus)) if (out.has(id) || ix.types.has(id)) keep.add(id);
+    for (const id of [...keep]) {
+      for (const e of [...(ix.out.get(id) || []), ...(ix.in.get(id) || [])]) {
+        const other = e.s === id ? e.t : e.s;
+        if (out.has(other)) keep.add(other);
+      }
+    }
+    return keep.size ? keep : out;
   }
   if (S.opts.focus && ix.hasChanges) {
     const keep = new Set();
@@ -943,6 +955,57 @@ function rerenderMember(id) {
 }
 
 // ---------------------------------------------------------------------------------------------------------
+// change groups and rule findings
+const GROUP_COLORS = ['#58a6ff', '#3fb950', '#d29922', '#f0883e', '#a371f7', '#39c5cf', '#f778ba', '#8b949e'];
+function clusterList() {
+  const c = S.model && S.model.clusters;
+  return (c && c.clusters) || (Array.isArray(c) ? c : []);
+}
+function groupList() {
+  const notes = S.model && S.model.notes;
+  if (notes && Array.isArray(notes.groups) && notes.groups.length) return notes.groups;
+  return clusterList().map((c, i) => ({
+    id: c.id, title: (c.tags && c.tags[0] ? c.tags[0] + ' · ' : '') + (c.files[0] ? c.files[0].path : c.id),
+    kind: (c.tags || []).includes('tests') ? 'tests' : (c.tags || []).includes('infra') ? 'infra' : 'supporting',
+    fitsGoal: true, summary: `${c.nodes.length} change(s), +${c.adds} −${c.dels}`,
+    clusters: [c.id], targets: c.nodes.map(n => n.id), suggestSplit: false, color: GROUP_COLORS[i % GROUP_COLORS.length],
+  }));
+}
+function groupColor(id) {
+  const groups = groupList();
+  const i = Math.max(0, groups.findIndex(g => g.id === id));
+  return (groups[i] && groups[i].color) || GROUP_COLORS[i % GROUP_COLORS.length];
+}
+function groupTypeIds(gid) {
+  const g = groupList().find(x => x.id === gid);
+  const ids = new Set();
+  if (!g) return ids;
+  const clusters = clusterList();
+  const nodes = [];
+  for (const cid of g.clusters || []) {
+    const c = clusters.find(x => x.id === cid);
+    if (c) nodes.push(...c.nodes);
+  }
+  for (const t of g.targets || []) nodes.push({ id: t });
+  for (const n of nodes) {
+    const ref = resolveRef(n.id);
+    if (ref) ids.add(ref.type);
+    else if (S.ix.types.has(n.id)) ids.add(n.id);
+  }
+  for (const f of g.files || []) {
+    for (const t of S.model.types) if (t.file === f.path || t.file === f) ids.add(t.id);
+  }
+  return ids;
+}
+function setGroupFocus(id) {
+  S.groupFocus = S.groupFocus === id ? null : id;
+  if (S.groupFocus) { S.opts.focus = false; $('#optFocus').checked = false; }
+  renderChanges();
+  S._fitted = false;
+  layoutMap();
+}
+
+// ---------------------------------------------------------------------------------------------------------
 // changes panel
 function renderChanges() {
   const box = $('#tab-changes'), M = S.model, ix = S.ix, meta = M.meta;
@@ -965,6 +1028,30 @@ function renderChanges() {
   }
   h += `<button class="btn focus-btn ${S.opts.focus ? 'on' : ''}" data-act="focus">${S.opts.focus ? '◉ Showing only changes — show everything' : '◎ Focus the map on changes'}</button>`;
   if (ix.impacted.size) h += `<div class="muted" style="margin:-6px 0 10px;font-size:12px"><span class="dot impacted"></span> ${ix.impacted.size} unchanged types depend on changed code</div>`;
+  const groups = groupList();
+  if (groups.length) {
+    const goal = (M.notes && M.notes.goal) || (M.goal && (M.goal.title || M.goal.text)) || '';
+    h += `<div class="ch-mod"><span>groups</span><span>${groups.length}</span></div>`;
+    if (goal) h += `<div class="muted" style="margin:0 0 8px;font-size:12px">${esc(goal)}</div>`;
+    h += `<div class="group-list">`;
+    groups.forEach((g, i) => {
+      const color = g.color || GROUP_COLORS[i % GROUP_COLORS.length];
+      const n = (g.targets || []).length || ((clusterList().find(c => (g.clusters || []).includes(c.id)) || {}).nodes || []).length;
+      h += `<div class="group-chip ${S.groupFocus === g.id ? 'on' : ''}" data-group="${esc(g.id)}" style="--g:${color}">
+        <span class="swatch"></span><div><div class="gt">${esc(g.title || g.id)}</div>
+        <div class="gs">${n} change${n === 1 ? '' : 's'}${g.fitsGoal === false ? ' · does not fit the goal' : ''}</div></div>
+        ${g.suggestSplit ? '<span class="badge">suggest split</span>' : ''}</div>`;
+    });
+    h += `</div>`;
+  }
+  const findings = M.findings || [];
+  if (findings.length) {
+    h += `<div class="ch-mod"><span>rule findings</span><span>${findings.length}</span></div>`;
+    for (const f of findings) {
+      const tgt = (f.targets || [])[0] || '';
+      h += `<div class="finding-row" data-finding="${esc(tgt)}" title="${esc(f.message)}"><span class="sev">${esc(f.severity)}</span><span>${esc(f.message)}</span></div>`;
+    }
+  }
   for (const mod of M.modules) {
     const types = M.types.filter(t => t.module === mod.id && t.status);
     if (!types.length) continue;
@@ -993,6 +1080,12 @@ function wireLeft() {
   $('#tab-changes').addEventListener('click', ev => {
     const t = ev.target;
     if (t.closest('[data-act="focus"]')) { setFocus(!S.opts.focus); return; }
+    const grp = t.closest('[data-group]'); if (grp) { setGroupFocus(grp.dataset.group); return; }
+    const finding = t.closest('[data-finding]'); if (finding && finding.dataset.finding) {
+      const ref = resolveRef(finding.dataset.finding);
+      if (ref) { if (ref.member) selectMember(ref.member, { center: true }); else selectType(ref.type, { center: true }); }
+      return;
+    }
     const mem = t.closest('[data-member]'); if (mem) { selectMember(mem.dataset.member, { center: true }); return; }
     const go = t.closest('[data-goto]'); if (go) selectType(go.dataset.goto, { center: true });
   });
@@ -1342,7 +1435,12 @@ function prepareNotes() {
   const layer = $('#notes');
   layer.querySelectorAll('.note, .story, .link-label').forEach(e => e.remove());
   N.items = [];
-  const data = S.model && S.model.notes && Array.isArray(S.model.notes.notes) && S.model.notes.notes.length ? S.model.notes : autoNotes();
+  let data = S.model && S.model.notes && Array.isArray(S.model.notes.notes) && S.model.notes.notes.length ? S.model.notes : autoNotes();
+  const findings = S.opts.findings && S.model && S.model.ruleNotes && S.model.ruleNotes.notes || [];
+  if (findings.length) {
+    const base = data || { title: S.model.meta.label, summary: '', notes: [], links: [] };
+    data = { ...base, notes: [...(base.notes || []), ...findings.map(n => ({ ...n, finding: true }))] };
+  }
   N.data = data;
   for (const c of S.dom.cards.values()) c.classList.remove('noted');
   if (!data) { scheduleNotes(); return; }
@@ -1351,8 +1449,9 @@ function prepareNotes() {
     const targets = (n.targets || []).map(resolveRef).filter(Boolean);
     const kind = PEN[n.kind] ? n.kind : 'info';
     const code = noteCode(n, targets);
-    const d = el('div', `note k-${kind}`);
-    d.style.setProperty('--pen', PEN[kind]);
+    const d = el('div', `note k-${kind}${n.finding ? ' finding' : ''}`);
+    const gcol = n.group ? groupColor(n.group) : (n.finding ? '#f0883e' : PEN[kind]);
+    d.style.setProperty('--pen', gcol);
     d.innerHTML = `<div class="nh"><span class="nn">${i + 1}</span><span class="nt">${esc(n.title || '')}</span><span class="nk">${esc(W.kinds[kind])}</span></div>
       ${targets.length ? `<div class="nwhere">${esc(whereLabel(targets))}</div>` : ''}
       ${n.text ? `<div class="nx">${esc(n.text)}</div>` : ''}
@@ -1369,8 +1468,11 @@ function prepareNotes() {
   const story = el('div', 'story');
   story.style.width = COL_W + 'px';
   const kindsUsed = [...new Set(N.items.map(it => it.kind))];
-  story.innerHTML = `<div class="st">${esc(data.title || 'Change')}</div>${data.summary ? `<div class="ss">${esc(data.summary)}</div>` : ''}
+  const groups = groupList();
+  const goal = (data.goal || (S.model.goal && (S.model.goal.title || S.model.goal.text)) || '');
+  story.innerHTML = `<div class="st">${esc(data.title || 'Change')}</div>${goal ? `<div class="ss">${esc(goal)}</div>` : ''}${data.summary ? `<div class="ss">${esc(data.summary)}</div>` : ''}
     ${data.stale ? `<div class="stale">${esc(W.stale)}</div>` : ''}
+    ${groups.length ? `<div class="legend">${groups.map((g, i) => `<span><i style="background:${g.color || GROUP_COLORS[i % GROUP_COLORS.length]}"></i>${esc(g.title || g.id)}</span>`).join('')}</div>` : ''}
     <div class="legend">${kindsUsed.map(k => `<span><i style="background:${PEN[k]}"></i>${esc(W.kinds[k])}</span>`).join('')}${N.links || (data.links || []).length ? `<span><i class="story-line"></i>order of steps</span>` : ''}</div>
     <div class="sh">${data.auto ? W.auto : W.ai} · ${data.notes.length} ${W.notes} · ${W.hide}</div>
     <button class="btn small play" type="button">${W.play}</button>`;
@@ -1457,7 +1559,7 @@ function svgEl(tag, attrs) {
 function renderNotes() {
   N.raf = 0;
   const layer = $('#notes'), svg = $('#notesSvg');
-  const show = !!(S.opts.notes && S.view === 'map' && N.data && N.data.notes.length && S.boxes.size);
+  const show = !!((S.opts.notes || S.opts.findings) && S.view === 'map' && N.data && N.data.notes.length && S.boxes.size);
   layer.hidden = !show;
   $('#world').classList.toggle('annotated', show);
   const noside = show && !S.sideWanted;
@@ -1964,8 +2066,16 @@ function wireDisplay() {
   };
   $('#optNotes').checked = S.opts.notes;
   $('#optNotes').addEventListener('change', ev => toggleNotes(ev.target.checked));
+  if ($('#optFindings')) {
+    $('#optFindings').checked = S.opts.findings !== false;
+    $('#optFindings').addEventListener('change', ev => { S.opts.findings = ev.target.checked; saveOpts(); prepareNotes(); });
+  }
   $('#toggleNotes').classList.toggle('on', S.opts.notes);
   $('#toggleNotes').addEventListener('click', () => toggleNotes());
+  if ($('#toggleChat')) $('#toggleChat').addEventListener('click', () => { $('#chat').hidden = !$('#chat').hidden; });
+  if ($('#chatClose')) $('#chatClose').addEventListener('click', () => { $('#chat').hidden = true; });
+  if ($('#chatAsk')) $('#chatAsk').addEventListener('click', askArchitecture);
+  if ($('#chatQ')) $('#chatQ').addEventListener('keydown', ev => { if (ev.key === 'Enter') askArchitecture(); });
   $('#toggleSide').addEventListener('click', () => { S.sideWanted = $('#layout').classList.contains('noside'); scheduleNotes(); });
   bind('#optFocus', 'focus'); bind('#optImpact', 'impact'); bind('#optTests', 'tests'); bind('#optSmall', 'small');
   $$('input[name="optMembers"]').forEach(r => { r.checked = r.value === S.opts.members; r.addEventListener('change', () => { S.opts.members = r.value; saveOpts(); layoutMap(); }); });
@@ -2005,6 +2115,19 @@ function wire() {
   });
   window.addEventListener('resize', () => { N.placedK = null; if (S.view === 'map' && !S.sel.type) fit(); scheduleNotes(); });
   wireInspector(); wireLeft(); wireSearch(); wireDisplay(); wireAsk();
+}
+function askArchitecture() {
+  const q = ($('#chatQ').value || '').trim();
+  const out = $('#chatOut');
+  if (!q) { out.textContent = 'Type a question about the architecture.'; return; }
+  const prompt = `Answer this question from the archlens model, using the MCP tools (find_symbol, get_consumers, get_impact, get_path, get_entry_points, get_member). Do not guess ids.\n\nQuestion: ${q}`;
+  if (SERVER) {
+    fetch('api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q, scope: S.scope }) })
+      .then(r => r.json()).then(data => {
+        if (data.answer) out.textContent = data.answer;
+        else { out.textContent = (data.prompt || prompt) + (data.hint ? '\n\n' + data.hint : ''); navigator.clipboard && navigator.clipboard.writeText(data.prompt || prompt); }
+      }).catch(() => { out.textContent = prompt; });
+  } else out.textContent = prompt;
 }
 function zoomBy(f) {
   const port = (S.view === 'map' ? $('#viewport') : $('#flowview')).getBoundingClientRect();

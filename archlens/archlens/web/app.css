@@ -185,6 +185,19 @@ svg.edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-even
 .ch-type, .ch-mem, .ch-file { display: flex; align-items: center; gap: 6px; padding: 3px 6px; border-radius: 6px; cursor: pointer; white-space: nowrap; overflow: hidden; }
 .ch-type:hover, .ch-mem:hover, .ch-file:hover { background: var(--panel2); }
 .ch-type .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.group-list { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; }
+.group-chip { display: flex; align-items: flex-start; gap: 8px; padding: 7px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg2); cursor: pointer; }
+.group-chip:hover, .group-chip.on { border-color: var(--g, var(--accent)); }
+.group-chip .swatch { width: 10px; height: 10px; border-radius: 50%; background: var(--g, var(--accent)); margin-top: 4px; flex: none; }
+.group-chip .gt { font-weight: 650; }
+.group-chip .gs { color: var(--muted); font-size: 12px; }
+.group-chip .badge { margin-left: auto; font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; color: #f0883e; }
+.finding-row { display: flex; gap: 6px; padding: 4px 6px; border-radius: 6px; cursor: pointer; }
+.finding-row:hover { background: var(--panel2); }
+.finding-row .sev { font-size: 10.5px; text-transform: uppercase; color: #f0883e; flex: none; }
+.note.finding { border-style: dashed; }
+.chat { max-width: 640px; }
+.chat #chatOut { margin-top: 8px; white-space: pre-wrap; }
 .ch-mem { padding-left: 26px; font-size: 12px; color: #adbac7; }
 .ch-mem .nm, .ch-file .nm { overflow: hidden; text-overflow: ellipsis; }
 .ch-file { font: 12px var(--mono); color: #adbac7; cursor: default; }

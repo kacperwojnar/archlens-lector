@@ -51,6 +51,7 @@
       <div class="opt-group">
         <h4>Focus</h4>
         <label class="opt"><input type="checkbox" id="optNotes" checked> Draw the reviewer's notes on the map</label>
+        <label class="opt"><input type="checkbox" id="optFindings" checked> Draw rule findings on the map</label>
         <label class="opt"><input type="checkbox" id="optFocus"> Only changed types and their neighbours</label>
         <label class="opt"><input type="checkbox" id="optImpact" checked> Mark impacted dependents</label>
         <label class="opt"><input type="checkbox" id="optTests"> Show test modules</label>
@@ -106,7 +107,16 @@
       <button id="zoomOut" class="btn icon" title="Zoom out">−</button>
       <button id="zoomFit" class="btn icon" title="Fit (F)">⤢</button>
       <button id="toggleNotes" class="btn icon" title="Notes on the map (N)">✎</button>
+      <button id="toggleChat" class="btn icon" title="Ask about the architecture">?</button>
       <button id="toggleSide" class="btn icon" title="Change list panel">☰</button>
+    </div>
+    <div id="chat" class="ask chat" hidden>
+      <div class="ask-top"><b>Ask about the architecture</b><button id="chatClose" class="btn small" type="button">Close</button></div>
+      <div class="ask-row">
+        <input id="chatQ" placeholder="Who consumes OrderPlaced? What breaks if I change Place?" autocomplete="off">
+        <button id="chatAsk" class="btn primary" type="button">Ask</button>
+      </div>
+      <div id="chatOut" class="muted">Questions are answered from the exact model. Without an API key this panel prepares a prompt for Claude Code, which can use the archlens MCP tools.</div>
     </div>
     <div id="ask" class="ask" hidden>
       <div class="ask-top"><b>Ask Lector</b><span id="askChips" class="ask-chips"></span><button id="askClear" class="btn small" type="button">Clear</button></div>

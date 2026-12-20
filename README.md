@@ -4,8 +4,9 @@ Two tools for understanding code quickly, built to work together:
 
 - **[archlens](archlens/)** draws any repository as an interactive architecture map: modules, namespaces, types
   with their members and bodies, calls, messages and inheritance. It lays a change on top of the map: your
-  uncommitted work, a branch or a pull request. An AI reviewer explains the change place by place on the map:
-  what changed, the changed lines, and why.
+  uncommitted work, a branch or a pull request. It splits the change into groups, answers architecture
+  questions through an MCP server, and writes a review pack with the blast radius and rule findings. An AI
+  reviewer explains the change place by place on the map: what changed, the changed lines, and why.
 - **[Lector](lector/)** turns a topic, a piece of code, a diff, a whole project or a chat into a **narrated, visual
   lesson**: slides with a simple diagram, short bullets and code, read aloud by a narrator while the part being
   explained lights up on screen. It is tuned for .NET engineers learning AI and machine learning, and it works well
@@ -102,7 +103,7 @@ docs/images/              screenshots used in the READMEs
 
 ## Status
 
-Both are working tools, tested on real projects (C#, TypeScript, Python). archlens has a pytest suite (15 tests).
+Both are working tools, tested on real projects (C#, TypeScript, Python). archlens has a pytest suite.
 Lector is a single page with no build step. archlens reads code syntactically with tree-sitter, not with a
 compiler: calls through dynamic dispatch or into frameworks are listed as external.
 
