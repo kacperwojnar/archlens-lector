@@ -1,0 +1,194 @@
+"""A short explanation of a change, for a person or a chat.
+
+The brief is built from the model, the stored notes and the rule findings. It is not a free-form
+monologue: goal, what is possible now, the steps in order, work that does not fit, and what to watch.
+When notes are missing, the brief says so and lists the clusters instead of inventing an explanation.
+"""
+from __future__ import annotations
+
+import re
+
+from .query import callers, consumers, find, impact
+
+CHANGE_ASK = re.compile(
+    r"\b(explain (this |the )?change|what changed|what does this change|summarize (this |the )?change)\b",
+    re.I)
+CONSUME_ASK = re.compile(r"\b(?:who consumes|consumers of|who handles)\s+([A-Za-z_][\w.]*)", re.I)
+IMPACT_ASK = re.compile(r"\b(?:what breaks if i change|impact of|who depends on)\s+([A-Za-z_][\w.:/ -]*)", re.I)
+CALL_ASK = re.compile(r"\b(?:who calls|callers of)\s+([A-Za-z_][\w.:/ -]*)", re.I)
+
+
+def _goal(model: dict) -> str:
+    notes = model.get("notes") or {}
+    if notes.get("goal"):
+        return str(notes["goal"]).strip()
+    goal = model.get("goal") or {}
+    return str(goal.get("title") or goal.get("text") or (model.get("meta") or {}).get("label") or "").strip()
+
+
+def _short(text: str, limit: int = 180) -> str:
+    text = " ".join(str(text or "").split())
+    if len(text) <= limit:
+        return text
+    cut = text[:limit].rsplit(" ", 1)[0]
+    return (cut or text[:limit]).rstrip(".,;") + "."
+
+
+def change_brief(model: dict) -> dict:
+    notes = model.get("notes") if isinstance(model.get("notes"), dict) else {}
+    explained = bool(notes and notes.get("notes") and not notes.get("stale"))
+    steps = []
+    if explained:
+        for i, note in enumerate(notes.get("notes") or [], 1):
+            code = [c for c in (note.get("code") or []) if str(c).strip()][:1]
+            steps.append({
+                "n": i,
+                "title": _short(note.get("title") or f"Step {i}", 80),
+                "text": _short(note.get("text") or ""),
+                "before": _short(note.get("before") or ""),
+                "after": _short(note.get("after") or ""),
+                "code": code[0] if code else "",
+                "why": _short(note.get("why") or "", 140),
+                "group": note.get("group") or "",
+            })
+    else:
+        clusters = model.get("clusters") or {}
+        if isinstance(clusters, dict):
+            clusters = clusters.get("clusters") or []
+        for i, cluster in enumerate(clusters, 1):
+            files = ", ".join(f.get("path") or "" for f in (cluster.get("files") or [])[:3])
+            tags = ", ".join(cluster.get("tags") or []) or "change"
+            steps.append({
+                "n": i,
+                "title": f"Cluster {cluster.get('id') or i}: {tags}",
+                "text": f"{len(cluster.get('nodes') or [])} change(s) in {files or 'changed files'}.",
+                "before": "", "after": "", "code": "", "why": "", "group": "",
+            })
+    groups = notes.get("groups") if explained else []
+    split = []
+    for group in groups or []:
+        if group.get("fitsGoal") is False or group.get("suggestSplit") or group.get("kind") == "unrelated":
+            split.append({
+                "title": group.get("title") or group.get("id") or "Unrelated work",
+                "why": _short(group.get("why") or group.get("summary") or "This does not serve the goal."),
+            })
+    watch = []
+    for finding in model.get("findings") or []:
+        evidence = (finding.get("evidence") or [""])[0]
+        watch.append({
+            "severity": finding.get("severity") or "medium",
+            "text": _short(finding.get("message") or finding.get("rule") or ""),
+            "evidence": evidence,
+        })
+    outcome = ""
+    if explained:
+        outcome = _short(notes.get("summary") or notes.get("goal") or "")
+    return {
+        "goal": _goal(model),
+        "explained": explained,
+        "outcome": outcome,
+        "steps": steps[:8],
+        "moreSteps": max(0, len(steps) - 8),
+        "split": split,
+        "watch": watch[:6],
+        "moreWatch": max(0, len(watch) - 6),
+    }
+
+
+def brief_markdown(brief: dict) -> str:
+    lines = ["# What this change does", ""]
+    lines.append(brief.get("goal") or "No goal text is available yet.")
+    lines.append("")
+    if brief.get("explained"):
+        if brief.get("outcome"):
+            lines += ["## Now", brief["outcome"], ""]
+    else:
+        lines += ["## Now",
+                  "This is a list of the changed pieces, not an explanation yet. "
+                  "The notes for this change have not been written.", ""]
+    lines.append("## In order")
+    if not brief.get("steps"):
+        lines.append("Nothing changed in this scope.")
+    for step in brief.get("steps") or []:
+        lines.append(f"{step['n']}. {step['title']}")
+        if step.get("text"):
+            lines.append(f"   {step['text']}")
+        if step.get("before") or step.get("after"):
+            if step.get("before"):
+                lines.append(f"   Before: {step['before']}")
+            if step.get("after"):
+                lines.append(f"   After: {step['after']}")
+        if step.get("code"):
+            lines.append(f"   `{step['code']}`")
+    if brief.get("moreSteps"):
+        lines.append(f"{brief['moreSteps']} more step(s) are on the map.")
+    if brief.get("split"):
+        lines += ["", "## Does not fit the goal"]
+        for item in brief["split"]:
+            lines.append(f"- {item['title']}: {item['why']}")
+    if brief.get("watch"):
+        lines += ["", "## Watch"]
+        for item in brief["watch"]:
+            line = f"- {item['text']}"
+            if item.get("evidence"):
+                line += f" ({item['evidence']})"
+            lines.append(line)
+        if brief.get("moreWatch"):
+            lines.append(f"- {brief['moreWatch']} more finding(s) are in the review pack.")
+    lines += ["", "Open the map for the code, or Lector for the narrated lesson."]
+    return "\n".join(lines).strip() + "\n"
+
+
+def _subject(text: str) -> str:
+    return text.strip().strip("?.!").split()[0] if text.strip() else ""
+
+
+def _names(items: list[dict], key: str = "name") -> str:
+    names = []
+    for item in items:
+        name = item.get(key) or item.get("id") or ""
+        if name and name not in names:
+            names.append(name)
+    return ", ".join(names[:8])
+
+
+def answer_question(model: dict, question: str) -> dict | None:
+    """Answer a narrow question from the model. Return None when the question needs a model."""
+    q = (question or "").strip()
+    if not q:
+        return None
+    if CHANGE_ASK.search(q):
+        return {"answer": brief_markdown(change_brief(model)), "kind": "change"}
+    match = CONSUME_ASK.search(q)
+    if match:
+        found = consumers(model, match.group(1))
+        names = _names(found.get("consumers") or [])
+        if not names:
+            return {"answer": f"No consumer of {found.get('message') or match.group(1)} is in this model.",
+                    "kind": "consumers"}
+        return {"answer": f"{found['message']} is consumed by {names}.", "kind": "consumers"}
+    match = IMPACT_ASK.search(q)
+    if match:
+        subject = _subject(match.group(1))
+        hit = find(model, subject)
+        target = (hit.get("hits") or [{}])[0].get("id")
+        if not target:
+            return {"answer": f"Nothing in this model matches {subject}.", "kind": "impact"}
+        result = impact(model, target)
+        deps = _names(result.get("dependents") or [])
+        entries = _names(result.get("entryPoints") or [])
+        text = f"Changing {subject} reaches {deps or 'no other member'}."
+        if entries:
+            text += f" Entry points: {entries}."
+        return {"answer": text, "kind": "impact"}
+    match = CALL_ASK.search(q)
+    if match:
+        subject = _subject(match.group(1))
+        hit = find(model, subject)
+        target = (hit.get("hits") or [{}])[0].get("id")
+        if not target:
+            return {"answer": f"Nothing in this model matches {subject}.", "kind": "callers"}
+        result = callers(model, target, depth=1)
+        names = _names(result.get("callers") or [])
+        return {"answer": f"{subject} is called by {names or 'nobody in this model'}.", "kind": "callers"}
+    return None

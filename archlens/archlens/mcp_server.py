@@ -110,6 +110,13 @@ def build_server(cache: ModelCache):
         return _json(changes(cache.model()))
 
     @mcp.tool()
+    def explain_change() -> str:
+        """Short explanation of the current change: goal, steps in order, work that does not fit, and what to watch."""
+        from .explain import brief_markdown, change_brief
+
+        return brief_markdown(change_brief(cache.model()))
+
+    @mcp.tool()
     def get_overview() -> str:
         """Modules, their dependencies, entry points and messages."""
         return _json(overview(cache.model()))
@@ -126,4 +133,4 @@ def serve_mcp(repo: str, scope: str = "worktree", pr: int | None = None, base: s
 def tool_names() -> list[str]:
     return ["find_symbol", "get_type", "get_member", "get_callers", "get_callees", "get_publishers",
             "get_consumers", "get_message_flow", "get_path", "get_impact", "get_entry_points",
-            "get_changes", "get_overview"]
+            "get_changes", "explain_change", "get_overview"]

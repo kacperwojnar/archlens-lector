@@ -86,6 +86,11 @@ date. Without notes, the map shows simple automatic callouts listing what change
 `archlens describe` turns the stored groups into a pull-request description, with unrelated work marked
 "consider a separate PR". It never posts the text.
 
+For a chat, `archlens explain` prints the short version: the goal, what is possible now, the steps in
+order, work that does not fit the goal, and what to watch. `/explain-in-chat` tells the agent to reply
+with that brief only. Each note can carry `before` and `after`, so the map and the description say what
+changed instead of listing symbols.
+
 ## Architecture questions in chat
 
 ```powershell
@@ -109,8 +114,8 @@ publishers, consumers, path, impact, entry points, changes and overview.
 archlens review C:\path\to\repo --scope branch -o review.md
 ```
 
-The pack lists rule findings first, then every changed member with its diff, callers, entry points,
-messages and siblings. Rules that need no AI include a published message with no consumer, publish before
+The pack starts with the goal and the pieces of the change, then each finding as a sentence with its
+evidence line, then every changed member by name, widest effect first. Rules that need no AI include a published message with no consumer, publish before
 save, an entity change with no migration, a new endpoint without the authorization its siblings use, a
 removed member that is still called, a stale signature, an unhandled enum value, a frontend route the
 backend does not define, and a status change without a guard. Findings appear on the map as a separate

@@ -48,7 +48,7 @@ const S = {
   collapsed: new Set(),
   opts: { notes: true, findings: true, focus: false, impact: true, tests: false, small: true, members: 'all', dir: 'RIGHT',
           edges: { inherits: true, implements: true, calls: true, message: true, uses: false } },
-  groupFocus: null,
+  groupFocus: null, storyStep: null,
   sel: { type: null, member: null, module: null },
   view: 'map',
   boxes: new Map(), bounds: null, dom: { cards: new Map(), rows: new Map(), edges: [], labels: [] },
@@ -1049,7 +1049,7 @@ function renderChanges() {
     h += `<div class="ch-mod"><span>rule findings</span><span>${findings.length}</span></div>`;
     for (const f of findings) {
       const tgt = (f.targets || [])[0] || '';
-      h += `<div class="finding-row" data-finding="${esc(tgt)}" title="${esc(f.message)}"><span class="sev">${esc(f.severity)}</span><span>${esc(f.message)}</span></div>`;
+      h += `<div class="finding-row" data-finding="${esc(tgt)}" title="${esc((f.evidence || [])[0] || f.rule)}"><span class="sev">${esc(f.severity)}</span><span>${esc(f.message)}</span></div>`;
     }
   }
   for (const mod of M.modules) {
@@ -1429,7 +1429,7 @@ function autoNotes() {
       title: `${nameOf(t.id)}: ${t.status}`,
       text: ms.slice(0, 5).map(m => `${sign[m.status]} ${m.name}`).join(', ') + (ms.length > 5 ? ` … +${ms.length - 5}` : '') };
   });
-  return { title: S.model.meta.label, summary: 'No reviewer notes for this change yet, so these only list what changed. `archlens digest` writes the change up for Claude; store its answer with `archlens notes --set`.', notes, links: [], auto: true };
+  return { title: S.model.meta.label, summary: 'These callouts only list what changed. They are not an explanation yet. Run archlens explain for the short version, or write notes from the digest.', notes, links: [], auto: true };
 }
 function prepareNotes() {
   const layer = $('#notes');
@@ -1455,7 +1455,8 @@ function prepareNotes() {
     d.innerHTML = `<div class="nh"><span class="nn">${i + 1}</span><span class="nt">${esc(n.title || '')}</span><span class="nk">${esc(W.kinds[kind])}</span></div>
       ${targets.length ? `<div class="nwhere">${esc(whereLabel(targets))}</div>` : ''}
       ${n.text ? `<div class="nx">${esc(n.text)}</div>` : ''}
-      ${code.length ? `<div class="ncode">${code.map(([c, s]) => `<div class="${c}">${c === 'add' ? '+' : c === 'del' ? '−' : ' '} ${esc(s)}</div>`).join('')}</div>` : ''}
+      ${n.before || n.after ? `<div class="nba">${n.before ? `<div><b>Before:</b> ${esc(n.before)}</div>` : ''}${n.after ? `<div><b>After:</b> ${esc(n.after)}</div>` : ''}</div>` : ''}
+      ${code.length ? `<div class="ncode">${code.slice(0, 1).map(([c, s]) => `<div class="${c}">${c === 'add' ? '+' : c === 'del' ? '−' : ' '} ${esc(s)}</div>`).join('')}</div>` : ''}
       ${n.why ? `<div class="nw"><b>${W.why}:</b> ${esc(n.why)}</div>` : ''}`;
     d.title = 'Open the code and the full diff';
     d.addEventListener('click', ev => { ev.stopPropagation(); const t = targets[0]; if (t) { if (t.member) selectMember(t.member); else selectType(t.type); } });
@@ -1475,9 +1476,20 @@ function prepareNotes() {
     ${groups.length ? `<div class="legend">${groups.map((g, i) => `<span><i style="background:${g.color || GROUP_COLORS[i % GROUP_COLORS.length]}"></i>${esc(g.title || g.id)}</span>`).join('')}</div>` : ''}
     <div class="legend">${kindsUsed.map(k => `<span><i style="background:${PEN[k]}"></i>${esc(W.kinds[k])}</span>`).join('')}${N.links || (data.links || []).length ? `<span><i class="story-line"></i>order of steps</span>` : ''}</div>
     <div class="sh">${data.auto ? W.auto : W.ai} · ${data.notes.length} ${W.notes} · ${W.hide}</div>
-    <button class="btn small play" type="button">${W.play}</button>`;
+    <button class="btn small play" type="button">${W.play}</button>
+    <button class="btn small next" type="button">Next step</button>`;
   story.addEventListener('pointerdown', ev => ev.stopPropagation());
   story.querySelector('.play').addEventListener('click', () => (Play.on ? stopPlay() : startPlay()));
+  story.querySelector('.next').addEventListener('click', () => {
+    const items = N.items.filter(it => !it.n.finding);
+    if (!items.length) return;
+    S.storyStep = ((S.storyStep == null ? -1 : S.storyStep) + 1) % items.length;
+    const it = items[S.storyStep];
+    N.hover = it.i;
+    const t = it.targets[0];
+    if (t) { if (t.member) selectMember(t.member); else selectType(t.type); }
+    scheduleNotes();
+  });
   layer.appendChild(story);
   N.story = story;
   N.links = (data.links || []).map(l => {
@@ -2122,7 +2134,7 @@ function askArchitecture() {
   if (!q) { out.textContent = 'Type a question about the architecture.'; return; }
   const prompt = `Answer this question from the archlens model, using the MCP tools (find_symbol, get_consumers, get_impact, get_path, get_entry_points, get_member). Do not guess ids.\n\nQuestion: ${q}`;
   if (SERVER) {
-    fetch('api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q, scope: S.scope }) })
+    fetch('api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q, ...(S.scope || { scope: 'worktree' }) }) })
       .then(r => r.json()).then(data => {
         if (data.answer) out.textContent = data.answer;
         else { out.textContent = (data.prompt || prompt) + (data.hint ? '\n\n' + data.hint : ''); navigator.clipboard && navigator.clipboard.writeText(data.prompt || prompt); }

@@ -1648,9 +1648,12 @@ The viewer watches slides on AR glasses and listens to a narrator; slides advanc
 ${focus?`The viewer especially wants to understand: ${focus}\n`:''}Viewer level: ${LV[lvl]||LV.beginner}
 Language of every text (titles, bullets, narration, notes, SVG labels): ${langName(lang)}. Keep the code and its identifiers as they are.
 Slides: exactly ${n}.
-- Slide 1: what this change does as a whole and why (infer the intent from the code and any commit text), and which parts of the app it touches, drawn as a diagram with the changed parts highlighted. No code here.
-- Then one slide per meaningful change, in the order that makes the change easiest to follow (not necessarily the file order): show its hunk with "ref"; say what was there before (lines starting with -), what is there now (lines starting with +), and why the new version is better or what it makes possible. Group trivial edits (renames, formatting, usings) into one sentence.
-- One slide on risks: what could break (behaviour changes, edge cases, null handling, concurrency, performance, security, data migrations, missing tests), each tied to the lines where it is.
+- Do not open with a long monologue. The first narration sentence says what a person can do now that they could not do before, or what stopped working.
+- If the material starts with numbered change notes from archlens, follow that order. Each note is one step: the outcome, before, after, and the line that proves it.
+- Slide 1: the outcome in one sentence, who it is for, and which parts of the app it touches, drawn as a diagram with the changed parts highlighted. No code here.
+- Then one slide per meaningful step, in the order the change travels (entry point, then effect), not file order: show its hunk with "ref"; say what was there before (lines starting with -), what is there now (lines starting with +), and what that makes possible. One idea per slide. Group trivial edits (renames, formatting, usings) into one sentence on the last content slide.
+- If some work does not serve the goal, give it its own short slide and say it should be a separate change.
+- One slide on risks: what could break, each tied to the lines where it is. Skip a risk you cannot point at.
 - Last slide: a short review checklist: what to test and what to ask the author${gamesOn()&&LS.checks!=='off'?'; its "check" asks about the change as a whole':''}.
 
 ${AUDIENCE}
@@ -2254,13 +2257,17 @@ async function renderAtlas(){
 function changesCard(C){
   const c=el('div','atcard atchg');
   c.append(el('h3',null,'CHANGES · '+(C.title||C.label||'')+(C.title&&C.label?' ('+C.label+')':'')));
-  if(C.summary)c.append(el('p','atsum',C.summary));
-  if(C.material){const row=el('div','atrow');row.append(btn('Lesson about this change ▶',()=>startCode(C.material,C.summary||'',{title:'Change: '+(C.title||C.label||PJ.name),projectId:PJ.id}),'btn'));c.append(row)}
+  if(C.brief&&C.brief.goal)c.append(el('p','atsum',C.brief.goal));
+  else if(C.summary)c.append(el('p','atsum',C.summary));
+  if(C.brief&&!C.brief.explained)c.append(el('p','atmute','This card lists the changed pieces. The short explanation is not written yet.'));
+  if(C.material){const row=el('div','atrow');row.append(btn('Lesson about this change ▶',()=>startCode(C.material,(C.brief&&C.brief.goal)||C.summary||'',{title:'Change: '+(C.title||C.label||PJ.name),projectId:PJ.id}),'btn'));c.append(row)}
   const l=el('div','atlist');
   C.notes.forEach(n=>{const r=el('div','atitem'),s=el('span');
     s.append(el('span','kind',n.kind||'change'),el('b',null,n.n+'. '+n.title),document.createTextNode(n.where?'  ('+n.where+')':''));
     if(n.text)s.append(el('div','atmute',n.text));
-    if(Array.isArray(n.code)&&n.code.length)s.append(el('div','snip',n.code.join('\n')));
+    if(n.before)s.append(el('div','atmute','Before: '+n.before));
+    if(n.after)s.append(el('div','atmute','After: '+n.after));
+    if(Array.isArray(n.code)&&n.code.length)s.append(el('div','snip',n.code.slice(0,2).join('\n')));
     if(n.why)s.append(el('div','atmute','Why: '+n.why));
     r.append(s);const b=el('span','acts');if(n.file)b.append(btn('Open',()=>openFile(n.file,n.line||1,'pj')));r.append(b);l.append(r)});
   c.append(l);capList(l,5);
