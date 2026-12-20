@@ -76,24 +76,127 @@ def check_brief(model: dict, brief: dict) -> list[str]:
     seen = set()
     for step in brief.get("steps") or []:
         title = (step.get("title") or "").strip().lower()
-        if title and title in seen:
+        key = (title, tuple(step.get("targets") or []))
+        if title and key in seen:
             problems.append(f"Step {step.get('n')} repeats the previous step.")
         if title:
-            seen.add(title)
+            seen.add(key)
         code = str(step.get("code") or "").strip().lstrip("+-").strip()
         if brief.get("explained") and not code:
             problems.append(f"Step {step.get('n')} has no cited line.")
         elif code and code not in blob:
             problems.append(f"Step {step.get('n')} cites a line that is not in this change.")
-        step["picture"] = _picture(step)
+        if not step.get("picture"):
+            step["picture"] = _picture(step)
         step["checked"] = not any(p.startswith(f"Step {step.get('n')} ") for p in problems)
     return problems
+
+
+def _first_added(model: dict, member: dict) -> str:
+    for line in member_diff(member, model) or []:
+        if line.startswith("+") and line[1:].strip():
+            return line.strip()
+    return ""
+
+
+def _state_words(status: str | None) -> tuple[str, str]:
+    if status == "added":
+        return "This place was not in the previous version.", "This place is new."
+    if status == "removed":
+        return "This place was in the previous version.", "This place is gone."
+    return "This place already existed.", "The code of this place changed."
+
+
+def walk_change(model: dict) -> list[dict]:
+    """A reading path through the change, taken from calls and messages in the model."""
+    members = {m["id"]: m for m in model.get("members") or []}
+    types = {t["id"]: t for t in model.get("types") or []}
+    consumers: dict[str, list[str]] = {}
+    for typ in types.values():
+        for msg, _ in typ.get("consumes") or []:
+            consumers.setdefault(msg, []).append(typ["id"])
+    changed = [m for m in members.values() if m.get("status")]
+    starts = [m for m in changed if m.get("kind") == "endpoint" or m.get("ep")]
+    if not starts:
+        starts = [m for m in changed if m.get("kind") in ("method", "function", "endpoint")]
+    steps: list[dict] = []
+    seen: set[str] = set()
+
+    def add(member: dict, title: str, text: str, picture: str) -> None:
+        if member["id"] in seen or len(steps) >= 8:
+            return
+        seen.add(member["id"])
+        before, after = _state_words(member.get("status"))
+        steps.append({
+            "n": len(steps) + 1,
+            "title": _short(title, 80),
+            "text": _short(text),
+            "before": before,
+            "after": after,
+            "code": _first_added(model, member),
+            "why": "",
+            "group": "",
+            "targets": [member["id"]],
+            "picture": picture,
+        })
+
+    def follow(member: dict) -> None:
+        for call in member.get("calls") or []:
+            callee = members.get(call[4]) if len(call) > 4 else None
+            if callee and callee.get("status"):
+                add(callee, callee.get("name") or "Changed method",
+                    f"{member.get('name')} calls {callee.get('name')}.", "request-path")
+                follow(callee)
+        for msg, _ in member.get("pub") or []:
+            for type_id in consumers.get(msg, []):
+                typ = types.get(type_id) or {}
+                handler = None
+                for mid in typ.get("members") or []:
+                    candidate = members.get(mid)
+                    if candidate and candidate.get("name") in ("Consume", "ConsumeAsync", "Handle", "HandleAsync"):
+                        handler = candidate
+                        break
+                if handler is None:
+                    handler = next((members[mid] for mid in typ.get("members") or [] if mid in members), None)
+                if handler:
+                    add(handler, typ.get("name") or msg,
+                        f"{member.get('name')} publishes {msg}, and {typ.get('name')} handles it.",
+                        "message-consumer")
+
+    for start in starts:
+        route = ""
+        if start.get("ep"):
+            route = " ".join(f"{verb} {path}" for verb, path in start["ep"])
+        add(start, route or start.get("name") or "Entry",
+            f"The change starts at {route or start.get('name')}.", "request-path")
+        follow(start)
+    leftover = [m for m in changed if m["id"] not in seen and m.get("kind") not in ("field", "property")]
+    if leftover and len(steps) < 8:
+        names = ", ".join(m.get("name") or "member" for m in leftover[:4])
+        if len(leftover) > 4:
+            names += f" and {len(leftover) - 4} more"
+        tests = all("test" in ((types.get(m.get("t") or "") or {}).get("file") or "").lower() for m in leftover)
+        before, after = "These places were not part of the entry path.", "They changed in the same change."
+        steps.append({
+            "n": len(steps) + 1,
+            "title": "Also changed",
+            "text": f"Also changed: {names}.",
+            "before": before,
+            "after": after,
+            "code": _first_added(model, leftover[0]),
+            "why": "",
+            "group": "",
+            "targets": [m["id"] for m in leftover[:4]],
+            "picture": "covering-test" if tests else "before-after",
+        })
+    return steps
 
 
 def change_brief(model: dict) -> dict:
     notes = model.get("notes") if isinstance(model.get("notes"), dict) else {}
     explained = bool(notes and notes.get("notes") and not notes.get("stale"))
     steps = []
+    walked = False
     if explained:
         for i, note in enumerate(notes.get("notes") or [], 1):
             code = [c for c in (note.get("code") or []) if str(c).strip()][:1]
@@ -109,18 +212,21 @@ def change_brief(model: dict) -> dict:
                 "targets": list(note.get("targets") or []),
             })
     else:
-        clusters = model.get("clusters") or {}
-        if isinstance(clusters, dict):
-            clusters = clusters.get("clusters") or []
-        for i, cluster in enumerate(clusters, 1):
-            files = ", ".join(f.get("path") or "" for f in (cluster.get("files") or [])[:3])
-            tags = ", ".join(cluster.get("tags") or []) or "change"
-            steps.append({
-                "n": i,
-                "title": f"Cluster {cluster.get('id') or i}: {tags}",
-                "text": f"{len(cluster.get('nodes') or [])} change(s) in {files or 'changed files'}.",
-                "before": "", "after": "", "code": "", "why": "", "group": "",
-            })
+        steps = walk_change(model)
+        walked = bool(steps)
+        if not steps:
+            clusters = model.get("clusters") or {}
+            if isinstance(clusters, dict):
+                clusters = clusters.get("clusters") or []
+            for i, cluster in enumerate(clusters, 1):
+                files = ", ".join(f.get("path") or "" for f in (cluster.get("files") or [])[:3])
+                tags = ", ".join(cluster.get("tags") or []) or "change"
+                steps.append({
+                    "n": i,
+                    "title": f"Cluster {cluster.get('id') or i}: {tags}",
+                    "text": f"{len(cluster.get('nodes') or [])} change(s) in {files or 'changed files'}.",
+                    "before": "", "after": "", "code": "", "why": "", "group": "",
+                })
     groups = notes.get("groups") if explained else []
     split = []
     for group in groups or []:
@@ -140,9 +246,12 @@ def change_brief(model: dict) -> dict:
     outcome = ""
     if explained:
         outcome = _short(notes.get("summary") or notes.get("goal") or "")
+    elif walked:
+        outcome = _short(" ".join(step["text"] for step in steps[:3]))
     brief = {
         "goal": _goal(model),
         "explained": explained,
+        "walked": walked,
         "outcome": outcome,
         "steps": steps[:8],
         "moreSteps": max(0, len(steps) - 8),
@@ -206,10 +315,9 @@ def brief_markdown(brief: dict) -> str:
     lines = ["# What this change does", ""]
     lines.append(brief.get("goal") or "No goal text is available yet.")
     lines.append("")
-    if brief.get("explained"):
-        if brief.get("outcome"):
-            lines += ["## Now", brief["outcome"], ""]
-    else:
+    if brief.get("outcome"):
+        lines += ["## Now", brief["outcome"], ""]
+    elif not brief.get("explained"):
         lines += ["## Now",
                   "This is a list of the changed pieces, not an explanation yet. "
                   "The notes for this change have not been written.", ""]

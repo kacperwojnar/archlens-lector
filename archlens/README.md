@@ -87,7 +87,9 @@ date. Without notes, the map shows simple automatic callouts listing what change
 "consider a separate PR". It never posts the text.
 
 For a chat, `archlens explain` prints the short version: the goal, what is possible now, the steps in
-order, work that does not fit the goal, and what to watch. Each explained step must cite a line from
+order, work that does not fit the goal, and what to watch. When notes are missing, the steps are a
+walk of the model: the changed entry, the methods it calls, and the consumers of the messages it
+publishes. The map draws that same walk. Each explained step must cite a line from
 the change. A repeated step is dropped. A cited line that is not in the change is replaced from the
 step's target when that target has a changed line. Anything still wrong is listed under Check.
 On the map, Previous step and Next step, or the arrow keys, show one step at a time and keep the code panel closed so the path stays visible. Show all steps brings the other notes back. Escape does the same. `/explain-in-chat` tells the agent to reply
