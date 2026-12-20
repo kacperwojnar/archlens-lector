@@ -1671,7 +1671,7 @@ The viewer watches slides on AR glasses and listens to a narrator; slides advanc
 ${focus?`The viewer especially wants to understand: ${focus}\n`:''}Viewer level: ${LV[lvl]||LV.beginner}
 Language of every text (titles, bullets, narration, notes, SVG labels): ${langName(lang)}. Keep the code and its identifiers as they are.
 Slides: exactly ${n}.
-- Do not open with a long monologue. The first narration sentence says what a person can do now that they could not do before, or what stopped working.
+- Do not open with a long monologue. The first narration sentence says what a person can do now that they could not do before, or what stopped working. If the material starts with a Goal line, that outcome is the first sentence. Do not retell the file list.
 - If the material starts with numbered change notes from archlens, follow that order. Each note is one step: the outcome, before, after, and the line that proves it. If a note names a Picture, use that preset for the slide's live picture.
 - Slide 1: the outcome in one sentence, who it is for, and which parts of the app it touches, drawn as a diagram with the changed parts highlighted. No code here.
 - Then one slide per meaningful step, in the order the change travels (entry point, then effect), not file order: show its hunk with "ref"; say what was there before (lines starting with -), what is there now (lines starting with +), and what that makes possible. One idea per slide. Give that slide one live picture whose preset is the same fact as the sentence: before-after, request-path, message-consumer, state-change, missing-migration, covering-test, or risk-line. Group trivial edits (renames, formatting, usings) into one sentence on the last content slide.
