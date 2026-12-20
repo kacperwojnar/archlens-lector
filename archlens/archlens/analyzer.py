@@ -602,7 +602,7 @@ def build_model(info: RepoInfo, scope: Scope) -> dict:
                 if key in seen:
                     continue
                 seen.add(key)
-                calls_out.append([c.name, c.recv, c.line, c.kind, to_member, to_type])
+                calls_out.append([c.name, c.recv, c.line, c.kind, to_member, to_type, c.args])
             pubs = []
             for msg in dict.fromkeys(m.publishes):
                 target = resolver.resolve_type(msg, mrec.ctx, rec)
@@ -869,6 +869,10 @@ def apply_changes(model: dict, scope: Scope, modules: ModuleMap, member_texts: d
         else:
             other.append(record)
     model["otherChanges"] = other
+    other_paths = [o["path"] for o in other]
+    model["otherText"] = scope.head.read_many(other_paths) if other_paths else {}
+    base_other = [o.get("oldPath") or o["path"] for o in other if o.get("status") != "A"]
+    model["otherBaseText"] = scope.base.read_many(base_other) if scope.base and base_other else {}
 
     def count(items, status):
         return sum(1 for x in items if x.get("status") == status)

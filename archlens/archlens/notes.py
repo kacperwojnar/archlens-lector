@@ -33,8 +33,22 @@ NOTES_FORMAT = """{
       "kind": "feature | flow | refactor | risk | info"
     }
   ],
-  "links": [{"from": "n1", "to": "n2", "label": "how step 1 leads to step 2"}]
-}"""
+  "links": [{"from": "n1", "to": "n2", "label": "how step 1 leads to step 2"}],
+  "goal": "what the change sets out to do, one sentence",
+  "groups": [{
+    "id": "g1",
+    "title": "short name of this group",
+    "kind": "goal | supporting | refactor | unrelated | infra | tests | docs | deps | cleanup",
+    "fitsGoal": true,
+    "summary": "what this group changes",
+    "clusters": ["c1"],
+    "targets": ["type or member ids"],
+    "suggestSplit": false,
+    "why": "why it belongs here, or why it should be its own PR"
+  }]
+}
+
+Every note may also carry an optional "group": "g1". Old notes without goal or groups still load."""
 
 
 def scope_key(kind: str, pr=None, base=None, head=None) -> str:
@@ -88,6 +102,8 @@ def save_notes(root: str, key: str, model: dict, notes: dict) -> str:
         raise RuntimeError("notes need a git repository")
     if not isinstance(notes.get("notes"), list):
         raise ValueError("notes JSON needs a 'notes' list")
+    if "groups" in notes and notes["groups"] is not None and not isinstance(notes.get("groups"), list):
+        raise ValueError("notes JSON 'groups' must be a list")
     notes = {**notes, "fingerprint": fingerprint(model)}
     notes.pop("stale", None)
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -137,6 +153,9 @@ def member_diff(m: dict, model: dict, limit: int = 60) -> list[str]:
 
 
 def digest(model: dict) -> str:
+    from .categorize import cluster_changes, clusters_digest
+    from .goal import goal_digest
+
     types = {t["id"]: t for t in model["types"]}
     members = {m["id"]: m for m in model["members"]}
     modules = {m["id"]: m for m in model["modules"]}
@@ -165,6 +184,13 @@ def digest(model: dict) -> str:
     if s:
         out.append(f"{s['files']} files (+{s['adds']} -{s['dels']}); types +{s['types']['added']} ~{s['types']['modified']} "
                    f"-{s['types']['removed']}; members +{s['members']['added']} ~{s['members']['modified']} -{s['members']['removed']}")
+    goal_text = goal_digest(model.get("goal"))
+    if goal_text:
+        out.append("")
+        out.append(goal_text)
+    clustered = model.get("clusters") or cluster_changes(model)
+    out.append("")
+    out.append(clusters_digest(clustered if isinstance(clustered, dict) else {"clusters": clustered}))
     out.append("")
     changed = [t for t in model["types"] if t.get("status")]
     if not changed:
@@ -214,11 +240,13 @@ def digest(model: dict) -> str:
         out += [f"- {o['status']} {o['path']} (+{o['adds']} -{o['dels']})" for o in other]
         out.append("")
     out.append("## Write notes")
-    out.append("Explain this change to a reviewer. Each note is pinned to a place on the architecture map and says, "
-               "in plain words, what changed there, what it does now compared with before, and why. Order the notes "
-               "along the flow (entry point -> ... -> effect), then risks, then pure refactors kept short. Pick the "
-               "few changed lines that prove the point for 'code'. Targets must be ids from this digest (or "
-               "Type / Type.member). Answer with JSON only:")
+    out.append("Explain this change to a reviewer. First name the goal in one sentence and split the clusters into "
+               "groups: which serve the goal, which support it, and which should be their own PR. Then write notes "
+               "pinned to a place on the architecture map. Each note says, in plain words, what changed there, what "
+               "it does now compared with before, and why, and may name its group. Order the notes along the flow "
+               "(entry point -> ... -> effect), then risks, then pure refactors kept short. Pick the few changed "
+               "lines that prove the point for 'code'. Targets must be ids from this digest (or Type / Type.member). "
+               "Answer with JSON only:")
     out.append(NOTES_FORMAT)
     return "\n".join(out)
 

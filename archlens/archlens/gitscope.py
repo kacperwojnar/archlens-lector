@@ -239,7 +239,7 @@ def default_branch(root: str) -> str:
 
 
 def resolve_scope(path: str, kind: str = "worktree", *, pr: int | None = None, base: str | None = None,
-                  head: str | None = None, fetch: bool = True) -> tuple[RepoInfo, Scope]:
+                  head: str | None = None, fetch: bool = True, network: bool = True) -> tuple[RepoInfo, Scope]:
     info = repo_info(path)
     root = info.root
     worktree = WorktreeSnapshot(root, info.is_git)
@@ -268,7 +268,7 @@ def resolve_scope(path: str, kind: str = "worktree", *, pr: int | None = None, b
     if kind == "pr":
         if not pr:
             raise GitError("pass a pull request number")
-        meta = _gh_pr(root, pr)
+        meta = _pr_meta(root, pr, info.remote, network=network)
         base_branch = base or meta.get("baseRefName") or info.default_branch.replace("origin/", "")
         if fetch:
             git(root, "fetch", "--no-tags", "--quiet", "origin", f"pull/{pr}/head")
@@ -293,7 +293,8 @@ def resolve_scope(path: str, kind: str = "worktree", *, pr: int | None = None, b
         label = f"PR #{pr}" + (" (merged)" if merged else "") + (f" — {title}" if title else "")
         return info, Scope("pr", label, RefSnapshot(root, head_sha, f"PR #{pr}"), RefSnapshot(root, mb, base_branch),
                            _diff(root, [mb, head_sha]),
-                           {"pr": pr, "title": title, "url": meta.get("url") or _github_pr_url(info.remote, pr),
+                           {"pr": pr, "title": title, "body": meta.get("body") or "",
+                            "url": meta.get("url") or _github_pr_url(info.remote, pr),
                             "base": base_branch, "merged": merged,
                             "head": meta.get("headRefName", f"pull/{pr}/head"), "headSha": head_sha, "baseSha": mb,
                             "author": (meta.get("author") or {}).get("login", "")})
@@ -380,13 +381,50 @@ def _gh_pr(root: str, number: int) -> dict:
     import json
 
     proc = subprocess.run(["gh", "pr", "view", str(number), "--json",
-                           "title,url,baseRefName,headRefName,headRefOid,author"], cwd=root, capture_output=True)
+                           "title,body,url,baseRefName,headRefName,headRefOid,author"], cwd=root, capture_output=True)
     if proc.returncode != 0:
         return {}
     try:
         return json.loads(proc.stdout.decode("utf-8", "replace"))
     except ValueError:
         return {}
+
+
+def _http_pr(remote: str, number: int, timeout: float = 8.0) -> dict:
+    """Public GitHub REST API, no token. Empty on any failure."""
+    import json
+    import urllib.error
+    import urllib.request
+
+    m = __import__("re").search(r"github\.com[:/]([^/]+)/([^/]+?)(?:\.git)?/?$", remote or "")
+    if not m:
+        return {}
+    url = f"https://api.github.com/repos/{m.group(1)}/{m.group(2)}/pulls/{number}"
+    req = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json", "User-Agent": "archlens"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            data = json.loads(resp.read().decode("utf-8", "replace"))
+    except (urllib.error.URLError, TimeoutError, ValueError, OSError):
+        return {}
+    if not isinstance(data, dict) or data.get("message") == "Not Found":
+        return {}
+    return {"title": data.get("title") or "", "body": data.get("body") or "",
+            "url": data.get("html_url") or "",
+            "author": {"login": ((data.get("user") or {}).get("login") or "")},
+            "baseRefName": ((data.get("base") or {}).get("ref") or ""),
+            "headRefName": ((data.get("head") or {}).get("ref") or ""),
+            "headRefOid": ((data.get("head") or {}).get("sha") or "")}
+
+
+def _pr_meta(root: str, number: int, remote: str = "", network: bool = True) -> dict:
+    meta = _gh_pr(root, number)
+    if meta.get("title"):
+        return meta
+    if network:
+        http = _http_pr(remote, number)
+        if http:
+            return {**http, **{k: v for k, v in meta.items() if v}}
+    return meta
 
 
 def list_prs(root: str) -> list[dict]:

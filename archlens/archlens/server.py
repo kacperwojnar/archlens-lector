@@ -75,8 +75,9 @@ class App:
                                         base=p["base"], head=p["head"])
             data = build_model(info, scope)
             data["meta"]["stamp"] = stamp
-            if info.is_git:
-                data["notes"] = load_notes(info.root, scope_key(p["scope"], p["pr"], p["base"], p["head"]), data)
+            from .enrich import attach
+
+            attach(data, info, scope, key=scope_key(p["scope"], p["pr"], p["base"], p["head"]))
             body = json.dumps(data, ensure_ascii=False).encode("utf-8")
             self.cache[key] = (stamp, body)
             return body
@@ -106,7 +107,17 @@ def make_handler(app: App):
 
         def do_POST(self):  # noqa: N802
             try:
-                if urlparse(self.path).path != "/api/outbox":
+                path = urlparse(self.path).path
+                if path == "/api/chat":
+                    size = int(self.headers.get("Content-Length") or 0)
+                    item = json.loads(self.rfile.read(size) or b"{}")
+                    question = str(item.get("question") or "").strip()
+                    prompt = ("Answer this question from the archlens model, using the MCP tools "
+                              "(find_symbol, get_consumers, get_impact, get_path, get_entry_points, get_member). "
+                              "Do not guess ids.\n\nQuestion: " + question)
+                    return self.json(200, {"prompt": prompt,
+                                           "hint": "Paste the prompt into Claude Code after registering `archlens mcp`. Ask Lector remains available for narrated answers."})
+                if path != "/api/outbox":
                     return self.send(404, b"not found", "text/plain")
                 size = int(self.headers.get("Content-Length") or 0)
                 if size > 2_000_000:

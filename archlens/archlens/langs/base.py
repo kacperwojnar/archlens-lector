@@ -172,7 +172,7 @@ class Extractor:
         found: list[Node] = []
         prev = node.prev_named_sibling
         expected_row = node.start_point[0] - 1
-        while prev is not None and prev.type in ("comment", "line_comment", "block_comment"):
+        while prev is not None and prev.type in ("comment", "line_comment", "block_comment", "documentation_comment"):
             if prev.end_point[0] < expected_row:
                 break
             text = self.t(prev).lstrip()

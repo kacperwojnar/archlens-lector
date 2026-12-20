@@ -20,6 +20,7 @@ consumers that handle them, so you can see how a change travels through the syst
 ```powershell
 py -m venv .venv
 .venv\Scripts\python -m pip install -e .
+.venv\Scripts\python -m pip install -e .[mcp]   # optional: architecture questions in chat
 ```
 
 Requires Python 3.10+ and git. The `gh` CLI is optional: it only adds titles and authors to pull requests.
@@ -51,6 +52,9 @@ To produce a single file you can attach to a PR or send to someone:
 archlens export C:\path\to\repo --scope branch -o review.html
 archlens export C:\path\to\repo --scope pr --pr 42 -o pr-42.html
 archlens model  C:\path\to\repo --scope range --base v1.0 --head v1.1 -o model.json
+archlens groups C:\path\to\repo --scope branch -o groups.json
+archlens describe C:\path\to\repo --scope pr --pr 42 -o pr.md
+archlens review C:\path\to\repo --scope pr --pr 42 -o review.md
 ```
 
 ## Change explanations on the map
@@ -72,9 +76,46 @@ archlens digest C:\path\to\repo --scope worktree -o change.md     # give this to
 archlens notes  C:\path\to\repo --scope worktree --set notes.json # store its JSON answer
 ```
 
-The end of the digest describes the JSON format. Notes are stored per scope in the repository's `.git/archlens`
-folder, so they never appear as a change. When the code moves on after the notes were written, the page says
-they may be out of date. Without notes, the map shows simple automatic callouts listing what changed.
+The digest starts with the goal of the change (pull-request title and body when available, otherwise commit
+messages) and a **Change clusters** section: connected pieces of the change, each with tags such as `tests`,
+`infra`, `rename` or `api-surface`. The end of the digest describes the JSON format, including optional
+`goal` and `groups`. Notes are stored per scope in the repository's `.git/archlens` folder, so they never
+appear as a change. When the code moves on after the notes were written, the page says they may be out of
+date. Without notes, the map shows simple automatic callouts listing what changed.
+
+`archlens describe` turns the stored groups into a pull-request description, with unrelated work marked
+"consider a separate PR". It never posts the text.
+
+## Architecture questions in chat
+
+```powershell
+.venv\Scripts\python -m pip install -e .[mcp]
+archlens mcp C:\path\to\repo --scope worktree
+```
+
+Register the server with Claude Code:
+
+```powershell
+claude mcp add archlens -- C:\path\to\archlens\.venv\Scripts\archlens mcp C:\path\to\repo
+```
+
+or a project `.mcp.json`. Then ask in chat: "who consumes OrderPlaced?", "what breaks if I change
+Pricing.Total?", "walk me through POST /orders". The tools read the exact model: find, callers, callees,
+publishers, consumers, path, impact, entry points, changes and overview.
+
+## Architecture-aware review
+
+```powershell
+archlens review C:\path\to\repo --scope branch -o review.md
+```
+
+The pack lists rule findings first, then every changed member with its diff, callers, entry points,
+messages and siblings. Rules that need no AI include a published message with no consumer, publish before
+save, an entity change with no migration, a new endpoint without the authorization its siblings use, a
+removed member that is still called, a stale signature, an unhandled enum value, a frontend route the
+backend does not define, and a status change without a guard. Findings appear on the map as a separate
+risk layer (Display → Draw rule findings). `/review-changes` walks the pack and stores confirmed risks
+as notes.
 
 ## Lector: the same change as a narrated lesson
 
@@ -134,8 +175,9 @@ that touch your other picks, not every private helper.
 - **Map**: modules, then groups (namespaces or folders), then type cards. Relations between cards: inherits,
   implements, calls, messages (publish → consume) and, optionally, uses. Click a card to highlight its
   neighbours. Double-click a module header to collapse it. Zoom out for an overview with readable module names.
-- **Changes** panel: a summary of files, types and members, the changed symbols grouped by module, and the other
-  changed files. **Focus** reduces the map to the changed types and their neighbours.
+- **Changes** panel: a summary of files, types and members, coloured group chips (click one to focus the map
+  on that group), rule findings, the changed symbols grouped by module, and the other changed files.
+  **Focus** reduces the map to the changed types and their neighbours.
 - **Inspector**: doc comment, bases, derived types, endpoints, messages, depends on and used by, and every member.
   A member shows its body, or a diff (diff, new or old) when it changed, plus the calls it makes and its callers.
 - **Flow**: a call graph from a member. It walks callees to a chosen depth, crosses message hops to consumers, and
