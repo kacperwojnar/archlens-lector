@@ -39,6 +39,10 @@ select{height:44px;border-radius:10px;border:1px solid #2f3846;background:#000;p
 .row button{flex:none;border:1px solid #2f3846;background:none;border-radius:999px;padding:0 14px;min-height:36px;color:var(--ink)}
 #ideas button{border-style:dashed;color:#c4cbd5}
 .ghost{height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--amber);background:transparent;color:var(--amber);font-weight:800}
+.go .extra{display:none}
+.go.open .extra{display:inline-flex}
+body.review{--bg:#0d1117;--chrome:#161b22;--line:#30363d;--ink:#e6edf3}
+body.review #src,body.review #topic,body.review #q,body.review select{background:#0d1117}
 .codein{max-width:1400px;margin:10px auto 0;display:grid;gap:8px}
 #src{width:100%;min-height:200px;max-height:50vh;resize:vertical;background:#000;border:1px solid #2f3846;border-radius:10px;padding:12px 14px;font:14px/1.5 'JetBrains Mono',ui-monospace,Consolas,monospace;color:var(--ink)}
 #src.drag{border-color:var(--amber);border-style:dashed}
@@ -61,11 +65,12 @@ select{height:44px;border-radius:10px;border:1px solid #2f3846;background:#000;p
 <select id="tier" aria-label="Model"><option value="default">Standard model</option><option value="complex">Best model</option></select>
 <button class="btn">Teach me</button>
 <button type="button" class="ghost" id="codeBtn" aria-expanded="false">Explain code</button>
-<button type="button" class="ghost" id="parkBtn" title="Park: all your lessons (P)">Park</button>
-<button type="button" class="ghost" id="atlasBtn" title="Map a whole project (A)">Projects</button>
-<button type="button" class="ghost" id="patBtn">Patterns</button>
-<button type="button" class="ghost" id="reviewBtn">Review</button>
-<button type="button" class="ghost" id="setBtn" aria-expanded="false">Learning</button>
+<button type="button" class="ghost" id="moreBtn" aria-expanded="false">More</button>
+<button type="button" class="ghost extra" id="parkBtn" title="Park: all your lessons (P)">Park</button>
+<button type="button" class="ghost extra" id="atlasBtn" title="Map a whole project (A)">Projects</button>
+<button type="button" class="ghost extra" id="patBtn">Patterns</button>
+<button type="button" class="ghost extra" id="reviewBtn">Review</button>
+<button type="button" class="ghost extra" id="setBtn" aria-expanded="false">Learning</button>
 <span class="spend" id="spend" hidden></span>
 </form>
 <section class="codein" id="codeIn" hidden>
@@ -88,7 +93,9 @@ select{height:44px;border-radius:10px;border:1px solid #2f3846;background:#000;p
 <label>Auto-advance <select id="sAuto"><option value="on">On</option><option value="off">Off</option></select></label>
 <label>Live pictures <select id="sLive"><option value="on">On</option><option value="off">Off</option></select></label>
 <label>Captions <select id="sCc"><option value="auto">Auto: EN on, PL off</option><option value="on">On</option><option value="off">Off</option></select></label>
+<label>Theme <select id="sTheme"><option value="focus">Focus</option><option value="review">Review</option></select></label>
 </div>
+<div class="inbox" id="resumeBar" hidden><span>Continue</span><b id="resumeText"></b><button type="button" class="btn" id="resumeGo">Resume</button></div>
 <div class="row scroll" id="recent" hidden></div>
 </header>
 
@@ -474,7 +481,7 @@ const DIAGRAM=`Diagram rules:
 - It must show exactly what the bullets say: one group <g data-s='k'> per bullet k holding that bullet's shapes, label and arrows; label each part with the key word of its bullet. Keep shared elements outside the groups and few.
 - Pick the form that fits the content: a process → steps left to right with arrows; parts of a system → labelled boxes with connections; a comparison → two columns; a cycle → a loop of arrows; layers → stacked bars; amounts → bars with values; vectors or embeddings → points on a plane. When the narration uses an example, show its concrete values (a real number, name or file).
 - Simple and flat: rectangles, circles, lines, arrows, short text and pictograms from the list below. No clip-art, scenery, characters, gradients, shadows or filters.
-- Pictograms: never draw your own; use <use href='#NAME' x='…' y='…' width='64' height='64' stroke='#4d8dff'/> (48 to 96 px, stroke in any palette colour) with NAME one of: db, server, doc, user, browser, api, queue, model, vector, cache, lock, key, clock, cloud, search, gear, code, chat, msg, check, cross, warn, folder, chart, table. Use one where it identifies a real thing (a database, a user, a document, a model), with its label under it; at most 6 per diagram.
+- Pictograms: never draw your own; use <use href='#NAME' x='…' y='…' width='64' height='64' stroke='#4d8dff'/> (48 to 96 px, stroke in any palette colour) with NAME one of: db, server, doc, user, browser, api, queue, model, vector, cache, lock, key, clock, cloud, search, gear, code, chat, msg, check, cross, warn, folder, chart, table, endpoint, consumer, migration, test. Use one where it identifies a real thing (a database, a user, a document, a model), with its label under it; at most 6 per diagram.
 - Layouts that work: steps left to right; a request and its answer between services as a sequence (one column per service, numbered arrows going down); before and after side by side; a table of 2 to 4 columns for a comparison; nested boxes for something inside something else.
 - Colours: #ffffff text, #8b95a5 secondary text, #ffb400 amber (main), #4d8dff blue, #19c37d green, #ff5a4f red; fills only #161b24 or none; strokes 3 to 6 wide.
 - Text 20 to 40, max 5 words per label, max 12 labels. Keep 30 px margins, align to a simple grid, and never let a label overlap a shape, a line or another label.
@@ -749,8 +756,8 @@ const short=(s,n)=>{s=String(s||'');return s.length>n?s.slice(0,n-1)+'…':s};
 const betOf=b=>{if(!b||typeof b.q!=='string'||!Array.isArray(b.options))return null;const op=b.options.filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim().slice(0,90)).slice(0,4);const a=Math.round(+b.answer);return op.length>=2&&a>=0&&a<op.length?{q:b.q.slice(0,240),options:op,answer:a,why:typeof b.why==='string'?b.why.slice(0,300):''}:null};
 const qa=x=>x&&typeof x.q==='string'&&typeof x.a==='string'&&x.q.trim()?{q:x.q.slice(0,300),a:x.a.slice(0,600)}:null;
 const srsOf=c=>c&&+c.s>0&&+c.d>0&&+c.due>0?{s:+c.s,d:+c.d,due:+c.due,last:+c.last||0,reps:+c.reps||0,lapses:+c.lapses||0}:null;
-const ICON_NAMES=new Set('db server doc user browser api queue model vector cache lock key clock cloud search gear code chat msg check cross warn folder chart table'.split(' '));
-const ICONS="<svg id='ic' aria-hidden='true' width='0' height='0'><symbol id='db' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><ellipse cx='12' cy='5' rx='8' ry='3'/><path d='M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5'/><path d='M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3'/></symbol><symbol id='server' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='3' width='18' height='7' rx='2'/><rect x='3' y='14' width='18' height='7' rx='2'/><path d='M7 6.5h.01M7 17.5h.01'/></symbol><symbol id='doc' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/><path d='M14 2v6h6M8 13h8M8 17h6'/></symbol><symbol id='user' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='8' r='4'/><path d='M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7'/></symbol><symbol id='browser' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><rect x='2' y='4' width='20' height='16' rx='2'/><path d='M2 9h20M6 6.5h.01M9 6.5h.01'/></symbol><symbol id='api' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M8 3H7a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2 2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h1M16 3h1a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2 2 2 0 0 0-2 2v4a2 2 0 0 1-2 2h-1'/></symbol><symbol id='queue' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><rect x='2' y='8' width='5' height='8' rx='1'/><rect x='9.5' y='8' width='5' height='8' rx='1'/><rect x='17' y='8' width='5' height='8' rx='1'/></symbol><symbol id='model' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><rect x='6' y='6' width='12' height='12' rx='2'/><path d='M10 10h4v4h-4zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4'/></symbol><symbol id='vector' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M3 3v18h18'/><path d='M6 17L18 7'/><path d='M13 7h5v5'/></symbol><symbol id='cache' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M13 2L4 14h7l-1 8 9-12h-7z'/></symbol><symbol id='lock' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><rect x='4' y='11' width='16' height='10' rx='2'/><path d='M8 11V7a4 4 0 0 1 8 0v4'/></symbol><symbol id='key' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><circle cx='7.5' cy='15.5' r='4.5'/><path d='M10.7 12.3L21 2M17 6l3 3M14 9l2 2'/></symbol><symbol id='clock' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='9'/><path d='M12 7v5l3 2'/></symbol><symbol id='cloud' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 9a4.5 4.5 0 0 1-1 9z'/></symbol><symbol id='search' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><circle cx='11' cy='11' r='7'/><path d='M21 21l-5-5'/></symbol><symbol id='gear' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='3.5'/><path d='M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1'/></symbol><symbol id='code' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16'/></symbol><symbol id='chat' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12z'/></symbol><symbol id='msg' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='5' width='18' height='14' rx='2'/><path d='M3 7l9 6 9-6'/></symbol><symbol id='check' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M4 12l5 5L20 6'/></symbol><symbol id='cross' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M6 6l12 12M18 6L6 18'/></symbol><symbol id='warn' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3L2 20h20z'/><path d='M12 10v4M12 17h.01'/></symbol><symbol id='folder' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/></symbol><symbol id='chart' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M3 3v18h18'/><path d='M8 17v-5M13 17V8M18 17V9'/></symbol><symbol id='table' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='4' width='18' height='16' rx='2'/><path d='M3 10h18M3 15h18M9 4v16'/></symbol></svg>";
+const ICON_NAMES=new Set('db server doc user browser api queue model vector cache lock key clock cloud search gear code chat msg check cross warn folder chart table endpoint consumer migration test'.split(' '));
+const ICONS="<svg id='ic' aria-hidden='true' width='0' height='0'><symbol id='db' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><ellipse cx='12' cy='5' rx='8' ry='3'/><path d='M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5'/><path d='M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3'/></symbol><symbol id='server' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='3' width='18' height='7' rx='2'/><rect x='3' y='14' width='18' height='7' rx='2'/><path d='M7 6.5h.01M7 17.5h.01'/></symbol><symbol id='doc' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/><path d='M14 2v6h6M8 13h8M8 17h6'/></symbol><symbol id='user' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='8' r='4'/><path d='M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7'/></symbol><symbol id='browser' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><rect x='2' y='4' width='20' height='16' rx='2'/><path d='M2 9h20M6 6.5h.01M9 6.5h.01'/></symbol><symbol id='api' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M8 3H7a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2 2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h1M16 3h1a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2 2 2 0 0 0-2 2v4a2 2 0 0 1-2 2h-1'/></symbol><symbol id='queue' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><rect x='2' y='8' width='5' height='8' rx='1'/><rect x='9.5' y='8' width='5' height='8' rx='1'/><rect x='17' y='8' width='5' height='8' rx='1'/></symbol><symbol id='model' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><rect x='6' y='6' width='12' height='12' rx='2'/><path d='M10 10h4v4h-4zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4'/></symbol><symbol id='vector' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M3 3v18h18'/><path d='M6 17L18 7'/><path d='M13 7h5v5'/></symbol><symbol id='cache' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M13 2L4 14h7l-1 8 9-12h-7z'/></symbol><symbol id='lock' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><rect x='4' y='11' width='16' height='10' rx='2'/><path d='M8 11V7a4 4 0 0 1 8 0v4'/></symbol><symbol id='key' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><circle cx='7.5' cy='15.5' r='4.5'/><path d='M10.7 12.3L21 2M17 6l3 3M14 9l2 2'/></symbol><symbol id='clock' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='9'/><path d='M12 7v5l3 2'/></symbol><symbol id='cloud' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 9a4.5 4.5 0 0 1-1 9z'/></symbol><symbol id='search' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><circle cx='11' cy='11' r='7'/><path d='M21 21l-5-5'/></symbol><symbol id='gear' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='3.5'/><path d='M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1'/></symbol><symbol id='code' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16'/></symbol><symbol id='chat' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12z'/></symbol><symbol id='msg' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='5' width='18' height='14' rx='2'/><path d='M3 7l9 6 9-6'/></symbol><symbol id='check' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M4 12l5 5L20 6'/></symbol><symbol id='cross' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M6 6l12 12M18 6L6 18'/></symbol><symbol id='warn' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3L2 20h20z'/><path d='M12 10v4M12 17h.01'/></symbol><symbol id='folder' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/></symbol><symbol id='chart' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M3 3v18h18'/><path d='M8 17v-5M13 17V8M18 17V9'/></symbol><symbol id='table' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='4' width='18' height='16' rx='2'/><path d='M3 10h18M3 15h18M9 4v16'/></symbol><symbol id='endpoint' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M4 12h12'/><path d='M12 7l5 5-5 5'/><circle cx='4' cy='12' r='2'/></symbol><symbol id='consumer' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M4 7h16v10H4z'/><path d='M4 7l8 6 8-6'/><path d='M16 17l3 3'/></symbol><symbol id='migration' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M7 4h10v16H7z'/><path d='M10 8h4M10 12h4M10 16h2'/><path d='M4 8v8'/></symbol><symbol id='test' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M9 3h6'/><path d='M10 3v6l-5 9h14l-5-9V3'/><path d='M8 15h8'/></symbol></svg>";
 if(window.DOMPurify&&DOMPurify.addHook)DOMPurify.addHook('uponSanitizeAttribute',(node,data)=>{
   if(node.nodeName&&node.nodeName.toLowerCase()==='use'&&/href$/i.test(data.attrName)){const m=/^#([a-z]+)$/.exec(data.attrValue||'');if(!m||!ICON_NAMES.has(m[1]))data.keepAttr=false}});
 const PURE={USE_PROFILES:{svg:true},ADD_TAGS:['use'],FORBID_TAGS:['style','image','foreignObject','foreignobject','a','script'],FORBID_ATTR:['style','color','bgcolor','class'],RETURN_DOM_FRAGMENT:true};
@@ -815,6 +822,13 @@ function fromRef(s,src){
   for(let i=a-1;i>=0;i--){const m=/^\s*\/\/ File: (.+)$/.exec(all[i]);if(m){s.file=m[1].trim().slice(0,120);break}}
 }
 const numbered=src=>String(src).split('\n').map((l,i)=>String(i+1).padStart(4,' ')+'| '+l).join('\n');
+function checkChangeSlide(s,prev,src){
+  const problems=[];
+  if(prev&&s.title&&prev.title&&s.title.trim()===prev.title.trim())problems.push('repeats the previous slide');
+  if(src&&isDiff(src)&&!s.ref&&!s.code)problems.push('no cited lines');
+  if(s.ref&&src){const n=String(src).split('\n').length;if(s.ref[0]>n||s.ref[1]>n)problems.push('cited lines are outside the material')}
+  s.checkNote=problems.join('; ');
+}
 function parse(line){line=String(line||'').trim();if(!line.startsWith('{'))return null;try{return norm(JSON.parse(line))}catch(e){return null}}
 function note(t,act){const el=$('toast');el.replaceChildren(document.createTextNode(t));
   if(act){const b=document.createElement('button');b.type='button';b.className='sm';b.textContent=act.label||'Undo';b.onclick=()=>{el.hidden=true;clearTimeout(note.h);act.run()};el.append(b)}
@@ -1204,7 +1218,14 @@ const PRESETS={
 'prompt-cache':['app:0,1:server cache:2,1:cache llm:4,1:model',{app:'App',cache:'Prompt cache',llm:'LLM',prefix:'prefix',fast:'fast'},'app>cache>llm $prefix|@cache ✓|app>cache $prefix !g +back|@app $fast'],
 'mcp':['host:0,1:chat server:2,1:server tool:4,1:gear',{host:'Claude',server:'MCP server',tool:'Tool',list:'tools/list',tools:'3 tools',call:'call',result:'result'},'host>server $list|server>host $tools !g|host>server>tool $call|tool>server>host $result !g'],
 'fine-tuning':['base:0,0:model data:0,2:doc train:2,1:gear tuned:4,1:model',{base:'Base model',data:'Examples',train:'Training',tuned:'Tuned model',w:'weights',ex:'1000 pairs'},'base>train $w|data>train $ex +and|train>tuned $w !g|@tuned ✓'],
-'guardrails':['user:0,0:user inf:2,0:lock llm:4,0:model outf:4,2:lock out:2,2:chat',{user:'User',inf:'Input check',llm:'LLM',outf:'Output check',out:'Answer',q:'question',a:'answer',bad:'injection'},'user>inf>llm $q|llm>outf>out $a !g|@outf ✓|user>inf $bad !r +back|@inf ✗']
+'guardrails':['user:0,0:user inf:2,0:lock llm:4,0:model outf:4,2:lock out:2,2:chat',{user:'User',inf:'Input check',llm:'LLM',outf:'Output check',out:'Answer',q:'question',a:'answer',bad:'injection'},'user>inf>llm $q|llm>outf>out $a !g|@outf ✓|user>inf $bad !r +back|@inf ✗'],
+'before-after':['before:0,1:doc after:4,1:doc',{before:'Before',after:'After',old:'old',now:'now'},'@before $old|#before r|before>after $now !g|@after ✓'],
+'request-path':['client:0,1:browser api:2,1:endpoint svc:4,1:code',{client:'Client',api:'Endpoint',svc:'Service',req:'request'},'client>api>svc $req|@svc ✓'],
+'message-consumer':['api:0,1:api bus:2,1:queue worker:4,1:consumer',{api:'API',bus:'Bus',worker:'Consumer',msg:'message'},'api>bus>worker $msg|@worker ✓'],
+'state-change':['order:0,1:doc next:4,1:doc',{order:'Order',next:'Order',from:'Open',to:'Cancelled'},'@order $from|order>next $to !g|@next $to|#next g'],
+'missing-migration':['entity:0,1:table db:4,1:db',{entity:'Entity',db:'Database',change:'new field',gap:'no migration'},'entity>db $change|@db ✗|#db r|@entity $gap'],
+'covering-test':['test:0,1:test code:4,1:code',{test:'Test',code:'Change',run:'covers'},'test>code $run|@code ✓|@test ✓'],
+'risk-line':['line:0,1:code risk:4,1:warn',{line:'Cited line',risk:'Risk',why:'breaks'},'line>risk $why !r|@risk ✗|#risk r']
 };
 const PRESET_NAMES=Object.keys(PRESETS);
 function sceneOf(sc){
@@ -1337,7 +1358,7 @@ function layoutFor(has){
 function render(i){
   hideEx();metro();crumbs();const s=L.slides[i];
   if(!s){if(genSet.has(L.at))showMsg(L.nodes[L.at].title,'Writing this branch…',true);return}
-  $('tag').textContent=tagText(s);
+  $('tag').textContent=tagText(s)+(s.checkNote?' · unchecked: '+s.checkNote:'');
   $('st').textContent=s.title;
   $('pts').replaceChildren(...s.points.map(p=>{const li=document.createElement('li');li.textContent=p;return li}));
   layoutFor(!!s.code);showCode(s.code,s.code0,s.file);
@@ -1404,6 +1425,7 @@ async function playFrom(i,k=0){
   if(ckRes&&ckMode!=='review')ckDone({action:'cancel'});
   if(!playing)stopSp();
   cur=i;paused=false;doneCur=false;phase='idle';render(i);icon();
+  if(L&&!L.sample)put('place',{id:L.id||'',title:L.topic||'',slide:i,line:k,known:(L.plan&&L.plan.does)||'',at:Date.now()});
   const s=L.slides[i],node=L.nodes[L.at];
   if(!playing||!s)return;
   try{
@@ -1557,6 +1579,7 @@ async function grow(t,node,prompt,o={}){
       }
       const s=norm(raw);if(!s)continue;
       if(s.ref&&!s.code0&&t.source)fromRef(s,t.source);
+      checkChangeSlide(s,node.slides[node.slides.length-1],t.source);
       node.slides.push(s);
       if(L!==t)continue;
       if(node.slides.length===1&&o.enter&&L.at!==node.id&&!entered){entered=true;o.enter()}else onSlide(node);
@@ -1651,7 +1674,8 @@ Slides: exactly ${n}.
 - Do not open with a long monologue. The first narration sentence says what a person can do now that they could not do before, or what stopped working.
 - If the material starts with numbered change notes from archlens, follow that order. Each note is one step: the outcome, before, after, and the line that proves it.
 - Slide 1: the outcome in one sentence, who it is for, and which parts of the app it touches, drawn as a diagram with the changed parts highlighted. No code here.
-- Then one slide per meaningful step, in the order the change travels (entry point, then effect), not file order: show its hunk with "ref"; say what was there before (lines starting with -), what is there now (lines starting with +), and what that makes possible. One idea per slide. Group trivial edits (renames, formatting, usings) into one sentence on the last content slide.
+- Then one slide per meaningful step, in the order the change travels (entry point, then effect), not file order: show its hunk with "ref"; say what was there before (lines starting with -), what is there now (lines starting with +), and what that makes possible. One idea per slide. Give that slide one live picture whose preset is the same fact as the sentence: before-after, request-path, message-consumer, state-change, missing-migration, covering-test, or risk-line. Group trivial edits (renames, formatting, usings) into one sentence on the last content slide.
+- Do not invent a member, route, message or line that is not in the material. A slide with no cited lines will be marked as unchecked.
 - If some work does not serve the goal, give it its own short slide and say it should be a separate change.
 - One slide on risks: what could break, each tied to the lines where it is. Skip a risk you cannot point at.
 - Last slide: a short review checklist: what to test and what to ask the author${gamesOn()&&LS.checks!=='off'?'; its "check" asks about the change as a whole':''}.
@@ -2505,7 +2529,9 @@ function mic(target){
 }
 
 /* ---------- coach: guess first, recall checks, explain back, reviews ---------- */
-const LS=Object.assign({games:'on',checks:'some',guess:'on',bets:'on',explain:'junior',adapt:'on',auto:'on',cc:'auto',live:'on'},get('learn',{}));
+const LS=Object.assign({games:'on',checks:'some',guess:'on',bets:'on',explain:'junior',adapt:'on',auto:'on',cc:'auto',live:'on',theme:'focus'},get('learn',{}));
+function applyTheme(){document.body.classList.toggle('review',LS.theme==='review')}
+applyTheme();
 if(LS.explain==='on')LS.explain='junior';
 const gamesOn=()=>LS.games!=='off';
 function applyGames(){document.body.classList.toggle('nogames',!gamesOn())}
@@ -2846,6 +2872,18 @@ $('parkClose').addEventListener('click',closeTree);
 $('reviewBtn').addEventListener('click',()=>view==='review'?closeTree():startReview());
 $('rvClose').addEventListener('click',closeTree);
 $('setBtn').addEventListener('click',()=>{const r=$('setRow');r.hidden=!r.hidden;$('setBtn').setAttribute('aria-expanded',String(!r.hidden))});
+$('moreBtn').addEventListener('click',()=>{const open=$('go').classList.toggle('open');$('moreBtn').setAttribute('aria-expanded',String(open))});
+$('sTheme').value=LS.theme==='review'?'review':'focus';
+$('sTheme').addEventListener('change',()=>{LS.theme=$('sTheme').value;put('learn',LS);applyTheme()});
+function showResume(){
+  const place=get('place',null),bar=$('resumeBar');
+  if(!place||!place.id){bar.hidden=true;return}
+  const known=place.known?(' Already known: '+place.known):'';
+  $('resumeText').textContent=(place.title||'Lesson')+' · slide '+((place.slide||0)+1)+'.'+known+' Next: continue from there.';
+  bar.hidden=false;
+}
+$('resumeGo').addEventListener('click',async()=>{const place=get('place',null);if(!place||!place.id)return;const t=await loadTreeById(place.id);if(!t){note('That lesson is no longer saved.');return}load(t);playFrom(place.slide||0,place.line||0)});
+showResume();
 $('ccBtn').addEventListener('click',()=>{LS.cc=ccOn()?'off':'on';$('sCc').value=LS.cc;put('learn',LS);applyCC()});
 document.addEventListener('keydown',e=>{
   const t=e.target,tn=t&&t.tagName;

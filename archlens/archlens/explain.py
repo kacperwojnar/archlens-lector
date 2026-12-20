@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 
+from .notes import member_diff
 from .query import callers, consumers, find, impact
 
 CHANGE_ASK = re.compile(
@@ -32,6 +33,61 @@ def _short(text: str, limit: int = 180) -> str:
         return text
     cut = text[:limit].rsplit(" ", 1)[0]
     return (cut or text[:limit]).rstrip(".,;") + "."
+
+
+def _picture(step: dict) -> str:
+    blob = " ".join([step.get("title") or "", step.get("text") or "", step.get("why") or ""]).lower()
+    if step.get("before") and step.get("after"):
+        if any(word in blob for word in ("risk", "watch", "missing", "without")):
+            return "risk-line"
+        return "before-after"
+    if "migrat" in blob:
+        return "missing-migration"
+    if "test" in blob:
+        return "covering-test"
+    if any(word in blob for word in ("consumer", "message", "publish")):
+        return "message-consumer"
+    if any(word in blob for word in ("status", "state")):
+        return "state-change"
+    if any(word in blob for word in ("risk", "watch")):
+        return "risk-line"
+    return "request-path"
+
+
+def _changed_text(model: dict) -> str:
+    parts = []
+    for member in model.get("members") or []:
+        if not member.get("status"):
+            continue
+        parts.append(member.get("name") or "")
+        parts.extend(member_diff(member, model) or [])
+    for text in (model.get("text") or {}).values():
+        if text:
+            parts.append(text)
+    for change in model.get("otherChanges") or []:
+        parts.append(change.get("path") or "")
+    return "\n".join(parts)
+
+
+def check_brief(model: dict, brief: dict) -> list[str]:
+    """Problems that make a brief unsafe to treat as an explanation."""
+    problems = []
+    blob = _changed_text(model)
+    seen = set()
+    for step in brief.get("steps") or []:
+        title = (step.get("title") or "").strip().lower()
+        if title and title in seen:
+            problems.append(f"Step {step.get('n')} repeats the previous step.")
+        if title:
+            seen.add(title)
+        code = str(step.get("code") or "").strip().lstrip("+-").strip()
+        if brief.get("explained") and not code:
+            problems.append(f"Step {step.get('n')} has no cited line.")
+        elif code and code not in blob:
+            problems.append(f"Step {step.get('n')} cites a line that is not in this change.")
+        step["picture"] = _picture(step)
+        step["checked"] = not any(p.startswith(f"Step {step.get('n')} ") for p in problems)
+    return problems
 
 
 def change_brief(model: dict) -> dict:
@@ -83,7 +139,7 @@ def change_brief(model: dict) -> dict:
     outcome = ""
     if explained:
         outcome = _short(notes.get("summary") or notes.get("goal") or "")
-    return {
+    brief = {
         "goal": _goal(model),
         "explained": explained,
         "outcome": outcome,
@@ -92,7 +148,11 @@ def change_brief(model: dict) -> dict:
         "split": split,
         "watch": watch[:6],
         "moreWatch": max(0, len(watch) - 6),
+        "problems": [],
     }
+    brief["problems"] = check_brief(model, brief)
+    brief["checked"] = not brief["problems"]
+    return brief
 
 
 def brief_markdown(brief: dict) -> str:
@@ -135,6 +195,9 @@ def brief_markdown(brief: dict) -> str:
             lines.append(line)
         if brief.get("moreWatch"):
             lines.append(f"- {brief['moreWatch']} more finding(s) are in the review pack.")
+    if brief.get("problems"):
+        lines += ["", "## Check"]
+        lines += [f"- {problem}" for problem in brief["problems"]]
     lines += ["", "Open the map for the code, or Lector for the narrated lesson."]
     return "\n".join(lines).strip() + "\n"
 

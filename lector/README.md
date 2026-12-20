@@ -102,7 +102,7 @@ SDKs). The prompt forbids inventing APIs or numbers.
 A live picture can be a small animation of the mechanism the narrator is describing, labelled with the lesson's
 own example (`user 42`, `Redis`, `429`) in the lesson's language. There are three layers:
 
-1. **Ready scenes (presets)**: 43 well-known mechanisms, each with named label slots the lesson fills in:
+1. **Ready scenes (presets)**: 50 ready pictures, including change pictures for before and after, a request path, a message and its consumer, a state change, a missing migration, a covering test and a risk on a cited line. The other scenes are well-known mechanisms, each with named label slots the lesson fills in:
    cache-aside, request-response, load balancer, rate limit, circuit breaker, retry with a dead-letter queue,
    outbox, saga, competing consumers, pub/sub, idempotency, CQRS, event sourcing, dependency injection,
    async/await, deadlock, race condition, mutex, pagination, sharding, replication, CDN, JWT auth, webhook,
@@ -260,6 +260,9 @@ and the part of the picture lit up together (signaling, temporal contiguity), na
 - **Focus mode** (`F`): the top menu disappears, text grows, the bottom bar hides and comes back only when the
   mouse goes to the bottom of the screen. `H` hides the bar for good. On AR glasses: open Lector in its own tab,
   press F11, then F.
+- **Themes**: Learning → Theme. Focus is the default. Review is brighter, for reading code. The opening bar keeps
+  Teach me and Explain code in front; Park, Projects, Patterns, Review and Learning sit under More. If a lesson
+  was left unfinished, Continue resumes that slide.
 
 ## Keyboard
 
