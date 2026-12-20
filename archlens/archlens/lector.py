@@ -329,9 +329,15 @@ def _changes(ix: _Index, model: dict, notes: dict | None, diff: str) -> dict | N
            "stats": s, "files": [{"path": f["path"], "status": f.get("status"), "adds": f.get("adds", 0), "dels": f.get("dels", 0)}
                                  for f in model["files"] if f.get("status")] + list(model.get("otherChanges") or [])}
     items = []
+    from .explain import change_brief
+
+    if notes and not (model.get("notes") or {}).get("notes"):
+        model = {**model, "notes": notes}
+    brief = change_brief(model)
+    out["brief"] = brief
     if notes and notes.get("notes"):
         out["title"] = notes.get("title") or ""
-        out["summary"] = notes.get("summary") or ""
+        out["summary"] = notes.get("summary") or brief.get("outcome") or ""
         out["lang"] = notes.get("lang") or ""
         for i, n in enumerate(notes["notes"]):
             t, m = None, None
@@ -341,6 +347,7 @@ def _changes(ix: _Index, model: dict, notes: dict | None, diff: str) -> dict | N
                     break
             where = (f"{_simple(t['name']) if not t.get('synthetic') else t['name']}" + (f" › {m['name']}" if m else "")) if t else ""
             items.append({"n": i + 1, "title": n.get("title", ""), "text": n.get("text", ""), "why": n.get("why", ""),
+                          "before": n.get("before", ""), "after": n.get("after", ""),
                           "kind": n.get("kind", "info"), "code": list(n.get("code") or [])[:4], "where": where,
                           "file": (m or t or {}).get("file", ""), "line": (m or t or {}).get("line", 1)})
     else:
@@ -351,10 +358,18 @@ def _changes(ix: _Index, model: dict, notes: dict | None, diff: str) -> dict | N
                           "code": [], "where": _simple(t["name"]), "file": t["file"], "line": t["line"]})
     out["notes"] = items
     header = [f"// Change: {out.get('title') or meta.get('label', '')} in {meta.get('repo', '')} ({meta.get('label', '')})"]
+    if brief.get("goal"):
+        header.append("// Goal: " + brief["goal"])
     if out.get("summary"):
         header.append("// " + out["summary"])
+    if not brief.get("explained"):
+        header.append("// These notes only list what changed. Explain the outcome first, then the path.")
     for n in items:
         line = f"// {n['n']}. {n['title']}" + (f" ({n['where']})" if n["where"] else "") + (f": {n['text']}" if n["text"] else "")
+        if n.get("before"):
+            line += f" Before: {n['before']}"
+        if n.get("after"):
+            line += f" After: {n['after']}"
         if n["why"]:
             line += f" Why: {n['why']}"
         header.append(line)

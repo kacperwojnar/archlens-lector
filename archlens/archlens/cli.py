@@ -10,6 +10,7 @@
     archlens groups [REPO] [--scope S ...] [-o clusters.json]   deterministic clusters of the change
     archlens describe [REPO] [--scope S ...] [-o pr.md]         grouped PR description from stored notes
     archlens review [REPO] [--scope S ...] [-o review.md]       review pack with blast radius and rule findings
+    archlens explain [REPO] [--scope S ...]                     short explanation of the change, for chat
     archlens mcp    [REPO] [--scope S ...]                      stdio MCP server for architecture questions
 
 Scopes: none | worktree (default) | staged | branch | pr --pr N | range --base A [--head B]
@@ -101,6 +102,11 @@ def main(argv: list[str] | None = None) -> int:
     rev.add_argument("-o", "--output", default="-")
     rev.add_argument("--json", action="store_true", help="write JSON instead of Markdown")
 
+    exp = sub.add_parser("explain", help="print a short explanation of the change, for a chat")
+    _scope_args(exp)
+    exp.add_argument("-o", "--output", default="-")
+    exp.add_argument("--json", action="store_true", help="write the brief as JSON")
+
     mcp = sub.add_parser("mcp", help="run a stdio MCP server so a chat can query the architecture")
     _scope_args(mcp)
 
@@ -182,6 +188,17 @@ def main(argv: list[str] | None = None) -> int:
             from .describe import describe_change
 
             text = describe_change(data, data.get("notes"))
+            if args.output == "-":
+                sys.stdout.write(text)
+            else:
+                with open(args.output, "w", encoding="utf-8") as fh:
+                    fh.write(text)
+            return 0
+        if args.cmd == "explain":
+            from .explain import brief_markdown, change_brief
+
+            brief = change_brief(data)
+            text = json.dumps(brief, ensure_ascii=False, indent=2) if args.json else brief_markdown(brief)
             if args.output == "-":
                 sys.stdout.write(text)
             else:

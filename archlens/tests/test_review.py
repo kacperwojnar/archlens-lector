@@ -16,6 +16,6 @@ def test_review_pack_and_markdown(repo):
     pack = build_review(model)
     assert pack["members"]
     md = review_markdown(pack)
-    assert "# Review pack" in md and "## Findings" in md
+    assert "# Review this change" in md and "## Watch first" in md
     tiny = build_review(model, budget=200)
     assert tiny["leftOut"] or len(tiny["members"]) <= len(pack["members"])

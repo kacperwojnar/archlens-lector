@@ -65,41 +65,57 @@ def build_review(model: dict, budget: int = BUDGET) -> dict:
             else model.get("clusters")}
 
 
+def _label(item: dict) -> str:
+    return item.get("name") or item.get("id") or ""
+
+
 def review_markdown(pack: dict) -> str:
-    out = ["# Review pack"]
+    out = ["# Review this change"]
     goal = pack.get("goal") or {}
     if goal.get("text") or goal.get("title"):
-        out += ["", "## Goal", goal.get("title") or "", goal.get("text") or ""]
+        out += ["", "## Goal", goal.get("title") or goal.get("text") or ""]
+        if goal.get("title") and goal.get("text") and goal.get("text") != goal.get("title"):
+            out.append(goal["text"])
+    clusters = pack.get("clusters") or []
+    if isinstance(clusters, dict):
+        clusters = clusters.get("clusters") or []
+    if clusters:
+        out += ["", "## Pieces of the change"]
+        for cluster in clusters:
+            tags = ", ".join(cluster.get("tags") or []) or "change"
+            files = ", ".join(f.get("path") or "" for f in (cluster.get("files") or [])[:4])
+            out.append(f"- {cluster.get('id')}: {tags}. {files}")
     findings = pack.get("findings") or []
-    out += ["", f"## Findings ({len(findings)})"]
+    out += ["", f"## Watch first ({len(findings)})"]
     if not findings:
-        out.append("No rule findings.")
+        out.append("No rule finding. Still read the changed path below.")
     for f in findings:
-        out.append(f"- **{f['severity']}** `{f['rule']}`: {f['message']}")
-        for e in f.get("evidence") or []:
-            out.append(f"  - `{e}`")
-    out += ["", "## Changed members"]
+        out.append(f"- {f['message']}")
+        out.append(f"  Check: {f['severity']}.")
+        for e in (f.get("evidence") or [])[:2]:
+            out.append(f"  Evidence: `{e}`")
+    out += ["", "## Changed places, widest effect first"]
     for m in pack.get("members") or []:
         out.append("")
-        out.append(f"### {m['status']} {m['name']}")
-        out.append(f"id: `{m['id']}` · {m.get('file')}:{m.get('line')}")
+        out.append(f"### {m['name']} ({m['status']})")
+        out.append(f"{m.get('file')}:{m.get('line')}")
         if m.get("sig"):
-            out.append(f"signature: `{m['sig']}`")
+            out.append(f"Signature: `{m['sig']}`")
         if m.get("entryPoints"):
-            out.append("entry points: " + ", ".join(e.get("id") or "" for e in m["entryPoints"]))
+            out.append("Reached from: " + ", ".join(_label(e) for e in m["entryPoints"][:6]))
         if m.get("callers"):
-            out.append("callers: " + ", ".join(c.get("id") or "" for c in m["callers"][:12]))
+            out.append("Called by: " + ", ".join(_label(c) for c in m["callers"][:8]))
         for p in m.get("publishes") or []:
-            cons = ", ".join(c.get("name") or c.get("id") or "" for c in p.get("consumers") or [])
-            out.append(f"publishes {p['message']}" + (f" → {cons}" if cons else " (no consumer)"))
+            cons = ", ".join(_label(c) for c in p.get("consumers") or [])
+            out.append(f"Publishes {p['message']}" + (f", consumed by {cons}" if cons else ", with no consumer"))
+        if m.get("findings"):
+            out.append("Watch: " + "; ".join(f.get("message") or f.get("rule") or "" for f in m["findings"]))
         if m.get("diff"):
             out.append("```diff")
-            out += m["diff"][:40]
+            out += m["diff"][:24]
             out.append("```")
-        if m.get("findings"):
-            out.append("findings: " + ", ".join(f["rule"] for f in m["findings"]))
     left = pack.get("leftOut") or []
     if left:
-        out += ["", "## Left out (size budget)"]
-        out += [f"- `{x['id']}` ({x['reason']})" for x in left]
+        out += ["", "## Left out to keep this readable"]
+        out += [f"- {x['id']}" for x in left]
     return "\n".join(out).strip() + "\n"

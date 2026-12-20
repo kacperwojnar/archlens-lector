@@ -154,7 +154,7 @@ choose how to explain it:
 | **Line by line, as a story** (default) | One concrete input with real values (a request, a message, a file) is the main character. Slide 1 maps the parts; then the code follows the order the character meets it, 6 to 18 lines per slide. Each sentence covers 1 to 3 lines, which are highlighted with a margin note, and the watch window shows the values the character carries at that line. About one slide per 14 meaningful lines, 4 to 20 slides. |
 | **Overview** | One idea per slide in the order data flows, the patterns named with an A-vs-B slide for the most important one, bugs and risks on their own slides. |
 | **Skim (1 minute)** | Three slides: what it does, the main flow, what to watch out for. Ends with **▶ Line by line**. |
-| **Changes (git diff)** | Detected automatically from a diff. What the change does and why, one slide per meaningful hunk (old lines red, new green), a risks slide and a review checklist. |
+| **Changes (git diff)** | Detected automatically from a diff. The first sentence says what is possible now. Then one slide per step in the order the change travels, with before and after, then work that does not fit the goal, risks tied to lines, and a review checklist. |
 
 Slides point at the material's own line numbers, so the code on screen is exactly yours, with its numbers and file
 name. Click a name in the code to **go to its definition** in the material; if it is not there, you get a quick

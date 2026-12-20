@@ -71,7 +71,11 @@ def describe_change(model: dict, notes: dict | None) -> str:
                 lines.append("Files: " + ", ".join(dict.fromkeys(files)))
             for n in notes_by_group.get(g.get("id") or "", []):
                 lines.append(f"- {n.get('title')}: {n.get('text') or ''}")
-                for c in (n.get("code") or [])[:3]:
+                if n.get("before"):
+                    lines.append(f"  Before: {n['before']}")
+                if n.get("after"):
+                    lines.append(f"  After: {n['after']}")
+                for c in (n.get("code") or [])[:2]:
                     lines.append(f"  `{c}`")
                 if n.get("kind") == "risk" and n.get("why"):
                     lines.append(f"  Risk: {n['why']}")

@@ -26,9 +26,11 @@ NOTES_FORMAT = """{
     {
       "id": "n1",
       "targets": ["type or member id from the digest, or Type / Type.member"],
-      "title": "what changed here, in plain words",
-      "text": "what this place does now and how that differs from before, one or two sentences",
-      "code": ["+ the changed line that shows it best, first", "- one or two more, if they help"],
+      "title": "what changed here, in plain words, at most 8 words",
+      "text": "what a person can do now, one sentence",
+      "before": "what this place did before, one sentence",
+      "after": "what this place does now, one sentence",
+      "code": ["+ the one changed line that shows it best"],
       "why": "why it is needed, or what to watch out for, one sentence",
       "kind": "feature | flow | refactor | risk | info"
     }
@@ -192,6 +194,12 @@ def digest(model: dict) -> str:
     out.append("")
     out.append(clusters_digest(clustered if isinstance(clustered, dict) else {"clusters": clustered}))
     out.append("")
+    out.append("## How to explain this change")
+    out.append("Write for a person who has not read the diff. One idea per note. Order the notes along the flow:")
+    out.append("entry point, then the effect, then risks, then short clean-ups. Each note says what is possible now,")
+    out.append("what was true before, what is true after, and the one line that proves it. Do not repeat the same fact")
+    out.append("in the title, the text and the why. Do not open with a history of the files.")
+    out.append("")
     changed = [t for t in model["types"] if t.get("status")]
     if not changed:
         out.append("No source symbols changed.")
@@ -240,13 +248,11 @@ def digest(model: dict) -> str:
         out += [f"- {o['status']} {o['path']} (+{o['adds']} -{o['dels']})" for o in other]
         out.append("")
     out.append("## Write notes")
-    out.append("Explain this change to a reviewer. First name the goal in one sentence and split the clusters into "
-               "groups: which serve the goal, which support it, and which should be their own PR. Then write notes "
-               "pinned to a place on the architecture map. Each note says, in plain words, what changed there, what "
-               "it does now compared with before, and why, and may name its group. Order the notes along the flow "
-               "(entry point -> ... -> effect), then risks, then pure refactors kept short. Pick the few changed "
-               "lines that prove the point for 'code'. Targets must be ids from this digest (or Type / Type.member). "
-               "Answer with JSON only:")
+    out.append("Explain this change to a reviewer in the order above. First name the goal in one sentence and split "
+               "the clusters into groups: which serve the goal, which support it, and which should be their own PR. "
+               "Then write notes pinned to a place on the architecture map. Each note has a short title, one sentence "
+               "of what is possible now, before, after, one proof line, and why. Name its group. Targets must be ids "
+               "from this digest (or Type / Type.member). Answer with JSON only:")
     out.append(NOTES_FORMAT)
     return "\n".join(out)
 

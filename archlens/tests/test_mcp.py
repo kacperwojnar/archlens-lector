@@ -12,6 +12,7 @@ def test_mcp_lists_tools_and_find(repo):
     cache = ModelCache(str(repo), scope="none")
     names = tool_names()
     assert "find_symbol" in names and "get_consumers" in names and "get_impact" in names
+    assert "explain_change" in names
     try:
         server = build_server(cache)
     except ImportError:

@@ -465,10 +465,10 @@ def findings_as_notes(findings: list[dict]) -> dict:
         notes.append({
             "id": f"r{i}",
             "targets": f.get("targets") or [],
-            "title": f["rule"].replace("-", " "),
+            "title": (f["message"] or f["rule"]).split(".")[0][:72],
             "text": f["message"],
-            "code": f.get("evidence") or [],
-            "why": f"Rule {f['rule']} ({f['severity']}). Confirm by reading the code around the evidence.",
+            "code": (f.get("evidence") or [])[:1],
+            "why": f"Confirm this {f['severity']} finding by reading the evidence line.",
             "kind": "risk",
             "rule": f["rule"],
             "severity": f["severity"],

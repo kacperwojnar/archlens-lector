@@ -112,9 +112,17 @@ def make_handler(app: App):
                     size = int(self.headers.get("Content-Length") or 0)
                     item = json.loads(self.rfile.read(size) or b"{}")
                     question = str(item.get("question") or "").strip()
+                    from .explain import answer_question
+
+                    scope = str(item.get("scope") or "worktree")
+                    model = json.loads(app.model({"scope": scope, "pr": item.get("pr"), "base": item.get("base"),
+                                                  "head": item.get("head")}))
+                    answered = answer_question(model, question)
+                    if answered:
+                        return self.json(200, answered)
                     prompt = ("Answer this question from the archlens model, using the MCP tools "
-                              "(find_symbol, get_consumers, get_impact, get_path, get_entry_points, get_member). "
-                              "Do not guess ids.\n\nQuestion: " + question)
+                              "(explain_change, find_symbol, get_consumers, get_impact, get_path, get_entry_points, get_member). "
+                              "Reply with the short explanation, not a long monologue. Do not guess ids.\n\nQuestion: " + question)
                     return self.json(200, {"prompt": prompt,
                                            "hint": "Paste the prompt into Claude Code after registering `archlens mcp`. Ask Lector remains available for narrated answers."})
                 if path != "/api/outbox":

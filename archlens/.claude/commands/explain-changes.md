@@ -31,7 +31,10 @@ scratch files in your scratchpad, never in the analyzed repository.
 4. **Write the grouped description.** `archlens describe <repo> --scope ... -o <scratch>/pr.md`. Do not post it
    to GitHub unless the user asks; if they do, show the text first and wait for an explicit yes.
 
-5. **Send them to Lector**. Lector's artifact is given by the `LECTOR_ARTIFACT` environment variable (its id or its claude.ai link). If it is not set, ask the user for it.
+5. **Say it in chat.** Reply with `archlens explain` only: goal, what is possible now, the steps in order,
+   work that does not fit, and what to watch. Do not replace that brief with a long monologue.
+
+6. **Send them to Lector**. Lector's artifact is given by the `LECTOR_ARTIFACT` environment variable (its id or its claude.ai link). If it is not set, ask the user for it.
    Use the `mcp__claude-artifacts__db_*` tools (load them with ToolSearch if needed):
    - `db_query` the `projects` collection for documents whose `name` is the repository's folder name. If one
      exists, write its `data` to `<scratch>/existing.json` (its `atlas` holds prose Lector's model wrote earlier,
@@ -42,8 +45,7 @@ scratch files in your scratchpad, never in the analyzed repository.
      a new project use the id `p-<folder>-archlens`. Then `set` `inbox/archlens-<folder>-<yyyymmdd-hhmm>` with
      the content of `inbox.json`. One `db_write` call at a time.
 
-6. **Report** in a few lines: groups that do not fit the goal first, then what the change does, the risks you
-   found, and where to look:
+7. **Report** with the brief from step 5, then where to look:
    - the map with the explanations, where ▶ in the story panel (or the P key) plays them with a narrator;
    - Lector → Projects → the project: the CHANGES card, with the "Lesson about this change ▶" button, and an
      exact Trace ▶ for every entry point;
