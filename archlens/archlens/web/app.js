@@ -629,10 +629,11 @@ function applySelection() {
   markPicks();
 }
 const moduleOf = id => (S.ix.types.has(id) ? S.ix.types.get(id).module : id);
-function selectType(id, { center = false, member = null } = {}) {
+function selectType(id, { center = false, member = null, inspect = true } = {}) {
   S.sel = { type: id, member, module: null };
   applySelection();
-  renderInspector();
+  if (inspect) renderInspector();
+  else $('#right').hidden = true;
   if (center) { ensureVisible(id).then(() => centerOn(id)); }
 }
 function selectMember(id, opts = {}) {
@@ -1479,31 +1480,43 @@ function prepareNotes() {
     <button class="btn small play" type="button">${W.play}</button>
     <div class="sh stepnow"></div>
     <button class="btn small prev" type="button">Previous step</button>
-    <button class="btn small next" type="button">Next step</button>`;
+    <button class="btn small next" type="button">Next step</button>
+    <button class="btn small allsteps" type="button">Show all steps</button>`;
   story.addEventListener('pointerdown', ev => ev.stopPropagation());
   story.querySelector('.play').addEventListener('click', () => (Play.on ? stopPlay() : startPlay()));
   const walk = dir => {
     const items = N.items.filter(it => !it.n.finding);
     if (!items.length) return;
     const at = S.storyStep == null ? (dir > 0 ? -1 : 0) : S.storyStep;
-    S.storyStep = (at + dir + items.length) % items.length;
+    const nextIndex = Math.max(0, Math.min(items.length - 1, at + dir));
+    S.storyStep = nextIndex;
     const it = items[S.storyStep];
     N.hover = it.i;
-    const next = items[(S.storyStep + 1) % items.length];
+    const following = items[S.storyStep + 1];
     const line = story.querySelector('.stepnow');
-    if (line) line.textContent = `Step ${S.storyStep + 1} of ${items.length}. Next: ${next.n.title || 'the start'}.`;
+    if (line) line.textContent = following
+      ? `Step ${S.storyStep + 1} of ${items.length}. Next: ${following.n.title || 'the next step'}.`
+      : `Step ${S.storyStep + 1} of ${items.length}. This is the last step.`;
     try { localStorage.setItem('archlens.step', JSON.stringify({ repo: S.model.meta.repo, step: S.storyStep, title: it.n.title || '' })); } catch (_) { /* no storage */ }
     const t = it.targets[0];
-    if (t) { if (t.member) selectMember(t.member); else selectType(t.type); }
+    if (t) { if (t.member) selectMember(t.member, { inspect: false, center: true }); else selectType(t.type, { inspect: false, center: true }); }
     N.items.forEach(other => other.el.classList.toggle('dimstep', other !== it && !other.n.finding));
     scheduleNotes();
   };
   story.querySelector('.next').addEventListener('click', () => walk(1));
   story.querySelector('.prev').addEventListener('click', () => walk(-1));
+  story.querySelector('.allsteps').addEventListener('click', () => {
+    S.storyStep = null;
+    N.hover = null;
+    N.items.forEach(other => other.el.classList.remove('dimstep'));
+    const line = story.querySelector('.stepnow');
+    if (line) line.textContent = '';
+    scheduleNotes();
+  });
   try {
     const saved = JSON.parse(localStorage.getItem('archlens.step') || 'null');
     if (saved && S.model && saved.repo === S.model.meta.repo && saved.step != null) {
-      S.storyStep = saved.step - 1;
+      S.storyStep = saved.step;
       const line = story.querySelector('.stepnow');
       if (line) line.textContent = `Stopped at: ${saved.title || 'a step'}. Next step continues from there.`;
     }
@@ -2155,7 +2168,7 @@ function wire() {
     else if (ev.key === 'p' || ev.key === 'P') { if (Play.on) stopPlay(); else startPlay(); }
     else if (ev.key === 'ArrowRight' && N.story) { ev.preventDefault(); N.story.querySelector('.next').click(); }
     else if (ev.key === 'ArrowLeft' && N.story) { ev.preventDefault(); N.story.querySelector('.prev').click(); }
-    else if (ev.key === 'Escape') { if (Play.on) stopPlay(); else if (S.view === 'flow') setView('map'); else clearSelection(); }
+    else if (ev.key === 'Escape') { if (Play.on) stopPlay(); else if (S.view === 'flow') setView('map'); else { S.storyStep = null; N.items.forEach(it => it.el.classList.remove('dimstep')); clearSelection(); scheduleNotes(); } }
   });
   window.addEventListener('resize', () => { N.placedK = null; if (S.view === 'map' && !S.sel.type) fit(); scheduleNotes(); });
   wireInspector(); wireLeft(); wireSearch(); wireDisplay(); wireAsk();
@@ -2168,7 +2181,7 @@ function askArchitecture() {
   if (SERVER) {
     fetch('api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q, ...(S.scope || { scope: 'worktree' }) }) })
       .then(r => r.json()).then(data => {
-        if (data.answer) out.textContent = data.answer;
+        if (data.answer) out.textContent = data.answer.replace(/^#+ /gm, '').replace(/`/g, '');
         else { out.textContent = (data.prompt || prompt) + (data.hint ? '\n\n' + data.hint : ''); navigator.clipboard && navigator.clipboard.writeText(data.prompt || prompt); }
       }).catch(() => { out.textContent = prompt; });
   } else out.textContent = prompt;

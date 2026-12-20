@@ -90,7 +90,7 @@ For a chat, `archlens explain` prints the short version: the goal, what is possi
 order, work that does not fit the goal, and what to watch. Each explained step must cite a line from
 the change. A repeated step is dropped. A cited line that is not in the change is replaced from the
 step's target when that target has a changed line. Anything still wrong is listed under Check.
-On the map, Previous step and Next step, or the arrow keys, show one step at a time. `/explain-in-chat` tells the agent to reply
+On the map, Previous step and Next step, or the arrow keys, show one step at a time and keep the code panel closed so the path stays visible. Show all steps brings the other notes back. Escape does the same. `/explain-in-chat` tells the agent to reply
 with that brief only. Each note can carry `before` and `after`, so the map and the description say what
 changed instead of listing symbols.
 
