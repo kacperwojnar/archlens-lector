@@ -24,6 +24,7 @@ def render_html(model: dict) -> str:
     data = json.dumps(model, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     replacements = {
         '<link rel="stylesheet" href="app.css">': "<style>" + _read("app.css") + "</style>",
+        '<link rel="stylesheet" href="looks.css">': "<style>" + _read("looks.css") + "</style>",
         '<script src="vendor/elk.bundled.js"></script>': _script(_read("vendor", "elk.bundled.js")),
         '<script src="app.js"></script>': _script(_read("app.js")),
         "<!--ARCHLENS:MODEL-->": "<script>window.ARCHLENS_MODEL = " + data + ";</script>",

@@ -5,6 +5,10 @@
   --added: #3fb950; --added-bg: rgba(46, 160, 67, .16); --modified: #d29922; --modified-bg: rgba(210, 153, 34, .16);
   --removed: #f85149; --removed-bg: rgba(248, 81, 73, .14); --impacted: #a371f7; --impacted-bg: rgba(163, 113, 247, .14);
   --e-inherits: #c9d1d9; --e-implements: #8b949e; --e-calls: #4493f8; --e-uses: #545d68; --e-message: #f0883e;
+  --k-dotnet: #a371f7; --k-node: #3fb950; --k-python: #3b82f6; --k-go: #39c5cf; --k-java: #f0883e; --k-rust: #dea584; --k-folder: #6e7681;
+  --g0: #58a6ff; --g1: #3fb950; --g2: #d29922; --g3: #f0883e; --g4: #a371f7; --g5: #39c5cf; --g6: #f778ba; --g7: #8b949e;
+  --pen-feature: #3fb950; --pen-flow: #58a6ff; --pen-refactor: #8b949e; --pen-risk: #f0883e; --pen-info: #bc8cff;
+  --story: #e3b341; --pick: #bc8cff; --stereo: #d2a8ff; --note-ink: #0d1117;
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   --mono: "JetBrains Mono", "Cascadia Code", "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
   --right-w: 480px; --left-w: 300px;
@@ -33,7 +37,7 @@ kbd { font: 11px var(--mono); border: 1px solid var(--border2); border-bottom-wi
 .scope-static b { color: var(--text); }
 .live { color: var(--added); font-size: 12px; white-space: nowrap; }
 .spacer { flex: 1; }
-#usageProvider { background: var(--bg2); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; height: 30px; }
+#usageProvider, #lookSelect { background: var(--bg2); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; height: 30px; }
 .usage-note { color: var(--muted); font-size: 12px; white-space: nowrap; max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
 #usageProvider { flex: none; }
 .search-wrap { min-width: 140px; }
