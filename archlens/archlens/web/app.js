@@ -2112,6 +2112,24 @@ function syncScopeInputs() {
   $('#scopeBase').placeholder = kind === 'branch' ? 'target (default branch)' : 'base ref';
   $('#scopeHead').hidden = kind !== 'range';
 }
+function scopeFromHash() {
+  const fromHash = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
+  return fromHash.scope ? fromHash : { scope: 'worktree' };
+}
+function sameScope(a, b) {
+  if (!a || !b) return false;
+  return (a.scope || '') === (b.scope || '')
+    && String(a.pr || '') === String(b.pr || '')
+    && String(a.base || '') === String(b.base || '')
+    && String(a.head || '') === String(b.head || '');
+}
+function applyScopeInputs(params) {
+  $('#scopeKind').value = params.scope;
+  if (params.pr) $('#scopePr').value = params.pr;
+  if (params.base) $('#scopeBase').value = params.base;
+  if (params.head) $('#scopeHead').value = params.head;
+  syncScopeInputs();
+}
 async function loadScope(params, { keepView = false, quiet = false } = {}) {
   if (params.scope === 'pr' && !params.pr) { toast('Enter a pull request number', 'error'); return; }
   if (params.scope === 'range' && !params.base) { toast('Enter a base ref for the range', 'error'); return; }
@@ -2318,13 +2336,14 @@ async function start() {
       document.body.appendChild(dl);
     }
   } catch (_) { /* info is optional */ }
-  const fromHash = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
-  const params = fromHash.scope ? fromHash : { scope: 'worktree' };
-  $('#scopeKind').value = params.scope;
-  if (params.pr) $('#scopePr').value = params.pr;
-  if (params.base) $('#scopeBase').value = params.base;
-  if (params.head) $('#scopeHead').value = params.head;
-  syncScopeInputs();
+  const params = scopeFromHash();
+  applyScopeInputs(params);
+  window.addEventListener('hashchange', () => {
+    const next = scopeFromHash();
+    if (sameScope(next, S.scope)) return;
+    applyScopeInputs(next);
+    loadScope(next);
+  });
   await loadScope(params);
   setInterval(pollStamp, 2500);
 }
