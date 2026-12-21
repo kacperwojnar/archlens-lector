@@ -137,8 +137,13 @@ Select any phrase on a slide (title, bullets, captions, code) or click a label o
   slide and of the whole lesson;
 - **…or ask about it**: a question about the fragment, answered as a 2–3 slide branch.
 
-Questions typed in the bottom bar (or dictated) are about the topic as a whole: Claude picks the node of the tree
-they belong under and grows a branch there. **Simpler** and **Example** add one slide to the current branch.
+**Chat** (`Q`, or the question field in the bottom bar) opens a conversation about the open lesson. The answer is
+plain text, several paragraphs. Each turn keeps the lesson plan, the current branch, the current slide, the lesson's
+code and the earlier turns, so a follow-up can correct the last answer ("too short", "not the broker, the outbox")
+or ask for the lines behind it. When a picture shows the same fact, it appears under the answer. The conversation
+is saved with a saved lesson; the built-in sample keeps it only until the page is reloaded. **Go deeper** and a
+question about a selected fragment still grow slide branches. **Simpler** and **Example** add one slide to the
+current branch. The questions on the last slide still grow a branch.
 
 Every branch is a node in the **topic tree** (`T`). Click a node to open it; breadcrumbs above the slide show the
 path. When a branch ends, the lesson returns to where you left the parent and carries on. Branches get short
@@ -269,7 +274,7 @@ and the part of the picture lit up together (signaling, temporal contiguity), na
 | key | action | key | action |
 | --- | --- | --- | --- |
 | `Space` | play / pause | `←` `→` | previous / next slide |
-| `Q` | type a question | `M` | dictate a question |
+| `Q` | open the chat | `M` | dictate a question |
 | `V` | ask by voice about the current line | `E` / `S` | go deeper / quick answer (with a selection) |
 | `T` | topic tree | `B`, `Backspace` | up one branch |
 | `P` | Park | `/` | search the Park |
@@ -284,7 +289,8 @@ During a question: `1`–`4` rate it (or pick a prediction), `Enter` checks or c
 Inside Claude, lessons use your Claude plan's limits like ordinary messages: nothing is billed separately (unless
 extra usage credits are turned on in your account). As a rough guide, an 8-slide lesson is on the order of 10–15k
 tokens, and a quick answer or a short branch a few thousand. Code lessons with long material cost more. Each lesson
-shows an estimate of its tokens next to its title.
+shows an estimate of its tokens next to its title. A chat answer sends the lesson and its material again, so a
+long code lesson costs more per question than a short topic lesson.
 
 ## Where data lives
 
