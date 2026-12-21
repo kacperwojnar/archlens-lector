@@ -2248,14 +2248,13 @@ function askArchitecture() {
   const q = ($('#chatQ').value || '').trim();
   const out = $('#chatOut');
   if (!q) { out.textContent = 'Type a question about the architecture.'; return; }
-  const prompt = `Answer this question from the archlens model, using the MCP tools (find_symbol, get_consumers, get_impact, get_path, get_entry_points, get_member). Do not guess ids.\n\nQuestion: ${q}`;
-  if (SERVER) {
-    fetch('api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q, ...(S.scope || { scope: 'worktree' }) }) })
-      .then(r => r.json()).then(data => {
-        if (data.answer) out.textContent = data.answer.replace(/^#+ /gm, '').replace(/`/g, '');
-        else { out.textContent = (data.prompt || prompt) + (data.hint ? '\n\n' + data.hint : ''); navigator.clipboard && navigator.clipboard.writeText(data.prompt || prompt); }
-      }).catch(() => { out.textContent = prompt; });
-  } else out.textContent = prompt;
+  if (!SERVER) { out.textContent = 'Open this page through archlens serve to ask a question.'; return; }
+  out.textContent = 'Reading the model…';
+  fetch('api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q, ...(S.scope || { scope: 'worktree' }) }) })
+    .then(r => r.json()).then(data => {
+      out.classList.toggle('muted', !data.answer);
+      out.textContent = data.answer ? data.answer.replace(/^#+ /gm, '').replace(/`/g, '') : (data.error || 'The server did not answer this question.');
+    }).catch(() => { out.textContent = 'The server did not answer this question.'; });
 }
 function zoomBy(f) {
   const port = (S.view === 'map' ? $('#viewport') : $('#flowview')).getBoundingClientRect();

@@ -57,6 +57,9 @@ def test_brief_uses_notes_in_order(repo):
     assert "Does not fit the goal" in text
     answer = answer_question(model, "Explain this change")
     assert answer and "Cancel endpoint" in answer["answer"]
+    asked = answer_question(model, "could you explain what kind of changes have we here?")
+    assert asked and "Cancel endpoint" in asked["answer"]
+    assert "Paste the prompt" not in asked["answer"]
     assert brief["checked"] is True
     assert brief["steps"][0]["picture"] == "before-after"
 
@@ -103,3 +106,5 @@ def test_chat_answers_consumers_from_the_model(repo):
     answer = answer_question(model, "Who consumes OrderPlaced?")
     assert answer and "OrderPlaced" in answer["answer"]
     assert answer_question(model, "Tell me a story about the weather") is None
+    named = answer_question(model, "What does OrderPlacedConsumer do?")
+    assert named and "OrderPlaced" in named["answer"]

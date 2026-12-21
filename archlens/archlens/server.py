@@ -120,11 +120,12 @@ def make_handler(app: App):
                     answered = answer_question(model, question)
                     if answered:
                         return self.json(200, answered)
-                    prompt = ("Answer this question from the archlens model, using the MCP tools "
-                              "(explain_change, find_symbol, get_consumers, get_impact, get_path, get_entry_points, get_member). "
-                              "Reply with the short explanation, not a long monologue. Do not guess ids.\n\nQuestion: " + question)
-                    return self.json(200, {"prompt": prompt,
-                                           "hint": "Paste the prompt into Claude Code after registering `archlens mcp`. Ask Lector remains available for narrated answers."})
+                    from .explain import change_answer
+                    return self.json(200, {
+                        "answer": "This question does not name a place in the model. Here is the current change.\n\n"
+                                  + change_answer(model),
+                        "kind": "change",
+                    })
                 if path != "/api/outbox":
                     return self.send(404, b"not found", "text/plain")
                 size = int(self.headers.get("Content-Length") or 0)

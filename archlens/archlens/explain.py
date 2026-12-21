@@ -9,11 +9,16 @@ from __future__ import annotations
 import re
 
 from .notes import member_diff
-from .query import callers, consumers, find, impact
+from .query import callers, consumers, find, impact, member_info, overview, publishers, type_info
 
 CHANGE_ASK = re.compile(
-    r"\b(explain (this |the )?change|what changed|what does this change|summarize (this |the )?change)\b",
+    r"\b(explain (this |the )?change|what changed|what does this change|summarize (this |the )?change)\b"
+    r"|(explain|describe|summarize|what|which|kind|kinds|jakie|wyjaśnij|wyjasnij).{0,48}(change|changes|changed|zmian)",
     re.I)
+OVERVIEW_ASK = re.compile(
+    r"\b(architecture|overview|modules|how (is|does) (this|the) (app|system|repo)|architektur\w*)\b",
+    re.I)
+NAME_ASK = re.compile(r"\b([A-Z][A-Za-z0-9]+(?:\.[A-Za-z_][\w]*)*)\b")
 CONSUME_ASK = re.compile(r"\b(?:who consumes|consumers of|who handles)\s+([A-Za-z_][\w.]*)", re.I)
 IMPACT_ASK = re.compile(r"\b(?:what breaks if i change|impact of|who depends on)\s+([A-Za-z_][\w.:/ -]*)", re.I)
 CALL_ASK = re.compile(r"\b(?:who calls|callers of)\s+([A-Za-z_][\w.:/ -]*)", re.I)
@@ -372,13 +377,107 @@ def _names(items: list[dict], key: str = "name") -> str:
     return ", ".join(names[:8])
 
 
+def change_answer(model: dict) -> str:
+    """A few sentences about the current change, taken from the notes or the walked steps."""
+    brief = change_brief(model)
+    lines = []
+    if brief.get("goal"):
+        lines.append(brief["goal"])
+    outcome = brief.get("outcome") or ""
+    if outcome and outcome != brief.get("goal"):
+        lines.append(outcome)
+    elif not brief.get("explained") and not brief.get("walked"):
+        lines.append("The notes for this change are not written yet.")
+    for step in brief.get("steps") or []:
+        bit = f"{step['n']}. {step['title']}."
+        if step.get("text") and step["text"].rstrip(".") != step["title"].rstrip("."):
+            bit += " " + step["text"]
+        lines.append(bit)
+    if brief.get("moreSteps"):
+        lines.append(f"{brief['moreSteps']} more step(s) are on the map.")
+    groups = ((model.get("notes") or {}).get("groups") or []) if brief.get("explained") else []
+    extra = [g.get("title") or g.get("id") for g in groups if g.get("kind") in ("tests", "infra", "unrelated")]
+    extra = [name for name in extra if name]
+    if extra:
+        lines.append("Also in this change: " + ", ".join(extra) + ".")
+    return "\n".join(lines).strip()
+
+
+def overview_answer(model: dict) -> str:
+    view = overview(model)
+    modules = ", ".join(m.get("name") or m.get("id") or "" for m in view.get("modules") or [] if not m.get("test"))
+    entries = []
+    for item in view.get("entryPoints") or []:
+        routes = item.get("routes") or item.get("ep") or []
+        label = " ".join(f"{verb} {path}" for verb, path in routes) if routes else (item.get("name") or "")
+        if label and label not in entries:
+            entries.append(label)
+    messages = ", ".join(view.get("messages") or [])
+    lines = []
+    if modules:
+        lines.append("Modules: " + modules + ".")
+    if entries:
+        lines.append("Entry points: " + ", ".join(entries[:8]) + ".")
+    if messages:
+        lines.append("Messages: " + messages + ".")
+    return "\n".join(lines) or "This model has no modules yet."
+
+
+def _named(model: dict, question: str) -> dict | None:
+    skip = {"What", "Who", "How", "Why", "When", "Where", "Which", "Could", "Can", "Does", "The", "This", "That"}
+    names = [name for name in NAME_ASK.findall(question) if name not in skip]
+    for name in names:
+        found = consumers(model, name)
+        if found.get("consumers"):
+            who = _names(found.get("consumers") or [])
+            pubs = _names(publishers(model, found.get("message") or name).get("publishers") or [])
+            text = f"{found['message']} is consumed by {who}."
+            if pubs:
+                text = f"{pubs} publishes {found['message']}. " + text
+            return {"answer": text, "kind": "consumers"}
+        hit = find(model, name)
+        hits = hit.get("hits") or []
+        exact = [h for h in hits if (h.get("name") or "").lower() == name.lower()]
+        chosen = exact or hits
+        if not chosen:
+            continue
+        item = chosen[0]
+        if item.get("match") == "member" or item.get("kind") in ("method", "function", "endpoint"):
+            info = member_info(model, item["id"], code=False)
+            bits = [f"{info.get('typeName') or ''}.{info.get('name')}".strip(".")]
+            if info.get("status"):
+                bits.append(f"This member is {info['status']}.")
+            callers_ = _names(info.get("callers") or [])
+            if callers_:
+                bits.append(f"Called by {callers_}.")
+            pubs = ", ".join(p[0] for p in info.get("publishes") or [])
+            if pubs:
+                bits.append(f"Publishes {pubs}.")
+            routes = " ".join(f"{verb} {path}" for verb, path in info.get("endpoints") or [])
+            if routes:
+                bits.append(routes + ".")
+            return {"answer": " ".join(bits), "kind": "member"}
+        info = type_info(model, item["id"])
+        bits = [info.get("name") or name]
+        if info.get("status"):
+            bits.append(f"This type is {info['status']}.")
+        members = _names(info.get("members") or [])
+        if members:
+            bits.append("Members: " + members + ".")
+        consumes = ", ".join(msg for msg, _ in info.get("consumes") or [])
+        if consumes:
+            bits.append("Consumes " + consumes + ".")
+        return {"answer": " ".join(bits), "kind": "type"}
+    return None
+
+
 def answer_question(model: dict, question: str) -> dict | None:
-    """Answer a narrow question from the model. Return None when the question needs a model."""
+    """Answer a question from the model. Return None when the model has no matching fact."""
     q = (question or "").strip()
     if not q:
         return None
     if CHANGE_ASK.search(q):
-        return {"answer": brief_markdown(change_brief(model)), "kind": "change"}
+        return {"answer": change_answer(model), "kind": "change"}
     match = CONSUME_ASK.search(q)
     if match:
         found = consumers(model, match.group(1))
@@ -411,4 +510,9 @@ def answer_question(model: dict, question: str) -> dict | None:
         result = callers(model, target, depth=1)
         names = _names(result.get("callers") or [])
         return {"answer": f"{subject} is called by {names or 'nobody in this model'}.", "kind": "callers"}
+    if OVERVIEW_ASK.search(q):
+        return {"answer": overview_answer(model), "kind": "overview"}
+    named = _named(model, q)
+    if named:
+        return named
     return None
