@@ -1446,8 +1446,11 @@ function prepareNotes() {
   const layer = $('#notes');
   layer.querySelectorAll('.note, .story, .link-label').forEach(e => e.remove());
   N.items = [];
-  let data = S.model && S.model.notes && Array.isArray(S.model.notes.notes) && S.model.notes.notes.length ? S.model.notes : autoNotes();
+  const reviewer = S.opts.notes
+    ? (S.model && S.model.notes && Array.isArray(S.model.notes.notes) && S.model.notes.notes.length ? S.model.notes : autoNotes())
+    : null;
   const findings = S.opts.findings && S.model && S.model.ruleNotes && S.model.ruleNotes.notes || [];
+  let data = reviewer;
   if (findings.length) {
     const base = data || { title: S.model.meta.label, summary: '', notes: [], links: [] };
     data = { ...base, notes: [...(base.notes || []), ...findings.map(n => ({ ...n, finding: true }))] };
@@ -1491,7 +1494,8 @@ function prepareNotes() {
     <div class="sh stepnow"></div>
     <button class="btn small prev" type="button">Previous step</button>
     <button class="btn small next" type="button">Next step</button>
-    <button class="btn small allsteps" type="button">Show all steps</button>`;
+    <button class="btn small allsteps" type="button">Show all steps</button>
+    <div class="note-list" hidden></div>`;
   story.addEventListener('pointerdown', ev => ev.stopPropagation());
   story.querySelector('.play').addEventListener('click', () => (Play.on ? stopPlay() : startPlay()));
   const walk = dir => {
@@ -1523,6 +1527,25 @@ function prepareNotes() {
     if (line) line.textContent = '';
     scheduleNotes();
   });
+  const list = story.querySelector('.note-list');
+  if (list) {
+    list.hidden = N.items.length < 9;
+    list.replaceChildren(...N.items.map(it => {
+      const row = el('button', 'note-jump', `${it.i + 1}. ${it.n.title || 'Note'}`);
+      row.type = 'button';
+      row.addEventListener('click', () => {
+        const steps = N.items.filter(other => !other.n.finding);
+        const at = steps.indexOf(it);
+        if (at >= 0) S.storyStep = at;
+        N.hover = it.i;
+        N.items.forEach(other => other.el.classList.toggle('dimstep', other !== it));
+        const t = it.targets[0];
+        if (t) { if (t.member) selectMember(t.member, { inspect: false, center: true }); else selectType(t.type, { inspect: false, center: true }); }
+        scheduleNotes();
+      });
+      return row;
+    }));
+  }
   try {
     const saved = JSON.parse(localStorage.getItem('archlens.step') || 'null');
     if (saved && S.model && saved.repo === S.model.meta.repo && saved.step != null) {
@@ -1612,7 +1635,7 @@ function svgEl(tag, attrs) {
 function renderNotes() {
   N.raf = 0;
   const layer = $('#notes'), svg = $('#notesSvg');
-  const show = !!((S.opts.notes || S.opts.findings) && S.view === 'map' && N.data && N.data.notes.length && S.boxes.size);
+  const show = !!(S.view === 'map' && N.data && N.data.notes.length && S.boxes.size);
   layer.hidden = !show;
   $('#world').classList.toggle('annotated', show);
   const noside = show && !S.sideWanted;
@@ -1625,13 +1648,28 @@ function renderNotes() {
   const port = $('#viewport').getBoundingClientRect();
   svg.setAttribute('width', port.width); svg.setAttribute('height', port.height);
   for (const it of N.items) { it.rects = it.targets.map(t => toScreen(targetRect(t))).filter(Boolean); it.U = union(it.rects); }
+  for (const it of N.items) it.el.classList.remove('folded');
   placeNotes(port);
+  const crowded = notesCrowded(port);
+  layer.classList.toggle('crowded', crowded);
+  const steps = N.items.filter(it => !it.n.finding);
+  const stepped = S.storyStep != null ? steps[S.storyStep] : null;
+  const active = N.hover != null ? N.hover : (stepped ? stepped.i : (crowded && N.items[0] ? N.items[0].i : null));
+  if (crowded && active != null) {
+    const keep = N.items.filter(it => it.i === active);
+    const all = N.items;
+    N.items = keep;
+    placeNotes(port);
+    N.items = all;
+  }
+  const list = N.story && N.story.querySelector('.note-list');
+  if (list) list.hidden = !crowded && N.items.length < 9;
   svg.innerHTML = `<defs><marker id="nh-story" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${STORY}"/></marker></defs>`;
   const hover = N.hover;
   // the story: one step to the next, across the map
   for (const l of N.links) {
     const A = l.a.U, B = l.b.U;
-    if (!A || !B) { if (l.label) l.label.hidden = true; continue; }
+    if (!A || !B || (crowded && active != null && l.a.i !== active && l.b.i !== active)) { if (l.label) l.label.hidden = true; continue; }
     const p1 = edgePoint(A, B.x + B.w / 2, B.y + B.h / 2, 8), p2 = edgePoint(B, A.x + A.w / 2, A.y + A.h / 2, 12);
     const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2, nx = -(p2.y - p1.y), ny = p2.x - p1.x, len = Math.hypot(nx, ny) || 1;
     const bend = Math.min(60, len * 0.18), cx = mx + nx / len * bend, cy = my + ny / len * bend;
@@ -1640,6 +1678,10 @@ function renderNotes() {
   }
   for (const it of N.items) {
     const pen = PEN[it.kind], dim = hover != null && hover !== it.i, P = it.pos;
+    const folded = crowded && active != null && it.i !== active;
+    it.el.classList.toggle('folded', folded);
+    it.el.classList.toggle('active', crowded && it.i === active);
+    if (folded || !P) continue;
     it.el.style.left = P.x + 'px'; it.el.style.top = P.y + 'px';
     it.el.classList.toggle('dim', dim);
     it.el.classList.toggle('docked', !it.U);
@@ -1667,6 +1709,18 @@ function renderNotes() {
     }
     svg.appendChild(g);
   }
+}
+function notesCrowded(port) {
+  const placed = N.items.filter(it => it.pos);
+  for (let i = 0; i < placed.length; i++) {
+    const a = placed[i].pos;
+    if (a.y < 2 || a.y + a.h > port.height - 2) return true;
+    for (let j = i + 1; j < placed.length; j++) {
+      const b = placed[j].pos;
+      if (a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h - 1 && a.y + a.h > b.y + 1) return true;
+    }
+  }
+  return false;
 }
 function edgePoint(r, tx, ty, pad = 0) {
   // where the line from a rect's centre towards (tx, ty) leaves the rect, pushed out by pad
@@ -1780,6 +1834,13 @@ function toggleNotes(on = !S.opts.notes) {
   $('#optNotes').checked = on; $('#toggleNotes').classList.toggle('on', on);
   S._fitted = false;
   layoutMap();
+}
+function setChatOpen(on) {
+  const box = $('#chat');
+  if (!box) return;
+  box.hidden = !on;
+  if ($('#toggleChat')) $('#toggleChat').classList.toggle('on', on);
+  if (on && $('#chatQ')) $('#chatQ').focus();
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -2137,8 +2198,8 @@ function wireDisplay() {
   });
   $('#toggleNotes').classList.toggle('on', S.opts.notes);
   $('#toggleNotes').addEventListener('click', () => toggleNotes());
-  if ($('#toggleChat')) $('#toggleChat').addEventListener('click', () => { $('#chat').hidden = !$('#chat').hidden; });
-  if ($('#chatClose')) $('#chatClose').addEventListener('click', () => { $('#chat').hidden = true; });
+  if ($('#toggleChat')) $('#toggleChat').addEventListener('click', () => setChatOpen($('#chat').hidden));
+  if ($('#chatClose')) $('#chatClose').addEventListener('click', () => setChatOpen(false));
   if ($('#chatAsk')) $('#chatAsk').addEventListener('click', askArchitecture);
   if ($('#chatQ')) $('#chatQ').addEventListener('keydown', ev => { if (ev.key === 'Enter') askArchitecture(); });
   $('#toggleSide').addEventListener('click', () => { S.sideWanted = $('#layout').classList.contains('noside'); scheduleNotes(); });

@@ -95,7 +95,7 @@ body.review #src,body.review #topic,body.review #q,body.review select{background
 <label>Captions <select id="sCc"><option value="auto">Auto: EN on, PL off</option><option value="on">On</option><option value="off">Off</option></select></label>
 <label>Theme <select id="sTheme"><option value="focus">Focus</option><option value="review">Review</option></select></label>
 </div>
-<div class="inbox" id="resumeBar" hidden><span>Continue</span><b id="resumeText"></b><button type="button" class="btn" id="resumeGo">Resume</button></div>
+<div class="inbox" id="resumeBar" hidden><span>Continue</span><b id="resumeText"></b><button type="button" class="btn" id="resumeGo">Resume</button><button type="button" class="sm" id="resumeHide">Dismiss</button></div>
 <div class="row scroll" id="recent" hidden></div>
 </header>
 
@@ -1788,8 +1788,10 @@ async function listTrees(){
   if(db){try{const s=await db.collection('trees').orderBy('updatedAt','desc').limit(60).get();return s.docs.filter(d=>d.exists).map(d=>{const m=d.data();return{id:d.id,topic:String(m.topic||''),n:+m.nodeCount||1,shape:Array.isArray(m.shape)?m.shape:null,rootId:String(m.rootId||'root'),updatedAt:String(m.updatedAt||''),dues:Array.isArray(m.dues)?m.dues.map(Number):[],mastery:Array.isArray(m.mastery)?m.mastery.map(Number):[0,0],patterns:m.plan&&Array.isArray(m.plan.patterns)?m.plan.patterns.filter(x=>typeof x==='string').slice(0,12):[],mode:String(m.mode||''),projectId:String(m.projectId||''),hasSrc:!!m.source}})}catch(e){return[]}}
   return get('trees',[]).filter(Boolean).map(t=>({id:t.id,topic:t.topic,n:Object.keys(t.nodes||{}).length,shape:Object.values(t.nodes||{}).map(n=>[n.id,n.parent,n.title,n.kind]),rootId:t.rootId,updatedAt:t.updatedAt||'',dues:Object.values(t.nodes||{}).flatMap(n=>(n.slides||[]).filter(s=>s.check||s.quiz).map(s=>s.srs&&+s.srs.due||(+n.at||0)+DAY))}));
 }
+function hideResume(){const bar=$('resumeBar');if(bar)bar.hidden=true}
 function load(t,stay){
   if(!t)return;
+  hideResume();
   if(ctrl)ctrl.abort();tok++;stopSp();
   L=t;back=[];L.at=L.rootId;cur=0;playing=false;paused=false;phase='idle';doneCur=false;waiting=false;
   if(!T)fillVoices();
@@ -2884,7 +2886,8 @@ function showResume(){
   $('resumeText').textContent=(place.title||'Lesson')+' · slide '+((place.slide||0)+1)+'.'+known+' Next: continue from there.';
   bar.hidden=false;
 }
-$('resumeGo').addEventListener('click',async()=>{const place=get('place',null);if(!place||!place.id)return;const t=await loadTreeById(place.id);if(!t){note('That lesson is no longer saved.');return}load(t);playFrom(place.slide||0,place.line||0)});
+$('resumeGo').addEventListener('click',async()=>{const place=get('place',null);if(!place||!place.id)return;const t=await loadTreeById(place.id);if(!t){note('That lesson is no longer saved.');hideResume();return}load(t);playFrom(place.slide||0,place.line||0)});
+$('resumeHide').addEventListener('click',hideResume);
 showResume();
 $('ccBtn').addEventListener('click',()=>{LS.cc=ccOn()?'off':'on';$('sCc').value=LS.cc;put('learn',LS);applyCC()});
 document.addEventListener('keydown',e=>{
