@@ -60,10 +60,18 @@ The database rule keeps everything private to you. Then point the other tools at
 and set the `LECTOR_ARTIFACT` environment variable (the artifact's id or link) for archlens's commands.
 
 Outside Claude, the page falls back to the browser's own voices and speech recognition (Chrome, Edge), and to
-`localStorage` for saving. Generating lessons there needs a small backend at the same origin (`GET api/config`,
-streaming `POST api/generate`, `GET api/usage`) holding an Anthropic API key; that backend (an ASP.NET Core server
-in Docker) was dropped in favour of the artifact and is not in this repository. Without either, only the built-in
-sample lesson plays.
+`localStorage` for saving. To generate lessons there, start the local server and open the address it prints:
+
+```powershell
+python lector/serve.py
+```
+
+Then open <http://127.0.0.1:7331>. **Usage** chooses where the lesson is billed:
+
+- **Claude**: your Claude plan when the page runs inside Claude. From the local server, Claude uses `ANTHROPIC_API_KEY`.
+- **Cursor**: the signed-in Cursor plan. Run `agent login` first. Cursor always uses **Grok 4.7**, effort **low**, context **256k**. The page shows that model and hides the Standard/Best choice.
+
+The server answers `GET api/config`, streaming `POST api/generate`, and `GET api/usage?provider=claude|cursor`. Usage for each source is kept separately in `~/.lector/usage.json`. Without Claude and without the local server, only the built-in sample lesson plays.
 
 ## Lessons
 
@@ -281,10 +289,7 @@ During a question: `1`–`4` rate it (or pick a prediction), `Enter` checks or c
 
 ## What it costs
 
-Inside Claude, lessons use your Claude plan's limits like ordinary messages: nothing is billed separately (unless
-extra usage credits are turned on in your account). As a rough guide, an 8-slide lesson is on the order of 10–15k
-tokens, and a quick answer or a short branch a few thousand. Code lessons with long material cost more. Each lesson
-shows an estimate of its tokens next to its title.
+**Usage** chooses the source. Inside Claude, **Claude** uses your Claude plan's limits like ordinary messages: nothing is billed separately (unless extra usage credits are turned on in your account). **Cursor** uses the Cursor plan, and only when Lector is opened from `python lector/serve.py` after `agent login`. Cursor lessons run on Grok 4.7, low effort, 256k context. As a rough guide, an 8-slide lesson is on the order of 10–15k tokens, and a quick answer or a short branch a few thousand. Code lessons with long material cost more. Each lesson shows its tokens next to its title, and the header shows today's usage for the chosen source.
 
 ## Where data lives
 
