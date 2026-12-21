@@ -10,4 +10,5 @@ Thumbs.db
 .vs/
 .vscode/
 model.json
+archlens/tests/fake_agent_argv.json
 archlens.html

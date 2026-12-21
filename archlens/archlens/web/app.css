@@ -33,6 +33,10 @@ kbd { font: 11px var(--mono); border: 1px solid var(--border2); border-bottom-wi
 .scope-static b { color: var(--text); }
 .live { color: var(--added); font-size: 12px; white-space: nowrap; }
 .spacer { flex: 1; }
+#usageProvider { background: var(--bg2); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; height: 30px; }
+.usage-note { color: var(--muted); font-size: 12px; white-space: nowrap; max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+#usageProvider { flex: none; }
+.search-wrap { min-width: 140px; }
 .btn { background: var(--panel2); border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; height: 30px; cursor: pointer; white-space: nowrap; }
 .btn:hover { border-color: var(--muted); }
 .btn.primary { background: var(--accent2); border-color: var(--accent2); color: #fff; }
@@ -315,7 +319,13 @@ pre.code .l.mark { background: rgba(210,153,34,.12); }
 .notes-layer .note:hover .nx, .notes-layer .note:hover .nw { display: block !important; }
 .notes-layer .note:hover .ncode, .notes-layer .note:hover .ncode div { display: block !important; }
 .notes-layer.playing .note.dim { display: none; }
+.notes-layer.crowded .note.folded { visibility: hidden; pointer-events: none; }
+.note-list { margin-top: 8px; max-height: 220px; overflow: auto; display: flex; flex-direction: column; gap: 4px; }
+.note-list[hidden] { display: none; }
+.note-jump { text-align: left; background: #0d1117; border: 1px solid #30363d; border-radius: 6px; color: var(--text); padding: 5px 8px; cursor: pointer; font: 12px/1.35 var(--font); }
+.note-jump:hover { border-color: #e3b341; }
 #toggleNotes.on { background: #e3b341; border-color: #e3b341; color: #1a1400; }
+#toggleChat.on { background: #bc8cff; border-color: #bc8cff; color: #1a1024; }
 
 /* ask Lector */
 .card.picked { outline: 3px solid #bc8cff; outline-offset: 2px; }
