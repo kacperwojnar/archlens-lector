@@ -325,7 +325,7 @@ pre.code .l.mark { background: rgba(210,153,34,.12); }
 .note-jump { text-align: left; background: #0d1117; border: 1px solid #30363d; border-radius: 6px; color: var(--text); padding: 5px 8px; cursor: pointer; font: 12px/1.35 var(--font); }
 .note-jump:hover { border-color: #e3b341; }
 #toggleNotes.on { background: #e3b341; border-color: #e3b341; color: #1a1400; }
-#toggleChat.on { background: #bc8cff; border-color: #bc8cff; color: #1a1024; }
+#toggleChat.on, #toggleChat.on:hover { background: #bc8cff; border-color: #bc8cff; color: #1a1024; }
 
 /* ask Lector */
 .card.picked { outline: 3px solid #bc8cff; outline-offset: 2px; }

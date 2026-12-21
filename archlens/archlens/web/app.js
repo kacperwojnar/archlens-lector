@@ -46,7 +46,7 @@ const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(
 const S = {
   model: null, ix: null,
   collapsed: new Set(),
-  opts: { notes: true, findings: true, focus: false, impact: true, tests: false, small: true, members: 'all', dir: 'RIGHT',
+  opts: { notes: false, findings: false, focus: false, impact: true, tests: false, small: true, members: 'all', dir: 'RIGHT',
           edges: { inherits: true, implements: true, calls: true, message: true, uses: false } },
   groupFocus: null, storyStep: null,
   sel: { type: null, member: null, module: null },
@@ -58,6 +58,12 @@ const S = {
 };
 try { Object.assign(S.opts, JSON.parse(localStorage.getItem('archlens.opts') || '{}')); } catch (_) { /* no storage */ }
 const saveOpts = () => { try { localStorage.setItem('archlens.opts', JSON.stringify(S.opts)); } catch (_) { /* ignore */ } };
+if (S.opts.notesRev !== 2) {
+  S.opts.notes = false;
+  S.opts.findings = false;
+  S.opts.notesRev = 2;
+  saveOpts();
+}
 
 // ---------------------------------------------------------------------------------------------------------
 // index
