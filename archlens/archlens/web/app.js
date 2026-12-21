@@ -2250,11 +2250,27 @@ function askArchitecture() {
   if (!q) { out.textContent = 'Type a question about the architecture.'; return; }
   if (!SERVER) { out.textContent = 'Open this page through archlens serve to ask a question.'; return; }
   out.textContent = 'Reading the model…';
-  fetch('api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q, ...(S.scope || { scope: 'worktree' }) }) })
+  const provider = ($('#usageProvider') && $('#usageProvider').value) || 'claude';
+  out.textContent = provider === 'cursor' ? 'Asking Cursor…' : 'Asking Claude…';
+  fetch('api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q, provider, ...(S.scope || { scope: 'worktree' }) }) })
     .then(r => r.json()).then(data => {
       out.classList.toggle('muted', !data.answer);
-      out.textContent = data.answer ? data.answer.replace(/^#+ /gm, '').replace(/`/g, '') : (data.error || 'The server did not answer this question.');
+      const answer = data.answer ? data.answer.replace(/^#+ /gm, '').replace(/`/g, '') : (data.error || 'The server did not answer this question.');
+      out.textContent = data.note ? answer + '\n\n' + data.note : answer;
     }).catch(() => { out.textContent = 'The server did not answer this question.'; });
+}
+function syncUsage() {
+  const sel = $('#usageProvider'), note = $('#usageNote');
+  if (!sel || !note) return;
+  const provider = sel.value === 'cursor' ? 'cursor' : 'claude';
+  try { localStorage.setItem('archlens.usage', provider); } catch (_) { /* no storage */ }
+  fetch('api/config', { cache: 'no-store' }).then(r => r.json()).then(cfg => {
+    const info = cfg.providers && cfg.providers[provider];
+    if (provider === 'cursor') note.textContent = (info && info.label) || 'Grok 4.7 · Low · 256k';
+    else note.textContent = 'Claude';
+    sel.title = info && !info.available && info.reason ? info.reason : 'Where answers are generated';
+    note.hidden = false;
+  }).catch(() => { note.hidden = true; });
 }
 function zoomBy(f) {
   const port = (S.view === 'map' ? $('#viewport') : $('#flowview')).getBoundingClientRect();
@@ -2276,6 +2292,11 @@ async function start() {
     return;
   }
   if (!SERVER) { toast('No model: open this page through `archlens serve` or an exported file.', 'error', 20000); return; }
+  if ($('#usageProvider')) {
+    try { const saved = localStorage.getItem('archlens.usage'); if (saved === 'cursor' || saved === 'claude') $('#usageProvider').value = saved; } catch (_) { /* no storage */ }
+    $('#usageProvider').addEventListener('change', syncUsage);
+    syncUsage();
+  }
   syncScopeInputs();
   $('#scopeKind').addEventListener('change', syncScopeInputs);
   $('#scopeLoad').addEventListener('click', () => loadScope(scopeFromInputs()));

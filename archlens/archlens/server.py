@@ -118,14 +118,25 @@ def make_handler(app: App):
                     model = json.loads(app.model({"scope": scope, "pr": item.get("pr"), "base": item.get("base"),
                                                   "head": item.get("head")}))
                     answered = answer_question(model, question)
-                    if answered:
-                        return self.json(200, answered)
                     from .explain import change_answer
-                    return self.json(200, {
-                        "answer": "This question does not name a place in the model. Here is the current change.\n\n"
-                                  + change_answer(model),
-                        "kind": "change",
-                    })
+                    facts = answered["answer"] if answered else (
+                        "This question does not name a place in the model. Here is the current change.\n\n"
+                        + change_answer(model))
+                    provider = item.get("provider") if item.get("provider") in ("claude", "cursor") else ""
+                    if provider:
+                        from .usage import UsageError, complete
+                        prompt = (
+                            "Answer this question about the architecture in a few sentences. "
+                            "Use only the facts below. Do not invent names.\n\n"
+                            "Question: " + question + "\n\nFacts:\n" + facts
+                        )
+                        try:
+                            text = complete(provider, prompt)
+                            return self.json(200, {"answer": text, "kind": "model", "provider": provider})
+                        except UsageError as exc:
+                            return self.json(200, {"answer": facts, "kind": (answered or {}).get("kind") or "change",
+                                                   "provider": provider, "note": str(exc)})
+                    return self.json(200, {"answer": facts, "kind": (answered or {}).get("kind") or "change"})
                 if path != "/api/outbox":
                     return self.send(404, b"not found", "text/plain")
                 size = int(self.headers.get("Content-Length") or 0)
@@ -150,6 +161,15 @@ def make_handler(app: App):
                 elif url.path in STATIC:
                     with open(os.path.join(WEB, *url.path.strip("/").split("/")), "rb") as fh:
                         self.send(200, fh.read(), STATIC[url.path])
+                elif url.path == "/api/config":
+                    from .usage import config
+                    self.json(200, config())
+                elif url.path == "/api/usage":
+                    from .usage import usage_view
+                    provider = (q.get("provider") or ["cursor"])[0]
+                    if provider not in ("claude", "cursor"):
+                        provider = "cursor"
+                    self.json(200, usage_view(provider))
                 elif url.path == "/api/info":
                     info = app.info
                     self.json(200, {"name": info.name, "root": info.root, "branch": info.branch, "isGit": info.is_git,

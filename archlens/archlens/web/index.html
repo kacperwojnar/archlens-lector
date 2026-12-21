@@ -32,6 +32,11 @@
     <input id="search" placeholder="Search types and members  /" autocomplete="off" spellcheck="false">
     <div id="searchResults" class="search-results" hidden></div>
   </div>
+  <select id="usageProvider" aria-label="Usage source" title="Where answers are generated">
+    <option value="claude">Usage: Claude</option>
+    <option value="cursor">Usage: Cursor</option>
+  </select>
+  <span id="usageNote" class="usage-note" hidden></span>
   <div class="view-switch">
     <button id="viewMap" class="btn seg active">Map</button>
     <button id="viewFlow" class="btn seg">Flow</button>
