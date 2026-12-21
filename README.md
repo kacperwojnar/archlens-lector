@@ -69,8 +69,9 @@ Then open <http://127.0.0.1:7317> and pick a scope: uncommitted changes, staged,
 or any range. See [archlens/README.md](archlens/README.md).
 
 **Lector** is a single HTML page that runs as a Claude artifact (claude.ai or the Claude desktop app): Claude writes
-the lessons and reads them aloud, within your Claude plan. See [lector/README.md](lector/README.md) for how to
-publish your own copy and install the `/tolearn` skill.
+the lessons and reads them aloud, within your Claude plan. `python lector/serve.py` opens the same page locally, and
+**Usage** can send those lessons to the Cursor plan instead, on Grok 4.7 low with a 256k context. See
+[lector/README.md](lector/README.md) for how to publish your own copy and install the `/tolearn` skill.
 
 ## Repository layout
 
@@ -82,6 +83,7 @@ archlens/                 the map: Python backend (tree-sitter, git) + vanilla J
   .claude/commands/       /explain-changes and /to-lector for Claude Code
 lector/
   index.html              the whole Lector app (one file, published as a Claude artifact)
+  serve.py                local server: choose Claude or Cursor as the usage source
   tolearn/                the /tolearn skill as a Claude plugin
 docs/images/              screenshots used in the READMEs
 ```

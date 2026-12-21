@@ -62,7 +62,9 @@ body.review #src,body.review #topic,body.review #q,body.review select{background
 <select id="lvl" aria-label="Level"><option value="beginner">New to AI/ML</option><option value="intermediate">Know AI basics</option><option value="advanced">Advanced AI/ML</option></select>
 <select id="len" aria-label="Length"><option value="3">Skim · 3 slides</option><option value="5">5 slides</option><option value="8" selected>8 slides</option><option value="12">12 slides</option></select>
 <select id="lang" aria-label="Lesson language"><option value="en">Lesson in English</option><option value="pl">Lesson in Polish</option></select>
+<select id="provider" aria-label="Usage source"><option value="claude">Usage: Claude</option><option value="cursor">Usage: Cursor</option></select>
 <select id="tier" aria-label="Model"><option value="default">Standard model</option><option value="complex">Best model</option></select>
+<span class="spend" id="cursorModel" hidden>Grok 4.7 · Low · 256k</span>
 <button class="btn">Teach me</button>
 <button type="button" class="ghost" id="codeBtn" aria-expanded="false">Explain code</button>
 <button type="button" class="ghost" id="moreBtn" aria-expanded="false">More</button>
@@ -719,18 +721,31 @@ const genSet=new Set();
 let T=null,Smp=null,D=null,BE=null,DB=null,dictOn=false,dictBase='',dictUsed=false;
 
 const saved=get('set',{});
-for(const k of ['lvl','len','lang','tier','rate'])if(saved[k]!=null&&$(k))$(k).value=saved[k];
+for(const k of ['lvl','len','lang','tier','rate','provider'])if(saved[k]!=null&&$(k))$(k).value=saved[k];
 const showRate=()=>{$('rateV').textContent=(+$('rate').value).toFixed(2)+'×'};showRate();
-const saveSet=()=>put('set',{lvl:$('lvl').value,len:$('len').value,lang:$('lang').value,tier:$('tier').value,voice:$('voice').value,rate:$('rate').value});
-['lvl','len','lang','tier','voice'].forEach(k=>$(k).addEventListener('change',saveSet));
+const saveSet=()=>put('set',{lvl:$('lvl').value,len:$('len').value,lang:$('lang').value,tier:$('tier').value,voice:$('voice').value,rate:$('rate').value,provider:$('provider').value});
+['lvl','len','lang','tier','voice','provider'].forEach(k=>$(k).addEventListener('change',saveSet));
+const providerOf=()=>$('provider')&&$('provider').value==='cursor'?'cursor':'claude';
+function syncProvider(){
+  const cursor=providerOf()==='cursor';
+  if($('tier'))$('tier').hidden=cursor;
+  if($('cursorModel'))$('cursorModel').hidden=!cursor;
+  spend();
+}
+$('provider').addEventListener('change',()=>{
+  syncProvider();
+  if(providerOf()!=='cursor')return;
+  if(!BE)note('Cursor usage needs Lector opened from the local server. Run python lector/serve.py, sign in with agent login, then open the address it prints.');
+  else if(BE.providers&&BE.providers.cursor&&!BE.providers.cursor.available)note(BE.providers.cursor.reason||'Cursor is not signed in. Run agent login.');
+});
 $('rate').addEventListener('input',()=>{showRate();saveSet();if(T&&T.setRate)quiet(()=>T.setRate(+$('rate').value))});
 
 /* ---------- providers: Claude (inside claude.ai) or a local server ---------- */
 const cl=window.claude&&typeof window.claude.use==='function'?window.claude:null;
 const use=n=>cl?Promise.resolve().then(()=>cl.use(n)).catch(()=>null):Promise.resolve(null);
 const pS=use('sample'),pT=use('tts'),pD=use('dictation'),pDB=use('db');
-const pBE=cl?Promise.resolve(null):fetch('api/config',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>j&&j.ok===true?j:null).catch(()=>null);
-pS.then(s=>{Smp=s});
+const pBE=fetch('api/config',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>j&&j.ok===true?j:null).catch(()=>null);
+pS.then(s=>{Smp=s;spend()});
 pT.then(t=>{T=t;if(t)quiet(()=>t.onLine(({id})=>hl(id)));fillVoices()});
 pD.then(d=>{D=d||webDict();if(!D)return;$('mic').hidden=false;$('ckMic').hidden=false;document.querySelectorAll('.micb').forEach(b=>{b.hidden=false});
   const put=t=>{const e=$(micT);if(!e)return;const m=MIC[micT];t=t.replace(/\s+$/,'');e.value=m&&m.squash?t.replace(/[\s.,!?]+/g,''):t;if(m&&m.live)e.dispatchEvent(new Event('input',{bubbles:true}))};
@@ -743,11 +758,14 @@ pD.then(d=>{D=d||webDict();if(!D)return;$('mic').hidden=false;$('ckMic').hidden=
       if(micT==='whereIn'){whereQ($('whereIn').value);return}
       if(micT==='ckA'){if(ckRes&&!ckBusy&&$('ckRes').hidden)$('ckForm').requestSubmit()}else questionQ($('q').value)}});
 });
-pBE.then(b=>{BE=b;if(!b)return;
-  const o=$('tier').options;o[0].textContent='Standard · '+b.models.standard;o[1].textContent='Best · '+b.models.best;
-  spend();
-  if(!b.hasKey)note('The server has no ANTHROPIC_API_KEY yet: add it to .env and restart.');
+pBE.then(b=>{BE=b;if(!b){syncProvider();return}
+  if(b.models){const o=$('tier').options;o[0].textContent='Standard · '+b.models.standard;o[1].textContent='Best · '+b.models.best}
+  if(b.providers&&b.providers.cursor&&b.providers.cursor.label)$('cursorModel').textContent=b.providers.cursor.label;
+  syncProvider();
+  if(providerOf()==='cursor'&&b.providers&&b.providers.cursor&&!b.providers.cursor.available)note(b.providers.cursor.reason||'Cursor is not ready.');
+  else if(providerOf()==='claude'&&!b.hasKey&&!cl)note('The server has no ANTHROPIC_API_KEY. Choose Cursor, or open Lector in Claude.');
 });
+syncProvider();
 pDB.then(db=>{DB=db;recent();if(db)watchInbox(db)});
 
 /* ---------- helpers ---------- */
@@ -1346,7 +1364,7 @@ function crumbs(){
   });
   if(!L.sample&&!genSet.has(L.at)){const d=document.createElement('button');d.type='button';d.className='del';d.textContent='Delete branch';d.title='Delete this branch and the branches under it';d.addEventListener('click',deleteBranch);c.append(' ',d)}
 }
-function costText(l){if(l.usage)return fmt(l.usage.inputTokens+l.usage.outputTokens)+' tokens · $'+l.usage.cost.toFixed(2);return l.tokens?'≈'+fmt(l.tokens)+' tokens':''}
+function costText(l){if(l.usage){const tok=fmt((+l.usage.inputTokens||0)+(+l.usage.outputTokens||0))+' tokens';return +l.usage.cost?tok+' · $'+(+l.usage.cost).toFixed(2):tok+(l.usage.provider==='cursor'?' · Cursor':'')}return l.tokens?'≈'+fmt(l.tokens)+' tokens':''}
 function tagText(s){const n=L.nodes[L.at];return[L.sample?'Sample lesson':'',L.at===L.rootId?L.topic:n.kind==='question'?'question branch':'zoom branch',s&&s.extra?'follow-up':'',costText(L)].filter(Boolean).join(' · ')}
 function layoutFor(has){
   const sl=document.querySelector('.slide'),lc=$('lcol'),rc=$('rcol'),vw=document.querySelector('.vwrap'),code=$('code');
@@ -1536,15 +1554,23 @@ function goUp(){const n=L.nodes[L.at];if(n&&n.parent!=null)openNode(n.parent,Mat
 /* ---------- asking Claude ---------- */
 async function callAI(prompt,{signal,onText,quick}={}){
   const tier=quick?'quick':$('tier').value;
-  const smp=Smp||await pS;
-  if(smp){
-    const r=await smp(prompt,{signal,modelTier:tier,onText});
-    return{text:(r&&r.text)||'',usage:null,tierNote:tier==='complex'&&r&&r.modelTierApplied&&r.modelTierApplied!=='complex'};
+  const provider=providerOf();
+  if(provider==='claude'){
+    const smp=Smp||await pS;
+    if(smp){
+      const r=await smp(prompt,{signal,modelTier:tier,onText});
+      return{text:(r&&r.text)||'',usage:null,tierNote:tier==='complex'&&r&&r.modelTierApplied&&r.modelTierApplied!=='complex'};
+    }
   }
   const be=BE||await pBE;
-  if(!be)throw{code:'no_ai'};
-  const res=await fetch('api/generate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt,tier:tier==='complex'?'best':'standard'}),signal});
-  if(!res.ok)throw{code:'http',message:((await res.text().catch(()=>''))||('HTTP '+res.status)).slice(0,300)};
+  if(!be){
+    if(provider==='cursor')throw{message:'Cursor usage needs Lector opened from the local server. Run python lector/serve.py, then open the address it prints.'};
+    throw{code:'no_ai'};
+  }
+  if(provider==='cursor'&&be.providers&&be.providers.cursor&&!be.providers.cursor.available)throw{message:be.providers.cursor.reason||'Cursor is not signed in. Run agent login.'};
+  if(provider==='claude'&&!be.hasKey)throw{message:'The local server has no ANTHROPIC_API_KEY. Choose Cursor, or open Lector in Claude.'};
+  const res=await fetch('api/generate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt,provider,tier:tier==='complex'?'best':quick?'quick':'standard'}),signal});
+  if(!res.ok){const raw=((await res.text().catch(()=>''))||('HTTP '+res.status)).slice(0,300);let message=raw;try{const err=JSON.parse(raw);if(err&&err.error)message=err.error}catch(e){}throw{code:'http',message}}
   const rd=res.body.getReader(),dec=new TextDecoder();let raw='';
   for(;;){const{done,value}=await rd.read();if(done)break;raw+=dec.decode(value,{stream:true});if(onText)onText({text:raw})}
   raw+=dec.decode();
@@ -1851,9 +1877,20 @@ async function recent(){
   if(view==='park')renderPark();
 }
 async function spend(){
-  if(!BE)return;
-  try{const r=await fetch('api/usage',{cache:'no-store'});if(!r.ok)return;const u=await r.json();
-    const el=$('spend');el.textContent='This month $'+(+u.month.cost).toFixed(2)+' · today $'+(+u.today.cost).toFixed(2);el.hidden=false}catch(e){}
+  const el=$('spend');if(!el)return;
+  const provider=providerOf();
+  if(!BE){
+    if(provider==='cursor'){el.textContent='Usage: Cursor · open the local server';el.hidden=false}
+    else if(Smp||cl){el.textContent='Usage: Claude plan';el.hidden=false}
+    else el.hidden=true;
+    return;
+  }
+  try{const r=await fetch('api/usage?provider='+encodeURIComponent(provider),{cache:'no-store'});if(!r.ok)return;const u=await r.json();
+    const tok=(+u.today.inputTokens||0)+(+u.today.outputTokens||0);
+    if(provider==='cursor')el.textContent='Usage: Cursor · '+(u.model||'Grok 4.7 · Low · 256k')+' · today '+fmt(tok)+' tokens';
+    else if(+u.month.cost||+u.today.cost)el.textContent='Usage: Claude · this month $'+(+u.month.cost).toFixed(2)+' · today $'+(+u.today.cost).toFixed(2);
+    else el.textContent='Usage: Claude · today '+fmt(tok)+' tokens';
+    el.hidden=false}catch(e){}
 }
 
 /* ---------- tree view ---------- */

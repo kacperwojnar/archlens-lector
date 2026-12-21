@@ -1,6 +1,7 @@
 .venv/
 __pycache__/
 .pytest_cache/
+lector/tests/fake_agent_argv.json
 *.egg-info/
 *.pyc
 .DS_Store
