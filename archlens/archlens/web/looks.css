@@ -1,0 +1,172 @@
+/* Looks sit beside the current map. They apply only when html has data-look.
+   Porcelain and Graphite have no blue. Two inks keeps its navy and orange. */
+
+html[data-look="porcelana"] body {
+  color-scheme: light;
+  --bg: #e9ecf0; --bg2: #f8f9fb; --panel: #f8f9fb; --panel2: #edf0f4; --card: #ffffff; --card-head: #fbfcfd;
+  --border: #e0e4ea; --border2: #c5ccd6; --text: #171c26; --muted: #5f6a7c; --faint: #7b8697;
+  --accent: #171c26; --accent2: #171c26;
+  --added: #1f9d61; --added-bg: rgba(31, 157, 97, .12); --modified: #d08309; --modified-bg: rgba(208, 131, 9, .14);
+  --removed: #d6493d; --removed-bg: rgba(214, 73, 61, .12); --impacted: #8662d9; --impacted-bg: rgba(134, 98, 217, .12);
+  --e-inherits: #5f6a7c; --e-implements: #8e99aa; --e-calls: #a9b3c1; --e-uses: #ccd3dc; --e-message: #d08309;
+  --k-dotnet: #5f6a7c; --k-node: #1f9d61; --k-python: #5f6a7c; --k-go: #5f6a7c; --k-java: #d08309; --k-rust: #935800; --k-folder: #7b8697;
+  --g0: #171c26; --g1: #1f9d61; --g2: #d08309; --g3: #d6493d; --g4: #8662d9; --g5: #5f6a7c; --g6: #935800; --g7: #7b8697;
+  --pen-feature: #1f9d61; --pen-flow: #171c26; --pen-refactor: #5f6a7c; --pen-risk: #d6493d; --pen-info: #8662d9;
+  --story: #171c26; --pick: #171c26; --stereo: #6743bb; --note-ink: #ffffff;
+}
+html[data-look="grafit"] body {
+  color-scheme: dark;
+  --bg: #18191b; --bg2: #1f2023; --panel: #1f2023; --panel2: #2b2d31; --card: #2e3035; --card-head: #2e3035;
+  --border: #2b2d31; --border2: #3b3e44; --text: #f1f1f3; --muted: #9698a0; --faint: #787a83;
+  --accent: #f1f1f3; --accent2: #3d4047;
+  --added: #7ed0a2; --added-bg: rgba(126, 208, 162, .16); --modified: #f2bd73; --modified-bg: rgba(242, 189, 115, .16);
+  --removed: #f28f86; --removed-bg: rgba(242, 143, 134, .14); --impacted: #b9a6f7; --impacted-bg: rgba(185, 166, 247, .14);
+  --e-inherits: #a9acb5; --e-implements: #7f828c; --e-calls: #5d6069; --e-uses: #44474e; --e-message: #f2bd73;
+  --k-dotnet: #b9a6f7; --k-node: #7ed0a2; --k-python: #9698a0; --k-go: #9698a0; --k-java: #f2bd73; --k-rust: #f2bd73; --k-folder: #787a83;
+  --g0: #f2bd73; --g1: #7ed0a2; --g2: #f2bd73; --g3: #f28f86; --g4: #b9a6f7; --g5: #c9cace; --g6: #f2bd73; --g7: #9698a0;
+  --pen-feature: #7ed0a2; --pen-flow: #f2bd73; --pen-refactor: #9698a0; --pen-risk: #f28f86; --pen-info: #b9a6f7;
+  --story: #f2bd73; --pick: #f1f1f3; --stereo: #c9cace; --note-ink: #18191b;
+}
+html[data-look="tusze"] body {
+  color-scheme: light;
+  --bg: #eef0f7; --bg2: #eef0f7; --panel: #eef0f7; --panel2: #dfe2f0; --card: #f8f9fd; --card-head: #f8f9fd;
+  --border: #c8cde6; --border2: #8b93c9; --text: #1b2069; --muted: #545b9d; --faint: #6d74b0;
+  --accent: #1f27a8; --accent2: #1f27a8;
+  --added: #ff5c39; --added-bg: rgba(255, 92, 57, .16); --modified: #ff5c39; --modified-bg: rgba(255, 92, 57, .16);
+  --removed: #8b93c9; --removed-bg: rgba(139, 147, 201, .16); --impacted: #545b9d; --impacted-bg: rgba(84, 91, 157, .14);
+  --e-inherits: #1f27a8; --e-implements: #6d74b0; --e-calls: #a5acd6; --e-uses: #c8cde6; --e-message: #ff5c39;
+  --k-dotnet: #1f27a8; --k-node: #ff5c39; --k-python: #1f27a8; --k-go: #6d74b0; --k-java: #ff5c39; --k-rust: #c4320f; --k-folder: #8b93c9;
+  --g0: #1f27a8; --g1: #ff5c39; --g2: #ff5c39; --g3: #c4320f; --g4: #545b9d; --g5: #1f27a8; --g6: #ff5c39; --g7: #8b93c9;
+  --pen-feature: #ff5c39; --pen-flow: #1f27a8; --pen-refactor: #545b9d; --pen-risk: #c4320f; --pen-info: #1f27a8;
+  --story: #ff5c39; --pick: #ff5c39; --stereo: #1f27a8; --note-ink: #1b2069;
+}
+
+/* shared: the hardcoded colours of the current map, rewritten per look */
+html[data-look] .btn.primary, html[data-look] .btn.seg.active, html[data-look] .seg-toggle button.on { color: #fff; }
+html[data-look="grafit"] .btn.primary { color: #18191b; background: #f1f1f3; border-color: #f1f1f3; }
+html[data-look="grafit"] .btn.seg.active, html[data-look="grafit"] .seg-toggle button.on { color: #f1f1f3; }
+html[data-look] .st-added { color: var(--added); }
+html[data-look] .st-modified { color: var(--modified); }
+html[data-look] .st-removed { color: var(--removed); }
+html[data-look] .st-impacted { color: var(--impacted); }
+html[data-look="porcelana"] .st-added, html[data-look="tusze"] .st-added { color: #137446; }
+html[data-look="porcelana"] .st-modified { color: #935800; }
+html[data-look="porcelana"] .st-removed, html[data-look="tusze"] .st-removed { color: #b23127; }
+html[data-look="tusze"] .st-added, html[data-look="tusze"] .st-modified { color: #c4320f; }
+html[data-look] .verb { background: var(--panel2); color: var(--text); }
+html[data-look] .verb.GET { background: var(--added-bg); color: var(--added); }
+html[data-look] .verb.POST { background: var(--panel2); color: var(--text); }
+html[data-look] .verb.PUT, html[data-look] .verb.PATCH { background: var(--modified-bg); color: var(--modified); }
+html[data-look] .verb.DELETE { background: var(--removed-bg); color: var(--removed); }
+html[data-look] .verb.PAGE { background: var(--impacted-bg); color: var(--impacted); }
+html[data-look] .ki, html[data-look] .ki.class, html[data-look] .ki.interface, html[data-look] .ki.record, html[data-look] .ki.struct, html[data-look] .ki.enum, html[data-look] .ki.module, html[data-look] .ki.program, html[data-look] .ki.type, html[data-look] .ki.delegate, html[data-look] .ki.trait { background: var(--panel2); color: var(--muted); }
+html[data-look] .card-sub { border-bottom-color: var(--border); }
+html[data-look] .card-sub .stereo, html[data-look] .mrow .mi.method, html[data-look] .mrow .mi.function { color: var(--stereo); }
+html[data-look] .mrow .mi.ctor, html[data-look] .mrow .mi.main { color: var(--modified); }
+html[data-look] .mrow .mi.property { color: var(--muted); }
+html[data-look] .mrow .mi.field, html[data-look] .mrow .mi.component { color: var(--faint); }
+html[data-look] .mrow .mi.enum, html[data-look] .mrow .mi.event { color: var(--modified); }
+html[data-look] .mrow.priv .mn, html[data-look] .ch-mem, html[data-look] .ch-file { color: var(--muted); }
+html[data-look] .mlabel { text-shadow: none; }
+html[data-look] .mlabel .ml-ch { color: var(--modified); }
+html[data-look] .elabel { background: var(--modified-bg); color: var(--modified); }
+html[data-look] .group { border-color: var(--border2); }
+html[data-look] .module.changed { border-color: var(--modified); }
+html[data-look] #viewport, html[data-look] #flowview { background-image: radial-gradient(circle, var(--border) 1px, transparent 1px); }
+html[data-look] .module { background: color-mix(in srgb, var(--panel) 82%, transparent); }
+html[data-look] .module-head { background: var(--panel2); }
+html[data-look] .mrow.selected { background: var(--panel2); }
+html[data-look] .card.selected { box-shadow: 0 0 0 2px var(--accent) !important; }
+html[data-look] #world.lod-low .card.added { background: var(--added); }
+html[data-look] #world.lod-low .card.modified { background: var(--modified); }
+html[data-look] #world.lod-low .card.removed { background: var(--removed); }
+html[data-look] pre.code, html[data-look] .note .ncode { background: var(--bg2); }
+html[data-look] pre.code .n, html[data-look] .call .ln { color: var(--faint); }
+html[data-look] .tk-k { color: var(--removed); }
+html[data-look] .tk-s { color: var(--added); }
+html[data-look] .tk-c { color: var(--faint); }
+html[data-look] .tk-n { color: var(--modified); }
+html[data-look] .tk-t { color: var(--text); }
+html[data-look] .tk-a { color: var(--stereo); }
+html[data-look] .note, html[data-look] .story, html[data-look] .ask { background: var(--panel); border-color: var(--border); color: var(--text); }
+html[data-look] .note .nx, html[data-look] .note .nba, html[data-look] .note .nw, html[data-look] .story .ss, html[data-look] .ins-doc { color: var(--text); }
+html[data-look] .note .ncode .add { color: var(--added); }
+html[data-look] .note .ncode .del { color: var(--removed); }
+html[data-look] .link-label { background: var(--panel); border-color: var(--story); color: var(--story); }
+html[data-look] .story { border-top-color: var(--story); }
+html[data-look] .story .play, html[data-look] #toggleNotes.on { background: var(--story); border-color: var(--story); color: var(--note-ink); }
+html[data-look] #toggleChat.on, html[data-look] #toggleChat.on:hover { background: var(--pick); border-color: var(--pick); color: var(--note-ink); }
+html[data-look] .card.picked, html[data-look] .fnode.picked, html[data-look] .mrow.picked { outline-color: var(--pick); }
+html[data-look] .edge.picked { stroke: var(--pick) !important; }
+html[data-look] .askbtn, html[data-look] .ask-chips .edgechip { border-color: var(--pick); color: var(--pick); }
+html[data-look] .ask { border-color: var(--pick); }
+html[data-look] .note-jump { background: var(--bg); border-color: var(--border); }
+html[data-look] .fnode.msg { background: var(--modified-bg); }
+html[data-look] .search-results { box-shadow: 0 12px 32px rgba(20, 24, 32, .16); }
+html[data-look] .toast.error { color: var(--removed); }
+
+/* Porcelain: light grey, white cards, charcoal accent */
+html[data-look="porcelana"] #topbar, html[data-look="porcelana"] #left, html[data-look="porcelana"] #right { border-color: #dde2e9; }
+html[data-look="porcelana"] .module { border-color: transparent; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .8); }
+html[data-look="porcelana"] .module.changed { border-color: transparent; }
+html[data-look="porcelana"] .module { background: #e4e8ee; border-color: #cfd6e0; }
+html[data-look="porcelana"] .card { border-color: #8e99aa; background: #fff; box-shadow: 0 1px 2px rgba(23, 28, 38, .07), 0 3px 8px rgba(23, 28, 38, .05); }
+html[data-look="porcelana"] #world.lod-low .card, html[data-look="porcelana"] #world.lod-min .card { border-color: #7d8796; }
+html[data-look="porcelana"] body.theme-focus #world .card:not(.noted):not(.selected):not(.added):not(.modified):not(.removed),
+html[data-look="tusze"] body.theme-focus #world .card:not(.noted):not(.selected):not(.added):not(.modified):not(.removed) { opacity: .88; }
+html[data-look="porcelana"] .card-head { border-color: #eef1f5; }
+html[data-look="porcelana"] .btn { background: #fff; border-color: #d8dde5; }
+html[data-look="porcelana"] .btn:hover { background: #f3f5f8; }
+html[data-look="porcelana"] .btn.primary { background: #171c26; border-color: #171c26; }
+html[data-look="porcelana"] .btn.seg, html[data-look="porcelana"] .btn.seg:hover { background: transparent; }
+html[data-look="porcelana"] .btn.seg.active { background: #fff; color: #171c26; box-shadow: 0 1px 2px rgba(23, 28, 38, .16); }
+html[data-look="porcelana"] .view-switch { background: #e6eaef; border-color: transparent; }
+html[data-look="porcelana"] .card.added { box-shadow: 0 0 0 1.5px var(--added), 0 6px 18px rgba(31, 157, 97, .16); }
+html[data-look="porcelana"] .card.modified { box-shadow: 0 0 0 1.5px var(--modified), 0 6px 18px rgba(208, 131, 9, .16); }
+html[data-look="porcelana"] .card.impacted { box-shadow: 0 0 0 1px #b8a4ea; border-style: solid; }
+html[data-look="porcelana"] .ki { background: #eef1f5; color: #5f6a7c; }
+html[data-look="porcelana"] #world.lod-low .card.added .cname, html[data-look="porcelana"] #world.lod-low .card.modified .cname, html[data-look="porcelana"] #world.lod-low .card.added .cstat, html[data-look="porcelana"] #world.lod-low .card.modified .cstat { color: #fff; }
+
+/* Graphite: layers of grey, no blue */
+html[data-look="grafit"] #topbar, html[data-look="grafit"] #left, html[data-look="grafit"] #right, html[data-look="grafit"] #flowbar { border-color: transparent; }
+html[data-look="grafit"] #topbar { background: var(--bg); }
+html[data-look="grafit"] #left, html[data-look="grafit"] #right { margin: 0 8px 8px; border-radius: 14px; border: 0; }
+html[data-look="grafit"] #right { overflow: hidden; }
+html[data-look="grafit"] .module, html[data-look="grafit"] .fnode { border-color: transparent; }
+html[data-look="grafit"] .card { border-color: #4a4d55; }
+html[data-look="grafit"] body.theme-focus #world .card:not(.noted):not(.selected):not(.added):not(.modified):not(.removed) { opacity: .92; }
+html[data-look="grafit"] .btn { background: var(--panel2); border-color: transparent; }
+html[data-look="grafit"] .btn:hover { background: var(--border2); }
+html[data-look="grafit"] .card-head { border-color: transparent; }
+html[data-look="grafit"] .ki { background: rgba(255, 255, 255, .07); color: var(--muted); }
+html[data-look="grafit"] .card.added { background: #24352e; box-shadow: 0 0 0 1.5px var(--added); }
+html[data-look="grafit"] .card.modified { background: #3a3428; box-shadow: 0 0 0 1.5px var(--modified); }
+html[data-look="grafit"] .card.added .card-head, html[data-look="grafit"] .card.modified .card-head { background: none; }
+html[data-look="grafit"] .card.impacted { box-shadow: 0 0 0 1px rgba(185, 166, 247, .55); }
+html[data-look="grafit"] .tabs { border-color: transparent; }
+html[data-look="grafit"] .tab.active { background: var(--panel2); border-bottom-color: transparent; border-radius: 8px; }
+html[data-look="grafit"] .scope-bar select, html[data-look="grafit"] .scope-input, html[data-look="grafit"] #usageProvider, html[data-look="grafit"] #lookSelect, html[data-look="grafit"] #search { border-color: transparent; }
+
+/* Two inks: navy and orange, dots, the full theme */
+html[data-look="tusze"] #topbar, html[data-look="tusze"] #left, html[data-look="tusze"] #right { border-color: #1f27a8; }
+html[data-look="tusze"] .brand { font-weight: 800; font-size: 17px; }
+html[data-look="tusze"] .btn { border-color: #1f27a8; color: #1f27a8; font-weight: 600; }
+html[data-look="tusze"] .btn.icon { background: #f8f9fd; }
+html[data-look="tusze"] .btn.primary, html[data-look="tusze"] .btn.seg.active { background: #1f27a8; border-color: #1f27a8; color: #f8f9fd; }
+html[data-look="tusze"] .view-switch { border-color: #1f27a8; }
+html[data-look="tusze"] .module { border: 0; background-color: #e4e7f3; background-image: radial-gradient(#b9c0e2 1px, transparent 1.3px); background-size: 7px 7px; }
+html[data-look="tusze"] .module-head .mname { font-weight: 800; font-size: 19px; background: #e4e7f3; padding: 2px 8px; margin-left: -8px; border-radius: 4px; }
+html[data-look="tusze"] .card { border: 1.5px solid #8b93c9; }
+html[data-look="tusze"] .card-head .cname { font-weight: 700; }
+html[data-look="tusze"] .card.added { background: #ff5c39; border-color: #ff5c39; box-shadow: none; color: #1b1450; --text: #1b1450; --muted: #4a1b40; }
+html[data-look="tusze"] .card.added .card-head, html[data-look="tusze"] .card.added .mrow.added { background: none; }
+html[data-look="tusze"] .card.modified { border-color: #ff5c39; box-shadow: 0 0 0 1.5px #ff5c39; }
+html[data-look="tusze"] .card.modified .card-head { background: repeating-linear-gradient(135deg, rgba(255, 92, 57, .62) 0 1.5px, transparent 1.5px 6px); border-color: #ff5c39; }
+html[data-look="tusze"] .chip.st-added, html[data-look="tusze"] .chip.st-modified { background: #ff5c39; color: #1b1450; font-weight: 700; }
+html[data-look="tusze"] .tab.active { border-color: #ff5c39; }
+html[data-look="tusze"] .fnode { border-width: 1.5px; }
+html[data-look="tusze"] .fnode.added { background: #ff5c39; color: #1b1450; }
+html[data-look="tusze"] .fnode.modified { background: #f8f9fd; }
+html[data-look="tusze"] .fnode.msg { border-color: #ff5c39; }
+html[data-look="tusze"] #world.lod-low .card.added .cname { color: #1b1450; }
+html[data-look="tusze"] #world.lod-low .card.modified { background: repeating-linear-gradient(135deg, #ff5c39 0 9px, #ffd8cd 9px 18px); border-width: 3px; }

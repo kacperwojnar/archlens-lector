@@ -17,7 +17,7 @@ const STATUS = ['added', 'modified', 'removed'];
 const KIND_LETTER = { class: 'C', interface: 'I', record: 'R', struct: 'S', enum: 'E', module: 'M', program: 'P', type: 'T', delegate: 'D', trait: 'T' };
 const MEMBER_ICON = { method: 'm', function: 'ƒ', ctor: 'c', property: 'p', field: 'f', event: 'e', enum: '•', main: '▶', component: '◇', operator: 'o', indexer: '[]', endpoint: '' };
 const MEMBER_ORDER = { main: 0, endpoint: 1, ctor: 2, component: 3, method: 4, function: 4, operator: 5, indexer: 6, property: 7, event: 8, field: 9, enum: 10 };
-const MODULE_COLOR = { dotnet: '#a371f7', node: '#3fb950', python: '#3b82f6', go: '#39c5cf', java: '#f0883e', rust: '#dea584', folder: '#6e7681' };
+const MODULE_COLOR = { dotnet: 'var(--k-dotnet)', node: 'var(--k-node)', python: 'var(--k-python)', go: 'var(--k-go)', java: 'var(--k-java)', rust: 'var(--k-rust)', folder: 'var(--k-folder)' };
 const STEREO_LABEL = { endpoints: 'api', consumer: 'consumer', saga: 'saga', db: 'database', test: 'test', entry: 'entry point', message: 'message',
   ui: 'ui', service: 'service', config: 'config', worker: 'worker', repository: 'repository', controller: 'controller', exception: 'exception',
   extensions: 'extensions', middleware: 'middleware' };
@@ -405,7 +405,7 @@ function renderMap(edges) {
   svg.setAttribute('width', S.bounds.w + 400); svg.setAttribute('height', S.bounds.h + 400);
   svg.innerHTML = `<defs>${['inherits', 'implements', 'calls', 'uses', 'message'].map(k => `
     <marker id="mk-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="${k === 'inherits' || k === 'implements' ? 11 : 7}" markerHeight="${k === 'inherits' || k === 'implements' ? 11 : 7}" orient="auto-start-reverse">
-      ${k === 'inherits' || k === 'implements' ? `<path d="M0,0 L10,5 L0,10 z" fill="#0d1117" stroke="var(--e-${k})" stroke-width="1.2"/>` : `<path d="M0,0 L10,5 L0,10 z" fill="var(--e-${k})"/>`}
+      ${k === 'inherits' || k === 'implements' ? `<path d="M0,0 L10,5 L0,10 z" fill="var(--bg)" stroke="var(--e-${k})" stroke-width="1.2"/>` : `<path d="M0,0 L10,5 L0,10 z" fill="var(--e-${k})"/>`}
     </marker>`).join('')}</defs>`;
   const frag = document.createDocumentFragment();
   // modules and groups
@@ -804,7 +804,7 @@ function renderInspector() {
   const mod = ix.modules.get(t.module);
   let h = `<div class="ins-head"><span class="ki ${esc(t.kind)}">${KIND_LETTER[t.kind] || '?'}</span><h2>${esc(t.synthetic ? t.name : t.name)}</h2>${statusChip(st)}</div>`;
   h += locLine(t.side === 'base' ? t.baseFile : t.file, t.side === 'base' ? t.baseLine : t.line, t.side === 'base' ? t.baseEnd : t.end);
-  h += `<div class="chips"><span class="chip">${esc(t.kind)}</span>${t.ns ? `<span class="chip" title="namespace">${esc(t.ns)}</span>` : ''}<span class="chip link" data-module="${esc(t.module)}">${esc(mod ? mod.name : t.module)}</span>${(t.stereo || []).map(s => `<span class="chip" style="color:#d2a8ff">${esc(STEREO_LABEL[s] || s)}</span>`).join('')}${(t.mods || []).map(s => `<span class="chip muted">${esc(s)}</span>`).join('')}</div>`;
+  h += `<div class="chips"><span class="chip">${esc(t.kind)}</span>${t.ns ? `<span class="chip" title="namespace">${esc(t.ns)}</span>` : ''}<span class="chip link" data-module="${esc(t.module)}">${esc(mod ? mod.name : t.module)}</span>${(t.stereo || []).map(s => `<span class="chip" style="color:var(--stereo)">${esc(STEREO_LABEL[s] || s)}</span>`).join('')}${(t.mods || []).map(s => `<span class="chip muted">${esc(s)}</span>`).join('')}</div>`;
   if (t.movedFrom) h += `<div class="ins-sec"><span class="chip st-modified">moved from ${esc(t.movedFrom.replace(/^\w+:/, ''))}</span></div>`;
   if (t.headerChanged) h += `<div class="ins-sec"><span class="chip st-modified">declaration changed</span></div>`;
   if (t.doc) h += `<div class="ins-doc">${esc(t.doc)}</div>`;
@@ -963,7 +963,7 @@ function rerenderMember(id) {
 
 // ---------------------------------------------------------------------------------------------------------
 // change groups and rule findings
-const GROUP_COLORS = ['#58a6ff', '#3fb950', '#d29922', '#f0883e', '#a371f7', '#39c5cf', '#f778ba', '#8b949e'];
+const GROUP_COLORS = ['var(--g0)', 'var(--g1)', 'var(--g2)', 'var(--g3)', 'var(--g4)', 'var(--g5)', 'var(--g6)', 'var(--g7)'];
 function clusterList() {
   const c = S.model && S.model.clusters;
   return (c && c.clusters) || (Array.isArray(c) ? c : []);
@@ -1355,8 +1355,8 @@ function markFlowSelection() { $$('#flowworld .fnode').forEach(n => n.classList.
 // the side saying what changed, the lines that changed, and why. Callouts live in screen space in two columns,
 // so they stay readable at any zoom and never cover each other; thin leaders tie each one to its place, and
 // yellow arrows follow the story from one step to the next.
-const PEN = { feature: '#3fb950', flow: '#58a6ff', refactor: '#8b949e', risk: '#f0883e', info: '#bc8cff' };
-const STORY = '#e3b341';
+const PEN = { feature: 'var(--pen-feature)', flow: 'var(--pen-flow)', refactor: 'var(--pen-refactor)', risk: 'var(--pen-risk)', info: 'var(--pen-info)' };
+const STORY = 'var(--story)';
 const N = { data: null, items: [], raf: 0, links: [] };
 const COL_W = 340, COL_GAP = 12;
 const WORDS = { why: 'Why', notes: 'notes', play: '▶ Play with narration', stop: '■ Stop', auto: 'automatic, from the diff', ai: 'reviewer notes', hide: 'N hides them',
@@ -1470,7 +1470,7 @@ function prepareNotes() {
     const kind = PEN[n.kind] ? n.kind : 'info';
     const code = noteCode(n, targets);
     const d = el('div', `note k-${kind}${n.finding ? ' finding' : ''}`);
-    const gcol = n.group ? groupColor(n.group) : (n.finding ? '#f0883e' : PEN[kind]);
+    const gcol = n.group ? groupColor(n.group) : (n.finding ? 'var(--pen-risk)' : PEN[kind]);
     d.style.setProperty('--pen', gcol);
     d.innerHTML = `<div class="nh"><span class="nn">${i + 1}</span><span class="nt">${esc(n.title || '')}</span><span class="nk">${esc(W.kinds[kind])}</span></div>
       ${targets.length ? `<div class="nwhere">${esc(whereLabel(targets))}</div>` : ''}
@@ -1708,8 +1708,8 @@ function renderNotes() {
     if (r0) {
       const small = r0.w < 16 || r0.h < 8;
       const bx = small ? r0.x + r0.w / 2 + 12 : r0.x - 2, by = small ? r0.y + r0.h / 2 - 12 : r0.y - 2;
-      g.appendChild(svgEl('circle', { cx: bx, cy: by, r: 10, fill: pen, stroke: '#0d1117', 'stroke-width': 1.5 }));
-      const tx = svgEl('text', { x: bx, y: by + 4, 'text-anchor': 'middle', fill: '#0d1117', 'font-size': 12, 'font-weight': 700, 'font-family': 'Segoe UI, system-ui, sans-serif' });
+      g.appendChild(svgEl('circle', { cx: bx, cy: by, r: 10, fill: pen, stroke: 'var(--bg)', 'stroke-width': 1.5 }));
+      const tx = svgEl('text', { x: bx, y: by + 4, 'text-anchor': 'middle', fill: 'var(--note-ink)', 'font-size': 12, 'font-weight': 700, 'font-family': 'Segoe UI, system-ui, sans-serif' });
       tx.textContent = String(it.i + 1);
       g.appendChild(tx);
     }
@@ -2234,6 +2234,14 @@ function wireDisplay() {
   $('#expandAll').addEventListener('click', () => { S.collapsed.clear(); S._fitted = false; layoutMap(); });
   $('#collapseAll').addEventListener('click', () => { S.model.modules.forEach(m => S.collapsed.add(m.id)); S._fitted = false; layoutMap(); });
 }
+function applyLook(id) {
+  const look = id === 'porcelana' || id === 'grafit' || id === 'tusze' ? id : 'current';
+  if (look === 'current') delete document.documentElement.dataset.look;
+  else document.documentElement.dataset.look = look;
+  try { localStorage.setItem('archlens.look', look); } catch (_) { /* no storage */ }
+  const sel = $('#lookSelect');
+  if (sel) sel.value = look;
+}
 function wire() {
   attachPanZoom($('#viewport'), () => S.tf, applyTransform);
   attachPanZoom($('#flowview'), () => S.flow.tf || (S.flow.tf = { x: 0, y: 0, k: 1 }), applyFlowTransform);
@@ -2267,6 +2275,10 @@ function wire() {
   });
   window.addEventListener('resize', () => { N.placedK = null; if (S.view === 'map' && !S.sel.type) fit(); scheduleNotes(); });
   wireInspector(); wireLeft(); wireSearch(); wireDisplay(); wireAsk();
+  if ($('#lookSelect')) {
+    applyLook(document.documentElement.dataset.look || 'current');
+    $('#lookSelect').addEventListener('change', () => applyLook($('#lookSelect').value));
+  }
 }
 function askArchitecture() {
   const q = ($('#chatQ').value || '').trim();

@@ -10,6 +10,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script>
+try {
+  var look = JSON.parse(localStorage.getItem('lector.v1.look') || '""');
+  if (look === 'porcelana' || look === 'grafit' || look === 'tusze') document.documentElement.dataset.look = look;
+} catch (e) {}
+</script>
 <style>
 :root{color-scheme:dark;--bg:#000;--chrome:#0e1116;--line:#232a36;--ink:#f4f6f8;--mute:#8b95a5;--amber:#ffb400;--blue:#4d8dff;--green:#19c37d;--red:#ff5a4f}
 *{box-sizing:border-box;min-width:0}
@@ -63,6 +69,7 @@ body.review #src,body.review #topic,body.review #q,body.review select{background
 <select id="len" aria-label="Length"><option value="3">Skim · 3 slides</option><option value="5">5 slides</option><option value="8" selected>8 slides</option><option value="12">12 slides</option></select>
 <select id="lang" aria-label="Lesson language"><option value="en">Lesson in English</option><option value="pl">Lesson in Polish</option></select>
 <select id="provider" aria-label="Usage source"><option value="claude">Usage: Claude</option><option value="cursor">Usage: Cursor</option></select>
+<select id="look" aria-label="Look"><option value="current">Look: Current</option><option value="porcelana">Look: Porcelain</option><option value="grafit">Look: Graphite</option><option value="tusze">Look: Two inks</option></select>
 <select id="tier" aria-label="Model"><option value="default">Standard model</option><option value="complex">Best model</option></select>
 <span class="spend" id="cursorModel" hidden>Grok 4.7 · Low · 256k</span>
 <button class="btn">Teach me</button>
@@ -876,13 +883,14 @@ L=SAMPLE;
 
 /* ---------- slide view ---------- */
 const vis=$('vis').attachShadow({mode:'open'});
-const VCSS="#ic{position:absolute;width:0;height:0;overflow:hidden}use:not([stroke]){stroke:#4d8dff}use:not([stroke-width]){stroke-width:2}.kx{fill:#ffb400}svg{display:block;width:100%;height:100%}text{font-family:Figtree,system-ui,sans-serif;cursor:pointer}text:hover{text-decoration:underline}[data-s]{transition:opacity .35s}.fut{opacity:.12}.past{opacity:.5}.on{opacity:1}.p{animation:p 1.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes p{50%{fill:#ffb400;transform:scale(1.25)}}@media (prefers-reduced-motion:reduce){.p{animation:none}[data-s]{transition:none}}";
+const VCSS="#ic{position:absolute;width:0;height:0;overflow:hidden}use:not([stroke]){stroke:var(--blue)}use:not([stroke-width]){stroke-width:2}.kx{fill:var(--amber)}svg{display:block;width:100%;height:100%}text{font-family:Figtree,system-ui,sans-serif;cursor:pointer}text:hover{text-decoration:underline}[data-s]{transition:opacity .35s}.fut{opacity:.12}.past{opacity:.5}.on{opacity:1}.p{animation:p 1.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes p{50%{fill:var(--amber);transform:scale(1.25)}}@media (prefers-reduced-motion:reduce){.p{animation:none}[data-s]{transition:none}}";
 const LOADER=`<svg viewBox='0 0 800 450' xmlns='http://www.w3.org/2000/svg'><line x1='120' y1='225' x2='680' y2='225' stroke='#ffb400' stroke-width='8'/>${[120,307,493,680].map((x,i)=>`<circle class='p' style='animation-delay:${i*.25}s' cx='${x}' cy='225' r='20' fill='#000' stroke='#ffb400' stroke-width='6'/>`).join('')}</svg>`;
 function drawSvg(src,trusted){
   vis.innerHTML='<style>'+VCSS+'</style>'+ICONS+(trusted?src:'');
   const P=window.DOMPurify;
-  if(trusted||!src||!P)return;
+  if(trusted||!src||!P){skinRoot(vis);return}
   vis.append(P.sanitize(src,PURE));
+  skinRoot(vis);
 }
 const KW=new Set('abstract as async await base bool break byte case catch char class const continue decimal default delegate do double else enum event explicit extern false finally fixed float for foreach get goto if implicit in init int interface internal is lock long namespace new null object operator out override params private protected public readonly record ref required return sealed set short static string struct switch this throw true try typeof uint ulong using var virtual void when where while yield def import from lambda None True False self let function'.split(' '));
 const isDiff=src=>/^(diff --git |@@ -\d|--- a\/|\+\+\+ b\/)/m.test(String(src||''));
@@ -1340,6 +1348,7 @@ function liveShow(v){
     const f=DOMPurify.sanitize(v.svg,PURE);
     const s=f.querySelector&&f.querySelector('svg');if(s)s.classList.add('in');live.append(f);
   }
+  skinRoot(live);
   const el=live.querySelector('[data-count]'),my=++cntA;
   if(el&&!reduceMo()){const to=+el.dataset.count,suf=el.dataset.suf||'',t0=performance.now();
     const f=now=>{if(my!==cntA)return;const k=Math.min(1,(now-t0)/900);el.textContent=Math.round(to*(1-Math.pow(1-k,3)))+suf;if(k<1)requestAnimationFrame(f)};
@@ -1934,6 +1943,7 @@ function drawTree(){
     g.addEventListener('click',()=>openNode(n.id));
     g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();openNode(n.id)}});
   }
+  skinRoot(svg);
   $('treeInfo').textContent=nodeCount()+' nodes · click one to open it · questions grow new branches · T closes';
   if(pos[L.at]){box.scrollLeft=Math.max(0,X(L.at)-box.clientWidth/2+BW/2);box.scrollTop=Math.max(0,Y(L.at)-box.clientHeight/2)}
 }
@@ -1981,6 +1991,7 @@ function miniTree(shape,rootId){
   const X=id=>ox+P+pos[id].d*CW,Y=id=>oy+P+pos[id].y*RH;
   for(const n of Object.values(ns))if(pos[n.id]&&n.parent!=null&&pos[n.parent]){const x1=X(n.parent),y1=Y(n.parent),x2=X(n.id),y2=Y(n.id),mx=(x1+x2)/2;E('path',{d:`M${x1} ${y1}C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`,fill:'none',stroke:'#3a4352','stroke-width':2.5},svg)}
   for(const n of Object.values(ns))if(pos[n.id])E('circle',{cx:X(n.id),cy:Y(n.id),r:n.id===root.id?8:6,fill:n.id===root.id?'#ffb400':'#000',stroke:n.kind==='question'?'#4d8dff':'#ffb400','stroke-width':3},svg);
+  skinRoot(svg);
   return svg;
 }
 /* ---------- the lesson library: search, kinds, newest first ---------- */
@@ -2355,6 +2366,7 @@ function atlasSvg(A){
     wrapW(a.role,30).slice(0,2).forEach((t,i)=>{E('text',{x:p.x+14,y:p.y+52+i*19,fill:'#a3acb9','font-size':14},g).textContent=short(t,32)});
     const open=()=>{svg.querySelectorAll('.ar').forEach(x=>x.classList.remove('sel'));g.classList.add('sel');showArea(a)};
     g.addEventListener('click',open);g.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();open()}})});
+  skinRoot(svg);
   return svg;
 }
 function areaMaterial(files){
@@ -2467,6 +2479,7 @@ function renderPics(){
   PRESET_NAMES.forEach(n=>{const c=el('div','atcard'),title=n.replace(/-/g,' ').replace(/^./,x=>x.toUpperCase());c.append(el('h3',null,title.toUpperCase()));
     const pb=el('div','picbox'),sh=pb.attachShadow({mode:'open'});
     sh.innerHTML='<style>'+LCSS+'</style>'+ICONS+`<svg viewBox='0 0 400 200' xmlns='http://www.w3.org/2000/svg'>${lvScene(presetOf(n))}${AN("<rect width='1' height='1' fill='none'><animate attributeName='opacity' values='0;1' dur='1s' repeatCount='indefinite'/></rect>")}</svg>`;
+    skinRoot(sh);
     c.append(pb,btn('Explain '+title.toLowerCase(),()=>start(title+': how it works, why it is used and when to use it'),'btn'));box.append(c)});
 }
 async function renderPatterns(){
@@ -2968,8 +2981,101 @@ $('hideBar').addEventListener('click',()=>bar(false));
 $('showBar').addEventListener('click',()=>bar(true));
 if(get('barOff',false))bar(false);
 if(location.hash==='#projects')setView('atlas');
+const LOOKS={
+porcelana:{onA:'#ffffff',map:{'#ffb400':'#171c26','#4d8dff':'#7d8aa0','#19c37d':'#1f9d61','#ff5a4f':'#d6493d','#ffd36b':'#ffffff','#6ea8ff':'#3b4454','#3ad69a':'#1f9d61','#ff9e94':'#d6493d','#ffffff':'#171c26','#fff':'#171c26','#e8ebf0':'#171c26','#d7dce3':'#3b4454','#c9d1db':'#3b4454','#a3acb9':'#5f6a7c','#8b95a5':'#5f6a7c','#7d8694':'#5f6a7c','#5d6675':'#7b8697','#454d5a':'#7b8697','#161b24':'#ffffff','#11151c':'#ffffff','#0f141c':'#ffffff','#0b0e13':'#ffffff','#000':'#f3f5f8','#000000':'#f3f5f8','#2f3846':'#b9c2ce','#3a4352':'#b9c2ce','#232a35':'#e0e4ea','#1b212b':'#e0e4ea','#2a2108':'#e6e8ec','#3a2d08':'#e6e8ec','#2b2208':'#e6e8ec','#0f1a2e':'#eef1f5','#0d2a1d':'#e5f4ec','#2a1214':'#f8e8e6'}},
+grafit:{onA:'#1a1408',map:{'#ffb400':'#f2bd73','#4d8dff':'#c9cace','#19c37d':'#7ed0a2','#ff5a4f':'#f28f86','#ffd36b':'#1a1408','#6ea8ff':'#c9cace','#3ad69a':'#7ed0a2','#ff9e94':'#f28f86','#ffffff':'#f1f1f3','#fff':'#f1f1f3','#e8ebf0':'#f1f1f3','#d7dce3':'#c9cace','#c9d1db':'#c9cace','#a3acb9':'#9698a0','#8b95a5':'#9698a0','#7d8694':'#9698a0','#5d6675':'#787a83','#454d5a':'#787a83','#161b24':'#2e3035','#11151c':'#2e3035','#0f141c':'#2e3035','#0b0e13':'#2e3035','#000':'#1f2023','#000000':'#1f2023','#2f3846':'#4a4d55','#3a4352':'#4a4d55','#232a35':'#3b3e44','#1b212b':'#3b3e44','#2a2108':'#3a3428','#3a2d08':'#3a3428','#2b2208':'#3a3428','#0f1a2e':'#2b2d31','#0d2a1d':'#24352e','#2a1214':'#3a2a2c'}},
+tusze:{onA:'#1b2069',map:{'#ffb400':'#ff5c39','#4d8dff':'#1f27a8','#19c37d':'#1f27a8','#ff5a4f':'#ff5c39','#ffd36b':'#c4320f','#6ea8ff':'#1f27a8','#3ad69a':'#1f27a8','#ff9e94':'#c4320f','#ffffff':'#1b2069','#fff':'#1b2069','#e8ebf0':'#1b2069','#d7dce3':'#333a85','#c9d1db':'#333a85','#a3acb9':'#545b9d','#8b95a5':'#545b9d','#7d8694':'#545b9d','#5d6675':'#6d74b0','#454d5a':'#6d74b0','#161b24':'#f8f9fd','#11151c':'#f8f9fd','#0f141c':'#f8f9fd','#0b0e13':'#f8f9fd','#000':'#eef0f7','#000000':'#eef0f7','#2f3846':'#8b93c9','#3a4352':'#8b93c9','#232a35':'#c8cde6','#1b212b':'#c8cde6','#2a2108':'#ffd8cd','#3a2d08':'#ffd8cd','#2b2208':'#ffd8cd','#0f1a2e':'#dfe2f5','#0d2a1d':'#dfe2f5','#2a1214':'#ffd8cd'}}
+};
+function skinRoot(root){
+  const look=LOOKS[document.documentElement.dataset.look];
+  if(!look||!root)return;
+  const paint=v=>String(v).replace(/#[0-9a-fA-F]{3,8}\b/g,h=>{
+    const k=h.toLowerCase(),full=k.length===4?'#'+[...k.slice(1)].map(c=>c+c).join(''):k.slice(0,7);
+    return look.map[full]||look.map[k]||h;
+  });
+  root.querySelectorAll('*').forEach(el=>{
+    const tag=el.tagName.toLowerCase();
+    for(const a of ['fill','stroke','values','stop-color']){
+      const v=el.getAttribute(a);
+      if(!v||v==='none'||v[0]==='u')continue;
+      if(tag==='text'&&a==='fill'&&/^#0{3,6}$/i.test(v)){el.setAttribute(a,look.onA);continue}
+      el.setAttribute(a,paint(v));
+    }
+  });
+}
+function applyLook(id,redraw){
+  const look=id==='porcelana'||id==='grafit'||id==='tusze'?id:'current';
+  if(look==='current')delete document.documentElement.dataset.look;else document.documentElement.dataset.look=look;
+  put('look',look);
+  const sel=$('look');if(sel)sel.value=look;
+  if(!redraw)return;
+  if(view==='slides'&&L&&L.slides[cur])render(cur);
+  else if(view==='tree')drawTree();
+  else if(view==='park')renderPark();
+  else if(view==='atlas')renderAtlas();
+  else if(view==='patterns'&&patMode==='pics')renderPics();
+}
+applyLook(get('look','current'));
+$('look').addEventListener('change',()=>applyLook($('look').value,true));
 render(0);recent();icon();archBridge();
 }
 </script>
+<style>
+html[data-look="porcelana"]{color-scheme:light;--bg:#e9ecf0;--chrome:#f8f9fb;--line:#e0e4ea;--ink:#171c26;--mute:#5f6a7c;--amber:#171c26;--blue:#5f6a7c;--green:#1f9d61;--red:#d6493d;--field:#fff;--soft:#edf0f4;--code:#f6f7fa}
+html[data-look="grafit"]{color-scheme:dark;--bg:#18191b;--chrome:#1f2023;--line:#3b3e44;--ink:#f1f1f3;--mute:#9698a0;--amber:#f2bd73;--blue:#c9cace;--green:#7ed0a2;--red:#f28f86;--field:#292b2f;--soft:#2b2d31;--code:#18191b}
+html[data-look="tusze"]{color-scheme:light;--bg:#eef0f7;--chrome:#eef0f7;--line:#8b93c9;--ink:#1b2069;--mute:#545b9d;--amber:#ff5c39;--blue:#1f27a8;--green:#1f27a8;--red:#ff5c39;--field:#f8f9fd;--soft:#dfe2f0;--code:#f8f9fd}
+html[data-look] body,html[data-look] body.review{background:var(--bg);color:var(--ink)}
+html[data-look] body.review{--bg:inherit;--chrome:inherit;--line:inherit;--ink:inherit}
+html[data-look] header,html[data-look] footer{background:var(--chrome);border-color:var(--line)}
+html[data-look] #topic,html[data-look] #q,html[data-look] select,html[data-look] #src,html[data-look] #focus,html[data-look] #ckA,html[data-look] #fq,html[data-look] .libbar input,html[data-look] .atrow input,html[data-look] #exText{background:var(--field);border-color:var(--line);color:var(--ink)}
+html[data-look] .btn{background:var(--amber);color:#fff}
+html[data-look="grafit"] .btn,html[data-look="tusze"] .btn{color:#1a1408}
+html[data-look="tusze"] .btn{color:#1b2069}
+html[data-look] .ghost,html[data-look] .sm,html[data-look] .ic,html[data-look] .row button,html[data-look] .chip{border-color:var(--line);color:var(--ink);background:var(--field)}
+html[data-look] .ghost{border-color:var(--amber);color:var(--amber);background:transparent}
+html[data-look] .ic.big{background:var(--amber);color:#fff;border:0}
+html[data-look="grafit"] .ic.big,html[data-look="tusze"] .ic.big{color:#1a1408}
+html[data-look="tusze"] .ic.big{color:#1b2069}
+html[data-look] #pts li.fut{color:var(--mute)}
+html[data-look] #pts li.fut::before{border-color:var(--line)}
+html[data-look] #pts li.past{color:var(--mute)}
+html[data-look] #pts li:hover,html[data-look] #cap span:hover{color:var(--ink)}
+html[data-look] #code,html[data-look] #fvCode{background:var(--code);color:var(--ink);border-color:var(--line)}
+html[data-look] #code .k,html[data-look] #fvCode .k,html[data-look] #code .ln.hunk,html[data-look] #fvCode .ln.hunk{color:var(--blue)}
+html[data-look] #code .t,html[data-look] #fvCode .t{color:var(--green)}
+html[data-look] #code .s,html[data-look] #fvCode .s{color:var(--amber)}
+html[data-look] #code .c,html[data-look] #fvCode .c{color:var(--mute)}
+html[data-look] #code .n,html[data-look] #fvCode .n{color:var(--red)}
+html[data-look] #code.foc .ln.on,html[data-look] #fvCode .ln.on{background:color-mix(in srgb,var(--amber) 16%,transparent);box-shadow:inset 3px 0 var(--amber)}
+html[data-look] #code .note{background:color-mix(in srgb,var(--amber) 14%,transparent);color:var(--ink)}
+html[data-look] #pts mark,html[data-look] #st mark{color:var(--ink);background:linear-gradient(color-mix(in srgb,var(--amber) 28%,transparent),color-mix(in srgb,var(--amber) 28%,transparent)) no-repeat 0 0/0 100%}
+html[data-look] .live,html[data-look] .atcard,html[data-look] .lrow,html[data-look] .picbox,html[data-look] .treebox,html[data-look] .coach,html[data-look] #explain,html[data-look] .mbox{background:var(--field);border-color:var(--line);color:var(--ink)}
+html[data-look] .picbox,html[data-look] .treebox{background:var(--bg)}
+html[data-look] .atsum,html[data-look] .patuse,html[data-look] #exAns,html[data-look] #ckFb,html[data-look] .snip{color:var(--ink)}
+html[data-look] .snip{background:var(--soft)}
+html[data-look] #cap{color:var(--mute)}
+html[data-look] #cap span.done{color:var(--mute)}
+html[data-look] .stn::after{background:var(--bg)}
+html[data-look] .stn.on::after{background:var(--amber)}
+html[data-look] .badge{color:#fff}
+html[data-look="grafit"] .badge,html[data-look="tusze"] .badge{color:#1b2069}
+html[data-look] .badge.chat{background:var(--blue);color:#fff}
+html[data-look] .modal{background:color-mix(in srgb,var(--bg) 72%,transparent)}
+html[data-look] .drop,html[data-look] .atlist.scroll,html[data-look] .atitem{border-color:var(--line)}
+html[data-look] body.focus footer{background:color-mix(in srgb,var(--chrome) 94%,transparent)}
+html[data-look] .vwrap{background:var(--soft);border-radius:18px}
+html[data-look="porcelana"] .vwrap{box-shadow:inset 0 0 0 1px #fff,0 1px 2px rgba(23,28,38,.05)}
+html[data-look="porcelana"] .atcard,html[data-look="porcelana"] .lrow,html[data-look="porcelana"] .live{border-color:transparent;box-shadow:0 1px 2px rgba(23,28,38,.07),0 3px 8px rgba(23,28,38,.05)}
+html[data-look="grafit"] header,html[data-look="grafit"] footer{background:var(--bg);border-color:transparent}
+html[data-look="grafit"] .ghost,html[data-look="grafit"] .sm,html[data-look="grafit"] .ic{background:var(--soft);border-color:transparent}
+html[data-look="tusze"] header,html[data-look="tusze"] footer{border-color:#1f27a8}
+html[data-look="tusze"] .logo{font-weight:800}
+html[data-look="tusze"] .ghost,html[data-look="tusze"] .sm{border-color:#1f27a8;color:#1f27a8;font-weight:600}
+html[data-look="tusze"] .vwrap{background-color:#e4e7f3;background-image:radial-gradient(#b9c0e2 1px,transparent 1.3px);background-size:7px 7px;border-radius:10px}
+html[data-look="tusze"] .atcard h3{color:#1f27a8;font-weight:800}
+html[data-look="tusze"] .stn.on::after{background:#ff5c39;border-color:#ff5c39}
+html[data-look="tusze"] .stn.past::before{background:#1f27a8}
+html[data-look="tusze"] .stn.past::after{background:#1f27a8;border-color:#1f27a8}
+</style>
 </body>
 </html>

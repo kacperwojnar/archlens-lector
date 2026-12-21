@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>archlens</title>
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="looks.css">
+<script>
+try {
+  var look = localStorage.getItem('archlens.look');
+  if (look === 'porcelana' || look === 'grafit' || look === 'tusze') document.documentElement.dataset.look = look;
+} catch (e) {}
+</script>
 <!--ARCHLENS:HEAD-->
 </head>
 <body>
@@ -35,6 +42,12 @@
   <select id="usageProvider" aria-label="Usage source" title="Where answers are generated">
     <option value="claude">Usage: Claude</option>
     <option value="cursor">Usage: Cursor</option>
+  </select>
+  <select id="lookSelect" aria-label="Look" title="Look of the map and the panels">
+    <option value="current">Look: Current</option>
+    <option value="porcelana">Look: Porcelain</option>
+    <option value="grafit">Look: Graphite</option>
+    <option value="tusze">Look: Two inks</option>
   </select>
   <span id="usageNote" class="usage-note" hidden></span>
   <div class="view-switch">
