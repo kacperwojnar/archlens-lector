@@ -64,7 +64,8 @@ body.review #src,body.review #topic,body.review #q,body.review select{background
 .signin a{color:var(--amber)}
 .signin form{display:flex;gap:8px;flex-wrap:wrap}
 .signin input{flex:1 1 240px;height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
-#chatQ{height:36px;min-width:180px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+#chatQ,#chatSource,#chatProject,#chatWhen{height:36px;min-width:140px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+#chatQ{min-width:180px}
 .chats{display:grid;gap:10px}
 .chatrow{display:grid;gap:4px;text-align:left;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:transparent;color:var(--ink)}
 .chatrow span,.turn .who,.tools summary{color:var(--mute);font-size:14px}
@@ -258,7 +259,7 @@ body.focus .slide.hascode #code{font-size:clamp(14px,1.1vw,19px)}
 <section class="treev" id="patView" hidden><div class="treehead"><b>Patterns</b><span id="patInfo"></span><button type="button" class="sm" id="patPics">Moving pictures</button><button type="button" class="sm" id="patClose">Back to slides</button></div><div id="patBox"></div></section>
 <section class="treev" id="fileView" hidden><div class="treehead"><b id="fvPath"></b><span id="fvInfo"></span><button type="button" class="sm" id="fvExplain">Explain line by line</button><button type="button" class="sm" id="fvSkim">Skim</button><button type="button" class="sm" id="fvClose">Back</button></div><pre id="fvCode" class="num"></pre></section>
 <section class="treev" id="parkView" hidden><div class="treehead"><b>Park</b><span id="parkInfo"></span><button type="button" class="sm" id="parkClose">Back to slides</button></div><div class="park" id="parkBox"></div></section>
-<section class="treev" id="chatView" hidden><div class="treehead"><b>Chats</b><span id="chatInfo"></span><input id="chatQ" placeholder="Filter chats" aria-label="Filter chats"><button type="button" class="sm" id="chatBack" hidden>All chats</button><button type="button" class="sm" id="chatClose">Back to slides</button></div><div class="signin" id="signBox" hidden><p id="signText"></p><p><a id="signLink" href="#" target="_blank" rel="noopener">Open the sign-in page</a></p><form id="signCode" hidden><input id="signCodeIn" autocomplete="off" placeholder="Paste the code from the browser" aria-label="Sign-in code"><button class="btn">Send code</button></form></div><div class="chats" id="chatBox"></div></section>
+<section class="treev" id="chatView" hidden><div class="treehead"><b>Chats</b><span id="chatInfo"></span><input id="chatQ" placeholder="Search title or project" aria-label="Search chats"><select id="chatSource" aria-label="Chat source"><option value="">All sources</option><option value="cursor">Cursor</option><option value="claude">Claude</option></select><select id="chatProject" aria-label="Chat project"><option value="">All projects</option></select><select id="chatWhen" aria-label="Chat time"><option value="">Any time</option><option value="1">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select><button type="button" class="sm" id="chatBack" hidden>All chats</button><button type="button" class="sm" id="chatClose">Back to slides</button></div><div class="signin" id="signBox" hidden><p id="signText"></p><p><a id="signLink" href="#" target="_blank" rel="noopener">Open the sign-in page</a></p><form id="signCode" hidden><input id="signCodeIn" autocomplete="off" placeholder="Paste the code from the browser" aria-label="Sign-in code"><button class="btn">Send code</button></form></div><div class="chats" id="chatBox"></div></section>
 </main>
 
 <style>
@@ -2000,7 +2001,7 @@ async function renderChats(){
   const box=$('chatBox');if(!box)return;
   if(openChat){renderChat(openChat);return}
   $('chatBack').hidden=true;
-  if($('chatQ'))$('chatQ').hidden=false;
+  for(const id of ['chatQ','chatSource','chatProject','chatWhen'])if($(id))$(id).hidden=false;
   $('chatInfo').textContent='';
   if(!BE){box.replaceChildren(el('p','atmute','Open Lector from the local server to read chats saved on this computer.'));return}
   box.replaceChildren(el('p','atmute','Reading chats…'));
@@ -2008,8 +2009,26 @@ async function renderChats(){
     const r=await fetch('api/chats',{cache:'no-store'});
     const b=await r.json();
     const all=b.chats||[];
+    const projectSel=$('chatProject');
+    if(projectSel){
+      const current=projectSel.value;
+      const projects=[...new Set(all.map(chat=>chat.project||'').filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+      projectSel.replaceChildren(new Option('All projects',''));
+      for(const project of projects)projectSel.append(new Option(project,project));
+      projectSel.value=projects.includes(current)?current:'';
+    }
     const q=($('chatQ')&&$('chatQ').value||'').trim().toLowerCase();
-    const list=q?all.filter(chat=>((chat.title||'')+' '+(chat.project||'')+' '+(chat.source||'')).toLowerCase().includes(q)):all;
+    const source=$('chatSource')&&$('chatSource').value||'';
+    const project=$('chatProject')&&$('chatProject').value||'';
+    const days=Number($('chatWhen')&&$('chatWhen').value||0);
+    const since=days?Date.now()-days*86400000:0;
+    const list=all.filter(chat=>{
+      if(source&&chat.source!==source)return false;
+      if(project&&(chat.project||'')!==project)return false;
+      if(since){const stamp=Date.parse(chat.updated||'');if(!stamp||stamp<since)return false}
+      if(!q)return true;
+      return ((chat.title||'')+' '+(chat.project||'')+' '+(chat.source||'')).toLowerCase().includes(q);
+    });
     $('chatInfo').textContent=all.length?list.length+' of '+all.length+' chats':'';
     if(!all.length){box.replaceChildren(el('p','atmute','No Cursor or Claude chats found on this computer.'));return}
     if(!list.length){box.replaceChildren(el('p','atmute','No chat matches that filter.'));return}
@@ -2033,7 +2052,7 @@ async function openChatById(source,id){
 function renderChat(chat){
   const box=$('chatBox');
   $('chatBack').hidden=false;
-  if($('chatQ'))$('chatQ').hidden=true;
+  for(const id of ['chatQ','chatSource','chatProject','chatWhen'])if($(id))$(id).hidden=true;
   $('chatInfo').textContent=(chat.source==='claude'?'Claude':'Cursor')+' · '+(chat.project||'');
   box.replaceChildren();
   (chat.turns||[]).forEach((turn,i)=>{
@@ -2074,6 +2093,7 @@ $('chatsBtn').addEventListener('click',()=>{openChat=null;view==='chats'?closeTr
 $('chatClose').addEventListener('click',()=>{openChat=null;closeTree()});
 $('chatBack').addEventListener('click',()=>{openChat=null;renderChats()});
 $('chatQ').addEventListener('input',()=>{if(view==='chats'&&!openChat)renderChats()});
+for(const id of ['chatSource','chatProject','chatWhen'])$(id).addEventListener('change',()=>{if(view==='chats'&&!openChat)renderChats()});
 
 /* ---------- tree view ---------- */
 const NS='http://www.w3.org/2000/svg';

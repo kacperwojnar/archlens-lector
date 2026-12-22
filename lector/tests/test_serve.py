@@ -523,6 +523,50 @@ def test_molten_cursor_sessions_are_listed(server, tmp_path, monkeypatch):
     assert "Woda jest lepszym" in chat["turns"][1]["text"]
 
 
+def test_molten_chat_reads_prompt_and_reply_text(server, tmp_path, monkeypatch):
+    import sqlite3
+
+    index = tmp_path / "molten" / "molten-search-index.sqlite"
+    index.parent.mkdir()
+    digest = "deedc0f32352d83a3682846a94ca9e25a5986068297451e802cae7911c9b6cb2"
+    blob = index.parent / "cloud-blobs" / "account" / digest[:2]
+    blob.mkdir(parents=True)
+    prompt = "poszukaj opinii"
+    payload = prompt.encode("utf-8")
+    (blob / digest).write_bytes(bytes([0x0A, len(payload)]) + payload)
+    con = sqlite3.connect(index)
+    con.execute(
+        "CREATE TABLE sessions (id INTEGER, session_id TEXT, title TEXT, updated_at INTEGER, workspace TEXT, side_chat INTEGER)"
+    )
+    con.execute("CREATE TABLE turns (session INTEGER, turn INTEGER, blob TEXT, user TEXT, steps BLOB)")
+    con.execute("CREATE TABLE messages (id INTEGER PRIMARY KEY, session INTEGER, turn INTEGER, idx INTEGER)")
+    con.execute("CREATE TABLE bodies_content (id INTEGER PRIMARY KEY, c0 TEXT)")
+    con.execute(
+        "INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?)",
+        (214, "bc-70bccf8c-f5fa-4160-8110-9e3aeec9666a", "Ai job search", 1_797_792_632_102, "tmp-demo", 0),
+    )
+    con.execute(
+        "INSERT INTO turns VALUES (?, ?, ?, ?, ?)",
+        (214, 0, "ca" * 32, digest, b"\xb8\x3c\xde\xcd"),
+    )
+    con.execute("INSERT INTO messages VALUES (?, ?, ?, ?)", (6863, 214, 0, 0))
+    con.execute("INSERT INTO messages VALUES (?, ?, ?, ?)", (6864, 214, 0, 2))
+    con.execute("INSERT INTO bodies_content VALUES (?, ?)", (6863, prompt))
+    con.execute("INSERT INTO bodies_content VALUES (?, ?)", (6864, "Znalazlem kilka ofert."))
+    con.commit()
+    con.close()
+    monkeypatch.setenv("LECTOR_CURSOR_PROJECTS", str(tmp_path / "no-cursor"))
+    monkeypatch.setenv("LECTOR_CURSOR_DB", str(tmp_path / "missing.vscdb"))
+    monkeypatch.setenv("LECTOR_CURSOR_CHATS", str(tmp_path / "no-cli"))
+    monkeypatch.setenv("LECTOR_CLAUDE_PROJECTS", str(tmp_path / "no-claude"))
+    monkeypatch.setenv("LECTOR_MOLTEN_INDEX", str(index))
+    _, opened = get(server, "/api/chats/cursor/bc-70bccf8c-f5fa-4160-8110-9e3aeec9666a")
+    chat = json.loads(opened)["chat"]
+    assert chat["turns"][0]["text"] == prompt
+    assert chat["turns"][1]["text"] == "Znalazlem kilka ofert."
+    assert digest not in json.dumps(chat)
+
+
 def test_login_starts_cursor_sign_in(server):
     status, body = post(server, "/api/login", {"provider": "cursor"})
     assert status == 200
