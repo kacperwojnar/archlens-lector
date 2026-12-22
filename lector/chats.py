@@ -36,12 +36,54 @@ def cursor_root() -> Path:
 
 
 def claude_root() -> Path:
+    roots = claude_project_roots()
+    return roots[0] if roots else Path.home() / ".claude" / "projects"
+
+
+def claude_project_roots() -> list[Path]:
     override = os.environ.get("LECTOR_CLAUDE_PROJECTS")
     if override:
-        return Path(override)
+        return [Path(override)]
+    roots: list[Path] = []
     config = os.environ.get("CLAUDE_CONFIG_DIR")
-    base = Path(config) if config else Path.home() / ".claude"
-    return base / "projects"
+    if config:
+        roots.append(Path(config) / "projects")
+    roots.append(Path.home() / ".claude" / "projects")
+    found: list[Path] = []
+    seen: set[str] = set()
+    for root in roots:
+        key = str(root)
+        if key in seen:
+            continue
+        seen.add(key)
+        found.append(root)
+    return found
+
+
+def claude_desktop_roots() -> list[Path]:
+    override = os.environ.get("LECTOR_CLAUDE_DESKTOP")
+    if override:
+        base = Path(override)
+        return [base / "local-agent-mode-sessions", base / "claude-code-sessions"]
+    if os.environ.get("LECTOR_CLAUDE_PROJECTS"):
+        return []
+    found: list[Path] = []
+    appdata = os.environ.get("APPDATA")
+    local = os.environ.get("LOCALAPPDATA")
+    home = Path.home()
+    candidates = []
+    if appdata:
+        candidates.append(Path(appdata) / "Claude")
+    if local:
+        candidates.append(Path(local) / "Claude")
+    candidates.extend([
+        home / "Library" / "Application Support" / "Claude",
+        home / ".config" / "Claude",
+    ])
+    for base in candidates:
+        found.append(base / "local-agent-mode-sessions")
+        found.append(base / "claude-code-sessions")
+    return found
 
 
 def _mtime(path: Path) -> str:
@@ -111,12 +153,36 @@ def _clean_user(text: str) -> str:
     return text[:20000]
 
 
+SKIP_TITLE = re.compile(
+    r"^(?:caveat:|<command-name>|<command-message>|<local-command|<bash-input>|<bash-stdout>|"
+    r"this session is being continued|\[request interrupted)",
+    re.I,
+)
+SESSION_SKIP = {"audit", "journal", "history"}
+
+
 def _title(turns: list[dict], fallback: str) -> str:
+    for turn in turns:
+        if turn.get("role") == "user" and turn.get("text"):
+            line = " ".join(str(turn["text"]).split())
+            if line and not SKIP_TITLE.search(line):
+                return line[:90]
     for turn in turns:
         if turn.get("role") == "user" and turn.get("text"):
             line = " ".join(str(turn["text"]).split())
             return line[:90] or fallback
     return fallback
+
+
+def _user_texts(turns: list[dict]) -> list[str]:
+    texts = []
+    for turn in turns:
+        if turn.get("role") != "user" or not turn.get("text"):
+            continue
+        line = " ".join(str(turn["text"]).split())
+        if line and not SKIP_TITLE.search(line):
+            texts.append(line)
+    return texts
 
 
 def parse_cursor(rows: list[dict]) -> list[dict]:
@@ -517,35 +583,243 @@ def _cursor_files() -> list[tuple[str, str, Path]]:
     return found
 
 
-def _claude_files() -> list[tuple[str, str, Path]]:
-    root = claude_root()
-    found: list[tuple[str, str, Path]] = []
+def _session_stem(path: Path) -> bool:
+    stem = path.stem
+    if path.suffix != ".jsonl" or stem in SESSION_SKIP:
+        return False
+    if stem.startswith("agent-") or stem.startswith("toolu_"):
+        return False
+    return bool(ID_RE.match(stem))
+
+
+def _walk_dirs(root: Path):
     if not root.is_dir():
-        return found
-    try:
-        projects = list(root.iterdir())
-    except OSError:
-        return found
-    for project in projects:
-        if not project.is_dir():
-            continue
+        return
+    stack = [root]
+    while stack:
+        current = stack.pop()
         try:
-            entries = list(project.rglob("*.jsonl"))
+            entries = list(current.iterdir())
         except OSError:
             continue
-        for path in entries:
-            if "subagents" in path.parts:
+        for entry in entries:
+            if not entry.is_dir():
                 continue
-            if path.is_file() and ID_RE.match(path.stem):
-                found.append((project.name, path.stem, path))
+            name = entry.name
+            if name in {"node_modules", ".git", "IndexedDB", "Cache", "Code Cache", "GPUCache"}:
+                continue
+            yield entry
+            if name != "projects":
+                stack.append(entry)
+
+
+def _project_dirs() -> list[Path]:
+    found: list[Path] = []
+    seen: set[str] = set()
+
+    def add(path: Path) -> None:
+        try:
+            key = str(path.resolve())
+        except OSError:
+            key = str(path)
+        if key in seen or not path.is_dir():
+            return
+        seen.add(key)
+        found.append(path)
+
+    for root in claude_project_roots():
+        add(root)
+    for root in claude_desktop_roots():
+        if root.name == "local-agent-mode-sessions":
+            for folder in _walk_dirs(root):
+                if folder.name == "projects":
+                    add(folder)
     return found
+
+
+def _index_entries(project: Path) -> dict[str, dict]:
+    path = project / "sessions-index.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    entries = data.get("entries") if isinstance(data, dict) else None
+    if not isinstance(entries, list):
+        return {}
+    found = {}
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        session_id = str(entry.get("sessionId") or "")
+        if ID_RE.match(session_id):
+            found[session_id] = entry
+    return found
+
+
+def _desktop_meta() -> dict[str, dict]:
+    found: dict[str, dict] = {}
+    for root in claude_desktop_roots():
+        if root.name != "claude-code-sessions" or not root.is_dir():
+            continue
+        for folder in _walk_dirs(root):
+            try:
+                files = list(folder.glob("local_*.json"))
+            except OSError:
+                continue
+            for path in files:
+                try:
+                    data = json.loads(path.read_text(encoding="utf-8"))
+                except (OSError, json.JSONDecodeError):
+                    continue
+                if not isinstance(data, dict):
+                    continue
+                cli_id = str(data.get("cliSessionId") or "")
+                if not ID_RE.match(cli_id):
+                    continue
+                found[cli_id] = data
+        try:
+            direct = list(root.glob("local_*.json"))
+        except OSError:
+            direct = []
+        for path in direct:
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                continue
+            if isinstance(data, dict):
+                cli_id = str(data.get("cliSessionId") or "")
+                if ID_RE.match(cli_id):
+                    found[cli_id] = data
+    return found
+
+
+def _claude_label(project: str, path: Path, index: dict, desktop: dict) -> str:
+    for source in (desktop, index):
+        for key in ("cwd", "projectPath", "originCwd"):
+            value = source.get(key)
+            if isinstance(value, str) and value.strip():
+                return Path(value).name or value.strip()
+    try:
+        with path.open(encoding="utf-8", errors="replace") as fh:
+            for _ in range(30):
+                line = fh.readline()
+                if not line:
+                    break
+                try:
+                    row = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                cwd = row.get("cwd") if isinstance(row, dict) else None
+                if isinstance(cwd, str) and cwd.strip():
+                    return Path(cwd).name or cwd.strip()
+    except OSError:
+        pass
+    if project.startswith("-") or "--" in project:
+        return project
+    return project
+
+
+def _record_title(rows: list[dict]) -> str:
+    for row in rows:
+        kind = row.get("type")
+        if kind in ("ai-title", "custom-title", "summary"):
+            for key in ("aiTitle", "customTitle", "title", "summary", "text"):
+                value = row.get(key)
+                if isinstance(value, str) and value.strip():
+                    return " ".join(value.split())[:90]
+        message = row.get("message") if isinstance(row.get("message"), dict) else {}
+        if kind == "summary" and isinstance(message.get("content"), str) and message["content"].strip():
+            return " ".join(message["content"].split())[:90]
+    return ""
+
+
+def _claude_files() -> list[tuple[str, str, Path]]:
+    found: list[tuple[str, str, Path]] = []
+    seen: set[str] = set()
+    for root in _project_dirs():
+        try:
+            projects = list(root.iterdir())
+        except OSError:
+            continue
+        for project in projects:
+            if not project.is_dir():
+                continue
+            candidates: list[Path] = []
+            try:
+                candidates.extend(path for path in project.glob("*.jsonl") if path.is_file())
+                for child in project.iterdir():
+                    if child.is_dir() and ID_RE.match(child.name):
+                        nested = child / (child.name + ".jsonl")
+                        if nested.is_file():
+                            candidates.append(nested)
+            except OSError:
+                continue
+            index = _index_entries(project)
+            for session_id, entry in index.items():
+                full = entry.get("fullPath")
+                if isinstance(full, str) and full.strip():
+                    path = Path(full).expanduser()
+                    if path.is_file():
+                        candidates.append(path)
+            for path in candidates:
+                if not _session_stem(path):
+                    continue
+                chat_id = path.stem
+                marker = str(path)
+                if marker in seen:
+                    continue
+                seen.add(marker)
+                found.append((project.name, chat_id, path))
+    return found
+
+
+def _claude_rank(path: Path) -> tuple[int, float]:
+    try:
+        stat = path.stat()
+    except OSError:
+        return (0, 0.0)
+    return (stat.st_size, stat.st_mtime)
+
+
+def _best_claude_files() -> dict[str, tuple[str, Path]]:
+    best: dict[str, tuple[str, Path]] = {}
+    for project, chat_id, path in _claude_files():
+        current = best.get(chat_id)
+        if current is None or _claude_rank(path) > _claude_rank(current[1]):
+            best[chat_id] = (project, path)
+    return best
+
+
+def _same_resume(shorter: list[str], longer: list[str]) -> bool:
+    if not shorter or len(shorter) > len(longer):
+        return False
+    if shorter != longer[: len(shorter)]:
+        return False
+    if len(shorter) >= 2:
+        return True
+    return len(shorter[0]) >= 40
+
+
+def _collapse_claude(items: list[dict]) -> list[dict]:
+    ordered = sorted(items, key=lambda item: (len(item.get("_users") or []), item.get("updated") or ""), reverse=True)
+    kept: list[dict] = []
+    for item in ordered:
+        users = item.get("_users") or []
+        if any(_same_resume(users, other.get("_users") or []) for other in kept):
+            continue
+        kept.append(item)
+    return kept
 
 
 def _safe_file(source: str, chat_id: str) -> tuple[str, Path] | None:
     if source not in ("cursor", "claude") or not ID_RE.match(chat_id):
         return None
-    files = _cursor_files() if source == "cursor" else _claude_files()
-    for project, found_id, path in files:
+    if source == "claude":
+        found = _best_claude_files().get(chat_id)
+        if not found:
+            return None
+        return found
+    for project, found_id, path in _cursor_files():
         if found_id == chat_id:
             return project, path
     return None
@@ -589,16 +863,44 @@ def list_chats() -> list[dict]:
             "updated": _ms_iso(meta.get("updatedAtMs") or meta.get("createdAtMs")) or _mtime(session),
             "turns": 0,
         })
-    for project, chat_id, path in _claude_files():
-        turns = parse_claude(_read_lines(path))
-        add({
+    desktop = _desktop_meta()
+    claude_items: list[dict] = []
+    for chat_id, (project, path) in _best_claude_files().items():
+        rows = _read_lines(path)
+        turns = parse_claude(rows)
+        if not turns:
+            continue
+        index = {}
+        if path.parent.name == chat_id:
+            index = _index_entries(path.parent.parent).get(chat_id) or {}
+        else:
+            index = _index_entries(path.parent).get(chat_id) or {}
+        meta = desktop.get(chat_id) or {}
+        title = ""
+        if isinstance(meta.get("title"), str) and meta["title"].strip():
+            title = " ".join(meta["title"].split())[:90]
+        if not title and isinstance(index.get("summary"), str) and index["summary"].strip():
+            title = " ".join(index["summary"].split())[:90]
+        if not title and isinstance(index.get("firstPrompt"), str) and index["firstPrompt"].strip():
+            title = " ".join(index["firstPrompt"].split())[:90]
+        if not title:
+            title = _record_title(rows) or _title(turns, chat_id)
+        updated = (
+            _ms_iso(meta.get("lastActivityAt") or meta.get("createdAt"))
+            or (index.get("modified") if isinstance(index.get("modified"), str) else "")
+            or _mtime(path)
+        )
+        claude_items.append({
             "id": chat_id,
             "source": "claude",
-            "project": project,
-            "title": _title(turns, chat_id),
-            "updated": _mtime(path),
+            "project": _claude_label(project, path, index, meta),
+            "title": title or chat_id,
+            "updated": updated,
             "turns": len(turns),
+            "_users": _user_texts(turns),
         })
+    for item in _collapse_claude(claude_items):
+        add(item)
     items.sort(key=lambda item: item.get("updated") or "", reverse=True)
     return [_public(item) for item in items]
 
@@ -642,12 +944,20 @@ def read_chat(source: str, chat_id: str) -> dict | None:
     if not located:
         return None
     project, path = located
-    turns = parse_claude(_read_lines(path))
+    rows = _read_lines(path)
+    turns = parse_claude(rows)
+    index = _index_entries(path.parent.parent if path.parent.name == chat_id else path.parent).get(chat_id) or {}
+    meta = _desktop_meta().get(chat_id) or {}
+    title = ""
+    if isinstance(meta.get("title"), str) and meta["title"].strip():
+        title = " ".join(meta["title"].split())[:90]
+    if not title:
+        title = _record_title(rows) or _title(turns, chat_id)
     return {
         "id": chat_id,
         "source": source,
-        "project": project,
-        "title": _title(turns, chat_id),
-        "updated": _mtime(path),
+        "project": _claude_label(project, path, index, meta),
+        "title": title,
+        "updated": _ms_iso(meta.get("lastActivityAt")) or _mtime(path),
         "turns": turns,
     }
