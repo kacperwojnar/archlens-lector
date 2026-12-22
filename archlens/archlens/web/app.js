@@ -33,9 +33,11 @@ function el(tag, cls, html) {
   if (html != null) e.innerHTML = html;
   return e;
 }
-function toast(msg, kind = '', ms = 3500) {
+function toast(msg, kind = '', ms = 3500, link = null) {
   const t = $('#toast');
-  t.textContent = msg; t.className = 'toast ' + kind; t.hidden = false;
+  t.textContent = msg;
+  if (link) { const a = document.createElement('a'); a.href = link.url; a.target = 'lector'; a.textContent = link.text; t.append(' ', a); }
+  t.className = 'toast ' + kind; t.hidden = false;
   clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, ms);
 }
 function busy(on, text = 'Laying out…') { $('#busy').hidden = !on; $('#busyText').textContent = text; }
@@ -2168,18 +2170,37 @@ async function sendPack(copyOnly) {
   if (copyOnly || !SERVER) { toast('Copied. Paste it into Lector → Explain code.', '', 5000); return; }
   let id;
   try {
-    const r = await fetch('api/outbox', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title, focus: q, lang, material }) });
+    const r = await fetch('api/outbox', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title, focus: q, lang, material, provider: $('#usageProvider').value }) });
     const d = await r.json(); if (!r.ok) throw new Error(d.error || r.statusText);
     id = d.id;
   } catch (err) { toast('Could not save: ' + err.message + ' (copied instead)', 'error', 6000); return; }
   $('#askQ').value = '';
-  toast('Sent to Lector…', '', 2500);
-  // the Lector app takes a pack within a couple of seconds; tell the person which way it went
-  for (let i = 0; i < 8; i++) {
-    await new Promise(r => setTimeout(r, 750));
-    try { const s = await (await fetch('api/outbox?id=' + encodeURIComponent(id))).json(); if (!s.pending) { toast('Lector took it — the lesson is starting there.', '', 5000); return; } } catch (_) { break; }
+  handOver(id);
+}
+/* The pack lies in the outbox. An open Lector takes it within a second; when none is open, the server starts one and this
+   page opens it. The toasts say which way it went. */
+async function handOver(id) {
+  const taken = async (tries) => {
+    for (let i = 0; i < tries; i++) {
+      await new Promise(r => setTimeout(r, 400));
+      try { if (!(await (await fetch('api/outbox?id=' + encodeURIComponent(id))).json()).pending) return true; } catch (_) { /* asked again */ }
+    }
+    return false;
+  };
+  toast('Sending to Lector…', '', 15000);
+  let lector = {};
+  try { lector = await (await fetch('api/lector', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).json(); } catch (_) { /* told below */ }
+  if (lector.pages && await taken(10)) { toast('Lector has it. The explanation is starting in its tab.', '', 7000); return; }
+  if (lector.url) {
+    if (window.open(lector.url, 'lector')) { if (await taken(25)) { toast('Lector has it. The explanation is starting in its tab.', '', 7000); return; } }
+    else {
+      toast('It waits in Lector.', '', 60000, { url: lector.url, text: 'Open Lector' }); // the browser blocked the new tab
+      if (await taken(140)) toast('Lector has it. The explanation is starting in its tab.', '', 7000);
+      return;
+    }
   }
-  toast('Waiting for Lector. Open the Lector app (installed from Claude), or run /to-lector in Claude Code. It is also copied: paste it into Lector → Explain code.', '', 10000);
+  if (await taken(5)) { toast('Lector has it. The explanation is starting there.', '', 7000); return; } // the installed app
+  toast((lector.why ? lector.why + '. ' : '') + 'It waits for Lector: open the Lector app installed from Claude, or run /to-lector in Claude Code. It is also copied: paste it into Lector → Explain code.', 'error', 15000);
 }
 // ---------------------------------------------------------------------------------------------------------
 // speak instead of typing: every field you can type a question or a search into has a microphone
@@ -2456,51 +2477,65 @@ function syncUsage() {
   if (!sel || !note) return;
   const provider = sel.value === 'cursor' ? 'cursor' : 'claude';
   try { localStorage.setItem('archlens.usage', provider); } catch (_) { /* no storage */ }
-  fetch('api/config', { cache: 'no-store' }).then(r => r.json()).then(cfg => {
-    const info = cfg.providers && cfg.providers[provider];
-    if (provider === 'cursor') note.textContent = (info && info.label) || 'Grok 4.7 · Low · 256k';
-    else note.textContent = info && info.signedIn ? 'Claude plan' : 'Claude';
-    sel.title = info && !info.available && info.reason ? info.reason : 'Where answers are generated';
-    note.hidden = false;
-    const btn = $('#signIn');
-    if (btn) {
-      btn.hidden = !(info && !info.available);
-      btn.textContent = provider === 'cursor' ? 'Sign in to Cursor' : 'Sign in to Claude';
-      btn.dataset.provider = provider;
-    }
-  }).catch(() => { note.hidden = true; });
+  fetch('api/config', { cache: 'no-store' }).then(r => r.json()).then(showUsage).catch(() => { note.hidden = true; });
 }
+function showUsage(cfg) {
+  const sel = $('#usageProvider'), note = $('#usageNote'), btn = $('#signIn');
+  const provider = sel.value === 'cursor' ? 'cursor' : 'claude';
+  const info = cfg.providers && cfg.providers[provider], login = cfg.login && cfg.login[provider];
+  if (provider === 'cursor') note.textContent = (info && info.label) || 'Grok 4.7 · Low · 256k';
+  else note.textContent = info && info.signedIn ? 'Claude plan' : 'Claude';
+  sel.title = info && !info.available && info.reason ? info.reason : 'Where answers are generated';
+  note.hidden = false;
+  Sign.off = !!(info && !info.available);
+  if (btn) {
+    btn.hidden = !Sign.off;
+    btn.textContent = provider === 'cursor' ? 'Sign in to Cursor' : 'Sign in to Claude';
+    btn.dataset.provider = provider;
+  }
+  if (Sign.off && login && (login.state === 'installing' || login.state === 'waiting')) followSignIn(provider); // the page was reloaded meanwhile
+}
+/* Signing in happens in the browser, in the program's own page. The server asks the program whether it is done; this page
+   asks the server, one question after another, and says what is going on for as long as it lasts. */
+const Sign = { off: false, on: '', at: 0 };
+const askSign = () => fetch('api/login', { cache: 'no-store' }).then(r => r.json());
 function startSignIn() {
-  const btn = $('#signIn');
-  const provider = btn && btn.dataset.provider === 'cursor' ? 'cursor' : 'claude';
-  if (btn) btn.disabled = true;
+  const provider = $('#signIn').dataset.provider === 'cursor' ? 'cursor' : 'claude';
   fetch('api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provider }) })
     .then(r => r.json()).then(data => {
-      const state = data.login || {};
-      toast(state.url ? 'Finish signing in: ' + state.url : (state.detail || data.error || 'Sign-in started.'), 'info', 12000);
-      if (state.url) window.open(state.url, '_blank', 'noopener');
-      const timer = setInterval(() => {
-        fetch('api/login', { cache: 'no-store' }).then(r => r.json()).then(view => {
-          const info = view.providers && view.providers[provider];
-          const login = view.login && view.login[provider];
-          if (login && login.needsCode) {
-            const code = window.prompt('Paste the sign-in code from the browser');
-            if (code) fetch('api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provider, code }) });
-          }
-          if (info && info.available) {
-            clearInterval(timer);
-            if (btn) btn.disabled = false;
-            syncUsage();
-            toast(provider === 'cursor' ? 'Cursor is signed in.' : 'Claude is signed in.');
-          } else if (login && login.state === 'failed') {
-            clearInterval(timer);
-            if (btn) btn.disabled = false;
-            toast(login.detail || 'Sign-in failed.', 'error', 12000);
-          }
-        }).catch(() => {});
-      }, 1500);
-    }).catch(() => { if (btn) btn.disabled = false; toast('Sign-in did not start.', 'error'); });
+      if (!data.login) { toast(data.error || 'Sign-in did not start.', 'error', 8000); return; }
+      toast(data.login.detail, 'info', 8000);
+      followSignIn(provider);
+    }).catch(() => toast('Sign-in did not start.', 'error'));
 }
+async function followSignIn(provider) {
+  if (Sign.on === provider) return;
+  Sign.on = provider;
+  const name = provider === 'cursor' ? 'Cursor' : 'Claude';
+  let told = '', coded = false, lost = 0;
+  while (Sign.on === provider) {
+    await new Promise(r => setTimeout(r, 1200));
+    let view; try { view = await askSign(); lost = 0; } catch (_) { if (++lost > 5) break; continue; }
+    const info = view.providers && view.providers[provider], login = (view.login && view.login[provider]) || {};
+    if (info && info.available) { toast(name + ' is signed in.', '', 5000); showUsage(view); break; }
+    if (login.state === 'failed') { toast(login.detail || 'Sign-in failed.', 'error', 20000); showUsage(view); break; }
+    if (login.state !== 'installing' && login.state !== 'waiting') break;
+    const say = login.detail + (login.url ? ' If no page opened: ' + login.url : '');
+    if (say !== told) { told = say; toast(say, 'info', 20000); }
+    if (login.needsCode && !coded) {
+      coded = true;
+      const code = window.prompt('Paste the sign-in code from the browser');
+      if (code) fetch('api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provider, code }) }).catch(() => {});
+    }
+  }
+  Sign.on = '';
+}
+// signed in somewhere else, in a terminal or in Lector: noticed when the person comes back to this page
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !SERVER || !Sign.off || Sign.on || Date.now() - Sign.at < 5000) return;
+  Sign.at = Date.now();
+  askSign().then(showUsage).catch(() => {});
+});
 function zoomBy(f) {
   const port = (S.view === 'map' ? $('#viewport') : $('#flowview')).getBoundingClientRect();
   const tf = S.view === 'map' ? S.tf : S.flow.tf;

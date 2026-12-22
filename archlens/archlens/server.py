@@ -10,7 +10,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from . import drawings
+from . import drawings, open_lector
 from .agent_tools import Tools
 from .artist import Cancelled, Run
 from .gitscope import GitError, list_branches, list_prs
@@ -77,9 +77,8 @@ class App:
             from .usage import config
             return as_json(200, config())
         if path == "/api/login":
-            from .usage import clear_status, config, login_view
-            clear_status()
-            return as_json(200, {"ok": True, "login": login_view(), "providers": config()["providers"]})
+            from .signin import sign_in_state
+            return as_json(200, sign_in_state())
         if path == "/api/usage":
             from .usage import usage_view
             return as_json(200, usage_view(first("provider") if first("provider") in ("claude", "cursor") else "cursor"))
@@ -113,11 +112,11 @@ class App:
         if not isinstance(item, dict):
             return as_json(400, {"error": "a JSON object is expected"})
         if path == "/api/login":
-            from .usage import start_login, submit_login_code
+            from .signin import start_login, submit_login_code
             code = item.get("code")
             try:
                 state = submit_login_code(str(item.get("provider") or ""), code) if isinstance(code, str) and code.strip() else start_login(str(item.get("provider") or ""))
-            except UsageError as exc:
+            except (ValueError, OSError) as exc:
                 return as_json(400, {"error": str(exc)})
             return as_json(200, {"ok": True, "login": state})
         if path == "/api/chat":
@@ -132,10 +131,12 @@ class App:
         if path == "/api/outbox":
             if not isinstance(item.get("material"), str) or not item["material"].strip():
                 return as_json(400, {"error": "empty pack"})
-            keep = {k: str(item.get(k) or "")[:300] for k in ("title", "focus", "lang")}
+            keep = {k: str(item.get(k) or "")[:300] for k in ("title", "focus", "lang", "provider")}
             keep["repo"] = self.info.name
             keep.update(material=item["material"][:200_000], createdAt=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), status="new", source="archlens")
             return as_json(200, {"id": outbox_add(self.info.root, keep)})
+        if path == "/api/lector":  # somebody has to read the outbox: see that Lector runs
+            return as_json(200, open_lector.ready())
         return 404, b"not found", "text/plain"
 
     def mcp(self, q: dict[str, list[str]], item) -> Answer:
@@ -153,8 +154,9 @@ class App:
         from .usage import complete
 
         question = str(item.get("question") or "").strip()
-        model = self.ws.model(scope_of(item))
-        answered = answer_question(model, question)
+        model, look = self.ws.model(scope_of(item)), self.ws.look(scope_of(item))
+        places = look.asked(question)
+        answered = answer_question(model, question) or (answer_question(model, places[0]["name"]) if places else None)
         facts = answered["answer"] if answered else (
             "This question does not name a place in the model. Here is the current change.\n\n" + change_answer(model))
         kind = (answered or {}).get("kind") or "change"
@@ -162,8 +164,9 @@ class App:
         if not provider:
             return as_json(200, {"answer": facts, "kind": kind})
         try:
-            text = complete(provider, "Answer this question about the architecture in a few sentences. Use only the facts below. Do not invent names.\n\n"
-                            "Question: " + question + "\n\nFacts:\n" + facts)
+            text = complete(provider, "Answer this question about the architecture in a few sentences, in the language of the question. Say what the code does and why, "
+                            "in plain words. Use only the facts and the code below. Do not invent names.\n\n"
+                            "Question: " + question + "\n\nFacts:\n" + facts + ("\n\nCode:\n" + look.source(places) if places else ""))
         except UsageError as exc:
             return as_json(200, {"answer": facts, "kind": kind, "provider": provider, "note": str(exc)})
         return as_json(200, {"answer": text, "kind": "model", "provider": provider})

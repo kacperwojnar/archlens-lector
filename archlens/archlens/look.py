@@ -219,6 +219,34 @@ class Look:
                 break
         return list(found.values())
 
+    def asked(self, question: str, limit: int = 4) -> list[dict]:
+        """The places a question is about. People type names as they speak: in small letters, or with an ending of their language."""
+        found = {p["m"] or p["t"]: p for p in self.mentions(question, limit)}
+        for word in re.findall(r"[^\W\d_]\w{3,}", question.lower()):
+            for cut in range(4):
+                name = word[:len(word) - cut]
+                if len(name) < (4 if not cut else 6):
+                    break
+                got = self.resolve(name)
+                if got:
+                    for p in got[:2]:
+                        found.setdefault(p["m"] or p["t"], p)
+                    break
+        return list(found.values())[:limit]
+
+    def source(self, places: list[dict], room: int = 14000) -> str:
+        """The code at these places, numbered, for a model that has to say what it does."""
+        out = []
+        for p in places:
+            rows = self.lines(p["file"])
+            first, last = p["line"] or 1, min(p["end"] or 0, len(rows))
+            text = f"### {p['name']} {p['file']}:{first}\n" + "\n".join(f"{n}\t{rows[n - 1]}" for n in range(first, last + 1))
+            out.append(text[:max(0, room)])
+            room -= len(text)
+            if room <= 0:
+                break
+        return "\n\n".join(out)
+
     def at_line(self, file: str, n: int) -> list[dict]:
         """The member, or else the type, around a line."""
         best = None

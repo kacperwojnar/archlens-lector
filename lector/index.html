@@ -2633,6 +2633,7 @@ async function playFrom(i,k=0){
     if(my!==tok)return;
     playing=false;paused=false;phase='idle';icon();
     if(e&&e.code==='rate_limited'){resumeK=curLine;note(Date.now()<ttsCool?'Claude\'s narrator voice hit its usage limit. Press play: the browser\'s voice carries on.':'The narrator hit its usage limit. Press play again in a minute.')}
+    else if(e&&e.code==='not-allowed')note('The browser lets this page speak after a click. Press play.');
     else if(e&&e.code==='not_granted')note('Voice is turned off. The text stays on screen.');
     return;
   }
@@ -2694,7 +2695,7 @@ function toggle(){
 function onSlide(node){
   if(L.at!==node.id){metro();return}
   const n=node.slides.length;
-  if(n===1){waiting=false;playFrom(0);return}
+  if(n===1){waiting=false;if(L.fromMap&&document.hidden){pkShow(L);return}playFrom(0);return}
   if(waiting&&playing&&cur+1<n){waiting=false;playFrom(cur+1);return}
   metro();
 }
@@ -2723,8 +2724,9 @@ async function callAI(prompt,{signal,onText,quick}={}){
     if(provider==='cursor')throw{message:'Cursor usage needs Lector opened from the local server. Run python lector/serve.py, then open the address it prints.'};
     throw{code:'no_ai'};
   }
-  if(provider==='cursor'&&be.providers&&be.providers.cursor&&!be.providers.cursor.available)throw{message:be.providers.cursor.reason||'Cursor is not signed in. Use Sign in to Cursor.'};
-  if(provider==='claude'&&be.providers&&be.providers.claude&&!be.providers.claude.available)throw{message:be.providers.claude.reason||'Claude is not signed in. Use Sign in to Claude.'};
+  const off=()=>be.providers&&be.providers[provider]&&!be.providers[provider].available;if(off()&&BE)await signNow(); // perhaps signed in elsewhere since
+  if(provider==='cursor'&&off())throw{message:be.providers.cursor.reason||'Cursor is not signed in. Use Sign in to Cursor.'};
+  if(provider==='claude'&&off())throw{message:be.providers.claude.reason||'Claude is not signed in. Use Sign in to Claude.'};
   const res=await fetch('api/generate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt,provider,tier:tier==='complex'?'best':quick?'quick':'standard'}),signal});
   if(!res.ok){const raw=((await res.text().catch(()=>''))||('HTTP '+res.status)).slice(0,300);let message=raw;try{const err=JSON.parse(raw);if(err&&err.error)message=err.error}catch(e){}throw{code:'http',message}}
   const rd=res.body.getReader(),dec=new TextDecoder();let raw='';
@@ -2800,7 +2802,7 @@ function cancelJob(keep){
   if(j.kind!=='lesson')return;
   if(j.node)genSet.delete(j.node.id);
   if(keep&&j.node&&j.node.slides.length){saveTree(j.t);note('Stopped. The slides written so far are kept.');return}
-  if(j.inboxId){later.delete(j.inboxId);if(DB)quiet(()=>DB.doc('inbox/'+j.inboxId).update({status:'new'}))}
+  if(j.inboxId){later.delete(j.inboxId);if(BE&&j.inboxId.startsWith('archlens-'))pkMove('back',j.inboxId.slice(9));if(DB)quiet(()=>DB.doc('inbox/'+j.inboxId).update({status:'new'}))}
   restorePrev(j.prev);recent();note('Cancelled.');
 }
 async function begin(topic,makePrompt,source,o={}){
@@ -3003,6 +3005,7 @@ async function deleteLesson(id){
   note('Lesson deleted: '+short(t?t.topic:'',50),t?{label:'Undo',run:async()=>{if(inDoc&&db)await db.doc('inbox/'+inId).set(inDoc);saveTree(t);if(wasOpen&&L===SAMPLE)load(t,view!=='slides');note('Lesson restored.')}}:null);
 }
 async function deleteInboxItem(x){
+  if(x.pack){if(!await pkMove('take',x.pack))return;note('Removed: '+short(x.title,50),{label:'Undo',run:()=>pkMove('back',x.pack)});return}
   const db=DB||await pDB;if(!db)return;
   let d=null;try{const s0=await db.doc('inbox/'+x.id).get();if(s0.exists)d=Object.assign({},s0.data());await db.doc('inbox/'+x.id).delete()}catch(e){note('Could not remove it.');return}
   inbox=inbox.filter(i=>i.id!==x.id);renderInbox();recent();
@@ -3056,7 +3059,7 @@ async function spend(){
 }
 
 /* ---------- sign-in ---------- */
-let signTimer=0,signWho='';
+let signTimer=0,signWho='',signOn='',signAt=0;
 function syncSign(){
   const claudeBtn=$('signClaude'),cursorBtn=$('signCursor');
   if(!claudeBtn||!cursorBtn)return;
@@ -3065,7 +3068,7 @@ function syncSign(){
   cursorBtn.hidden=!(cursor&&!cursor.available);
   const login=BE&&BE.login||{};
   const busy=login.claude&&(login.claude.state==='installing'||login.claude.state==='waiting')||login.cursor&&(login.cursor.state==='installing'||login.cursor.state==='waiting');
-  if(busy)showSign(login.claude&&login.claude.state!=='idle'&&login.claude.state!=='done'?login.claude:login.cursor);
+  if(busy){const who=['claude','cursor'].find(x=>login[x]&&(login[x].state==='installing'||login[x].state==='waiting'));showSign(login[who]);if(!signOn){signWho=who;followSign(who)}} // the page was reloaded meanwhile
 }
 function showSign(state){
   const box=$('signBox');if(!box||!state)return;
@@ -3089,26 +3092,25 @@ async function beginSign(provider){
     if(!r.ok){note(b.error||'Sign-in did not start.');return}
     showSign(b.login||{});
   }catch(e){note('Sign-in did not start.');return}
-  clearInterval(signTimer);
-  signTimer=setInterval(async()=>{
-    try{
-      const r=await fetch('api/login',{cache:'no-store'});
-      const b=await r.json();
-      const state=b.login&&b.login[provider];
-      if(state)showSign(state);
-      const info=b.providers&&b.providers[provider];
-      if(info&&info.available&&(provider==='cursor'||info.signedIn||info.via==='api')){
-        clearInterval(signTimer);signTimer=0;
-        await refreshConfig();
-        $('signText').textContent=provider==='cursor'?'Cursor is signed in.':'Claude is signed in.';
-        $('signLink').hidden=true;$('signCode').hidden=true;
-        note(provider==='cursor'?'Cursor is signed in.':'Claude is signed in.');
-      }else if(state&&state.state==='failed'){
-        clearInterval(signTimer);signTimer=0;note(state.detail||'Sign-in failed.');
-      }
-    }catch(e){}
-  },1500);
-}
+  followSign(provider)}
+/* the server asks the program whether the sign-in is done; the page asks the server, one question after another */
+async function followSign(provider){
+  const my=++signTimer,name=provider==='cursor'?'Cursor':'Claude';let lost=0;signOn=provider;
+  try{while(my===signTimer){
+    await new Promise(r=>setTimeout(r,1200));if(my!==signTimer)return;
+    let b;try{b=await(await fetch('api/login',{cache:'no-store'})).json();lost=0}catch(e){if(++lost>5)return;continue}
+    const state=b.login&&b.login[provider],info=b.providers&&b.providers[provider];
+    if(info&&info.available&&(provider==='cursor'||info.signedIn||info.via==='api')){
+      await refreshConfig();$('signText').textContent=name+' is signed in.';$('signLink').hidden=true;$('signCode').hidden=true;note(name+' is signed in.');return}
+    if(state)showSign(state);
+    if(state&&state.state==='failed'){note(state.detail||'Sign-in failed.');return}
+    if(!state||state.state!=='installing'&&state.state!=='waiting')return}}finally{if(my===signTimer)signOn=''}}
+/* asks the programs themselves, not what is remembered */
+async function signNow(){try{const b=await(await fetch('api/login',{cache:'no-store'})).json();if(b&&b.providers){BE.providers=b.providers;BE.login=b.login;BE.hasKey=b.providers.claude.available;syncSign();syncProvider()}}catch(e){}}
+// signed in somewhere else, in a terminal or in archlens: noticed when the person comes back to this page
+document.addEventListener('visibilitychange',()=>{
+  const p=BE&&BE.providers;if(document.hidden||!p||p.cursor&&p.cursor.available&&p.claude&&p.claude.available||Date.now()-signAt<5000)return;
+  signAt=Date.now();signNow()});
 $('signClaude').addEventListener('click',()=>beginSign('claude'));
 $('signCursor').addEventListener('click',()=>beginSign('cursor'));
 $('signCode').addEventListener('submit',async e=>{
@@ -4873,12 +4875,14 @@ const cleanItem=(id,d)=>d&&typeof d.material==='string'&&d.material.trim()?{id,t
 function renderInbox(){
   const x=inbox.find(i=>i.status==='new'&&!later.has(i.id));
   $('inboxBar').hidden=!x||view!=='slides';
-  if(x){$('inboxTitle').textContent=x.title;$('inboxGo').onclick=()=>startInbox(x);$('inboxLater').onclick=()=>{later.add(x.id);renderInbox()}}
+  if(x){$('inboxTitle').textContent=x.title;$('inboxBar').firstElementChild.textContent=x.pack?'From the map':'From chat';$('inboxGo').onclick=()=>startInbox(x);$('inboxLater').onclick=()=>{later.add(x.id);renderInbox()}}
 }
-function startInbox(x){
+async function startInbox(x){
+  if(x.pack&&!x.material){const got=await pkTake(x);if(!got)return;setView('slides')}
   $('inboxBar').hidden=true;later.add(x.id);
   if(DB)quiet(()=>DB.doc('inbox/'+x.id).update({status:'started'}));
   begin(x.title,lang=>chatPrompt(x,+$('len').value,lang,$('lvl').value),x.material,{id:'inbox-'+x.id,lang:x.lang,title:x.title});
+  if(x.pack)L.fromMap=true;
 }
 async function openInbox(x){const t=await loadTreeById('inbox-'+x.id);if(t)load(t);else startInbox(x)}
 function watchInbox(db){
@@ -4901,6 +4905,40 @@ function watchInbox(db){
     },()=>{});
   }catch(e){}
 }
+
+/* ---------- packs from the archlens map, on the local server ---------- */
+/* The server says what waits in the outbox. The page that the person looked at last listens, also from the background, and
+   takes what was just sent. Older packs wait in the bar and in Park until somebody starts them. */
+const PK={es:null,wait:null,mine:false,known:new Set(get('packs',[]))};
+const pkMove=(what,id)=>fetch('api/packs/'+what,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id})}).then(r=>r.ok?r.json():null).catch(()=>null);
+async function pkTake(x){
+  const got=await pkMove('take',x.pack);if(!got||!got.pack){note('Another Lector has taken this one.');return null}
+  const have=p=>BE&&BE.providers&&BE.providers[p]&&BE.providers[p].available;
+  if(!have(providerOf()))await signNow();
+  if(!have(providerOf())&&have(got.pack.provider)){$('provider').value=got.pack.provider;syncProvider();syncSign()}
+  x.material=got.pack.material.slice(0,MAXSRC);return x}
+function pkList(list){
+  inbox=list.map(p=>({id:'archlens-'+p.id,pack:p.id,title:(p.title||'From the map').slice(0,120),focus:p.focus.slice(0,300),lang:p.lang==='pl'?'pl':'en',createdAt:p.createdAt,status:'new',material:''}));
+  const fresh=inbox.find(x=>!PK.known.has(x.id)&&!later.has(x.id)&&Date.now()-Date.parse(x.createdAt)<10*60*1000);
+  inbox.forEach(x=>PK.known.add(x.id));put('packs',[...PK.known].slice(-60));renderInbox();recent();
+  if(!fresh)return;
+  if(genSet.size)note('From the map: '+short(fresh.title,60),{label:'Start now',run:()=>startInbox(fresh)});
+  else startInbox(fresh)}
+/* the lesson is ready while the person is still on the map: it says so in the tab's name and begins when they come */
+function pkShow(t){
+  playing=false;render(0);icon();const was=document.title;document.title='● '+t.topic;
+  document.addEventListener('visibilitychange',function on(){if(document.hidden)return;document.removeEventListener('visibilitychange',on);document.title=was;if(L===t&&view==='slides'&&!playing&&cur===0)toggle()})}
+function pkOpen(){if(PK.es)return;const es=PK.es=new EventSource('api/packs/live');es.addEventListener('packs',e=>{if(PK.es!==es)return;let d;try{d=JSON.parse(e.data)}catch(x){return}pkList(d.packs||[])});
+  es.onerror=()=>{if(PK.es===es&&es.readyState===2){PK.es=null;setTimeout(()=>{if(PK.mine)pkOpen()},3000)}}}
+/* one page of many: a browser keeps only a few connections to one server */
+function pkHold(steal){
+  if(!navigator.locks){PK.mine=true;pkOpen();return}
+  if(steal&&PK.mine)return;if(PK.wait){PK.wait.abort();PK.wait=null}
+  let got=false;const w=steal?null:PK.wait=new AbortController();
+  navigator.locks.request('lector-packs',steal?{steal:true}:{signal:w.signal},()=>{got=PK.mine=true;if(PK.wait===w)PK.wait=null;pkOpen();return new Promise(()=>{})})
+    .catch(()=>{if(!got)return;PK.mine=false;if(PK.es){PK.es.close();PK.es=null}pkHold(false)})}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&BE)pkHold(true)});
+pBE.then(b=>{if(b)pkHold(!document.hidden)});
 
 /* ---------- archlens bridge: in the Lector desktop app, packs sent from the archlens map start lessons here ---------- */
 const ARCH_DIR='~/.archlens/outbox';
@@ -4950,7 +4988,8 @@ async function archPoll(){
 function archCard(){
   const c=el('div','atcard');c.id='archCard';c.append(el('h3',null,'ARCHLENS'));
   const say=t=>c.append(el('p','atsum',t));
-  if(archState==='granted')say('Connected. Pick things on the archlens map and press Send to Lector, or say it: the lesson starts here.');
+  if(BE)say('Pick things on the archlens map and press Send to Lector: the explanation starts here. If Lector is closed, archlens opens it.');
+  else if(archState==='granted')say('Connected. Pick things on the archlens map and press Send to Lector, or say it: the lesson starts here.');
   else if(archState==='prompt'||archState==='denied'){
     say('Let Lector read what archlens sends from this computer (the folder ~/.archlens/outbox), so those lessons start right away.');
     c.append(btn(archState==='denied'?'Open permissions':'Connect archlens',()=>{if(archState==='denied')quiet(()=>DESK.permissions.manage().then(archBridge));else archConnect()},'btn'))}

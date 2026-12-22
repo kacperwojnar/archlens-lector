@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from archlens import agent_tools, artist, usage
+from archlens import agent_tools, artist, signin, usage
 from archlens.agent_tools import Tools
 from archlens.server import App, make_handler
 from archlens.workspace import Workspace
@@ -28,9 +28,9 @@ def app(repo, tmp_path_factory, monkeypatch):
     spent = tmp_path_factory.mktemp("usage") / "usage.json"
     monkeypatch.setenv("ARCHLENS_USAGE", str(spent))
     monkeypatch.setattr(usage, "USAGE_PATH", spent)
-    usage.clear_status()
+    signin.clear_status()
     yield App(str(repo))
-    usage.clear_status()
+    signin.clear_status()
 
 
 @pytest.fixture
@@ -94,6 +94,16 @@ def test_the_page_gets_lenses_and_keeps_drawings(site):
     assert json.loads(open_url(site + "/api/drawings/check", {"scope": WORK, "drawing": GAP})[1])["count"]["none"] == 0
     assert json.loads(open_url(site + "/api/drawings/remove", {"id": kept["id"]})[1])["removed"] is True
     assert open_url(site + "/api/drawings", {"scope": WORK, "drawing": "text"})[0] in (400, 500)
+
+
+def test_a_question_finds_the_type_however_it_is_typed(site, monkeypatch):
+    asked = []
+    monkeypatch.setattr(usage, "complete", lambda provider, prompt: asked.append(prompt) or "Pilnuje zapłaty.")
+    for question in ("co robi invoicesaga dokladnie?", "co się dzieje w invoicesadze?", "opowiedz o invoiceservice'ie", "InvoiceSaga?"):
+        plain = json.loads(open_url(site + "/api/chat", {"question": question, "scope": "worktree"})[1])
+        assert ("does not name a place" in plain["answer"]) is ("sadze" in question), (question, plain)
+    got = json.loads(open_url(site + "/api/chat", {"question": "co robi invoicesaga dokladnie?", "scope": "worktree", "provider": "claude"})[1])
+    assert got["answer"] == "Pilnuje zapłaty." and "During(AwaitingPayment" in asked[-1] and "language of the question" in asked[-1]
 
 
 def test_another_page_cannot_use_the_tools(site):
