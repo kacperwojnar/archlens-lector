@@ -98,8 +98,10 @@ only reads them. Lector never types into your agent's session.
 
 **The conversation**
 - The list on the left has Claude Code conversations (CLI and desktop), Cursor editor chats, Cursor agent, cloud and
-  CLI sessions, and the Claude chat list cached by the browser. A resumed session is shown once. Subagent logs, tool
+  CLI sessions, and the claude.ai chats that a browser or the Claude app keeps on this computer. A resumed session is shown once. Subagent logs, tool
   dumps and Lector's own requests stay out. You can search it and filter by source, project and time.
+- claude.ai leaves the titles of all chats on the computer, but the text only of those opened lately. The others are marked
+  *title only*: choose **Open in Claude**, and once the chat has loaded there it appears here by itself.
 - What you write to the agent and what it answers appear here, usually within half a second. While it works you see what
   it is doing (reading, writing, running a command) and for how long, and a bell when it **waits for your decision**.
   Its steps stay folded in one line above the reply.

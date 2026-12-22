@@ -71,6 +71,8 @@ def stream(source: str, chat_id: str, send, sleep=time.sleep) -> None:
             "project": chat.get("project") or "",
             "updated": chat.get("updated") or "",
             "state": state,
+            "link": chat.get("link") or "",
+            "bare": bool(chat.get("bare")),
             "first": turns[0]["n"] if turns else 0,
             "total": turns[-1]["n"] + 1 if turns else 0,
             "from": start,

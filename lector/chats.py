@@ -86,6 +86,15 @@ def claude_project_roots() -> list[Path]:
     return found
 
 
+def _store_apps() -> list[Path]:
+    """Where the Claude app from the Microsoft Store or its installer package keeps what others keep in %APPDATA%/Claude."""
+    local = os.environ.get("LOCALAPPDATA")
+    try:
+        return sorted((Path(local) / "Packages").glob("Claude_*/LocalCache/Roaming/Claude")) if local else []
+    except OSError:
+        return []
+
+
 def claude_desktop_roots() -> list[Path]:
     override = os.environ.get("LECTOR_CLAUDE_DESKTOP")
     if override:
@@ -102,6 +111,7 @@ def claude_desktop_roots() -> list[Path]:
         candidates.append(Path(appdata) / "Claude")
     if local:
         candidates.append(Path(local) / "Claude")
+    candidates.extend(_store_apps())
     candidates.extend([
         home / "Library" / "Application Support" / "Claude",
         home / ".config" / "Claude",
@@ -1255,7 +1265,7 @@ def _safe_file(source: str, chat_id: str) -> tuple[str, Path] | None:
     return None
 
 
-PUBLIC = ("id", "source", "project", "title", "updated", "turns", "asked", "state")
+PUBLIC = ("id", "source", "project", "title", "updated", "turns", "asked", "state", "link", "bare")
 
 
 def _public(item: dict) -> dict:
@@ -2160,6 +2170,7 @@ def _claude_idb_dirs() -> list[Path]:
             Path(appdata) / "Cursor",
             Path(appdata) / "Grok Build",
         ])
+    bases.extend(_store_apps())
     for base in bases:
         if not base.is_dir():
             continue
@@ -2419,18 +2430,6 @@ def _read_idb_cache(leveldb: Path) -> dict:
     return cache if isinstance(cache, dict) else {}
 
 
-def _claude_caches() -> list[dict]:
-    fixture = _claude_web_fixture()
-    if fixture is not None:
-        return [fixture] if fixture else []
-    caches = []
-    for leveldb in _claude_idb_dirs():
-        cache = _read_idb_cache(leveldb)
-        if cache:
-            caches.append(cache)
-    return caches
-
-
 def _query_name(query: dict) -> str:
     key = query.get("queryKey")
     if not isinstance(key, list) or not key:
@@ -2531,49 +2530,105 @@ def _claude_tree_turns(tree: dict) -> list[dict]:
     return turns
 
 
-def _claude_web_chats() -> list[dict]:
-    items = []
-    seen: set[str] = set()
-    for cache in _claude_caches():
-        trees = _claude_trees(cache)
-        for row in _claude_list_rows(cache):
+# claude.ai keeps the titles of all conversations in the browser, but the text only of those it had open lately, and drops it
+# again after a while. What was read once is remembered here for as long as Lector runs. Reading a store can take seconds.
+WEB_LINK = "https://claude.ai/chat/"
+WEB_KEPT = 400
+WEB_LOOK = 20.0
+_web: dict[str, dict] = {}
+_web_lock = threading.Lock()
+_web_dirs: tuple[float, list[Path]] = (0.0, [])
+
+
+def _web_stores() -> list[Path]:
+    """The stores of claude.ai in the browsers and the Claude app of this computer."""
+    global _web_dirs
+    override = os.environ.get("LECTOR_CLAUDE_WEB")
+    if override:
+        return [Path(override)]
+    if not _web_dirs[0] or time.monotonic() - _web_dirs[0] > WEB_LOOK:
+        _web_dirs = (time.monotonic(), _claude_idb_dirs())
+    return _web_dirs[1]
+
+
+def _web_key(store: Path) -> tuple:
+    if store.is_file():
+        return _stat_key(store)
+    try:
+        return _stat_key(*sorted(store.iterdir()))
+    except OSError:
+        return ()
+
+
+def _web_store(store: Path, fresh: bool) -> dict:
+    """{"rows", "turns"} of one store. It is read again only after it changed, and, unless fresh is asked for, not even then."""
+    name = str(store)
+    known = _web.get(name)
+    if known and (not fresh or known["key"] == _web_key(store)):
+        return known
+    with _web_lock:
+        known, key = _web.get(name), _web_key(store)
+        if known and known["key"] == key:
+            return known
+        cache = (_claude_web_fixture() or {}) if os.environ.get("LECTOR_CLAUDE_WEB") else _read_idb_cache(store)
+        turns = {chat_id: read for chat_id, read in ((i, _claude_tree_turns(tree)) for i, tree in _claude_trees(cache).items()) if read}
+        kept = {chat_id: read for chat_id, read in (known["turns"] if known else {}).items() if chat_id not in turns}
+        while len(kept) + len(turns) > WEB_KEPT and kept:
+            kept.pop(next(iter(kept)))
+        # a browser that writes at this moment can hide the text, so a store without any is looked into again
+        got = {"key": key if turns else None, "rows": _claude_list_rows(cache) or (known["rows"] if known else []), "turns": {**kept, **turns}}
+        _web[name] = got
+        return got
+
+
+def _web_all(fresh: bool) -> tuple[dict[str, dict], dict[str, list[dict]]]:
+    """Every conversation once, although two browsers may know it: the newest title and the longest text."""
+    rows: dict[str, dict] = {}
+    turns: dict[str, list[dict]] = {}
+    for store in _web_stores():
+        got = _web_store(store, fresh)
+        for row in got["rows"]:
             chat_id = str(row.get("uuid") or "")
-            title = _display_title(row.get("name") if isinstance(row.get("name"), str) else "")
-            if chat_id in seen or not ID_RE.match(chat_id) or not title:
-                continue
-            seen.add(chat_id)
-            tree = trees.get(chat_id) or {}
-            turns = _claude_tree_turns(tree) if tree else []
-            updated = row.get("updated_at") if isinstance(row.get("updated_at"), str) else ""
-            items.append({
-                "id": chat_id,
-                "source": "claude",
-                "project": "Claude",
-                "title": title,
-                "updated": updated,
-                "turns": len(turns),
-            })
+            if ID_RE.match(chat_id) and str(row.get("updated_at") or "") >= str((rows.get(chat_id) or {}).get("updated_at") or ""):
+                rows[chat_id] = row
+        for chat_id, read in got["turns"].items():
+            if len(read) > len(turns.get(chat_id) or []):
+                turns[chat_id] = read
+    return rows, turns
+
+
+def _web_chat(chat_id: str, row: dict, turns: list[dict]) -> dict:
+    return {
+        "id": chat_id,
+        "source": "claude",
+        "project": "Claude",
+        "title": _display_title(row.get("name") if isinstance(row.get("name"), str) else "") or _title(turns, ""),
+        "updated": row.get("updated_at") if isinstance(row.get("updated_at"), str) else "",
+        "link": WEB_LINK + chat_id,
+        "bare": not turns,
+    }
+
+
+def _claude_web_chats() -> list[dict]:
+    rows, turns = _web_all(fresh=True)
+    items = []
+    for chat_id, row in rows.items():
+        read = turns.get(chat_id) or []
+        item = _web_chat(chat_id, row, read)
+        if item["title"]:
+            items.append({**item, "turns": len(read)})
     return items
 
 
-def _read_claude_web(chat_id: str) -> dict | None:
-    for cache in _claude_caches():
-        trees = _claude_trees(cache)
-        for row in _claude_list_rows(cache):
-            if str(row.get("uuid") or "") != chat_id:
-                continue
-            title = _display_title(row.get("name") if isinstance(row.get("name"), str) else "")
-            turns = _claude_tree_turns(trees.get(chat_id) or {})
-            updated = row.get("updated_at") if isinstance(row.get("updated_at"), str) else ""
-            return {
-                "id": chat_id,
-                "source": "claude",
-                "project": "Claude",
-                "title": title or _title(turns, ""),
-                "updated": updated,
-                "turns": turns,
-            }
-    return None
+def _read_claude_web(chat_id: str, fresh: bool = True) -> dict | None:
+    """One conversation. Without fresh, text that is already known is given back at once."""
+    rows, turns = _web_all(fresh=False) if not fresh else ({}, {})
+    if chat_id not in turns:
+        rows, turns = _web_all(fresh=True)
+    if chat_id not in rows and chat_id not in turns:
+        return None
+    read = [dict(turn) for turn in turns.get(chat_id) or []]
+    return {**_web_chat(chat_id, rows.get(chat_id) or {}, read), "turns": read}
 
 
 def _cursor_summary(path: Path) -> dict:
@@ -2803,7 +2858,10 @@ def _claude_chat(chat_id: str, project: str, path: Path, desktop: dict | None = 
 def read_chat(source: str, chat_id: str) -> dict | None:
     if source not in ("cursor", "claude") or not ID_RE.match(chat_id):
         return None
-    chat = _read_claude(chat_id) if source == "claude" else _read_cursor(chat_id)
+    return _numbered(_read_claude(chat_id) if source == "claude" else _read_cursor(chat_id))
+
+
+def _numbered(chat: dict | None) -> dict | None:
     if chat and chat["turns"] and "n" not in chat["turns"][0]:
         chat["turns"] = _window(chat["turns"])
     return chat
@@ -2928,10 +2986,12 @@ class Watch:
         self.claude: tuple[str, Path] | None = None
         self.desktop: dict = {}
         self.paths: list[Path] = []
+        self.web = False
         if source == "claude" and ID_RE.match(chat_id):
             self.claude = _safe_file("claude", chat_id)
             self.desktop = _desktop_meta() if self.claude else {}
             self.paths = [self.claude[1]] if self.claude else []
+            self.web = not self.claude
         elif source == "cursor" and ID_RE.match(chat_id):
             self.paths = self._cursor_paths(chat_id)
 
@@ -2961,12 +3021,14 @@ class Watch:
         return []
 
     def read(self) -> dict | None:
-        key = _stat_key(*self.paths)
+        key = tuple(map(_web_key, _web_stores())) if self.web else _stat_key(*self.paths)
         if self.key is not None and (key == self.key or time.monotonic() - self.at < self.cost * 6):
             return None
         begun = time.monotonic()
         if self.claude:
             chat = _claude_chat(self.id, *self.claude, desktop=self.desktop)
+        elif self.web and self.key is None:  # first what is known, then what is on the disk now
+            chat, key = _numbered(_read_claude_web(self.id, fresh=False)), ("known",)
         else:
             chat = read_chat(self.source, self.id)
         self.at = time.monotonic()
