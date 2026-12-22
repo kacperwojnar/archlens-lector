@@ -210,6 +210,87 @@ def test_editor_chats_are_listed_from_the_cursor_database(server, tmp_path, monk
     assert chat["turns"][1]["tools"] == ["Read"]
 
 
+def _claude_line(kind, text, session="sess"):
+    return json.dumps({
+        "type": kind,
+        "sessionId": session,
+        "cwd": "C:/work/eisenberg",
+        "message": {"role": kind, "content": text if kind == "user" else [{"type": "text", "text": text}]},
+    })
+
+
+def test_claude_chats_skip_copies_and_keep_each_session(server, tmp_path, monkeypatch):
+    root = tmp_path / "claude"
+    project = root / "C--work-eisenberg"
+    project.mkdir(parents=True)
+    first = "Please explain the archive cancel flow in this project"
+    (project / "sess-old.jsonl").write_text(
+        "\n".join([_claude_line("user", first, "sess-old"), _claude_line("assistant", "Cancel starts in the form.", "sess-old")]),
+        encoding="utf-8",
+    )
+    (project / "sess-new.jsonl").write_text(
+        "\n".join([
+            _claude_line("user", first, "sess-new"),
+            _claude_line("assistant", "Cancel starts in the form.", "sess-new"),
+            _claude_line("user", "Where does retry stop?", "sess-new"),
+            _claude_line("assistant", "Retry stops at the archive gate.", "sess-new"),
+        ]),
+        encoding="utf-8",
+    )
+    (project / "sess-other.jsonl").write_text(
+        "\n".join([_claude_line("user", "Show the billing export path", "sess-other"), _claude_line("assistant", "Export starts in Billing.", "sess-other")]),
+        encoding="utf-8",
+    )
+    (project / "audit.jsonl").write_text(_claude_line("user", "audit noise", "audit") + "\n", encoding="utf-8")
+    (project / "agent-worker.jsonl").write_text(
+        "\n".join([_claude_line("user", first, "agent-worker"), _claude_line("assistant", "subagent copy", "agent-worker")]),
+        encoding="utf-8",
+    )
+    nested = project / "sess-new" / "subagents"
+    nested.mkdir(parents=True)
+    (nested / "agent-1.jsonl").write_text(_claude_line("user", "hidden subagent", "agent-1") + "\n", encoding="utf-8")
+
+    desktop = tmp_path / "desktop"
+    transcript = desktop / "local-agent-mode-sessions" / "acct" / "ws" / "local_desk" / ".claude" / "projects" / "-sessions-demo"
+    transcript.mkdir(parents=True)
+    (transcript / "cli-desk.jsonl").write_text(
+        "\n".join([_claude_line("user", "Open the desktop session list", "cli-desk"), _claude_line("assistant", "The desktop session is here.", "cli-desk")]),
+        encoding="utf-8",
+    )
+    meta_dir = desktop / "claude-code-sessions" / "acct" / "ws"
+    meta_dir.mkdir(parents=True)
+    (meta_dir / "local_desk.json").write_text(json.dumps({
+        "cliSessionId": "cli-desk",
+        "title": "Desktop session list",
+        "cwd": "C:/work/eisenberg",
+        "lastActivityAt": 1_700_000_100_000,
+    }), encoding="utf-8")
+
+    monkeypatch.setenv("LECTOR_CURSOR_PROJECTS", str(tmp_path / "no-cursor"))
+    monkeypatch.setenv("LECTOR_CURSOR_DB", str(tmp_path / "missing.vscdb"))
+    monkeypatch.setenv("LECTOR_CURSOR_CHATS", str(tmp_path / "no-cli"))
+    monkeypatch.setenv("LECTOR_CLAUDE_PROJECTS", str(root))
+    monkeypatch.setenv("LECTOR_CLAUDE_DESKTOP", str(desktop))
+    status, body = get(server, "/api/chats")
+    data = json.loads(body)
+    assert status == 200
+    claude = [item for item in data["chats"] if item["source"] == "claude"]
+    ids = {item["id"] for item in claude}
+    titles = {item["title"] for item in claude}
+    assert ids == {"sess-new", "sess-other", "cli-desk"}
+    assert "Show the billing export path" in titles
+    assert "Desktop session list" in titles
+    assert "audit noise" not in titles
+    assert "hidden subagent" not in titles
+    _, opened = get(server, "/api/chats/claude/sess-new")
+    chat = json.loads(opened)["chat"]
+    assert any(turn["text"] == "Where does retry stop?" for turn in chat["turns"])
+    _, desk = get(server, "/api/chats/claude/cli-desk")
+    desktop_chat = json.loads(desk)["chat"]
+    assert desktop_chat["title"] == "Desktop session list"
+    assert desktop_chat["turns"][0]["text"] == "Open the desktop session list"
+
+
 def test_login_starts_cursor_sign_in(server):
     status, body = post(server, "/api/login", {"provider": "cursor"})
     assert status == 200
