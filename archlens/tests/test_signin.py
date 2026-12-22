@@ -134,5 +134,5 @@ def test_a_program_that_never_answers_is_stopped(cursor, monkeypatch):
 
 def test_the_window_on_windows_stays_open_after_an_error():
     line = signin.window_command(r"C:\Users\Jan K\AppData\Local\cursor-agent\agent.cmd", ["login"])
-    assert line == r'cmd /s /c ""C:\Users\Jan K\AppData\Local\cursor-agent\agent.cmd" login || pause"'
+    assert line == r'cmd /s /c "call "C:\Users\Jan K\AppData\Local\cursor-agent\agent.cmd" login || pause"'
     assert sys.executable in signin.window_command("agent.py", ["login"]) or "PYTHON" in __import__("os").environ

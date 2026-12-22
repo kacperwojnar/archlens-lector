@@ -387,7 +387,7 @@ svg.edges .ehit { fill: none; stroke: transparent; stroke-width: 14; pointer-eve
 #world.boarded .edge:not(.hl) { opacity: .16; }
 :root:not([data-look="kolaz"]) #world.boarded .mrow.lit { background: rgba(88, 166, 255, .22); }
 .lensbar { position: absolute; left: 12px; right: 12px; top: 10px; display: flex; align-items: center; gap: 8px; z-index: 2; background: var(--bd-paper); border: 1px solid var(--border); border-radius: 8px; padding: 5px 6px 5px 8px; }
-.lc-l { flex: 1 1 50%; min-width: 0; display: flex; gap: 4px; align-items: center; overflow-x: auto; scrollbar-width: none; }
+.lc-l { flex: 3 1 55%; min-width: 0; display: flex; gap: 4px; align-items: center; overflow-x: auto; scrollbar-width: none; padding-right: 18px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 20px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 20px), transparent); }
 .lc-l::-webkit-scrollbar { display: none; }
 .lc { flex: none; max-width: 210px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 28px; padding: 0 11px; border: 1px solid transparent; border-radius: 14px; background: none; cursor: pointer; }
 .lc:hover { border-color: var(--border2); }
@@ -397,7 +397,7 @@ svg.edges .ehit { fill: none; stroke: transparent; stroke-width: 14; pointer-eve
 .lc.own.on::before { color: inherit; }
 .lc.new { border-color: var(--added); }
 .lc-s { flex: none; width: 1px; height: 18px; background: var(--border2); margin: 0 4px; }
-.lc-q { flex: 1 1 260px; min-width: 120px; background: var(--bg2); border: 1px solid var(--border); border-radius: 6px; padding: 0 10px; height: 28px; }
+.lc-q { flex: 1 2 230px; min-width: 120px; background: var(--bg2); border: 1px solid var(--border); border-radius: 6px; padding: 0 10px; height: 28px; }
 .lc-q:focus { outline: none; border-color: var(--accent); }
 .lensbar .btn.small, .bd-root .btn.small { margin: 0; flex: none; }
 .bd-work { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); max-width: calc(100% - 40px); display: flex; align-items: center; gap: 9px; padding: 7px 14px; background: var(--bd-paper); border: 1px solid var(--bd-ink); border-radius: 8px; z-index: 6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

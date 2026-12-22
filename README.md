@@ -10,6 +10,8 @@ Two tools for understanding code quickly, built to work together:
   moving pictures. It answers *how it works* and *why*, out loud. It also follows your **conversations with Claude Code
   and Cursor live** and explains any reply you choose as a scene in an imagined place.
 
+They meet in the conversation. When you talk about code with Claude Code or Cursor, the change appears on the map next to
+the chat, and an agent draws on that map whatever makes the matter clear, while Lector tells it.
 Pick anything on the map, ask a question by voice, and Lector starts a lesson about exactly those pieces.
 
 Both share one look, **Collage**: cream paper, black engraving and flat grainy inks. Every picture in it is drawn and
@@ -43,6 +45,24 @@ what the agent answers, what it is doing now, when it waits for your decision. W
 front of you, tied to the agent's exact words. Every question you add grows the conversation's tree.
 [How it works](lector/README.md#conversations-with-agents-live).
 
+## Together: the change you talk about, told on the map
+
+![The conversation on the left; on the right an agent's drawing pinned to the map of the code, with the narrator's text and picture under it](docs/images/lector-map-drawing.jpg)
+
+When an agent changes code, **Show on the map** opens the repository's map beside the reply, on the places that this reply
+changed. While the agent is still writing, the map follows within about a second.
+
+- **Lenses** look at the same map from one side, computed from the code alone: the states of an object or a saga, events and
+  who hears them, who may do what, how one domain object spreads through the application, what the change does to the rest.
+- **An agent draws.** *Explain on the map*, or any question, starts an agent that reads the repository with the map's own
+  tools and chooses the level of abstraction itself. Its nodes hang on threads from the real places in the code.
+- **Every line is checked.** archlens looks in the code for each node and arrow and marks what it cannot confirm. A thing
+  that is missing, such as a role check, can be drawn too, and holds only when the code really has none.
+- **Lector tells it**: a step at a time, with a voice, a moving picture and the sentence in plain words. Each explanation is a
+  branch in the conversation's tree, and from it you can go on to an imagined place.
+
+Your own Claude Code or Cursor session can draw on the map as well, through [the MCP server](archlens/README.md#agents-read-the-map-and-draw-on-it).
+
 ## archlens: the map of a repository and its changes
 
 ![The whole project map: a sheet of paper for each module, a card for each type, orange bands for messages](docs/images/archlens-map.jpg)
@@ -54,7 +74,7 @@ added, yellow modified, red removed, a lilac edge for code that depends on somet
 - **The change, step by step**: numbered notes follow the story across modules, with the changed lines and the reason.
 - **Flow**: what a method calls and publishes, and which consumers handle the message.
 - **Review**: goal, blast radius and rule findings, for example a message nobody consumes or a missing migration.
-- **Questions**: ask on the map, or from any chat through the MCP server with 14 tools.
+- **Questions**: ask on the map, or from any chat through the MCP server with 21 tools.
 - **To share**: one self-contained HTML file, a pull-request description, or a short brief for chat.
 - **Languages**: C#, TypeScript and JavaScript, Python, Java, Go.
 
@@ -81,8 +101,11 @@ with one uncommitted change: customers can cancel an order, and the worker refun
 flowchart LR
     repo[("Git repository<br/>working tree · branch · PR")] --> archlens["archlens<br/>map + change overlay"]
     archlens -- "/explain-changes:<br/>exact atlas + CHANGES card" --> db[("Lector's database")]
+    agent["Claude Code · Cursor<br/>your conversation"] -- "read live" --> lector["Lector<br/>narrated lessons and scenes"]
+    agent -- "MCP: reads the map,<br/>draws on it" --> archlens
+    archlens == "the map beside the chat,<br/>drawings checked with the code" ==> lector
     archlens -- "Ask Lector:<br/>picked cards, members, connections" --> outbox[["~/.archlens/outbox"]]
-    outbox -- "watched by the<br/>Lector desktop app" --> lector["Lector<br/>narrated lessons"]
+    outbox -- "taken by the open Lector" --> lector
     outbox -- "/to-lector in Claude Code" --> db
     chat["any Claude chat"] -- "/tolearn" --> db
     db --> lector
@@ -95,14 +118,16 @@ flowchart LR
     class archlens sky
     class lector orange
     class db,outbox yellow
-    class chat rose
+    class chat,agent rose
 ```
 
 | from | to | how | what arrives in Lector |
 | --- | --- | --- | --- |
 | archlens | Lector | `/explain-changes` in Claude Code | the project's **exact atlas** (areas from real modules, entry points with their file and line, the files every request passes through) and a **CHANGES** card with a "Lesson about this change ▶" button |
-| archlens | Lector | **Ask Lector** on the map (text or voice) | a pack with the code of what you picked, how the pieces connect and what the change did to them; the installed Lector app starts the lesson within two seconds |
+| archlens | Lector | **Ask Lector** on the map (text or voice) | a pack with the code of what you picked, how the pieces connect and what the change did to them; the open Lector starts the lesson within a second, and archlens opens Lector when it is closed |
 | Claude Code, Cursor | Lector | `python lector/serve.py` | the conversation as it happens; **Explain this** on a reply, a paragraph or selected words |
+| Claude Code, Cursor | archlens in Lector | **Show on the map** beside a reply | the repository's map at the places the reply changed, lenses, and drawings an agent makes for your question |
+| Claude Code, Cursor | archlens | `archlens mcp` | your agent reads the exact model and draws on the map with `draw_on_map` |
 | any chat | Lector | `/tolearn` | the chat's question, conclusions and key code, as a lesson waiting in the inbox |
 
 ## Quick start
@@ -125,7 +150,7 @@ Cursor plan or live conversations with agents:
 python lector/serve.py
 ```
 
-It opens at <http://127.0.0.1:7331>. How to publish your own copy and install `/tolearn`:
+It opens at <http://127.0.0.1:7331>, with the map included: the first time it offers to install the parsers. How to publish your own copy and install `/tolearn`:
 [lector/README.md](lector/README.md).
 
 ## The look
@@ -139,16 +164,22 @@ type and the rules for new pictures are in [docs/collage.md](docs/collage.md).
 ```
 archlens/                 the map: Python backend (tree-sitter, git) + vanilla JS viewer (ELK layout)
   archlens/               package: language extractors, git scopes, analyzer, notes, review, MCP, server
+    lenses.py             ready ways to look: states, events, roles, one object, the change
+    drawings.py, look.py  drawings on the map, each node and arrow checked against the code
+    agent_tools.py        21 tools for an agent (MCP), artist.py: the agent that archlens starts to draw
+    signin.py             signing in to Claude and Cursor from the page, shared with Lector
   archlens/web/           the viewer: index.html, app.js, app.css, vendored ELK
+    board.js              lenses and drawings over the map
     press.js              the printing press of Collage: 63 figures, 12 inks, printed diagrams
     looks.css             Collage and the side looks
   tests/                  pytest suite
   .claude/commands/       /explain-changes, /explain-in-chat, /review-changes and /to-lector for Claude Code
 lector/
   index.html              the whole Lector app (one file, published as a Claude artifact)
-  sync_press.py           copies press.js into index.html after an edit
+  sync_press.py           copies press.js and signin.py from archlens after an edit
   serve.py                local server: Claude or Cursor as the usage source
   chats.py, live.py       read conversations from Claude Code and Cursor, and stream the open one
+  maps.py, packs.py       the archlens map beside a conversation, and what is sent from the map
   tolearn/                the /tolearn skill as a Claude plugin
   tests/                  pytest suite
 docs/collage.md           the look: inks, type, motion, how to add a picture

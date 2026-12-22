@@ -197,7 +197,7 @@ def _words(provider: str) -> list[str]:
 def window_command(program: str, words: list[str]) -> str:
     """One line for a console window of its own. It stays open after an error, so the person can read it."""
     if program.lower().endswith((".cmd", ".bat", ".exe")):
-        line = f'"{program}" ' + " ".join(words)
+        line = f'call "{program}" ' + " ".join(words)  # without call, cmd does not see that a .cmd file failed
     else:
         line = subprocess.list2cmdline(agent_argv(program, words))
     return f'cmd /s /c "{line} || pause"'

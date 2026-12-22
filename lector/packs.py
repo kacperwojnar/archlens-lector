@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 
 TICK = .4
-PING_EVERY = 2.0
+PING_EVERY = 1.0  # a closed page is noticed after two of these
 MAX_WAITING = 20
 
 _pages = 0
