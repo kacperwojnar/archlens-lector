@@ -10,7 +10,9 @@ Two tools for understanding code quickly, built to work together:
 - **[Lector](lector/)** turns a topic, a piece of code, a diff, a whole project or a chat into a **narrated, visual
   lesson**: slides with a simple diagram, short bullets and code, read aloud by a narrator while the part being
   explained lights up on screen. It is tuned for .NET engineers learning AI and machine learning, and it works well
-  on AR glasses (the black background is transparent there).
+  on AR glasses (the black background is transparent there). Opened from its local server, it also shows your
+  **conversations with Claude Code and Cursor live**, and explains any reply you choose as a scene in an imagined
+  place: [conversations with agents](lector/README.md#conversations-with-agents-live).
 
 archlens answers *where* and *what changed*. Lector answers *how it works and why*, out loud. Pick anything on the
 archlens map, ask a question by voice, and Lector starts a lesson about exactly those pieces.
@@ -36,6 +38,7 @@ flowchart LR
 | --- | --- | --- | --- |
 | archlens | Lector | `/explain-changes` in Claude Code | the project's **exact atlas** (areas from real modules, entry points with their real file and line, flows from real calls and messages, the files every request passes through) and a **CHANGES** card with the explained change and a "Lesson about this change ▶" button |
 | archlens | Lector | **Ask Lector** on the map (text or voice) | a pack with the code of what you picked, how the pieces connect and what the change did to them; the installed Lector app starts the lesson within two seconds |
+| Claude Code, Cursor | Lector | `python lector/serve.py` | the conversation as it happens; **Explain this** on a reply, a paragraph or selected words |
 | any chat | Lector | `/tolearn` | the chat's question, conclusions and key code, as a lesson waiting in the inbox |
 
 ## Screens
@@ -69,7 +72,8 @@ Then open <http://127.0.0.1:7317> and pick a scope: uncommitted changes, staged,
 or any range. See [archlens/README.md](archlens/README.md).
 
 **Lector** is a single HTML page that runs as a Claude artifact (claude.ai or the Claude desktop app): Claude writes
-the lessons and reads them aloud, within your Claude plan. `python lector/serve.py` opens the same page locally, and
+the lessons and reads them aloud, within your Claude plan. `python lector/serve.py` opens the same page locally,
+on your live conversations with agents, and
 **Usage** can send those lessons to the Cursor plan instead, on Grok 4.7 low with a 256k context. See
 [lector/README.md](lector/README.md) for how to publish your own copy and install the `/tolearn` skill.
 
@@ -86,6 +90,7 @@ lector/
   index.html              the whole Lector app (one file, published as a Claude artifact)
   sync_press.py           copies press.js into index.html after an edit
   serve.py                local server: choose Claude or Cursor as the usage source
+  chats.py, live.py       read conversations from Claude Code and Cursor, and stream the open one
   tolearn/                the /tolearn skill as a Claude plugin
 docs/images/              screenshots used in the READMEs
 ```

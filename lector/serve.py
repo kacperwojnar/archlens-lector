@@ -23,6 +23,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import chats
+import live
 
 ROOT = Path(__file__).resolve().parent
 INDEX = ROOT / "index.html"
@@ -779,6 +780,24 @@ class Handler(BaseHTTPRequestHandler):
     def send_json(self, code: int, obj: dict) -> None:
         self.send_bytes(code, json.dumps(obj).encode("utf-8"), "application/json; charset=utf-8")
 
+    def send_live(self, source: str, chat_id: str) -> None:
+        """Server-sent events until the page closes the stream."""
+        self.close_connection = True
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Connection", "close")
+        self.end_headers()
+
+        def send(event: str, data: dict) -> None:
+            self.wfile.write(f"event: {event}\ndata: {json.dumps(data)}\n\n".encode("utf-8"))
+            self.wfile.flush()
+
+        try:
+            live.stream(source, chat_id, send)
+        except OSError:
+            return
+
     def do_GET(self) -> None:  # noqa: N802
         url = urlparse(self.path)
         if url.path in ("/", "/index.html"):
@@ -796,6 +815,10 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/api/login":
             clear_status()
             self.send_json(200, {"ok": True, "login": login_view(), "providers": config()["providers"]})
+            return
+        if url.path == "/api/live":
+            query = parse_qs(url.query)
+            self.send_live((query.get("source") or [""])[0], (query.get("id") or [""])[0])
             return
         if url.path == "/api/chats":
             self.send_json(200, {"ok": True, "chats": chats.list_chats()})

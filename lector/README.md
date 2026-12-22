@@ -1,6 +1,14 @@
 # Lector
 
-A narrated, visual lesson player. You give it a topic, a piece of code, a `git diff`, a whole project folder or the
+Lector sits next to the conversation you are having with a coding agent. It shows that conversation as it happens,
+and when a reply is hard to follow, **Explain this** takes you to an imagined place where the same thing happens in
+front of you. It is also a narrated, visual [lesson player](#lessons-in-short).
+
+![A conversation with an agent, open in Lector](../docs/images/lector-chat.jpg)
+
+## Lessons in short
+
+You give Lector a topic, a piece of code, a `git diff`, a whole project folder or the
 topic of a chat; it gives you a lesson: slides with a simple diagram, 2 to 4 short bullets, code where it helps,
 and a narrator who reads everything aloud. While each sentence is spoken, the part of the diagram and the bullet
 it is about light up, the exact words are highlighted, the code line being read is marked, and a small live
@@ -15,6 +23,7 @@ black, which such glasses show as transparent, so only the text and drawings flo
 ## Contents
 
 - [Running it](#running-it)
+- [Conversations with agents, live](#conversations-with-agents-live)
 - [Lessons](#lessons)
 - [Moving pictures](#moving-pictures)
 - [Going deeper: branches, the topic tree and quick answers](#going-deeper-branches-the-topic-tree-and-quick-answers)
@@ -71,9 +80,56 @@ Then open <http://127.0.0.1:7331>. **Usage** chooses where the lesson is billed:
 - **Claude**: your Claude plan when the page runs inside Claude. From the local server, use **Sign in to Claude**. That installs Claude Code if needed and opens the browser sign-in. A signed-in Claude plan is used first. `ANTHROPIC_API_KEY` is used only when Claude Code is not signed in.
 - **Cursor**: the signed-in Cursor plan. Use **Sign in to Cursor**. That installs the Cursor CLI if needed and opens the browser sign-in. Cursor always uses **Grok 4.7**, effort **low**, context **256k**. The page shows that model and hides the Standard/Best choice.
 
-**Chats** lists Cursor editor chats, Cursor agent sessions, Cursor CLI chats, Claude Code conversations from the CLI and Claude Desktop, and the Claude chat list cached by the browser. A resumed Claude session is shown once, as the longer conversation. Subagent logs and tool dumps stay out of the list. Each prompt and agent reply starts folded. Tool calls stay folded under the reply. **Przetłumacz** translates an agent reply into Polish with the Usage source selected above.
+The local server opens on [the conversations](#conversations-with-agents-live); **Lessons** in the top bar goes to the lesson player and **Chats** goes back.
 
-The server answers `GET api/config`, streaming `POST api/generate`, `GET api/usage?provider=claude|cursor`, `POST api/login`, and `GET api/chats`. Usage for each source is kept separately in `~/.lector/usage.json`. Without Claude and without the local server, only the built-in sample lesson plays.
+The server answers `GET api/config`, streaming `POST api/generate`, `GET api/usage?provider=claude|cursor`, `POST api/login`, `GET api/chats`, `GET api/chats/<source>/<id>`, and `GET api/live?source=&id=`, a stream of server-sent events with the list of conversations and the open one as it grows. Usage for each source is kept separately in `~/.lector/usage.json`. Without Claude and without the local server, only the built-in sample lesson plays.
+
+## Conversations with agents, live
+
+This part needs the local server, because it reads the files that Claude Code and Cursor keep on your computer. It
+only reads them. Lector never types into your agent's session.
+
+**The conversation**
+- The list on the left has Claude Code conversations (CLI and desktop), Cursor editor chats, Cursor agent and CLI
+  sessions, and the Claude chat list cached by the browser. A resumed session is shown once. Subagent logs, tool
+  dumps and Lector's own requests stay out.
+- What you write to the agent and what it answers appear here, usually within half a second. While it works you see what
+  it is doing (reading, writing, running a command) and for how long, and a bell when it **waits for your decision**.
+  Its steps stay folded in one line above the reply.
+- **Following you** switches to the conversation you are writing in. Choosing one by hand stops that. If you have
+  scrolled up or an explanation is open, Lector only tells you that something new came.
+- **Paste a conversation** works for chats that are not on this computer, and in the artifact.
+
+**Explain this**
+
+Nothing is explained by itself. You choose what: the button under a reply, the star next to a paragraph, any words
+you select, **Explain the whole conversation**, or a question typed at the bottom. Lector reads the conversation
+around it (the goal, earlier decisions, the agent's steps, the last replies) and builds a **world**: one particular
+place where every person and object stands for one real thing.
+
+![The reply on the left, the scene that explains it on the right](../docs/images/lector-world.jpg)
+
+- The first scene gives the answer in plain words, **your move** if there is one, and who is who.
+- Each next scene is one event with a moving picture. The words of the agent it explains are highlighted, and a
+  dotted line leads from them to the scene. **In reality** says the same with the real names.
+- It plays by itself, with a voice if the browser has one for the language. **Another world** tries a different place.
+- The conversation keeps its place and its cast, so the next explanation continues in the same world.
+
+**The tree.** Every explanation is a branch. Ask further, pick one of the three suggested questions, or select words
+in a scene, and a new branch grows from where you are. **Tree** (`T`) shows them all; a mark under each reply
+leads back to its branches, and the trees are kept in the Park under *From chats*.
+
+**Copy for the agent** puts your question on the clipboard, to paste into the agent's window. Its answer then
+appears here by itself. The page speaks Polish or English (the switch is in the top right corner), and explanations
+are written in the same language.
+
+| key | action | key | action |
+| --- | --- | --- | --- |
+| `E` | explain the selected words, the paragraph under the mouse, or the last reply | `T` | the tree, and back |
+| `Space` | play / pause | `←` `→` | previous / next scene |
+| `Q` | ask a question | `F` | full screen |
+| `M` | voice on / off | `/` | search conversations |
+| `Esc` | one step back | | |
 
 ## Lessons
 
@@ -310,9 +366,12 @@ During a question: `1`–`4` rate it (or pick a prediction), `Enter` checks or c
 | --- | --- |
 | lessons (`trees/<id>` and `trees/<id>/nodes/<node>`), projects (`projects/<id>`), inbox (`inbox/<id>`) | the artifact's database, readable and writable only by you |
 | project code | this browser's IndexedDB; never stored in the database |
+| conversations | read from the files of Claude Code and Cursor on your computer, never copied or changed |
+| explanations of conversations and their trees | this browser's `localStorage` (the 40 newest conversations); when Lector runs as an artifact, its database |
 | settings | this browser's `localStorage` |
 
-Only an outline of a project and the parts you open are sent to Claude.
+Only an outline of a project and the parts you open are sent to Claude. When you ask for an explanation, the part of the
+conversation it needs goes to the source chosen in **Usage**, with recognisable keys and passwords replaced.
 
 ## How a lesson is written
 
