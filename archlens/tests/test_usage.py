@@ -11,6 +11,7 @@ def test_cursor_answer_uses_the_pinned_model(tmp_path, monkeypatch):
     monkeypatch.setenv("ARCHLENS_USAGE", str(tmp_path / "usage.json"))
     monkeypatch.setattr(usage, "USAGE_PATH", tmp_path / "usage.json")
     usage._status_cache = None
+    usage._claude_cache = None
 
     status = usage.cursor_status()
     assert status["available"] is True
@@ -33,11 +34,13 @@ def test_claude_without_a_key_does_not_call_cursor(tmp_path, monkeypatch):
     monkeypatch.setenv("ARCHLENS_USAGE", str(tmp_path / "usage.json"))
     monkeypatch.setattr(usage, "USAGE_PATH", tmp_path / "usage.json")
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setattr(usage, "find_claude", lambda: None)
     usage._status_cache = None
+    usage._claude_cache = None
     try:
         usage.complete("claude", "What changed?")
     except usage.UsageError as exc:
-        assert "ANTHROPIC_API_KEY" in str(exc)
+        assert "Sign in to Claude" in str(exc)
     else:
         raise AssertionError("Claude should refuse without a key")
     assert usage.usage_view("cursor")["today"]["calls"] == 0

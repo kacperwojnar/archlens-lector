@@ -68,10 +68,12 @@ python lector/serve.py
 
 Then open <http://127.0.0.1:7331>. **Usage** chooses where the lesson is billed:
 
-- **Claude**: your Claude plan when the page runs inside Claude. From the local server, Claude uses `ANTHROPIC_API_KEY`.
-- **Cursor**: the signed-in Cursor plan. Run `agent login` first. Cursor always uses **Grok 4.7**, effort **low**, context **256k**. The page shows that model and hides the Standard/Best choice.
+- **Claude**: your Claude plan when the page runs inside Claude. From the local server, use **Sign in to Claude**. That installs Claude Code if needed and opens the browser sign-in. A signed-in Claude plan is used first. `ANTHROPIC_API_KEY` is used only when Claude Code is not signed in.
+- **Cursor**: the signed-in Cursor plan. Use **Sign in to Cursor**. That installs the Cursor CLI if needed and opens the browser sign-in. Cursor always uses **Grok 4.7**, effort **low**, context **256k**. The page shows that model and hides the Standard/Best choice.
 
-The server answers `GET api/config`, streaming `POST api/generate`, and `GET api/usage?provider=claude|cursor`. Usage for each source is kept separately in `~/.lector/usage.json`. Without Claude and without the local server, only the built-in sample lesson plays.
+**Chats** lists local Cursor and Claude Code conversations. Each prompt and agent reply starts folded. Tool calls stay folded under the reply. **Przetłumacz** translates an agent reply into Polish with the Usage source selected above.
+
+The server answers `GET api/config`, streaming `POST api/generate`, `GET api/usage?provider=claude|cursor`, `POST api/login`, and `GET api/chats`. Usage for each source is kept separately in `~/.lector/usage.json`. Without Claude and without the local server, only the built-in sample lesson plays.
 
 ## Lessons
 
@@ -289,7 +291,7 @@ During a question: `1`–`4` rate it (or pick a prediction), `Enter` checks or c
 
 ## What it costs
 
-**Usage** chooses the source. Inside Claude, **Claude** uses your Claude plan's limits like ordinary messages: nothing is billed separately (unless extra usage credits are turned on in your account). **Cursor** uses the Cursor plan, and only when Lector is opened from `python lector/serve.py` after `agent login`. Cursor lessons run on Grok 4.7, low effort, 256k context. As a rough guide, an 8-slide lesson is on the order of 10–15k tokens, and a quick answer or a short branch a few thousand. Code lessons with long material cost more. Each lesson shows its tokens next to its title, and the header shows today's usage for the chosen source.
+**Usage** chooses the source. Inside Claude, **Claude** uses your Claude plan's limits like ordinary messages: nothing is billed separately (unless extra usage credits are turned on in your account). **Cursor** uses the Cursor plan, and only when Lector is opened from `python lector/serve.py` after **Sign in to Cursor**. Cursor lessons run on Grok 4.7, low effort, 256k context. As a rough guide, an 8-slide lesson is on the order of 10–15k tokens, and a quick answer or a short branch a few thousand. Code lessons with long material cost more. Each lesson shows its tokens next to its title, and the header shows today's usage for the chosen source.
 
 ## Where data lives
 

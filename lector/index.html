@@ -59,6 +59,19 @@ body.review #src,body.review #topic,body.review #q,body.review select{background
 .inbox span{color:var(--amber);font-weight:800;font-size:14px}
 .genbar{border-color:#2f3846}.genbar b{font-weight:600;color:#c9d1db}
 .lact .del,.crumbs .del{color:#ff8a80;border-color:#5a2a2a}
+.signin{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 14px}
+.signin p{margin:0 0 8px}
+.signin a{color:var(--amber)}
+.signin form{display:flex;gap:8px;flex-wrap:wrap}
+.signin input{flex:1 1 240px;height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.chats{display:grid;gap:10px}
+.chatrow{display:grid;gap:4px;text-align:left;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:transparent;color:var(--ink)}
+.chatrow span,.turn .who,.tools summary{color:var(--mute);font-size:14px}
+.turn{border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.turn summary{cursor:pointer;font-weight:600}
+.turn p{white-space:pre-wrap;margin:8px 0}
+.turn .pl{margin-top:8px;border-left:3px solid var(--amber);padding-left:10px}
+.tools{margin-top:6px}
 .inbox b{flex:1 1 240px;font-size:18px}
 </style>
 <header>
@@ -72,9 +85,12 @@ body.review #src,body.review #topic,body.review #q,body.review select{background
 <select id="look" aria-label="Look"><option value="current">Look: Current</option><option value="porcelana">Look: Porcelain</option><option value="grafit">Look: Graphite</option><option value="tusze">Look: Two inks</option></select>
 <select id="tier" aria-label="Model"><option value="default">Standard model</option><option value="complex">Best model</option></select>
 <span class="spend" id="cursorModel" hidden>Grok 4.7 · Low · 256k</span>
+<button type="button" class="ghost" id="signClaude" hidden>Sign in to Claude</button>
+<button type="button" class="ghost" id="signCursor" hidden>Sign in to Cursor</button>
 <button class="btn">Teach me</button>
 <button type="button" class="ghost" id="codeBtn" aria-expanded="false">Explain code</button>
 <button type="button" class="ghost" id="moreBtn" aria-expanded="false">More</button>
+<button type="button" class="ghost" id="chatsBtn" title="Chats from Cursor and Claude">Chats</button>
 <button type="button" class="ghost extra" id="parkBtn" title="Park: all your lessons (P)">Park</button>
 <button type="button" class="ghost extra" id="atlasBtn" title="Map a whole project (A)">Projects</button>
 <button type="button" class="ghost extra" id="patBtn">Patterns</button>
@@ -241,6 +257,7 @@ body.focus .slide.hascode #code{font-size:clamp(14px,1.1vw,19px)}
 <section class="treev" id="patView" hidden><div class="treehead"><b>Patterns</b><span id="patInfo"></span><button type="button" class="sm" id="patPics">Moving pictures</button><button type="button" class="sm" id="patClose">Back to slides</button></div><div id="patBox"></div></section>
 <section class="treev" id="fileView" hidden><div class="treehead"><b id="fvPath"></b><span id="fvInfo"></span><button type="button" class="sm" id="fvExplain">Explain line by line</button><button type="button" class="sm" id="fvSkim">Skim</button><button type="button" class="sm" id="fvClose">Back</button></div><pre id="fvCode" class="num"></pre></section>
 <section class="treev" id="parkView" hidden><div class="treehead"><b>Park</b><span id="parkInfo"></span><button type="button" class="sm" id="parkClose">Back to slides</button></div><div class="park" id="parkBox"></div></section>
+<section class="treev" id="chatView" hidden><div class="treehead"><b>Chats</b><span id="chatInfo"></span><button type="button" class="sm" id="chatBack" hidden>All chats</button><button type="button" class="sm" id="chatClose">Back to slides</button></div><div class="signin" id="signBox" hidden><p id="signText"></p><p><a id="signLink" href="#" target="_blank" rel="noopener">Open the sign-in page</a></p><form id="signCode" hidden><input id="signCodeIn" autocomplete="off" placeholder="Paste the code from the browser" aria-label="Sign-in code"><button class="btn">Send code</button></form></div><div class="chats" id="chatBox"></div></section>
 </main>
 
 <style>
@@ -741,9 +758,11 @@ function syncProvider(){
 }
 $('provider').addEventListener('change',()=>{
   syncProvider();
-  if(providerOf()!=='cursor')return;
-  if(!BE)note('Cursor usage needs Lector opened from the local server. Run python lector/serve.py, sign in with agent login, then open the address it prints.');
-  else if(BE.providers&&BE.providers.cursor&&!BE.providers.cursor.available)note(BE.providers.cursor.reason||'Cursor is not signed in. Run agent login.');
+  syncSign();
+  if(providerOf()==='cursor'){
+    if(!BE)note('Cursor usage needs Lector opened from the local server.');
+    else if(BE.providers&&BE.providers.cursor&&!BE.providers.cursor.available)note(BE.providers.cursor.reason||'Cursor is not signed in.');
+  }else if(BE&&!cl&&BE.providers&&BE.providers.claude&&!BE.providers.claude.available)note(BE.providers.claude.reason||'Claude is not signed in.');
 });
 $('rate').addEventListener('input',()=>{showRate();saveSet();if(T&&T.setRate)quiet(()=>T.setRate(+$('rate').value))});
 
@@ -769,8 +788,9 @@ pBE.then(b=>{BE=b;if(!b){syncProvider();return}
   if(b.models){const o=$('tier').options;o[0].textContent='Standard · '+b.models.standard;o[1].textContent='Best · '+b.models.best}
   if(b.providers&&b.providers.cursor&&b.providers.cursor.label)$('cursorModel').textContent=b.providers.cursor.label;
   syncProvider();
+  syncSign();
   if(providerOf()==='cursor'&&b.providers&&b.providers.cursor&&!b.providers.cursor.available)note(b.providers.cursor.reason||'Cursor is not ready.');
-  else if(providerOf()==='claude'&&!b.hasKey&&!cl)note('The server has no ANTHROPIC_API_KEY. Choose Cursor, or open Lector in Claude.');
+  else if(providerOf()==='claude'&&!cl&&b.providers&&b.providers.claude&&!b.providers.claude.available)note(b.providers.claude.reason||'Claude is not ready.');
 });
 syncProvider();
 pDB.then(db=>{DB=db;recent();if(db)watchInbox(db)});
@@ -1576,8 +1596,8 @@ async function callAI(prompt,{signal,onText,quick}={}){
     if(provider==='cursor')throw{message:'Cursor usage needs Lector opened from the local server. Run python lector/serve.py, then open the address it prints.'};
     throw{code:'no_ai'};
   }
-  if(provider==='cursor'&&be.providers&&be.providers.cursor&&!be.providers.cursor.available)throw{message:be.providers.cursor.reason||'Cursor is not signed in. Run agent login.'};
-  if(provider==='claude'&&!be.hasKey)throw{message:'The local server has no ANTHROPIC_API_KEY. Choose Cursor, or open Lector in Claude.'};
+  if(provider==='cursor'&&be.providers&&be.providers.cursor&&!be.providers.cursor.available)throw{message:be.providers.cursor.reason||'Cursor is not signed in. Use Sign in to Cursor.'};
+  if(provider==='claude'&&be.providers&&be.providers.claude&&!be.providers.claude.available)throw{message:be.providers.claude.reason||'Claude is not signed in. Use Sign in to Claude.'};
   const res=await fetch('api/generate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt,provider,tier:tier==='complex'?'best':quick?'quick':'standard'}),signal});
   if(!res.ok){const raw=((await res.text().catch(()=>''))||('HTTP '+res.status)).slice(0,300);let message=raw;try{const err=JSON.parse(raw);if(err&&err.error)message=err.error}catch(e){}throw{code:'http',message}}
   const rd=res.body.getReader(),dec=new TextDecoder();let raw='';
@@ -1904,6 +1924,150 @@ async function spend(){
     el.hidden=false}catch(e){}
 }
 
+/* ---------- sign-in and chats ---------- */
+let signTimer=0,signWho='',openChat=null;
+function syncSign(){
+  const claudeBtn=$('signClaude'),cursorBtn=$('signCursor');
+  if(!claudeBtn||!cursorBtn)return;
+  const claude=BE&&BE.providers&&BE.providers.claude,cursor=BE&&BE.providers&&BE.providers.cursor;
+  claudeBtn.hidden=!(!cl&&claude&&!claude.available);
+  cursorBtn.hidden=!(cursor&&!cursor.available);
+  const login=BE&&BE.login||{};
+  const busy=login.claude&&(login.claude.state==='installing'||login.claude.state==='waiting')||login.cursor&&(login.cursor.state==='installing'||login.cursor.state==='waiting');
+  if(busy)showSign(login.claude&&login.claude.state!=='idle'&&login.claude.state!=='done'?login.claude:login.cursor);
+}
+function showSign(state){
+  const box=$('signBox');if(!box||!state)return;
+  box.hidden=false;
+  $('signText').textContent=state.detail||'Finish signing in in the browser.';
+  const link=$('signLink');
+  if(state.url){link.hidden=false;link.href=state.url}else link.hidden=true;
+  $('signCode').hidden=!state.needsCode;
+}
+async function refreshConfig(){
+  try{const r=await fetch('api/config',{cache:'no-store'});if(!r.ok)return;const b=await r.json();if(b&&b.ok){BE=b;syncSign();syncProvider()}}catch(e){}
+}
+async function beginSign(provider){
+  if(!BE){note('Open Lector from the local server to sign in.');return}
+  signWho=provider;
+  setView('chats');
+  showSign({detail:provider==='cursor'?'Starting Cursor sign-in.':'Starting Claude sign-in.'});
+  try{
+    const r=await fetch('api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({provider})});
+    const b=await r.json();
+    if(!r.ok){note(b.error||'Sign-in did not start.');return}
+    showSign(b.login||{});
+  }catch(e){note('Sign-in did not start.');return}
+  clearInterval(signTimer);
+  signTimer=setInterval(async()=>{
+    try{
+      const r=await fetch('api/login',{cache:'no-store'});
+      const b=await r.json();
+      const state=b.login&&b.login[provider];
+      if(state)showSign(state);
+      const info=b.providers&&b.providers[provider];
+      if(info&&info.available&&(provider==='cursor'||info.signedIn||info.via==='api')){
+        clearInterval(signTimer);signTimer=0;
+        await refreshConfig();
+        $('signText').textContent=provider==='cursor'?'Cursor is signed in.':'Claude is signed in.';
+        $('signLink').hidden=true;$('signCode').hidden=true;
+        note(provider==='cursor'?'Cursor is signed in.':'Claude is signed in.');
+      }else if(state&&state.state==='failed'){
+        clearInterval(signTimer);signTimer=0;note(state.detail||'Sign-in failed.');
+      }
+    }catch(e){}
+  },1500);
+}
+$('signClaude').addEventListener('click',()=>beginSign('claude'));
+$('signCursor').addEventListener('click',()=>beginSign('cursor'));
+$('signCode').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const which=signWho||providerOf();
+  try{
+    const r=await fetch('api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({provider:which,code:$('signCodeIn').value})});
+    const b=await r.json();
+    if(!r.ok)note(b.error||'Could not send the code.');
+    else{$('signCodeIn').value='';showSign(b.login||{})}
+  }catch(err){note('Could not send the code.')}
+});
+function chatWhen(iso){
+  if(!iso)return'';
+  const d=new Date(iso);if(isNaN(d))return'';
+  return d.toLocaleString();
+}
+async function renderChats(){
+  const box=$('chatBox');if(!box)return;
+  if(openChat){renderChat(openChat);return}
+  $('chatBack').hidden=true;
+  $('chatInfo').textContent='';
+  if(!BE){box.replaceChildren(el('p','atmute','Open Lector from the local server to read chats saved on this computer.'));return}
+  box.replaceChildren(el('p','atmute','Reading chats…'));
+  try{
+    const r=await fetch('api/chats',{cache:'no-store'});
+    const b=await r.json();
+    const list=b.chats||[];
+    $('chatInfo').textContent=list.length?list.length+' chats':'';
+    if(!list.length){box.replaceChildren(el('p','atmute','No Cursor or Claude chats found on this computer.'));return}
+    box.replaceChildren();
+    for(const chat of list){
+      const btn=el('button','chatrow');btn.type='button';
+      btn.append(el('b','',chat.title||chat.id),el('span','',(chat.source==='claude'?'Claude':'Cursor')+' · '+(chat.project||'')+' · '+(chat.turns||0)+' turns · '+chatWhen(chat.updated)));
+      btn.addEventListener('click',()=>openChatById(chat.source,chat.id));
+      box.append(btn);
+    }
+  }catch(e){box.replaceChildren(el('p','atmute','Could not read chats.'))}
+}
+async function openChatById(source,id){
+  try{
+    const r=await fetch('api/chats/'+encodeURIComponent(source)+'/'+encodeURIComponent(id),{cache:'no-store'});
+    const b=await r.json();
+    if(!r.ok||!b.chat){note('Could not open that chat.');return}
+    openChat=b.chat;renderChat(openChat);
+  }catch(e){note('Could not open that chat.')}
+}
+function renderChat(chat){
+  const box=$('chatBox');
+  $('chatBack').hidden=false;
+  $('chatInfo').textContent=(chat.source==='claude'?'Claude':'Cursor')+' · '+(chat.project||'');
+  box.replaceChildren();
+  (chat.turns||[]).forEach((turn,i)=>{
+    const item=document.createElement('details');
+    item.className='turn';
+    const sum=document.createElement('summary');
+    const who=turn.role==='user'?'You':'Agent';
+    sum.textContent=who+' · '+short(turn.text||(turn.tools&&turn.tools.length?'Tool calls':'Empty'),90);
+    item.append(sum);
+    const body=el('p','',turn.text||'');
+    item.append(body);
+    if(turn.role!=='user'&&turn.text){
+      const tr=el('button','sm','Przetłumacz');tr.type='button';
+      const out=el('p','pl');out.hidden=true;
+      tr.addEventListener('click',async()=>{
+        tr.disabled=true;tr.textContent='Tłumaczę…';
+        try{
+          const prompt='Translate the agent reply below into Polish. Keep code, names, and paths unchanged. Reply with only the translation.\n\n'+turn.text;
+          const r=await callAI(prompt,{quick:true});
+          out.hidden=false;out.textContent=r.text.trim();
+          tr.textContent='Przetłumacz';
+        }catch(e){tr.textContent='Przetłumacz';note(e&&e.message||'Could not translate.')}
+        tr.disabled=false;
+      });
+      item.append(tr,out);
+    }
+    if(turn.tools&&turn.tools.length){
+      const tools=document.createElement('details');tools.className='tools';
+      const ts=document.createElement('summary');ts.textContent='Tool calls · '+turn.tools.length;
+      tools.append(ts,el('p','',turn.tools.join(', ')));
+      item.append(tools);
+    }
+    if(i===(chat.turns||[]).length-1)item.open=true;
+    box.append(item);
+  });
+}
+$('chatsBtn').addEventListener('click',()=>{openChat=null;view==='chats'?closeTree():setView('chats')});
+$('chatClose').addEventListener('click',()=>{openChat=null;closeTree()});
+$('chatBack').addEventListener('click',()=>{openChat=null;renderChats()});
+
 /* ---------- tree view ---------- */
 const NS='http://www.w3.org/2000/svg';
 const E=(tag,a,p)=>{const el=document.createElementNS(NS,tag);for(const k in a)el.setAttribute(k,a[k]);if(p)p.append(el);return el};
@@ -1953,11 +2117,11 @@ function setView(v){
   if(v!=='review')rvRun++;
   view=v;treeOpen=v==='tree';
   document.querySelector('.slide').hidden=v!=='slides';$('cap').hidden=v!=='slides';
-  $('treeView').hidden=v!=='tree';$('parkView').hidden=v!=='park';$('reviewView').hidden=v!=='review';$('atlasView').hidden=v!=='atlas';$('patView').hidden=v!=='patterns';$('fileView').hidden=v!=='file';
+  $('treeView').hidden=v!=='tree';$('parkView').hidden=v!=='park';$('chatView').hidden=v!=='chats';$('reviewView').hidden=v!=='review';$('atlasView').hidden=v!=='atlas';$('patView').hidden=v!=='patterns';$('fileView').hidden=v!=='file';
   if(v==='review')$('rvBox').append($('coach'));else $('cap').after($('coach'));
   if(v!=='slides')hideEx();
   renderInbox();
-  if(v==='tree')drawTree();if(v==='park')renderPark();if(v==='atlas')renderAtlas();if(v==='patterns')renderPatterns();
+  if(v==='tree')drawTree();if(v==='park')renderPark();if(v==='chats')renderChats();if(v==='atlas')renderAtlas();if(v==='patterns')renderPatterns();
 }
 function openTree(){if(L){setView('tree');retitle(L)}}
 const retitled=new Set();
@@ -3012,6 +3176,7 @@ function applyLook(id,redraw){
   if(view==='slides'&&L&&L.slides[cur])render(cur);
   else if(view==='tree')drawTree();
   else if(view==='park')renderPark();
+  else if(view==='chats')renderChats();
   else if(view==='atlas')renderAtlas();
   else if(view==='patterns'&&patMode==='pics')renderPics();
 }
