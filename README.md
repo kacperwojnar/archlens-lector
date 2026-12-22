@@ -1,27 +1,73 @@
+![archlens + Lector: a map of your code, and a narrated lesson about any part of it](docs/images/cover.gif)
+
 # archlens + Lector
 
 Two tools for understanding code quickly, built to work together:
 
-- **[archlens](archlens/)** draws any repository as an interactive architecture map: modules, namespaces, types
-  with their members and bodies, calls, messages and inheritance. It lays a change on top of the map: your
-  uncommitted work, a branch or a pull request. It splits the change into groups, answers architecture
-  questions through an MCP server, writes a short explanation for chat, and writes a review pack with the blast radius and rule findings. An AI
-  reviewer explains the change place by place on the map: what changed, the changed lines, and why.
-- **[Lector](lector/)** turns a topic, a piece of code, a diff, a whole project or a chat into a **narrated, visual
-  lesson**: slides with a simple diagram, short bullets and code, read aloud by a narrator while the part being
-  explained lights up on screen. It is tuned for .NET engineers learning AI and machine learning, and it works well
-  on AR glasses (the black background is transparent there).
+- **[archlens](archlens/)** draws any repository as a map you can walk through, and lays a change on top of it:
+  your uncommitted work, a branch or a pull request. It answers *where* and *what changed*.
+- **[Lector](lector/)** turns a topic, a piece of code, a diff, a whole project or a chat into a narrated lesson with
+  moving pictures. It answers *how it works* and *why*, out loud.
 
-archlens answers *where* and *what changed*. Lector answers *how it works and why*, out loud. Pick anything on the
-archlens map, ask a question by voice, and Lector starts a lesson about exactly those pieces.
+Pick anything on the map, ask a question by voice, and Lector starts a lesson about exactly those pieces.
 
-![archlens: the whole project map with the change explained place by place](docs/images/archlens-explained-changes.jpg)
+Both share one look, **Collage**: cream paper, black engraving and flat grainy inks. Every picture in it is drawn and
+animated in code. [How the look works](docs/collage.md).
 
-![Lector: a narrated slide; the diagram part and the bullet being read light up together](docs/images/lector-slide.jpg)
+## Lector: lessons with pictures that move
+
+![Six moving pictures: a queue on a belt, one message sent to three places, a race between cache and database, a gate that checks a token, an agent loop, and JSON turning into an object](docs/images/moving-pictures.gif)
+
+While the narrator speaks, a small picture plays what the sentence says: a queue drains, a token is refused, a cache
+wins the race. There are 140 ready mechanisms and 20 general forms, and more than 250,000 ways to print each scene, so
+slides rarely look alike.
+
+![A slide: the title and bullets on the left, the printed diagram on the right, the narration under it](docs/images/lector-slide.jpg)
+
+- **Lessons** from a topic, pasted code, dropped files or a `git diff`, in English or Polish, 3 to 20 slides long.
+- **Word by word**: the part of the diagram, the bullet, the exact words and the code line light up as they are read.
+- **Go deeper**: select any phrase or label for a quick answer or a new branch. Every branch grows a topic tree.
+- **Projects**: an atlas of a whole application, with entry points you can trace through the code.
+- **Chats**: `/tolearn` sends a chat to Lector as a lesson. With the local server, Lector also lists your Claude and
+  Cursor chats, with search and filters.
+- **Your plan**: lessons run on your Claude plan or your Cursor plan.
+- **Learning games**, all optional: guess first, predictions, recall questions, spaced review.
+
+## archlens: the map of a repository and its changes
+
+![The whole project map: a sheet of paper for each module, a card for each type, orange bands for messages](docs/images/archlens-map.jpg)
+
+Each module is a sheet of coloured paper, each type a card that lists its members. Card headers show the change: green
+added, yellow modified, red removed, a lilac edge for code that depends on something changed.
+
+- **Any scope**: uncommitted, staged, branch, pull request, or any range of commits.
+- **The change, step by step**: numbered notes follow the story across modules, with the changed lines and the reason.
+- **Flow**: what a method calls and publishes, and which consumers handle the message.
+- **Review**: goal, blast radius and rule findings, for example a message nobody consumes or a missing migration.
+- **Questions**: ask on the map, or from any chat through the MCP server with 14 tools.
+- **To share**: one self-contained HTML file, a pull-request description, or a short brief for chat.
+- **Languages**: C#, TypeScript and JavaScript, Python, Java, Go.
+
+## Screens
+
+The maps and the project atlas show a small demo shop (an ASP.NET Core API, a MassTransit worker and a Next.js page)
+with one uncommitted change: customers can cancel an order, and the worker refunds it.
+
+| archlens | Lector |
+| --- | --- |
+| ![One step of the change explained on the map](docs/images/archlens-explained-changes.jpg) | ![A slide with C# code, its diagram and a live picture](docs/images/lector-code-slide.jpg) |
+| The change, one step at a time: what changed here, the line that proves it, and the way to the next step. | A code slide: the code, the diagram and a live picture for the sentence being read. |
+| ![Inspector: the new endpoint, what it publishes, calls and who calls it](docs/images/archlens-inspector.jpg) | ![The project atlas from archlens with the explained change](docs/images/lector-project-changes.jpg) |
+| Inspector: every member opens to its body or its diff, with its calls and callers. | The project atlas from archlens, with the change and a lesson about it. |
+| ![Flow: from the cancel endpoint through a message to the worker and the refund](docs/images/archlens-flow.jpg) | ![Entry points with Trace, and the patterns found](docs/images/lector-project-atlas.jpg) |
+| Flow: a call graph that crosses messages, from publish to consume. | Entry points with **Trace ▶** along the real path, and the patterns found. |
+| ![Ask Lector: two connections and a type picked, with a question](docs/images/archlens-ask-lector.jpg) | ![The gallery of moving pictures, each with a lesson button](docs/images/lector-moving-pictures.jpg) |
+| Ask Lector: pick arrows, cards and members, then ask by text or voice. | The gallery: every mechanism, with **Another print** and a lesson about it. |
 
 ## How they fit together
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Georgia, serif", "lineColor": "#8a8272", "edgeLabelBackground": "#f7f4ed", "textColor": "#1a1917"}}}%%
 flowchart LR
     repo[("Git repository<br/>working tree · branch · PR")] --> archlens["archlens<br/>map + change overlay"]
     archlens -- "/explain-changes:<br/>exact atlas + CHANGES card" --> db[("Lector's database")]
@@ -30,33 +76,27 @@ flowchart LR
     outbox -- "/to-lector in Claude Code" --> db
     chat["any Claude chat"] -- "/tolearn" --> db
     db --> lector
+    classDef paper fill:#fffdf7,stroke:#1a1917,stroke-width:2px,color:#1a1917
+    classDef sky fill:#8fc3e6,stroke:#1a1917,stroke-width:2px,color:#1a1917
+    classDef orange fill:#f0913a,stroke:#1a1917,stroke-width:2px,color:#1a1917
+    classDef yellow fill:#f3c93f,stroke:#1a1917,stroke-width:2px,color:#1a1917
+    classDef rose fill:#dd7f9c,stroke:#1a1917,stroke-width:2px,color:#1a1917
+    class repo paper
+    class archlens sky
+    class lector orange
+    class db,outbox yellow
+    class chat rose
 ```
 
 | from | to | how | what arrives in Lector |
 | --- | --- | --- | --- |
-| archlens | Lector | `/explain-changes` in Claude Code | the project's **exact atlas** (areas from real modules, entry points with their real file and line, flows from real calls and messages, the files every request passes through) and a **CHANGES** card with the explained change and a "Lesson about this change ▶" button |
+| archlens | Lector | `/explain-changes` in Claude Code | the project's **exact atlas** (areas from real modules, entry points with their file and line, the files every request passes through) and a **CHANGES** card with a "Lesson about this change ▶" button |
 | archlens | Lector | **Ask Lector** on the map (text or voice) | a pack with the code of what you picked, how the pieces connect and what the change did to them; the installed Lector app starts the lesson within two seconds |
 | any chat | Lector | `/tolearn` | the chat's question, conclusions and key code, as a lesson waiting in the inbox |
 
-## Screens
-
-All screenshots show a small demo shop (an ASP.NET Core API, a MassTransit worker and a Next.js page) with one
-uncommitted change laid over it: customers can cancel an order, and the worker refunds it.
-
-| archlens | Lector |
-| --- | --- |
-| ![Map: modules, namespaces and type cards with their members](docs/images/archlens-map.jpg) | ![A slide with C# code and the live picture for the sentence being read](docs/images/lector-code-slide.jpg) |
-| Map: modules → namespaces → type cards; every member is listed, changed ones are coloured. | Code slides: the code beside the bullets, with the diagram and a live picture under them. |
-| ![Inspector: the new endpoint with its body, what it publishes, calls and callers](docs/images/archlens-inspector.jpg) | ![The project atlas from archlens with the explained change](docs/images/lector-project-changes.jpg) |
-| Inspector: every member opens to its body or its diff, with what it calls and who calls it. | The project atlas from archlens, with the CHANGES card and a lesson about the change. |
-| ![Flow: from the cancel endpoint through a message to the worker and the refund](docs/images/archlens-flow.jpg) | ![Entry points with Trace, glossary and patterns](docs/images/lector-project-atlas.jpg) |
-| Flow: a call graph that crosses message hops (publish → consume). | Entry points with **Trace ▶** along the real path, a glossary and the patterns found. |
-| ![Ask Lector: two connections and a type picked, with a question](docs/images/archlens-ask-lector.jpg) | ![Moving pictures: ready scenes of mechanisms playing, each with a lesson button](docs/images/lector-moving-pictures.jpg) |
-| Ask Lector: pick connections (arrows), cards and members, then ask by text or voice. | Moving pictures: 43 ready scenes (cache-aside, circuit breaker, outbox, RAG…); lessons also compose their own. |
-
 ## Quick start
 
-**archlens** (Python 3.10+, git):
+**archlens** (Python 3.10+ and git):
 
 ```powershell
 cd archlens
@@ -65,55 +105,67 @@ py -m venv .venv
 .venv\Scripts\archlens serve C:\path\to\repo
 ```
 
-Then open <http://127.0.0.1:7317> and pick a scope: uncommitted changes, staged, branch vs default, a pull request
-or any range. See [archlens/README.md](archlens/README.md).
+It opens <http://127.0.0.1:7317>, where you pick a scope. More in [archlens/README.md](archlens/README.md).
 
-**Lector** is a single HTML page that runs as a Claude artifact (claude.ai or the Claude desktop app): Claude writes
-the lessons and reads them aloud, within your Claude plan. `python lector/serve.py` opens the same page locally, and
-**Usage** can send those lessons to the Cursor plan instead, on Grok 4.7 low with a 256k context. See
-[lector/README.md](lector/README.md) for how to publish your own copy and install the `/tolearn` skill.
+**Lector** is one HTML page that runs as a Claude artifact, within your Claude plan. To run it locally, and to use a
+Cursor plan or the Chats list:
+
+```powershell
+python lector/serve.py
+```
+
+It opens at <http://127.0.0.1:7331>. How to publish your own copy and install `/tolearn`:
+[lector/README.md](lector/README.md).
+
+## The look
+
+Collage is the main look of both apps, and new screens are designed for it first. The Look list also has four side
+looks: Classic (black, for AR glasses, where black is see-through), Porcelain, Graphite and Two inks. The inks, the
+type and the rules for new pictures are in [docs/collage.md](docs/collage.md).
 
 ## Repository layout
 
 ```
 archlens/                 the map: Python backend (tree-sitter, git) + vanilla JS viewer (ELK layout)
-  archlens/               package: language extractors, git scopes, analyzer, notes, Lector bridge, server
-  archlens/web/           the viewer: index.html, app.js, app.css, looks.css, press.js (the figures and inks of the
-                          Collage look, also copied into Lector), vendored ELK
+  archlens/               package: language extractors, git scopes, analyzer, notes, review, MCP, server
+  archlens/web/           the viewer: index.html, app.js, app.css, vendored ELK
+    press.js              the printing press of Collage: 63 figures, 12 inks, printed diagrams
+    looks.css             Collage and the side looks
   tests/                  pytest suite
-  .claude/commands/       /explain-changes and /to-lector for Claude Code
+  .claude/commands/       /explain-changes, /explain-in-chat, /review-changes and /to-lector for Claude Code
 lector/
   index.html              the whole Lector app (one file, published as a Claude artifact)
   sync_press.py           copies press.js into index.html after an edit
-  serve.py                local server: choose Claude or Cursor as the usage source
+  serve.py                local server: Claude or Cursor as the usage source, and the Chats list
   tolearn/                the /tolearn skill as a Claude plugin
-docs/images/              screenshots used in the READMEs
+  tests/                  pytest suite
+docs/collage.md           the look: inks, type, motion, how to add a picture
+docs/images/              pictures used in the READMEs
 ```
 
 ## Design principles
 
-- **A ready picture, not a puzzle.** The first thing archlens shows for a change is the whole project with every
-  changed place numbered and explained in a readable callout, plus arrows that follow the story across modules.
-  Clicking around is for going deeper, not for finding out what happened.
+- **A ready picture, not a puzzle.** archlens shows the whole project with every changed place marked. Clicking
+  around is for going deeper, not for finding out what happened.
 - **Exact where possible, a model only where needed.** archlens parses code with tree-sitter and resolves calls,
-  messages and inheritance itself. Lector gets that exact map, so a model only writes prose and lessons, never
-  guesses which files a request passes through.
-- **Simple pictures that match the words.** Lector's diagrams are flat boxes and arrows, one part per bullet, and
-  the narration lights up exactly the part and the words it is about.
-- **Code first, games optional.** Lector's learning games (guessing first, predictions, recall questions, spaced
-  review) follow well-studied effects, but they can all be switched off: the main job is understanding code.
-- **Your data stays yours.** Lector keeps lessons in a database only you can read, keeps project code in the
-  browser, and sends only an outline and the parts you open to the model.
+  messages and inheritance itself. A model only writes prose and lessons; it never guesses which files a request
+  passes through.
+- **Pictures that say what the words say.** Each bullet owns one part of the diagram, and an engraving stands beside
+  the thing it names. When a sentence describes a mechanism, the picture plays it.
+- **Colour belongs to the drawings.** The page stays black on paper, so the eye goes to the picture.
+- **Code first, games optional.** The learning games follow well-studied effects, and all of them can be switched off.
+- **Your data stays yours.** Lector keeps lessons in a database only you can read and project code in the browser. It
+  sends the model only an outline and the parts you open.
 
 ## Status
 
-Both are working tools, tested on real projects (C#, TypeScript, Python). archlens has a pytest suite.
-Lector is a single page with no build step. archlens reads code syntactically with tree-sitter, not with a
-compiler: calls through dynamic dispatch or into frameworks are listed as external.
+Both are working tools, tested on real projects (C#, TypeScript, Python), and both have a pytest suite. Neither has a
+build step. archlens reads code syntactically with tree-sitter, not with a compiler: calls through dynamic dispatch or
+into frameworks are listed as external.
 
 ## Licenses
 
 archlens vendors [ELK](https://eclipse.dev/elk/) (elkjs 0.10.0, EPL-2.0); its license is in
-`archlens/archlens/web/vendor/ELK-LICENSE.md`. Lector loads DOMPurify and Google Fonts from CDNs;
-archlens loads Google Fonts in its Collage look only. No license has
-been chosen yet for the rest of this repository.
+`archlens/archlens/web/vendor/ELK-LICENSE.md`. Both apps load Google Fonts, archlens only in Collage, with system
+faces when there is no network; Lector also loads DOMPurify from a CDN. No license has been chosen yet for the rest of
+this repository.

@@ -1,21 +1,23 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-look="kolaz">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
 <title>Lector</title>
-<meta name="claude:search" content="Narrated lesson player for a .NET engineer learning AI and machine learning: type a topic and Claude builds slides with a simple diagram, short bullets, an optional C# snippet and narration read aloud, advancing on their own. Each part of the diagram and its bullet light up while the narrator explains it. Send a chat thread here with /tolearn, paste code, or drop source files to get a lesson that walks through it. Select any phrase or click a diagram label to grow a deeper branch; questions about the whole topic grow new branches too, and a drawn topic tree lets you return to any branch, and a park view shows every topic as a small tree. Ask a question about any selected fragment, too. While the narrator speaks, the diagram zooms to the part being explained, the exact words light up, and a small live picture changes with each sentence. It also asks you to guess before a lesson, checks recall with short questions and AI feedback, asks you to explain each branch in your own words, and schedules spaced reviews. Ask by voice or text. Black background for AR glasses, live captions, a metro-line progress bar and token costs. Like an automatic lecture, a narrated slideshow or an audiobook with pictures.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2710%27 fill=%27none%27 stroke=%27%23ffb400%27 stroke-width=%276%27/%3E%3C/svg%3E">
+<meta name="claude:search" content="Narrated lesson player for a .NET engineer learning AI and machine learning: type a topic and Claude builds slides with a simple diagram, short bullets, an optional C# snippet and narration read aloud, advancing on their own. Each part of the diagram and its bullet light up while the narrator explains it. Send a chat thread here with /tolearn, paste code, or drop source files to get a lesson that walks through it. Select any phrase or click a diagram label to grow a deeper branch; questions about the whole topic grow new branches too, and a drawn topic tree lets you return to any branch, and a park view shows every topic as a small tree. Ask a question about any selected fragment, too. While the narrator speaks, the diagram zooms to the part being explained, the exact words light up, and a small live picture changes with each sentence. It also asks you to guess before a lesson, checks recall with short questions and AI feedback, asks you to explain each branch in your own words, and schedules spaced reviews. Ask by voice or text. Printed like a collage: cream paper, engraved figures that move and flat inks, a new pair on every slide. A plain black look for AR glasses, live captions, a metro-line progress bar and token costs. Like an automatic lecture, a narrated slideshow or an audiobook with pictures.">
+<meta name="theme-color" content="#f7f4ed">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23f7f4ed%27/%3E%3Ccircle cx=%2714%27 cy=%2714%27 r=%2711%27 fill=%27%23f0913a%27/%3E%3Cpath d=%27M28.5 20.5L20.7 20.4L21.4 28.2L16.6 22.0L11.0 27.4L12.8 19.8L5.1 18.8L12.2 15.5L8.2 8.8L15.2 12.3L17.9 5.0L19.5 12.6L26.9 10.2L22.0 16.3Z%27 fill=%27%231a1917%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=JetBrains+Mono:wght@400;600&family=Gloock&family=Schibsted+Grotesk:wght@400;500;700;800&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Spline+Sans+Mono:wght@400;600&display=swap" rel="stylesheet">
 <script>
+// Collage is the look of the page; another one is used only when it was chosen in the Look list
 try {
   var look = JSON.parse(localStorage.getItem('lector.v1.look') || '""');
-  if (!look || (look === 'current' && !localStorage.getItem('lector.v1.lookPicked'))) look = 'kolaz';
-  if (look === 'kolaz' || look === 'porcelana' || look === 'grafit' || look === 'tusze') document.documentElement.dataset.look = look;
-} catch (e) { document.documentElement.dataset.look = 'kolaz'; }
+  if (look === 'porcelana' || look === 'grafit' || look === 'tusze') document.documentElement.dataset.look = look;
+  else if (look === 'current' && localStorage.getItem('lector.v1.lookPicked')) delete document.documentElement.dataset.look;
+} catch (e) {}
 </script>
 <style>
 :root{color-scheme:dark;--bg:#000;--chrome:#0e1116;--line:#232a36;--ink:#f4f6f8;--mute:#8b95a5;--amber:#ffb400;--blue:#4d8dff;--green:#19c37d;--red:#ff5a4f}
@@ -48,6 +50,7 @@ select{height:44px;border-radius:10px;border:1px solid #2f3846;background:#000;p
 .ghost{height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--amber);background:transparent;color:var(--amber);font-weight:800}
 .go .extra{display:none}
 .go.open .extra{display:inline-flex}
+html[data-look] .cl{display:none}
 body.review{--bg:#0d1117;--chrome:#161b22;--line:#30363d;--ink:#e6edf3}
 body.review #src,body.review #topic,body.review #q,body.review select{background:#0d1117}
 .codein{max-width:1400px;margin:10px auto 0;display:grid;gap:8px}
@@ -85,7 +88,7 @@ body.review #src,body.review #topic,body.review #q,body.review select{background
 <select id="len" aria-label="Length"><option value="3">Skim · 3 slides</option><option value="5">5 slides</option><option value="8" selected>8 slides</option><option value="12">12 slides</option></select>
 <select id="lang" aria-label="Lesson language"><option value="en">Lesson in English</option><option value="pl">Lesson in Polish</option></select>
 <select id="provider" aria-label="Usage source"><option value="claude">Usage: Claude</option><option value="cursor">Usage: Cursor</option></select>
-<select id="look" aria-label="Look"><option value="kolaz">Look: Collage</option><option value="current">Look: Current</option><option value="porcelana">Look: Porcelain</option><option value="grafit">Look: Graphite</option><option value="tusze">Look: Two inks</option></select>
+<select id="look" aria-label="Look" title="Collage is the main look. Classic has a black background for AR glasses"><option value="kolaz" selected>Look: Collage</option><optgroup label="Other looks"><option value="current">Look: Classic</option><option value="porcelana">Look: Porcelain</option><option value="grafit">Look: Graphite</option><option value="tusze">Look: Two inks</option></optgroup></select>
 <select id="tier" aria-label="Model"><option value="default">Standard model</option><option value="complex">Best model</option></select>
 <span class="spend" id="cursorModel" hidden>Grok 4.7 · Low · 256k</span>
 <button type="button" class="ghost" id="signClaude" hidden>Sign in to Claude</button>
@@ -121,7 +124,7 @@ body.review #src,body.review #topic,body.review #q,body.review select{background
 <label>Auto-advance <select id="sAuto"><option value="on">On</option><option value="off">Off</option></select></label>
 <label>Live pictures <select id="sLive"><option value="on">On</option><option value="off">Off</option></select></label>
 <label>Captions <select id="sCc"><option value="auto">Auto: EN on, PL off</option><option value="on">On</option><option value="off">Off</option></select></label>
-<label>Theme <select id="sTheme"><option value="focus">Focus</option><option value="review">Review</option></select></label>
+<label class="cl">Classic background <select id="sTheme"><option value="focus">Black</option><option value="review">Dark grey, for reading code</option></select></label>
 </div>
 <div class="inbox" id="resumeBar" hidden><span>Continue</span><b id="resumeText"></b><button type="button" class="btn" id="resumeGo">Resume</button><button type="button" class="sm" id="resumeHide">Dismiss</button></div>
 <div class="row scroll" id="recent" hidden></div>
@@ -1423,13 +1426,13 @@ Moving pictures (prefer a preset when the mechanism is one of them, then the for
 {"gate": {"item":"request","rule":"valid token?","ok":false}}: a check that lets something through ("ok": true) or stops it ("ok": false) (auth, validation, rate limit, circuit breaker); "rule" max 4 words;
 {"graph": {"nodes":["Controller","Service","Repo","DbContext"],"edges":[[0,1],[1,2],[2,3]],"path":[0,1,2,3]}}: who calls or depends on whom, 3 to 6 nodes, edges as [from, to] indexes; "path" lights a route (dependency injection, call chain, routing);
 {"morph": {"from":"JSON text","via":"deserialize","to":"Order object"}}: one form turned into another (parsing, mapping, serialization, text to embedding);
-{"scene": {"n":[{"id":"api","l":"API","i":"api","at":[0,1]},{"id":"db","l":"SQL","i":"db","at":[4,1]}],"s":[{"go":["api","db"],"t":"SELECT"},{"mark":"db","t":"✓"},{"go":["db","api"],"t":"3 rows","c":"g"}]}}: your own moving picture of any other mechanism: 2 to 7 nodes ("at": [column 0 to 4, row 0 to 2]; "i" a pictogram, optional), then 1 to 10 steps played in order: "go" moves a token labelled "t" along the listed nodes ("back": true brings it back; "wait": n parks it before the last node for the next n steps), "hit" turns a node to colour "c" (a, b, g, r) to show its new state, "mark" puts a badge "t" on a node (✓, ✗, a number or one word), "and": true starts a step together with the one before;
+{"scene": {"n":[{"id":"api","l":"API","i":"api","at":[0,1]},{"id":"db","l":"SQL","i":"db","at":[4,1]}],"s":[{"go":["api","db"],"t":"SELECT"},{"mark":"db","t":"✓"},{"go":["db","api"],"t":"3 rows","c":"g"}]}}: your own moving picture of any other mechanism: 2 to 7 nodes ("at": [column 0 to 4, row 0 to 2]; "i" a pictogram, optional), then 1 to 10 steps played in order: "go" moves a token labelled "t" along the listed nodes ("back": true brings it back; "wait": n parks it before the last node for the next n steps), "hit" reprints a node in the ink of "c" (a main, b another state, g good, r bad) to show its new state, "mark" puts a badge "t" on a node (✓, ✗, a number or one word), "and": true starts a step together with the one before;
 Still pictures:
 {"flow": ["A", {"l":"B","i":"db"}, "C"]}: 2 to 4 steps, max 2 words each, for something that moves through steps; a step may carry a pictogram name (from the diagram list) in "i";
 {"vs": [{"l":"label","v":300,"u":"ms"},{"l":"label","v":10,"u":"ms"}]}: 2 or 3 bars comparing real amounts;
 {"num": {"v":"1536","l":"max 5 words"}}: one number that matters, with its unit in "v";
 {"seq": ["chip","chip"], "on": 1}: 2 to 8 short chips (tokens, list items, characters, layers); "on" is the index of the one that matters, optional;
-{"map": [{"l":"dog","x":0.2,"y":0.3,"c":"b"}]}: 2 to 6 labelled points on a plane, x and y from 0 to 1, c one of a, b, g, r (amber, blue, green, red); close points mean similar things: vectors, embeddings, clusters, distances; add "q": index of the query point, next to "map", to draw lines to its nearest points (similarity search);
+{"map": [{"l":"dog","x":0.2,"y":0.3,"c":"b"}]}: 2 to 6 labelled points on a plane, x and y from 0 to 1, c a letter for the group: a, b, g or r, each printed in its own ink; close points mean similar things: vectors, embeddings, clusters, distances; add "q": index of the query point, next to "map", to draw lines to its nearest points (similarity search);
 {"term": {"w":"word","d":"max 8 words"}}: a new term, at the moment it is first used;
 {"vars": [{"n":"name","v":"current value","c":true}]}: 1 to 5 variables and their values at this line, like a debugger watch window; "c": true on the ones this line changes; for walking through code;
 {"svg": "<svg viewBox='0 0 400 200' xmlns='http://www.w3.org/2000/svg'>…</svg>"}: only when nothing above fits; same drawing rules as the diagram, max 5 labels.`;
@@ -1437,17 +1440,19 @@ function slideSpec(){const on=LS.live!=='off',g=gamesOn();return SLIDE.replace('
 function exampleLine(){const o=Object.assign({},EXAMPLE_O);if(!gamesOn()||LS.guess!=='on')delete o.pre;if(!gamesOn()||LS.checks==='off')delete o.check;return JSON.stringify(o)}
 const planJ=s=>s.replace('@J@',gamesOn()&&LS.explain==='junior'?', "junior": "one naive question a junior developer would ask about this, in the lesson language"':'');
 const DIAGRAM=`Diagram rules:
-- One <svg viewBox='0 0 800 450' xmlns='http://www.w3.org/2000/svg'>, shown on pure black, transparent background.
+- One <svg viewBox='0 0 800 450' xmlns='http://www.w3.org/2000/svg'>, no background rectangle. The page prints the drawing on cream paper: boxes become cut paper, arrows become pen lines, and an engraved figure is added beside the names of things. You draw the plain structure; the page adds the art.
 - It must show exactly what the bullets say: one group <g data-s='k'> per bullet k holding that bullet's shapes, label and arrows; label each part with the key word of its bullet. Keep shared elements outside the groups and few.
 - Pick the form that fits the content: a process → steps left to right with arrows; parts of a system → labelled boxes with connections; a comparison → two columns; a cycle → a loop of arrows; layers → stacked bars; amounts → bars with values; vectors or embeddings → points on a plane. When the narration uses an example, show its concrete values (a real number, name or file).
-- Simple and flat: rectangles, circles, lines, arrows, short text and pictograms from the list below. No clip-art, scenery, characters, gradients, shadows or filters.
-- Pictograms: never draw your own; use <use href='#NAME' x='…' y='…' width='64' height='64' stroke='#4d8dff'/> (48 to 96 px, stroke in any palette colour) with NAME one of: db, server, doc, user, browser, api, queue, model, vector, cache, lock, key, clock, cloud, search, gear, code, chat, msg, check, cross, warn, folder, chart, table, endpoint, consumer, migration, test. Use one where it identifies a real thing (a database, a user, a document, a model), with its label under it; at most 6 per diagram.
+- Simple and flat: rectangles, circles, lines, arrows, short text and pictograms from the list below. Draw no clip-art, scenery, characters, gradients, shadows or filters.
+- Room for the engravings: a box labelled with a thing (user, browser, API, server, database, cache, queue, model, vector, document, message, key, filter, clock, cloud) gets its figure by itself, for up to 5 boxes in a drawing. Keep such a box 60 to 90 px tall and leave 100 to 180 px of empty space above or below it; the figure goes there. Do not put a pictogram in that box as well, and do not fill the whole canvas with boxes.
+- Pictograms: never draw your own; use <use href='#NAME' x='…' y='…' width='64' height='64' stroke='#4d8dff'/> (64 to 96 px, stroke in any palette colour; it is printed as an engraving) with NAME one of: db, server, doc, user, browser, api, queue, model, vector, cache, lock, key, clock, cloud, search, gear, code, chat, msg, check, cross, warn, folder, chart, table, endpoint, consumer, migration, test. Use one where it identifies a real thing (a database, a user, a document, a model), with its label under it; at most 6 per diagram.
 - Layouts that work: steps left to right; a request and its answer between services as a sequence (one column per service, numbered arrows going down); before and after side by side; a table of 2 to 4 columns for a comparison; nested boxes for something inside something else.
-- Colours: #ffffff text, #8b95a5 secondary text, #ffb400 amber (main), #4d8dff blue, #19c37d green, #ff5a4f red; fills only #161b24 or none; strokes 3 to 6 wide.
+- Colours are codes for a role, not what the viewer sees, because every slide is printed in its own pair of inks: stroke #ffb400 the main thing (at most 2 boxes), #4d8dff an ordinary part, #19c37d the good result (printed solid black, so at most 2 boxes), #ff5a4f an error, a loss or a risk, #8b95a5 something in the background; text #ffffff, secondary text #8b95a5; fills only #161b24 or none; strokes 3 to 6 wide.
+- Never name a colour in titles, bullets, labels or narration ("the blue box"); name the thing itself.
 - Text 20 to 40, max 5 words per label, max 12 labels. Keep 30 px margins, align to a simple grid, and never let a label overlap a shape, a line or another label.
 - Arrows: a <marker> in <defs>, used with marker-end. Every arrow means something (data, a call, a step) and has a short label where that is not obvious.
 - Single quotes for every SVG attribute. Style only with attributes; never a style or class attribute, <style>, <image>, <foreignObject>, scripts or links (<use> only for the pictograms). Complete, valid XML.`;
-function lessonPrompt(topic,n,lang,lvl){return `You write a narrated visual lesson. The viewer watches slides on AR glasses and listens to a narrator; slides advance by themselves. While each sentence is spoken, the page highlights the diagram part and the bullet it is about, so picture, bullets and narration must match one to one.
+function lessonPrompt(topic,n,lang,lvl){return `You write a narrated visual lesson. The viewer watches slides and listens to a narrator; slides advance by themselves. While each sentence is spoken, the page highlights the diagram part and the bullet it is about, so picture, bullets and narration must match one to one.
 Topic: ${topic}
 Viewer level: ${LV[lvl]||LV.beginner}
 Language of every text (titles, bullets, narration, SVG labels, code comments): ${langName(lang)}
@@ -1478,7 +1483,7 @@ function codeLinePrompt(src,focus,n,lang,lvl){return `You turn code into a narra
 ${numbered(src)}
 MATERIAL>>>
 
-The viewer watches slides on AR glasses and listens to a narrator; slides advance by themselves. On code slides the code fills the left half of the screen, and the line being read is highlighted with your margin note next to it.
+The viewer watches slides and listens to a narrator; slides advance by themselves. On code slides the code fills the left half of the screen, and the line being read is highlighted with your margin note next to it.
 ${focus?`The viewer especially wants to understand: ${focus}\n`:''}Viewer level: ${LV[lvl]||LV.beginner}
 Language of every text (titles, bullets, narration, notes, SVG labels): ${langName(lang)}. Keep the code and its identifiers as they are.
 Slides: exactly ${n}.
@@ -1510,7 +1515,7 @@ function codePrompt(src,focus,n,lang,lvl,skim){return `You turn code into a narr
 ${numbered(src)}
 MATERIAL>>>
 
-The viewer watches slides on AR glasses and listens to a narrator; slides advance by themselves. While each sentence is spoken, the page highlights the diagram part and the bullet it is about, so picture, bullets and narration must match one to one.
+The viewer watches slides and listens to a narrator; slides advance by themselves. While each sentence is spoken, the page highlights the diagram part and the bullet it is about, so picture, bullets and narration must match one to one.
 ${focus?`The viewer especially wants to understand: ${focus}\n`:''}Viewer level: ${LV[lvl]||LV.beginner}
 Language of every text (titles, bullets, narration, SVG labels, code comments you add): ${langName(lang)}. Keep the code and its identifiers as they are.
 Slides: exactly ${n}.
@@ -1549,7 +1554,7 @@ ${numbered(x.material)}
 MATERIAL>>>
 
 Teach the topic of the chat, not a line-by-line tour of the code: the question the chat was about, its answer, and the reasons behind it. Use the code as evidence, quoting only the few lines that show each point.
-The viewer watches slides on AR glasses and listens to a narrator; slides advance by themselves. While each sentence is spoken, the page highlights the diagram part and the bullet it is about, so picture, bullets and narration must match one to one.
+The viewer watches slides and listens to a narrator; slides advance by themselves. While each sentence is spoken, the page highlights the diagram part and the bullet it is about, so picture, bullets and narration must match one to one.
 Viewer level: ${LV[lvl]||LV.beginner}
 Language of every text (titles, bullets, narration, SVG labels, code comments you add): ${langName(lang)}. Keep the code and its identifiers as they are.
 Slides: exactly ${n}.
@@ -2795,7 +2800,7 @@ function diffPrompt(src,focus,n,lang,lvl){return `You explain a code change (a g
 ${numbered(src)}
 MATERIAL>>>
 
-The viewer watches slides on AR glasses and listens to a narrator; slides advance by themselves. In the code panel, added lines are green and removed lines are red.
+The viewer watches slides and listens to a narrator; slides advance by themselves. In the code panel, added and removed lines are marked.
 ${focus?`The viewer especially wants to understand: ${focus}\n`:''}Viewer level: ${LV[lvl]||LV.beginner}
 Language of every text (titles, bullets, narration, notes, SVG labels): ${langName(lang)}. Keep the code and its identifiers as they are.
 Slides: exactly ${n}.
@@ -4120,7 +4125,8 @@ function watchInbox(db){
 /* ---------- archlens bridge: in the Lector desktop app, packs sent from the archlens map start lessons here ---------- */
 const ARCH_DIR='~/.archlens/outbox';
 let DESK=null,archState='off',archBusy=false;
-function drawAppIcon(){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,256,256);g.lineWidth=44;g.strokeStyle='#ffb400';g.beginPath();g.arc(128,128,78,0,Math.PI*2);g.stroke();return c.toDataURL('image/png')}
+function drawAppIcon(){const cv=Press.canvas(256,256),d=Press.canvas(256,256),g=cv.getContext('2d'),q=d.getContext('2d');q.beginPath();q.arc(112,112,86,0,Math.PI*2);q.fill();
+  g.fillStyle=Press.C.paper;g.beginPath();g.roundRect(0,0,256,256,56);g.fill();g.drawImage(Press.ink(d,Press.INK.orange,{scale:1.5,holes:.03}),0,0);g.fillStyle=Press.C.ink;Press.star(g,136,136,98);return cv.toDataURL('image/png')}
 async function archBridge(){
   let d=null;try{d=await claude.use('desktop')}catch(e){}
   DESK=d;
@@ -4301,10 +4307,11 @@ function skinRoot(root){
   });
 }
 function applyLook(id,redraw){
-  const look=id==='kolaz'||id==='porcelana'||id==='grafit'||id==='tusze'?id:'current';
+  const look=id==='current'||LOOKS[id]?id:'kolaz';
   if(look==='current')delete document.documentElement.dataset.look;else document.documentElement.dataset.look=look;
   put('look',look);
   const sel=$('look');if(sel)sel.value=look;
+  document.querySelector('meta[name=theme-color]').content={kolaz:'#f7f4ed',porcelana:'#e9ecf0',grafit:'#18191b',tusze:'#eef0f7'}[look]||'#000000';
   if(!redraw)return;
   if(view==='slides'&&L&&L.slides[cur])render(cur);
   else if(view==='tree')drawTree();
@@ -4313,7 +4320,7 @@ function applyLook(id,redraw){
   else if(view==='atlas')renderAtlas();
   else if(view==='patterns'&&patMode==='pics')renderPics();
 }
-{const k=get('look','');applyLook(!k||(k==='current'&&!get('lookPicked',false))?'kolaz':k)}
+{const k=get('look','');applyLook(k==='current'&&!get('lookPicked',false)?'kolaz':k)}
 $('look').addEventListener('change',()=>{put('lookPicked',true);applyLook($('look').value,true)});
 render(0);recent();icon();archBridge();
 }

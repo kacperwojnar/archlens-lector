@@ -1,18 +1,20 @@
+![archlens + Lector](../docs/images/cover.gif)
+
 # archlens
 
 An interactive architecture map of any repository, with the changes from your working tree, a branch or a
 pull request laid over it.
 
-The map shows modules (projects), namespaces or folders, and types as cards. Each card lists the type's members.
-Each member opens to its body. The changes are coloured on top: added, modified, removed, plus the unchanged code
-that depends on what changed. Flow view follows a method through what it calls, the messages it publishes and the
+Each module (project) is a sheet of coloured paper with an engraving on its edge. On it lie the namespaces or folders,
+and every type is a paper card that lists its members. Each member opens to its body. Card headers carry the change:
+green added, yellow modified, red removed, and a lilac edge for unchanged code that depends on what changed. Flow view follows a method through what it calls, the messages it publishes and the
 consumers that handle them, so you can see how a change travels through the system.
 
-![The whole project map with the change explained place by place](../docs/images/archlens-explained-changes.jpg)
+![The whole project map: a sheet for each module, a card for each type, orange bands for messages](../docs/images/archlens-map.jpg)
 
 | | |
 | --- | --- |
-| ![Type cards with their members](../docs/images/archlens-map.jpg) | ![The inspector: a member's body, what it publishes and calls, who calls it](../docs/images/archlens-inspector.jpg) |
+| ![One step of the change explained on the map](../docs/images/archlens-explained-changes.jpg) | ![The inspector: a member's body, what it publishes and calls, who calls it](../docs/images/archlens-inspector.jpg) |
 | ![Flow from an endpoint through a message to its consumer](../docs/images/archlens-flow.jpg) | ![Ask Lector: connections and a type picked, with a question](../docs/images/archlens-ask-lector.jpg) |
 
 ## Install
@@ -31,7 +33,8 @@ Requires Python 3.10+ and git. The `gh` CLI is optional: it only adds titles and
 archlens serve C:\path\to\repo
 ```
 
-This opens <http://127.0.0.1:7317>. Pick the scope in the top bar:
+This opens <http://127.0.0.1:7317>. Pick the scope in the top bar (it stays in the address, so `#scope=pr&pr=42` opens
+that pull request):
 
 | scope | base → head | for |
 | --- | --- | --- |
@@ -63,7 +66,7 @@ The main view of a change is the whole project map with the change explained on 
 - every place that changed carries a number on the map;
 - the same number labels a callout at the side, which says in plain words what changed there, shows the
   changed line or two, and says why (or what to watch out for);
-- yellow arrows follow the story across modules, for example button → endpoint → message → consumer.
+- thick arrows follow the story across modules, for example button → endpoint → message → consumer.
 
 The callouts stay readable at any zoom and never cover each other. When they don't fit, they tighten up and
 clean-ups fold to their title; hovering a callout shows all of it. Click a callout to open the full code and
@@ -95,6 +98,12 @@ step's target when that target has a changed line. Anything still wrong is liste
 On the map, Previous step and Next step, or the arrow keys, show one step at a time and keep the code panel closed so the path stays visible. Show all steps brings the other notes back. Escape does the same. `/explain-in-chat` tells the agent to reply
 with that brief only. Each note can carry `before` and `after`, so the map and the description say what
 changed instead of listing symbols.
+
+## Questions on the map
+
+The **?** button asks about the architecture in plain words: "who consumes OrderPlaced?", "what breaks if I change
+Place?". The answer comes from a model, in a few sentences. **Usage** in the top bar chooses where it runs: your Claude
+plan (through the signed-in Claude Code) or your Cursor plan (Grok 4.7, effort low, context 256k).
 
 ## Architecture questions in chat
 
@@ -161,7 +170,7 @@ browser's voice reads its note. `Esc` stops it.
 
 Pick what you want explained, as many pieces as you like:
 
-- **connections**: click an arrow between two cards (it turns purple);
+- **connections**: click an arrow between two cards (it turns solid black);
 - **cards** and **members**: Shift+click (or Ctrl+click) them on the map, or Shift+click steps in **Flow**;
 - **the selection**: press `A`, or **Ask Lector about this ↗** in the inspector.
 
@@ -195,13 +204,20 @@ that touch your other picks, not every private helper.
 - **Voice**: 🎙 next to search, the Explorer filter and Ask Lector (Chrome or Edge). Say a name and it is joined
   into one word, so "worktree snapshot" finds `WorktreeSnapshot`; in Ask Lector the question is sent as soon as
   you stop speaking.
-- **Looks**: the Look list in the top bar. **Collage** is the default: every module is a sheet of coloured paper
-  with an engraving on its edge, cards are white slips, and a small envelope travels along each message. Card
-  headers carry the change: green added, yellow modified, red removed, a lilac edge for impacted. Current, Porcelain,
-  Graphite and Two inks are still in the list. Collage loads its typefaces from Google Fonts and uses system
-  faces when there is no network; the other looks load nothing.
+- **Display** panel: what the map draws (notes, rule findings, tests, relations), how many members a card lists, and
+  whether unchanged cards step back or keep full strength.
 - Keys: `/` search, `F` fit, `C` focus on changes, `N` explanations on or off, `P` play them, `A` ask Lector about
   the selection, `Esc` clear the selection.
+
+## The look
+
+archlens is printed in **Collage**, the look it shares with [Lector](../lector/): sheets of coloured paper, engraved
+figures, black pen lines, and a small envelope that travels along each message. A sheet never takes the ink of a status,
+so green, yellow, red and lilac on a card always mean a change. Exported files have the same look.
+
+The typefaces come from Google Fonts, with system faces when there is no network. The Look list in the top bar also has
+four side looks that load nothing: Classic (dark), Porcelain, Graphite and Two inks. The inks, the type and the rules
+are in [docs/collage.md](../docs/collage.md).
 
 ## What it understands
 

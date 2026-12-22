@@ -1,18 +1,20 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-look="kolaz">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>archlens</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23f7f4ed%27/%3E%3Cpath d=%27M3 4L25 3L26 25L4 26Z%27 fill=%27%238fc3e6%27/%3E%3Cpath d=%27M28.5 20.5L20.7 20.4L21.4 28.2L16.6 22.0L11.0 27.4L12.8 19.8L5.1 18.8L12.2 15.5L8.2 8.8L15.2 12.3L17.9 5.0L19.5 12.6L26.9 10.2L22.0 16.3Z%27 fill=%27%231a1917%27/%3E%3C/svg%3E">
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="looks.css">
 <script>
 (function () {
-  // Collage is the default; "current" counts only when it was chosen in the list
-  var look = null, picked = null;
-  try { look = localStorage.getItem('archlens.look'); picked = localStorage.getItem('archlens.lookPicked'); } catch (e) {}
-  if (look === 'porcelana' || look === 'grafit' || look === 'tusze') document.documentElement.dataset.look = look;
-  else if (look !== 'current' || !picked) document.documentElement.dataset.look = 'kolaz';
+  // Collage is the look of the page; another one is used only when it was chosen in the Look list
+  try {
+    var look = localStorage.getItem('archlens.look');
+    if (look === 'porcelana' || look === 'grafit' || look === 'tusze') document.documentElement.dataset.look = look;
+    else if (look === 'current' && localStorage.getItem('archlens.lookPicked')) delete document.documentElement.dataset.look;
+  } catch (e) { /* no storage */ }
 })();
 </script>
 <!--ARCHLENS:HEAD-->
@@ -46,12 +48,14 @@
     <option value="claude">Usage: Claude</option>
     <option value="cursor">Usage: Cursor</option>
   </select>
-  <select id="lookSelect" aria-label="Look" title="Look of the map and the panels">
-    <option value="kolaz">Look: Collage</option>
-    <option value="current">Look: Current</option>
-    <option value="porcelana">Look: Porcelain</option>
-    <option value="grafit">Look: Graphite</option>
-    <option value="tusze">Look: Two inks</option>
+  <select id="lookSelect" aria-label="Look" title="Look of the map and the panels. Collage is the main one">
+    <option value="kolaz" selected>Look: Collage</option>
+    <optgroup label="Other looks">
+      <option value="current">Look: Classic</option>
+      <option value="porcelana">Look: Porcelain</option>
+      <option value="grafit">Look: Graphite</option>
+      <option value="tusze">Look: Two inks</option>
+    </optgroup>
   </select>
   <span id="usageNote" class="usage-note" hidden></span>
   <button id="signIn" class="btn" type="button" hidden>Sign in</button>
@@ -72,9 +76,9 @@
     <section id="tab-explorer" class="tab-body" hidden></section>
     <section id="tab-display" class="tab-body" hidden>
       <div class="opt-group">
-        <h4>Theme</h4>
-        <label class="opt"><input type="radio" name="optTheme" value="focus" checked> Focus: one step, the rest dimmed</label>
-        <label class="opt"><input type="radio" name="optTheme" value="review"> Review: brighter cards for reading code</label>
+        <h4>Unchanged cards</h4>
+        <label class="opt"><input type="radio" name="optTheme" value="focus" checked> Step back, so the change stands out</label>
+        <label class="opt"><input type="radio" name="optTheme" value="review"> Full strength, for reading code</label>
       </div>
       <div class="opt-group">
         <h4>Focus</h4>
