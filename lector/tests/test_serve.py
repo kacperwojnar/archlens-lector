@@ -485,6 +485,44 @@ def test_grok_cli_sessions_are_listed(server, tmp_path, monkeypatch):
     assert "diff" in chat["turns"][1]["text"]
 
 
+def test_molten_cursor_sessions_are_listed(server, tmp_path, monkeypatch):
+    import sqlite3
+
+    index = tmp_path / "molten-search-index.sqlite"
+    con = sqlite3.connect(index)
+    con.execute(
+        "CREATE TABLE sessions (id INTEGER, session_id TEXT, title TEXT, updated_at INTEGER, workspace TEXT, side_chat INTEGER)"
+    )
+    con.execute(
+        "CREATE TABLE turns (session INTEGER, turn INTEGER, user TEXT, steps TEXT)"
+    )
+    con.execute(
+        "INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?)",
+        (208, "bc-44ce194a-f2c3-4eca-9a66-ef655d38e8ce", "Woda czy alkohol", 1_797_792_632_102, "kacper-wojnar/tmp-demo", 0),
+    )
+    con.execute(
+        "INSERT INTO turns VALUES (?, ?, ?, ?)",
+        (208, 1, "Woda czy alkohol", '[{"text":"Woda jest lepszym wyborem na co dzien."}]'),
+    )
+    con.commit()
+    con.close()
+    monkeypatch.setenv("LECTOR_CURSOR_PROJECTS", str(tmp_path / "no-cursor"))
+    monkeypatch.setenv("LECTOR_CURSOR_DB", str(tmp_path / "missing.vscdb"))
+    monkeypatch.setenv("LECTOR_CURSOR_CHATS", str(tmp_path / "no-cli"))
+    monkeypatch.setenv("LECTOR_CLAUDE_PROJECTS", str(tmp_path / "no-claude"))
+    monkeypatch.setenv("LECTOR_MOLTEN_INDEX", str(index))
+    status, body = get(server, "/api/chats")
+    data = json.loads(body)
+    assert status == 200
+    titles = {item["title"] for item in data["chats"]}
+    assert "Woda czy alkohol" in titles
+    _, opened = get(server, "/api/chats/cursor/bc-44ce194a-f2c3-4eca-9a66-ef655d38e8ce")
+    chat = json.loads(opened)["chat"]
+    assert chat["title"] == "Woda czy alkohol"
+    assert chat["turns"][0]["text"] == "Woda czy alkohol"
+    assert "Woda jest lepszym" in chat["turns"][1]["text"]
+
+
 def test_login_starts_cursor_sign_in(server):
     status, body = post(server, "/api/login", {"provider": "cursor"})
     assert status == 200
