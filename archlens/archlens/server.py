@@ -16,7 +16,7 @@ from .gitscope import GitError, git, list_branches, list_prs, repo_info, resolve
 from .notes import load_notes, notes_path, outbox_add, outbox_pending, scope_key
 
 WEB = os.path.join(os.path.dirname(__file__), "web")
-STATIC = {"/app.js": "application/javascript", "/app.css": "text/css", "/looks.css": "text/css",
+STATIC = {"/app.js": "application/javascript", "/press.js": "application/javascript", "/app.css": "text/css", "/looks.css": "text/css",
           "/vendor/elk.bundled.js": "application/javascript"}
 LIVE_SCOPES = {"none", "worktree", "staged", "branch"}
 

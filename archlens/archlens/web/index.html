@@ -7,10 +7,13 @@
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="looks.css">
 <script>
-try {
-  var look = localStorage.getItem('archlens.look');
+(function () {
+  // Collage is the default; "current" counts only when it was chosen in the list
+  var look = null, picked = null;
+  try { look = localStorage.getItem('archlens.look'); picked = localStorage.getItem('archlens.lookPicked'); } catch (e) {}
   if (look === 'porcelana' || look === 'grafit' || look === 'tusze') document.documentElement.dataset.look = look;
-} catch (e) {}
+  else if (look !== 'current' || !picked) document.documentElement.dataset.look = 'kolaz';
+})();
 </script>
 <!--ARCHLENS:HEAD-->
 </head>
@@ -44,6 +47,7 @@ try {
     <option value="cursor">Usage: Cursor</option>
   </select>
   <select id="lookSelect" aria-label="Look" title="Look of the map and the panels">
+    <option value="kolaz">Look: Collage</option>
     <option value="current">Look: Current</option>
     <option value="porcelana">Look: Porcelain</option>
     <option value="grafit">Look: Graphite</option>
@@ -166,6 +170,7 @@ try {
 
 <script src="vendor/elk.bundled.js"></script>
 <!--ARCHLENS:MODEL-->
+<script src="press.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

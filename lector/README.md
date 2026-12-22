@@ -112,13 +112,13 @@ SDKs). The prompt forbids inventing APIs or numbers.
 A live picture can be a small animation of the mechanism the narrator is describing, labelled with the lesson's
 own example (`user 42`, `Redis`, `429`) in the lesson's language. There are three layers:
 
-1. **Ready scenes (presets)**: 50 ready pictures, including change pictures for before and after, a request path, a message and its consumer, a state change, a missing migration, a covering test and a risk on a cited line. The other scenes are well-known mechanisms, each with named label slots the lesson fills in:
+1. **Ready scenes (presets)**: 140 ready pictures, including change pictures for before and after, a request path, a message and its consumer, a state change, a missing migration, a covering test and a risk on a cited line. The other scenes are well-known mechanisms, each with named label slots the lesson fills in:
    cache-aside, request-response, load balancer, rate limit, circuit breaker, retry with a dead-letter queue,
    outbox, saga, competing consumers, pub/sub, idempotency, CQRS, event sourcing, dependency injection,
    async/await, deadlock, race condition, mutex, pagination, sharding, replication, CDN, JWT auth, webhook,
    polling, garbage collection, EF Core change tracking, N+1 queries, transaction, background job, routing,
    configuration layers, RAG, tokenizer, next-token generation, tool calling, reranking, batching, streaming,
-   prompt caching, MCP, fine-tuning and guardrails.
+   prompt caching, MCP, fine-tuning, guardrails and about ninety more.
    `{"preset": "rate-limit", "l": {"client": "Mobile app", "limiter": "Limiter", "api": "Orders API", "req": "POST /order"}}`
 2. **Mechanism forms**: twelve animated shapes the model fills directly: `pipe` (stages in order), `queue`,
    `fan` (one to many, or many to one), `layers`, `loop` (repeat until a condition), `funnel` (filtering),
@@ -134,10 +134,16 @@ own example (`user 42`, `Redis`, `429`) in the lesson's language. There are thre
               "s": [{"go": ["api", "db"], "t": "SELECT"}, {"mark": "db", "t": "✓"}, {"go": ["db", "api"], "t": "3 rows", "c": "g"}]}}
    ```
 
-Every picture is drawn by Lector itself from that data, in one flat style (four colours on black, transparent
-on AR glasses); the model never writes animation code. Animations use SVG SMIL and stop for
-`prefers-reduced-motion`, which shows the end state instead. **Patterns → Moving pictures** plays every ready
-scene, with a button for a lesson on each.
+Every picture is drawn by Lector itself from that data; the model never writes animation code. Animations use
+SVG SMIL and stop for `prefers-reduced-motion`, which shows the end state instead. **Patterns → Moving
+pictures** plays every ready scene, with a button for a lesson on each.
+
+In the **Collage** look the same data goes through a small printing press. It picks one of 54 stagings for the 20
+forms (a queue can be a belt, stairs or a waiting line), then a ground, tickets, a rhythm, a route, a frame and a
+pair of inks: more than 250,000 ways to print each scene. The choice follows from the content, so a slide always
+looks the same when you come back to it, and **Print it another way** makes a new one. 63 engraved figures (an
+eye, a gateway, a shoal, a lighthouse) are drawn and animated in code, frame by frame; none is a copied picture.
+In the other looks the pictures keep one flat style, four colours on black.
 
 ## Going deeper: branches, the topic tree and quick answers
 
@@ -270,6 +276,11 @@ and the part of the picture lit up together (signaling, temporal contiguity), na
 - **Focus mode** (`F`): the top menu disappears, text grows, the bottom bar hides and comes back only when the
   mouse goes to the bottom of the screen. `H` hides the bar for good. On AR glasses: open Lector in its own tab,
   press F11, then F.
+- **Looks**: the Look list in the opening bar. **Collage** is the default: cream paper, black engraving and flat
+  grainy inks, a different pair on every slide. Slide diagrams are reprinted in it too: boxes become cut paper,
+  arrows become pen lines and named parts get a figure. The page itself stays black on paper, so colour always
+  belongs to a drawing. Porcelain, Graphite, Two inks and Current are still there. For AR glasses choose Current:
+  its black background is see-through, cream paper is not.
 - **Themes**: Learning → Theme. Focus is the default. Review is brighter, for reading code. The opening bar keeps
   Teach me and Explain code in front; Park, Projects, Patterns, Review and Learning sit under More. If a lesson
   was left unfinished, Continue resumes that slide.
