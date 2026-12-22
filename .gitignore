@@ -2,6 +2,7 @@
 __pycache__/
 .pytest_cache/
 lector/tests/fake_agent_argv.json
+lector/tests/fake_claude_argv.json
 *.egg-info/
 *.pyc
 .DS_Store

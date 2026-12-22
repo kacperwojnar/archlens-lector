@@ -14,6 +14,9 @@ def main() -> None:
     if args[:1] == ["status"]:
         print("Logged in as test")
         return
+    if args[:1] == ["login"]:
+        print("Open https://cursor.com/login-test", flush=True)
+        return
     prompt = sys.stdin.read()
     if "LECTOR" not in prompt:
         print("missing prompt", file=sys.stderr)

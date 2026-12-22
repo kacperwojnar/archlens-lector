@@ -108,6 +108,19 @@ def make_handler(app: App):
         def do_POST(self):  # noqa: N802
             try:
                 path = urlparse(self.path).path
+                if path == "/api/login":
+                    size = int(self.headers.get("Content-Length") or 0)
+                    item = json.loads(self.rfile.read(size) or b"{}")
+                    from .usage import UsageError, start_login, submit_login_code
+                    provider = item.get("provider") if isinstance(item, dict) else ""
+                    try:
+                        if isinstance(item, dict) and isinstance(item.get("code"), str) and item.get("code").strip():
+                            state = submit_login_code(str(provider), item["code"])
+                        else:
+                            state = start_login(str(provider))
+                    except UsageError as exc:
+                        return self.json(400, {"error": str(exc)})
+                    return self.json(200, {"ok": True, "login": state})
                 if path == "/api/chat":
                     size = int(self.headers.get("Content-Length") or 0)
                     item = json.loads(self.rfile.read(size) or b"{}")
@@ -164,6 +177,10 @@ def make_handler(app: App):
                 elif url.path == "/api/config":
                     from .usage import config
                     self.json(200, config())
+                elif url.path == "/api/login":
+                    from .usage import clear_status, config, login_view
+                    clear_status()
+                    self.json(200, {"ok": True, "login": login_view(), "providers": config()["providers"]})
                 elif url.path == "/api/usage":
                     from .usage import usage_view
                     provider = (q.get("provider") or ["cursor"])[0]

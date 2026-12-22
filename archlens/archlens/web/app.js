@@ -2303,10 +2303,47 @@ function syncUsage() {
   fetch('api/config', { cache: 'no-store' }).then(r => r.json()).then(cfg => {
     const info = cfg.providers && cfg.providers[provider];
     if (provider === 'cursor') note.textContent = (info && info.label) || 'Grok 4.7 · Low · 256k';
-    else note.textContent = 'Claude';
+    else note.textContent = info && info.signedIn ? 'Claude plan' : 'Claude';
     sel.title = info && !info.available && info.reason ? info.reason : 'Where answers are generated';
     note.hidden = false;
+    const btn = $('#signIn');
+    if (btn) {
+      btn.hidden = !(info && !info.available);
+      btn.textContent = provider === 'cursor' ? 'Sign in to Cursor' : 'Sign in to Claude';
+      btn.dataset.provider = provider;
+    }
   }).catch(() => { note.hidden = true; });
+}
+function startSignIn() {
+  const btn = $('#signIn');
+  const provider = btn && btn.dataset.provider === 'cursor' ? 'cursor' : 'claude';
+  if (btn) btn.disabled = true;
+  fetch('api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provider }) })
+    .then(r => r.json()).then(data => {
+      const state = data.login || {};
+      toast(state.url ? 'Finish signing in: ' + state.url : (state.detail || data.error || 'Sign-in started.'), 'info', 12000);
+      if (state.url) window.open(state.url, '_blank', 'noopener');
+      const timer = setInterval(() => {
+        fetch('api/login', { cache: 'no-store' }).then(r => r.json()).then(view => {
+          const info = view.providers && view.providers[provider];
+          const login = view.login && view.login[provider];
+          if (login && login.needsCode) {
+            const code = window.prompt('Paste the sign-in code from the browser');
+            if (code) fetch('api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provider, code }) });
+          }
+          if (info && info.available) {
+            clearInterval(timer);
+            if (btn) btn.disabled = false;
+            syncUsage();
+            toast(provider === 'cursor' ? 'Cursor is signed in.' : 'Claude is signed in.');
+          } else if (login && login.state === 'failed') {
+            clearInterval(timer);
+            if (btn) btn.disabled = false;
+            toast(login.detail || 'Sign-in failed.', 'error', 12000);
+          }
+        }).catch(() => {});
+      }, 1500);
+    }).catch(() => { if (btn) btn.disabled = false; toast('Sign-in did not start.', 'error'); });
 }
 function zoomBy(f) {
   const port = (S.view === 'map' ? $('#viewport') : $('#flowview')).getBoundingClientRect();
@@ -2331,6 +2368,7 @@ async function start() {
   if ($('#usageProvider')) {
     try { const saved = localStorage.getItem('archlens.usage'); if (saved === 'cursor' || saved === 'claude') $('#usageProvider').value = saved; } catch (_) { /* no storage */ }
     $('#usageProvider').addEventListener('change', syncUsage);
+    if ($('#signIn')) $('#signIn').addEventListener('click', startSignIn);
     syncUsage();
   }
   syncScopeInputs();
