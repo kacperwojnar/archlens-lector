@@ -1,7 +1,7 @@
 """Short change briefs and narrow chat answers come from the model."""
 from archlens.analyzer import build_model
 from archlens.enrich import attach
-from archlens.explain import answer_question, brief_markdown, change_brief
+from archlens.explain import answer_question, brief_markdown, change_brief, walk_change
 from archlens.gitscope import resolve_scope
 
 from .shop import mixed_change, seed
@@ -108,3 +108,11 @@ def test_chat_answers_consumers_from_the_model(repo):
     assert answer_question(model, "Tell me a story about the weather") is None
     named = answer_question(model, "What does OrderPlacedConsumer do?")
     assert named and "OrderPlaced" in named["answer"]
+
+
+def test_changed_methods_that_call_each_other_do_not_loop():
+    def method(name, *calls):
+        return {"id": name, "name": name, "kind": "method", "status": "modified", "calls": [["", "", 0, "", callee] for callee in calls]}
+
+    steps = walk_change({"types": [], "members": [method("again", "again"), method("ping", "pong"), method("pong", "ping")]})
+    assert [step["title"] for step in steps] == ["again", "ping", "pong"]

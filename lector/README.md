@@ -97,11 +97,13 @@ This part needs the local server, because it reads the files that Claude Code an
 only reads them. Lector never types into your agent's session.
 
 **The conversation**
-- The list on the left has Claude Code conversations (CLI and desktop), Cursor editor chats, Cursor agent, cloud and
-  CLI sessions, and the claude.ai chats that a browser or the Claude app keeps on this computer. A resumed session is shown once. Subagent logs, tool
-  dumps and Lector's own requests stay out. You can search it and filter by source, project and time.
-- claude.ai leaves the titles of all chats on the computer, but the text only of those opened lately. The others are marked
-  *title only*: choose **Open in Claude**, and once the chat has loaded there it appears here by itself.
+- The list on the left has your conversations with agents: Claude Code (CLI and desktop) and Cursor (editor, agent and CLI).
+  A resumed session is shown once. Subagent logs, tool dumps and the requests of Lector and archlens stay out. You can
+  search it and filter by source, project and time.
+- The whole conversation is there, also what you sent while the agent was working. Scroll up to go back to its beginning.
+- Sessions that run in the cloud are not on this computer, so their text cannot be shown. **Without text on this computer**,
+  at the end of the list, has the titles that Cursor and claude.ai keep of such chats. Chats from claude.ai that a browser or
+  the Claude app has opened lately are under **Filters**, *claude.ai*.
 - What you write to the agent and what it answers appear here, usually within half a second. While it works you see what
   it is doing (reading, writing, running a command) and for how long, and a bell when it **waits for your decision**.
   Its steps stay folded in one line above the reply.
@@ -111,8 +113,8 @@ only reads them. Lector never types into your agent's session.
 
 **Explain this**
 
-Nothing is explained by itself. You choose what: the button under a reply, the star next to a paragraph, any words
-you select, **Explain the whole conversation**, or a question typed at the bottom. Lector reads the conversation
+Nothing is explained by itself. You choose what: **Visualise the conversation** at the bottom, the button under a reply, the
+star next to a paragraph, any words you select, or a question typed at the bottom. Lector reads the conversation
 around it (the goal, earlier decisions, the agent's steps, the last replies) and builds a **world**: one particular
 place where every person and object stands for one real thing.
 
@@ -123,6 +125,7 @@ place where every person and object stands for one real thing.
   dotted line leads from them to the scene. **In reality** says the same with the real names.
 - It plays by itself, with a voice if the browser has one for the language. **Another world** tries a different place.
 - The conversation keeps its place and its cast, so the next explanation continues in the same world.
+- When the conversation goes on after you visualised it, **Draw what came next** adds only the new part, again on a click.
 
 ### The code on the map
 
@@ -169,7 +172,10 @@ Type a topic and press **Teach me**. Choose:
 - **language**: English or Polish;
 - **model**: *Standard* or *Best* (slower, better drawings).
 
-The first slide appears after 10 to 60 seconds and the rest stream in while you watch. While anything is being
+The first slide appears after about 10 to 20 seconds and the rest stream in while you watch. Until then the page says what
+is going on, with a running clock: Claude is starting, thinking, busy and trying again, or writing. A question sent from
+archlens gets a short answer in two sentences within a few seconds, and the lesson follows. A program that says nothing at
+all for two minutes is stopped, and the page says so (`LECTOR_SILENCE` changes the seconds). While anything is being
 written (a lesson, a branch, an extra slide), a bar above the slide offers **Cancel**: it stops and takes you back to
 the lesson, slide and view you came from, as if the click never happened (`Esc` does the same before the first
 slide). Once some slides are in, **Stop here** keeps them instead. Every lesson starts from
@@ -412,6 +418,9 @@ and the part of the picture lit up together (signaling, temporal contiguity), na
 During a question: `1`–`4` rate it (or pick a prediction), `Enter` checks or continues, `M` dictates, `Esc` skips.
 
 ## What it costs
+
+Lector starts Claude Code without your own hooks, plugins, skills and MCP servers and with little silent thinking, so an
+answer begins sooner. **Best** lets it think longer. An older Claude Code that does not know these options is asked without them.
 
 **Usage** chooses the source. Inside Claude, **Claude** uses your Claude plan's limits like ordinary messages: nothing is billed separately (unless extra usage credits are turned on in your account). **Cursor** uses the Cursor plan, and only when Lector is opened from `python lector/serve.py` after **Sign in to Cursor**. Cursor lessons run on Grok 4.7, low effort, 256k context. As a rough guide, an 8-slide lesson is on the order of 10–15k tokens, and a quick answer or a short branch a few thousand. Code lessons with long material cost more. Each lesson shows its tokens next to its title, and the header shows today's usage for the chosen source.
 
