@@ -1537,11 +1537,79 @@ def _molten_rows() -> list[dict]:
     return items
 
 
+def _molten_blob(index: Path, digest: str) -> bytes:
+    if not re.fullmatch(r"[0-9a-fA-F]{64}", digest or ""):
+        return b""
+    root = index.parent / "cloud-blobs"
+    if not root.is_dir():
+        return b""
+    name = digest.lower()
+    try:
+        folders = list(root.iterdir())
+    except OSError:
+        return b""
+    for folder in folders:
+        path = folder / name[:2] / name
+        if path.is_file():
+            try:
+                return path.read_bytes()
+            except OSError:
+                return b""
+    return b""
+
+
+def _molten_prompt(index: Path, digest: str) -> str:
+    raw = _molten_blob(index, digest)
+    if not raw:
+        return ""
+    for chunk in _pb_chunks(raw, 1):
+        try:
+            text = chunk.decode("utf-8").strip()
+        except UnicodeDecodeError:
+            continue
+        if text and not re.fullmatch(r"[0-9a-fA-F]{32,64}", text):
+            return text
+    return ""
+
+
+def _molten_bodies(con: sqlite3.Connection, session_key: object) -> list[dict]:
+    tables = _tables(con)
+    if "messages" not in tables or "bodies_content" not in tables:
+        return []
+    rows = con.execute(
+        "SELECT m.turn, m.idx, b.c0 FROM messages m JOIN bodies_content b ON b.id = m.id "
+        "WHERE m.session = ? ORDER BY m.turn, m.idx",
+        (session_key,),
+    ).fetchall()
+    grouped: dict[int, dict] = {}
+    for turn, idx, body in rows:
+        text = body.decode("utf-8", "replace").strip() if isinstance(body, bytes) else str(body or "").strip()
+        if not text:
+            continue
+        slot = grouped.setdefault(int(turn), {"user": "", "agent": []})
+        if int(idx) == 0 and not slot["user"]:
+            slot["user"] = text
+        else:
+            slot["agent"].append(text)
+    turns = []
+    for turn in sorted(grouped):
+        slot = grouped[turn]
+        if slot["user"]:
+            turns.append({"role": "user", "text": _clean_user(slot["user"])[:20000], "tools": []})
+        agent = "\n\n".join(slot["agent"]).strip()
+        if agent:
+            turns.append({"role": "assistant", "text": agent[:20000], "tools": []})
+        if len(turns) >= MAX_TURNS:
+            break
+    return turns[:MAX_TURNS]
+
+
 def _molten_turns(path: Path, chat_id: str) -> list[dict]:
     con = _open_db(path)
     if con is None:
         return []
     turns: list[dict] = []
+    rows = []
     try:
         tables = _tables(con)
         if "turns" not in tables:
@@ -1557,6 +1625,9 @@ def _molten_turns(path: Path, chat_id: str) -> list[dict]:
             ).fetchone()
             if row:
                 session_key = row[0]
+        found = _molten_bodies(con, session_key)
+        if found:
+            return found
         order = "turn" if "turn" in columns else "rowid"
         selected = ["user"] if "user" in columns else []
         if "steps" in columns:
@@ -1574,9 +1645,15 @@ def _molten_turns(path: Path, chat_id: str) -> list[dict]:
     for row in rows:
         user = row[0] if row else ""
         steps = row[1] if len(row) > 1 else ""
-        user_text = _molten_text(user)
+        user_text = user.decode("utf-8", "replace") if isinstance(user, bytes) else str(user or "")
+        if re.fullmatch(r"[0-9a-fA-F]{64}", user_text.strip()):
+            user_text = _molten_prompt(path, user_text.strip())
+        else:
+            user_text = _molten_text(user)
         if user_text:
             turns.append({"role": "user", "text": _clean_user(user_text)[:20000], "tools": []})
+        if isinstance(steps, bytes):
+            continue
         step_text, tools = _molten_steps(steps)
         if step_text or tools:
             turns.append({"role": "assistant", "text": step_text[:20000], "tools": tools})
