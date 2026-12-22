@@ -1470,6 +1470,194 @@ def _search_body(chat_id: str) -> str:
     return ""
 
 
+def molten_indexes() -> list[Path]:
+    override = os.environ.get("LECTOR_MOLTEN_INDEX")
+    if override:
+        path = Path(override)
+        return [path] if path.is_file() else []
+    if _isolated():
+        return []
+    found = []
+    appdata = os.environ.get("APPDATA")
+    roots = []
+    if appdata:
+        roots.extend([
+            Path(appdata) / "Cursor" / "molten",
+            Path(appdata) / "Grok Build" / "molten",
+        ])
+    roots.extend([
+        Path.home() / "Library" / "Application Support" / "Cursor" / "molten",
+        Path.home() / ".config" / "Cursor" / "molten",
+    ])
+    for root in roots:
+        path = root / "molten-search-index.sqlite"
+        if path.is_file():
+            found.append(path)
+    return found
+
+
+def _molten_rows() -> list[dict]:
+    items = []
+    seen: set[str] = set()
+    for path in molten_indexes():
+        con = _open_db(path)
+        if con is None:
+            continue
+        try:
+            if "sessions" not in _tables(con):
+                continue
+            columns = {str(row[1]) for row in con.execute("PRAGMA table_info(sessions)").fetchall()}
+            if "session_id" not in columns or "title" not in columns:
+                continue
+            rows = con.execute(
+                "SELECT session_id, title, updated_at, workspace, side_chat FROM sessions"
+            ).fetchall()
+        except sqlite3.Error:
+            continue
+        finally:
+            con.close()
+        for session_id, title, updated, workspace, side_chat in rows:
+            chat_id = str(session_id or "")
+            if chat_id in seen or not ID_RE.match(chat_id) or side_chat:
+                continue
+            shown = _display_title(title if isinstance(title, str) else "")
+            if not shown:
+                continue
+            seen.add(chat_id)
+            place = workspace if isinstance(workspace, str) else ""
+            items.append({
+                "id": chat_id,
+                "source": "cursor",
+                "project": place.rstrip("/").split("/")[-1] or "Cursor",
+                "title": shown,
+                "updated": _ms_iso(updated),
+                "turns": 0,
+                "index": str(path),
+            })
+    return items
+
+
+def _molten_turns(path: Path, chat_id: str) -> list[dict]:
+    con = _open_db(path)
+    if con is None:
+        return []
+    turns: list[dict] = []
+    try:
+        tables = _tables(con)
+        if "turns" not in tables:
+            return []
+        columns = {str(row[1]) for row in con.execute("PRAGMA table_info(turns)").fetchall()}
+        if "session" not in columns:
+            return []
+        session_key = chat_id
+        if "sessions" in tables:
+            row = con.execute(
+                "SELECT id FROM sessions WHERE session_id = ?",
+                (chat_id,),
+            ).fetchone()
+            if row:
+                session_key = row[0]
+        order = "turn" if "turn" in columns else "rowid"
+        selected = ["user"] if "user" in columns else []
+        if "steps" in columns:
+            selected.append("steps")
+        if not selected:
+            return []
+        rows = con.execute(
+            "SELECT " + ", ".join(selected) + " FROM turns WHERE session = ? ORDER BY " + order,
+            (session_key,),
+        ).fetchall()
+    except sqlite3.Error:
+        return []
+    finally:
+        con.close()
+    for row in rows:
+        user = row[0] if row else ""
+        steps = row[1] if len(row) > 1 else ""
+        user_text = _molten_text(user)
+        if user_text:
+            turns.append({"role": "user", "text": _clean_user(user_text)[:20000], "tools": []})
+        step_text, tools = _molten_steps(steps)
+        if step_text or tools:
+            turns.append({"role": "assistant", "text": step_text[:20000], "tools": tools})
+        if len(turns) >= MAX_TURNS:
+            break
+    return [turn for turn in turns if turn.get("text") or turn.get("tools")][:MAX_TURNS]
+
+
+def _molten_text(value: object) -> str:
+    if isinstance(value, bytes):
+        value = value.decode("utf-8", "replace")
+    if isinstance(value, dict):
+        for key in ("text", "content", "message"):
+            found = _molten_text(value.get(key))
+            if found:
+                return found
+        return ""
+    if isinstance(value, list):
+        return _blocks_text(value)
+    if not isinstance(value, str):
+        return ""
+    text = value.strip()
+    if text[:1] in "{[":
+        try:
+            parsed = json.loads(text)
+        except json.JSONDecodeError:
+            parsed = None
+        if isinstance(parsed, dict):
+            for key in ("text", "content", "message"):
+                if isinstance(parsed.get(key), str) and parsed[key].strip():
+                    return parsed[key].strip()
+            return _blocks_text(parsed.get("content")) if isinstance(parsed.get("content"), list) else ""
+        if isinstance(parsed, list):
+            return _blocks_text(parsed)
+    return text
+
+
+def _molten_steps(value: object) -> tuple[str, list[str]]:
+    if isinstance(value, bytes):
+        value = value.decode("utf-8", "replace")
+    if isinstance(value, str) and value.strip()[:1] in "{[":
+        try:
+            parsed = json.loads(value)
+        except json.JSONDecodeError:
+            parsed = value
+    else:
+        parsed = value
+    parts: list[str] = []
+    tools: list[str] = []
+    blocks = parsed if isinstance(parsed, list) else [parsed]
+    for block in blocks:
+        if isinstance(block, str) and block.strip():
+            parts.append(block.strip())
+            continue
+        if not isinstance(block, dict):
+            continue
+        text = _molten_text(block)
+        if text:
+            parts.append(text)
+        name = block.get("toolName") or block.get("name") or block.get("tool")
+        if isinstance(name, str) and name.strip():
+            tools.append(name.strip()[:80])
+    return "\n".join(parts).strip(), tools
+
+
+def _read_molten(chat_id: str) -> dict | None:
+    for item in _molten_rows():
+        if item["id"] != chat_id:
+            continue
+        turns = _molten_turns(Path(item["index"]), chat_id)
+        return {
+            "id": chat_id,
+            "source": "cursor",
+            "project": item.get("project") or "Cursor",
+            "title": item["title"],
+            "updated": item.get("updated") or "",
+            "turns": turns,
+        }
+    return None
+
+
 def _read_search(chat_id: str) -> dict | None:
     for item in _search_rows() + _cloud_repo_chats() + _header_chats():
         if item["id"] != chat_id:
@@ -1977,6 +2165,8 @@ def list_chats() -> list[dict]:
         add(item)
     for item in _grok_cli_chats():
         add(item)
+    for item in _molten_rows():
+        add(item)
     for project, chat_id, path in _cursor_files():
         turns = parse_cursor(_read_lines(path))
         if not turns:
@@ -2093,6 +2283,9 @@ def read_chat(source: str, chat_id: str) -> dict | None:
         cli = _read_grok_cli(chat_id)
         if cli:
             return cli
+        molten = _read_molten(chat_id)
+        if molten:
+            return molten
         cached = _read_search(chat_id)
         if cached:
             return cached
