@@ -150,6 +150,70 @@ def scope_of_talk(root: str, place: dict) -> dict:
     return {"scope": "range", "base": base[:12]}
 
 
+# Files whose lines never leave for an explanation, also when a conversation has edited them.
+PRIVATE = re.compile(r"(^|/)(\.env[^/]*|\.netrc|\.npmrc|\.pypirc|id_[a-z0-9]+|[^/]*(secret|credential|password)[^/]*|[^/]+\.(pem|key|pfx|p12|keystore))$", re.I)
+SHOWN, EACH, FILES = 14_000, 5_000, 12
+
+
+def _file_in(root: str, path: str) -> str:
+    """The path of an edited file as the repository names it; empty for a file outside of it."""
+    full = os.path.realpath(path if os.path.isabs(path) else os.path.join(root, path))
+    file = os.path.relpath(full, os.path.realpath(root)).replace(os.sep, "/")
+    return "" if file == ".." or file.startswith("../") or os.path.isabs(file) else file
+
+
+def _hunks_with(diff: str, lines: set[str]) -> str:
+    """Only the places of a diff in which one of these lines was written; all of them when none is found."""
+    pieces = re.split(r"(?m)^(?=@@ )", diff)
+    kept = [piece for piece in pieces[1:] if any(line[:1] == "+" and line[1:].strip() in lines for line in piece.splitlines())]
+    return "".join(kept or pieces[1:])
+
+
+def _new_file(root: str, file: str) -> str:
+    """A file that git does not know yet, shown like the rest of the diff."""
+    if not _git(root, "ls-files", "--others", "--exclude-standard", "--", ":(literal)" + file):
+        return ""
+    try:
+        with open(os.path.join(root, file), encoding="utf-8") as handle:
+            text = handle.read(EACH * 2)
+    except (OSError, UnicodeDecodeError):
+        return ""
+    return "" if "\0" in text else "@@ new file @@\n" + "\n".join("+" + line for line in text.splitlines())
+
+
+def changed(source: str, chat_id: str, turns: list[str]) -> dict:
+    """The code that these messages, or the whole conversation, changed: a short diff of each file, the last edited first."""
+    place = chats.place_of(source, chat_id)
+    root = repository(place) if place else ""
+    if not root:
+        return {"files": [], "more": 0}
+    wrote: dict[str, set[str]] = {}
+    for turn, edits in place["edits"].items():
+        if turns and turn not in turns:
+            continue
+        for edit in edits:
+            file = _file_in(root, edit["p"])
+            if file and not PRIVATE.search(file):
+                lines = wrote.pop(file, set()) | {line.strip() for line in edit["l"]}
+                wrote[file] = lines
+    scope = scope_of_talk(root, place)
+    span = [scope[key] for key in ("base", "head") if scope.get(key)] or ["HEAD"]
+    out, size, more = [], 0, 0
+    for file, lines in reversed(wrote.items()):
+        if len(out) >= FILES or size >= SHOWN:
+            more += 1
+            continue
+        diff = _git(root, "diff", "--no-color", "--no-ext-diff", "--no-textconv", "-U3", *span, "--", ":(literal)" + file)
+        diff = _hunks_with(diff, lines) if "\n@@ " in diff else _new_file(root, file)
+        room = min(EACH, SHOWN - size)
+        if len(diff) > room:
+            diff = diff[:room].rsplit("\n", 1)[0] + "\n[the rest of this file is left out]"
+        if diff:
+            out.append({"path": file, "diff": diff})
+            size += len(diff)
+    return {"files": out, "more": more}
+
+
 def app_for(root: str, spent=None):
     """The archlens app of one repository; the ones used last stay open."""
     from archlens.server import App  # noqa: PLC0415  (only once it is known to be here)

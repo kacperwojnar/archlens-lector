@@ -33,8 +33,8 @@ INDEX = ROOT / "index.html"
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("LECTOR_PORT") or "7331")
 
-CLAUDE_STANDARD = os.environ.get("LECTOR_CLAUDE_STANDARD") or "claude-sonnet-5-5"
-CLAUDE_BEST = os.environ.get("LECTOR_CLAUDE_BEST") or "claude-opus-5-5"
+CLAUDE_STANDARD = os.environ.get("LECTOR_CLAUDE_STANDARD") or "claude-sonnet-5-6"
+CLAUDE_BEST = os.environ.get("LECTOR_CLAUDE_BEST") or "claude-opus-5-6"
 CLAUDE_QUICK = os.environ.get("LECTOR_CLAUDE_QUICK") or "claude-haiku-5-5"
 # Dollars per million tokens, used only to estimate Claude API spend on this machine.
 CLAUDE_RATES = {
@@ -509,11 +509,14 @@ class Handler(BaseHTTPRequestHandler):
                     return
             self.send_json(404, {"error": "chat not found"})
             return
-        if url.path in ("/api/map", "/api/map/touched"):
+        if url.path in ("/api/map", "/api/map/touched", "/api/changed"):
             query = parse_qs(url.query)
             source, chat_id = (query.get("source") or [""])[0], (query.get("id") or [""])[0]
             if url.path == "/api/map":
                 self.send_json(200, maps.for_talk(source, chat_id, add_usage))
+                return
+            if url.path == "/api/changed":
+                self.send_json(200, maps.changed(source, chat_id, query.get("turn") or []))
                 return
             scope = {key: query[key][0] for key in ("scope", "base", "head", "pr") if query.get(key)}
             try:

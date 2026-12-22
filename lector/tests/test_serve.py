@@ -297,6 +297,14 @@ def test_claude_chats_skip_copies_and_keep_each_session(server, tmp_path, monkey
     assert desktop_chat["turns"][0]["text"] == "Open the desktop session list"
 
 
+def test_a_long_title_ends_at_a_word():
+    import chats
+
+    assert chats._display_title("Napraw koszyk") == "Napraw koszyk"
+    title = chats._display_title("Klienci mają móc anulować zamówienie, dopóki nie zostało wysłane. Dodaj to i zadbaj o zwrot pieniędzy.")
+    assert title == "Klienci mają móc anulować zamówienie, dopóki nie zostało wysłane. Dodaj to i zadbaj o…"
+
+
 def test_chat_list_hides_ids_and_wake_tags(server, tmp_path, monkeypatch):
     import sqlite3
 

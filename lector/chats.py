@@ -309,7 +309,7 @@ def _display_title(text: str) -> str:
     line = " ".join(cleaned.split())
     if not line or line.startswith("<") or _looks_like_id(line):
         return ""
-    return line[:90]
+    return line if len(line) <= 90 else line[:89].rsplit(" ", 1)[0].rstrip(" ,.;:") + "…"
 
 
 SKIP_TITLE = re.compile(

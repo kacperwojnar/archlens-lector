@@ -76,5 +76,6 @@ the content, so the same sentence always prints the same picture; **Print it ano
 
 ## Side looks
 
-Classic, Porcelain, Graphite and Two inks stay in the Look list. They recolour the page and keep one flat style for the
+archlens still offers Classic, Porcelain, Graphite and Two inks in its Look list. Lector offers Night (Graphite) and AR glasses
+(Classic), and keeps the other two for those who had chosen them. They recolour the page and keep one flat style for the
 pictures. Classic is the one for AR glasses: its black background is see-through there.

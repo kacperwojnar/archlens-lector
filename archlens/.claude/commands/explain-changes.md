@@ -49,4 +49,4 @@ scratch files in your scratchpad, never in the analyzed repository.
    - the map with the explanations, where ▶ in the story panel (or the P key) plays them with a narrator;
    - Lector → Projects → the project: the CHANGES card, with the "Lesson about this change ▶" button, and an
      exact Trace ▶ for every entry point;
-   - Lector → Park: the same lesson, waiting under "From your chats".
+   - Lector → New: the same lesson, waiting under "Waiting for you".

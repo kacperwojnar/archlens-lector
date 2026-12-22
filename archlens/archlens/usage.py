@@ -20,7 +20,7 @@ from pathlib import Path
 
 from .signin import CURSOR_LABEL, CURSOR_MODEL, agent_argv, claude_status, cursor_status, find_agent, find_claude, login_view, providers
 
-CLAUDE_MODEL = os.environ.get("ARCHLENS_CLAUDE_MODEL") or "claude-sonnet-5-5"
+CLAUDE_MODEL = os.environ.get("ARCHLENS_CLAUDE_MODEL") or "claude-sonnet-5-6"
 USAGE_PATH = Path(os.environ.get("ARCHLENS_USAGE") or (Path.home() / ".archlens" / "usage.json"))
 
 _usage_lock = threading.Lock()
