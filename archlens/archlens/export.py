@@ -26,6 +26,7 @@ def render_html(model: dict) -> str:
         '<link rel="stylesheet" href="app.css">': "<style>" + _read("app.css") + "</style>",
         '<link rel="stylesheet" href="looks.css">': "<style>" + _read("looks.css") + "</style>",
         '<script src="vendor/elk.bundled.js"></script>': _script(_read("vendor", "elk.bundled.js")),
+        '<script src="press.js"></script>': _script(_read("press.js")),
         '<script src="app.js"></script>': _script(_read("app.js")),
         "<!--ARCHLENS:MODEL-->": "<script>window.ARCHLENS_MODEL = " + data + ";</script>",
     }

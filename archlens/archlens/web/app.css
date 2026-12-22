@@ -98,6 +98,7 @@ kbd { font: 11px var(--mono); border: 1px solid var(--border2); border-bottom-wi
 .ki.class { background: #58a6ff; } .ki.interface { background: #bc8cff; } .ki.record { background: #56d364; } .ki.struct { background: #39c5cf; }
 .ki.enum { background: #e3b341; } .ki.module { background: #8b949e; } .ki.program { background: #f0883e; } .ki.type { background: #a5d6ff; }
 .ki.delegate, .ki.trait { background: #ff9bce; }
+span.ki.module { position: static; border: 0; } /* the letter badge, not a module box on the map */
 
 /* map */
 #viewport, #flowview { position: absolute; inset: 0; overflow: hidden; cursor: grab; background-color: var(--bg);

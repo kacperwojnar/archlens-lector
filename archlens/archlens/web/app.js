@@ -22,8 +22,8 @@ const STEREO_LABEL = { endpoints: 'api', consumer: 'consumer', saga: 'saga', db:
   ui: 'ui', service: 'service', config: 'config', worker: 'worker', repository: 'repository', controller: 'controller', exception: 'exception',
   extensions: 'extensions', middleware: 'middleware' };
 const SMALL_KINDS = new Set(['record', 'enum', 'type', 'struct', 'delegate', 'interface']);
-const FONT = getComputedStyle(document.documentElement).getPropertyValue('--font');
-const MONO = getComputedStyle(document.documentElement).getPropertyValue('--mono');
+let FONT = getComputedStyle(document.documentElement).getPropertyValue('--font');
+let MONO = getComputedStyle(document.documentElement).getPropertyValue('--mono');
 const measureCtx = document.createElement('canvas').getContext('2d');
 function textWidth(text, font) { measureCtx.font = font; return measureCtx.measureText(text).width; }
 
@@ -198,7 +198,7 @@ function groupLabel(key, mod) {
 
 // ---------------------------------------------------------------------------------------------------------
 // card geometry
-const HEAD = 30, SUB = 18, ROW = 18, MAX_ROWS = 18;
+const MAX_ROWS = 18;
 function cardRows(t) {
   const all = S.ix.typeMembers.get(t.id) || [];
   if (S.opts.members === 'none') return { rows: [], more: 0 };
@@ -231,19 +231,143 @@ function cardSub(t) {
 function cardSize(t) {
   const { rows, more } = cardRows(t);
   const sub = cardSub(t).length > 0 || t.kind !== 'class';
-  let w = textWidth(t.synthetic ? t.name : simple(t.name) + (t.outer ? '' : ''), `650 13px ${FONT}`) + 88;
+  const G = geo(), fig = collage() ? cardFigure(t) : null;
+  let w = textWidth(t.synthetic ? t.name : simple(t.name) + (t.outer ? '' : ''), G.name()) + G.nameRoom + (fig ? 40 : 0);
   for (const m of rows) {
     const r = rowLabel(m);
-    w = Math.max(w, textWidth(r.name, `12px ${FONT}`) + textWidth(r.detail, `11px ${MONO}`) + (r.verb ? 44 : 0) + 44);
+    w = Math.max(w, textWidth(r.name, G.member()) + textWidth(r.detail, G.detail()) + (r.verb ? 44 : 0) + G.rowRoom);
   }
-  w = clamp(Math.ceil(w), 170, 380);
-  const h = HEAD + (sub ? SUB : 0) + (rows.length + (more ? 1 : 0)) * ROW + (rows.length ? 6 : 0);
-  return { w, h, rows, more, sub };
+  w = clamp(Math.ceil(w), 170, G.maxCard);
+  const h = G.head + (sub ? G.sub : 0) + (rows.length + (more ? 1 : 0)) * G.row + (rows.length ? 6 : 0);
+  return { w, h, rows, more, sub, fig };
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Collage look: the map as cut paper, printed in several inks. press.js draws the figures and the grain.
+const collage = () => document.documentElement.dataset.look === 'kolaz' && typeof Press !== 'undefined';
+const stillLook = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const GEO = {
+  plain: { head: 30, sub: 18, row: 18, nameRoom: 88, rowRoom: 44, maxCard: 380, closed: 64, maxClosed: 420, moduleRoom: 260, groupGap: 28, moduleGap: 70,
+    mod: { top: 46, left: 16, right: 16, bottom: 16 }, grp: { top: 28, left: 12, right: 12, bottom: 12 }, stepH: 44, stepRoom: 0,
+    name: () => `650 13px ${FONT}`, member: () => `12px ${FONT}`, detail: () => `11px ${MONO}`, module: () => `650 14px ${FONT}`, label: () => `650 14px ${FONT}`,
+    step: () => `600 13px ${FONT}`, stepTop: () => `10.5px ${FONT}` },
+  kolaz: { head: 38, sub: 20, row: 21, nameRoom: 100, rowRoom: 48, maxCard: 430, closed: 104, maxClosed: 560, moduleRoom: 400, groupGap: 34, moduleGap: 120,
+    mod: { top: 104, left: 30, right: 30, bottom: 30 }, grp: { top: 36, left: 16, right: 16, bottom: 16 }, stepH: 58, stepRoom: 54,
+    name: () => '400 19px Gloock, Georgia, serif', member: () => `500 13px ${FONT}`, detail: () => `11.5px ${MONO}`, module: () => '400 36px Gloock, Georgia, serif', label: () => '400 17px Gloock, Georgia, serif',
+    step: () => `700 14px ${FONT}`, stepTop: () => 'italic 400 12px "Libre Caslon Text", Georgia, serif' },
+};
+const geo = () => (collage() ? GEO.kolaz : GEO.plain);
+// a sheet never takes the ink of a status: yellow modified, green added, red removed, lilac impacted
+const STATUS_INK = { added: 'olive', modified: 'yellow', removed: 'red', impacted: 'lilac' };
+const SHEET_INKS = ['sky', 'clay', 'mint', 'kraft', 'rose', 'blue', 'orange'];
+function printFonts() {
+  if (!$('#pressFonts')) {
+    const l = el('link'); l.id = 'pressFonts'; l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=Gloock&family=Schibsted+Grotesk:wght@400;500;700;800&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Spline+Sans+Mono:wght@400;600&display=swap';
+    l.loaded = new Promise(done => { l.onload = l.onerror = done; });
+    document.head.appendChild(l);
+  }
+  const want = ['400 19px Gloock', '500 13px "Schibsted Grotesk"', '700 13px "Schibsted Grotesk"', '11px "Spline Sans Mono"', 'italic 400 12px "Libre Caslon Text"'];
+  // cards are measured before they are drawn, so wait for the faces, but not for long: without a network the fallbacks do
+  return Promise.race([$('#pressFonts').loaded.then(() => Promise.all(want.map(f => document.fonts.load(f, 'Aą')))).catch(() => {}), new Promise(r => setTimeout(r, 1800))]);
+}
+function printPaper() {
+  if (!collage()) return;
+  const root = document.documentElement.style;
+  for (const [st, name] of Object.entries(STATUS_INK)) root.setProperty('--ink-' + st, `url("${Press.tile(Press.INK[name], { holes: .022 })}")`);
+  root.setProperty('--ink-band', `url("${Press.tile(Press.INK.orange, { holes: .022 })}")`);
+  if (!$('#pressCss')) { const st = el('style'); st.id = 'pressCss'; st.textContent = Press.css; document.head.appendChild(st); }
+}
+function sheetInk(id) {
+  const order = S.model.modules.map(m => m.id), i = Math.max(0, order.indexOf(id));
+  return Press.INK[SHEET_INKS[(i + Press.hash(S.model.meta.repo || 'repo')) % SHEET_INKS.length]];
+}
+// each drawing carries its own patterns: a shared id would resolve to the first copy, which may sit in a hidden view
+const ownDefs = (html, prefix) => html.replace(/(id='|id="|url\(#)px(?=\w)/g, `$1${prefix}`);
+function inkPattern(id, color) { return `<pattern id="${id}" patternUnits="userSpaceOnUse" width="170" height="170"><image href="${Press.tile(color, { holes: .022 })}" width="170" height="170"/></pattern>`; }
+function cardFigure(t) {
+  const name = simple(t.name).replace(/([a-z])([A-Z])/g, '$1 $2');
+  return Press.named(name) || (typeStatus(t) ? Press.pick(name + ' ' + (t.stereo || []).join(' '), null, Press.hash(t.id)) : null);
+}
+let movingFigures = 0;
+function cardPicture(fig, st) {
+  const moves = st && st !== 'removed' && !stillLook() && movingFigures++ < 14;
+  return `<svg class="cfig" viewBox="-22 -22 44 44" width="44" height="44" aria-hidden="true">${Press.figure(fig, 0, 0, 40, { color: Press.INK[st ? 'orange' : 'kraft'], res: 1.6, frames: moves ? 8 : 1, dur: 2.4 })}</svg>`;
+}
+function printSheets() {
+  // every module is a torn sheet of one ink; its black outline is printed a little off, and an engraving stands on its edge
+  movingFigures = 0;
+  const svg = document.createElementNS(SVGNS, 'svg');
+  svg.classList.add('sheets', 'px');
+  svg.setAttribute('width', S.bounds.w + 400); svg.setAttribute('height', S.bounds.h + 400);
+  const used = new Map(), out = [], stand = [], figs = new Set();
+  let n = 0;
+  for (const [id, b] of S.boxes) {
+    if (b.kind !== 'module') continue;
+    const mod = S.ix.modules.get(id), color = sheetInk(id), seed = Press.hash(id), pid = 'sh' + color.slice(1);
+    used.set(pid, color);
+    const changed = S.model.types.some(t => t.module === id && t.status);
+    const d = Press.cut(Press.box(b.x, b.y, b.w, b.h), seed, 1.6, 16);
+    out.push(`<path d="${d}" fill="${Press.C.sheet}"/><path d="${d}" fill="url(#${pid})" transform="translate(-9 -7)"/>`);
+    if (changed) out.push(`<path d="M${b.x + b.w} ${b.y + 12}l11 3V${b.y + b.h + 11}H${b.x + 12}l-4 -11H${b.x + b.w}Z" fill="url(#pxh)"/>`);
+    out.push(`<path d="${d}" fill="none" stroke="${Press.C.ink}" stroke-width="${changed ? 3 : 1.6}"/>`);
+    const words = mod.name.replace(/[._-]/g, ' ') + ' ' + (mod.path || '');
+    let fig = Press.named(words) || Press.pick(words + ' ' + mod.kind, null, seed);
+    for (let i = 0; figs.has(fig) && i < Press.NAMES.length; i++) fig = Press.NAMES[(seed + i * 7) % Press.NAMES.length];
+    figs.add(fig);
+    const size = b.collapsed ? 120 : clamp(Math.sqrt(b.w * b.h) * .13, 176, 760), ink = Press.INK[['yellow', 'red', 'lilac', 'green', 'sky', 'rose', 'orange'].filter(k => Press.INK[k] !== color)[seed % 6]];
+    stand.push(`<g class="mfig">${Press.figure(fig, b.x + b.w - size * .56, b.y + (b.collapsed ? 34 : 14 - (size - 176) * .42), size, { color: ink, res: 1.3, frames: stillLook() || n++ > 9 ? 1 : 8, dur: 2.6 + seed % 3 * .4 })}</g>`);
+  }
+  svg.innerHTML = ownDefs(Press.defs(1, Press.INK.orange, Press.INK.yellow) + `<defs>${[...used].map(([id, c]) => inkPattern(id, c)).join('')}</defs>` + out.join('') + stand.join(''), 'sheet-');
+  return svg;
+}
+function printMessage(svg, d, id) {
+  if (!svg.querySelector('#' + id)) svg.insertAdjacentHTML('afterbegin', `<defs>${inkPattern(id, Press.INK.orange)}</defs>`);
+  svg.appendChild(svgEl('path', { d, class: 'band', fill: 'none', stroke: `url(#${id})`, 'stroke-width': 13 }));
+}
+function printTravellers(edges) {
+  // an envelope rides every message, so the direction shows without reading the arrow
+  const svg = document.createElementNS(SVGNS, 'svg');
+  svg.classList.add('edges', 'riders');
+  if (stillLook()) return svg;
+  let html = '', n = 0;
+  for (const e of edges) {
+    const a = S.boxes.get(e.s), b = S.boxes.get(e.t);
+    if (!a || !b || !e.k.has('message') || n >= 12) continue;
+    const { d } = edgePath(a, b), s = 4.6 + n % 4 * .7;
+    html += `<g data-s="${esc(e.s)}" data-t="${esc(e.t)}">${Press.figure('envelope', 0, 0, 46, { color: Press.INK.yellow, res: 1.4 })}<animateMotion dur="${s}s" begin="${-n * 1.3}s" repeatCount="indefinite" calcMode="spline" keyTimes="0;1" keySplines=".45 0 .55 1" path="${d}"/></g>`;
+    n++;
+  }
+  svg.innerHTML = html;
+  return svg;
+}
+function stepPicture(n, L, i) {
+  const words = (L.main + ' ' + L.top).replace(/([a-z])([A-Z])/g, '$1 $2');
+  const fig = n.kind === 'msg' ? 'envelope' : Press.named(L.main.replace(/([a-z])([A-Z])/g, '$1 $2')) || Press.pick(words, null, Press.hash(words));
+  const color = Object.values(Press.INK)[(Press.hash(L.top) >>> 3) % 9];
+  return `<svg class="sfig" viewBox="-24 -24 48 48" width="48" height="48" aria-hidden="true">${Press.figure(fig, 0, 0, 46, { color, res: 1.6, frames: stillLook() || i > 13 ? 1 : 8, dur: 2.2 + i % 4 * .3, line: n.root ? Press.C.paper : undefined })}</svg>`;
+}
+function printFlowGround(world, W, H) {
+  const svg = document.createElementNS(SVGNS, 'svg'), w = Math.max(W + 200, 1000), h = Math.max(H + 160, 560), x = (W - w) / 2, y = (H - h) / 2;
+  svg.classList.add('edges', 'fground', 'px');
+  svg.setAttribute('width', w); svg.setAttribute('height', h);
+  const seed = Press.hash(S.flow.roots[0] || 'flow'), inks = SHEET_INKS;
+  svg.innerHTML = ownDefs(Press.defs(1, Press.INK.orange, Press.INK.yellow) + Press.ground([x, y, w, h], 1, seed, Press.INK[inks[seed % inks.length]], []).outerHTML, 'flow-');
+  if (stillLook()) svg.querySelectorAll('animateTransform').forEach(a => a.remove());
+  world.appendChild(svg);
+}
+function printPlate(name, id) {
+  // the inspector opens with a plate: one ink, one engraving, chosen by the name
+  const seed = Press.hash(id), words = name.replace(/([a-z])([A-Z])/g, '$1 $2'), [A, B] = Press.SETS[seed % Press.SETS.length], W = 460, H = 150;
+  const fig = Press.named(words) || Press.pick(words, null, seed), left = seed % 2, x = left ? 118 : 342, far = left ? 1 : -1;
+  const lines = Array.from({ length: 9 }, (_, i) => `M${x + far * (108 + i * 4)} ${22 + i * 13}H${left ? W + 10 : -10}`).join('');
+  return ownDefs(`<svg class="plate px" viewBox="0 0 ${W} ${H}" role="img" aria-label="Engraving for ${esc(name)}">${Press.defs(1, A, B)}<path d="${Press.cut(Press.box(2, 6, W - 4, H - 10), seed, 1.2, 14)}" fill="url(#pxg)"/>
+    <path d="${lines}" stroke="${Press.C.ink}" stroke-width="1.5" fill="none"/><circle cx="${x}" cy="${H / 2}" r="68" fill="${Press.C.paper}"/><circle cx="${x}" cy="${H / 2}" r="76" fill="none" stroke="${Press.C.ink}" stroke-width="2.4" stroke-dasharray=".1 7" stroke-linecap="round"/>
+    ${Press.figure(fig, x, H / 2, 150, { color: B, res: 1.5, frames: stillLook() ? 1 : 8, dur: 2.4 })}</svg>`, `plate${seed}-`);
 }
 
 // ---------------------------------------------------------------------------------------------------------
 // layout: types inside a group, groups inside a module, modules on the canvas; each level is its own ELK run
-const MOD_PAD = { top: 46, left: 16, right: 16, bottom: 16 }, GRP_PAD = { top: 28, left: 12, right: 12, bottom: 12 };
 function elkOptions(extra = {}) {
   return Object.assign({
     'elk.algorithm': 'layered', 'elk.direction': S.opts.dir,
@@ -312,6 +436,7 @@ async function layoutMap() {
   busy(true);
   await nextFrame();
   try {
+    const G = geo(), MOD_PAD = G.mod, GRP_PAD = G.grp;
     const ix = S.ix, vis = visibleTypes();
     const edges = visibleEdges(vis);
     const typeEdges = edges.filter(e => ix.types.has(e.s) && ix.types.has(e.t));
@@ -326,9 +451,9 @@ async function layoutMap() {
       const types = byModule.get(mod.id);
       if (!types) continue;
       if (S.collapsed.has(mod.id)) {
-        const w = clamp(textWidth(mod.name, `650 14px ${FONT}`) + 190, 240, 420);
-        modBoxes.push({ id: mod.id, width: w, height: 64 });
-        local.set(mod.id, { collapsed: true, w, h: 64 });
+        const w = clamp(textWidth(mod.name, G.module()) + G.moduleRoom - 70, 240, G.maxClosed), h = G.closed;
+        modBoxes.push({ id: mod.id, width: w, height: h });
+        local.set(mod.id, { collapsed: true, w, h });
         continue;
       }
       const sizes = new Map(types.map(t => [t.id, cardSize(t)]));
@@ -351,11 +476,11 @@ async function layoutMap() {
         const gOf = new Map();
         for (const [gid, g] of groupLocal) for (const t of g.types) gOf.set(t.id, gid);
         const gEdges = typeEdges.filter(e => gOf.has(e.s) && gOf.has(e.t) && gOf.get(e.s) !== gOf.get(e.t)).map(e => ({ s: gOf.get(e.s), t: gOf.get(e.t) }));
-        inner = await layoutBoxes(groupBoxes, gEdges, packOptions(28, 1.5));
+        inner = await layoutBoxes(groupBoxes, gEdges, packOptions(G.groupGap, 1.5));
       } else {
         inner = { w: groupBoxes[0].width, h: groupBoxes[0].height, pos: new Map([[groupBoxes[0].id, { x: 0, y: 0 }]]) };
       }
-      const w = Math.max(inner.w + MOD_PAD.left + MOD_PAD.right, textWidth(mod.name, `650 14px ${FONT}`) + 260);
+      const w = Math.max(inner.w + MOD_PAD.left + MOD_PAD.right, textWidth(mod.name, G.module()) + G.moduleRoom);
       const h = inner.h + MOD_PAD.top + MOD_PAD.bottom;
       modBoxes.push({ id: mod.id, width: w, height: h });
       local.set(mod.id, { collapsed: false, w, h, inner, groupLocal, groupBoxes, useGroups, sizes });
@@ -367,7 +492,7 @@ async function layoutMap() {
     }
     for (const mod of S.model.modules) for (const d of mod.deps || []) if (local.has(mod.id) && local.has(d)) modEdges.push({ s: mod.id, t: d });
     const port = $('#viewport').getBoundingClientRect();
-    const root = await layoutBoxes(modBoxes, modEdges, packOptions(70, clamp(port.width / Math.max(1, port.height), 1.2, 2.4)));
+    const root = await layoutBoxes(modBoxes, modEdges, packOptions(G.moduleGap, clamp(port.width / Math.max(1, port.height), 1.2, 2.4)));
     if (seq !== S.layoutSeq) return;
     for (const [mid, L] of local) {
       const p = root.pos.get(mid);
@@ -407,7 +532,8 @@ function renderMap(edges) {
     <marker id="mk-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="${k === 'inherits' || k === 'implements' ? 11 : 7}" markerHeight="${k === 'inherits' || k === 'implements' ? 11 : 7}" orient="auto-start-reverse">
       ${k === 'inherits' || k === 'implements' ? `<path d="M0,0 L10,5 L0,10 z" fill="var(--bg)" stroke="var(--e-${k})" stroke-width="1.2"/>` : `<path d="M0,0 L10,5 L0,10 z" fill="var(--e-${k})"/>`}
     </marker>`).join('')}</defs>`;
-  const frag = document.createDocumentFragment();
+  const frag = document.createDocumentFragment(), print = collage();
+  if (print) frag.appendChild(printSheets());
   // modules and groups
   for (const [id, b] of S.boxes) {
     if (b.kind === 'module') {
@@ -433,7 +559,7 @@ function renderMap(edges) {
       const lab = el('div', 'mlabel', `${esc(mod.name)}${changed ? ` <span class="ml-ch">${changed} changed</span>` : ''}`);
       lab.style.left = b.x + 'px'; lab.style.top = b.y + 'px';
       frag.appendChild(lab);
-      S.dom.labels.push({ el: lab, room: b.w * 0.96, natural: textWidth(mod.name + (changed ? ` ${changed} changed` : ''), `650 14px ${FONT}`) + 8 });
+      S.dom.labels.push({ el: lab, room: b.w * 0.96, natural: textWidth(mod.name + (changed ? ` ${changed} changed` : ''), geo().label()) + 8 });
     } else if (b.kind === 'group') {
       const d = el('div', 'group');
       Object.assign(d.style, { left: b.x + 'px', top: b.y + 'px', width: b.w + 'px', height: b.h + 'px' });
@@ -453,6 +579,7 @@ function renderMap(edges) {
     const main = ['inherits', 'implements', 'message', 'calls', 'uses'].find(k => e.k.has(k));
     const { d, mid } = edgePath(a, b);
     const p = document.createElementNS(SVGNS, 'path');
+    if (print && main === 'message') printMessage(svg, d, 'map-band');
     p.setAttribute('d', d);
     p.setAttribute('class', `edge ${main}${e.agg ? ' agg' : ''}`);
     p.setAttribute('marker-end', `url(#mk-${main})`);
@@ -478,6 +605,7 @@ function renderMap(edges) {
       rec.label = l;
     }
   }
+  if (print) world.appendChild(printTravellers(edges));
   applyTransform();
   applySelection();
   prepareNotes();
@@ -515,7 +643,7 @@ function renderCard(t, b) {
   const name = t.synthetic ? t.name : simple(t.name);
   const stLabel = st ? (t.movedFrom && st === 'modified' ? 'moved' : st) : '';
   let html = `<div class="card-head" title="${esc(t.id)}"><span class="ki ${esc(t.kind)}">${KIND_LETTER[t.kind] || '?'}</span>
-    <span class="cname">${esc(t.outer ? t.name : name)}</span>${stLabel ? `<span class="cstat ${st}">${stLabel}</span>` : ''}</div>`;
+    <span class="cname">${esc(t.outer ? t.name : name)}</span>${stLabel ? `<span class="cstat ${st}">${stLabel}</span>` : ''}${b.size.fig ? cardPicture(b.size.fig, st) : ''}</div>`;
   if (b.size.sub) {
     const tags = cardSub(t);
     html += `<div class="card-sub"><span>${esc(t.kind)}</span>${tags.map(s => `<span class="stereo">${esc(s)}</span>`).join('')}</div>`;
@@ -579,9 +707,9 @@ function attachPanZoom(port, getTf, apply) {
 function applyTransform() {
   const w = $('#world'), { x, y, k } = S.tf;
   w.style.transform = `translate(${x}px,${y}px) scale(${k})`;
-  w.classList.toggle('lod-low', k < 0.42);
+  w.classList.toggle('lod-low', k < (collage() ? 0.36 : 0.42));
   w.classList.toggle('lod-min', k < 0.16);
-  const ls = k < 0.42 ? Math.min(9, 0.75 / k) : 1;
+  const ls = k < 0.42 ? Math.min(9, 0.75 / k) : 1; // the map label counter-scales, up to nine times
   for (const l of S.dom.labels || []) l.el.style.transform = `translate(0,-100%) scale(${Math.max(1, Math.min(ls, l.room / l.natural))})`;
   scheduleNotes();
 }
@@ -780,10 +908,10 @@ document.addEventListener('click', ev => {
 
 // ---------------------------------------------------------------------------------------------------------
 // inspector
-function chip(id, label, cls = '') {
+function chip(id, label, cls = '', note = '') {
   const t = S.ix.types.get(id);
   const st = t ? typeStatus(t) : null;
-  return `<span class="chip link ${st ? 'st-' + st : ''} ${cls}" data-goto="${esc(id)}" title="${esc(id)}">${t ? `<span class="ki ${esc(t.kind)}" style="width:14px;height:14px;font-size:9px">${KIND_LETTER[t.kind] || '?'}</span>` : ''}${esc(label || nameOf(id))}</span>`;
+  return `<span class="chip link ${st ? 'st-' + st : ''} ${cls}" data-goto="${esc(id)}" title="${esc(id)}">${t ? `<span class="ki ${esc(t.kind)}" style="width:14px;height:14px;font-size:9px">${KIND_LETTER[t.kind] || '?'}</span>` : ''}${esc(label || nameOf(id))}${note ? ` <span class="muted">${esc(note)}</span>` : ''}</span>`;
 }
 function memberLink(id) {
   const m = S.ix.members.get(id);
@@ -802,7 +930,7 @@ function renderInspector() {
   if (!t) { $('#right').hidden = true; return; }
   const ix = S.ix, st = typeStatus(t);
   const mod = ix.modules.get(t.module);
-  let h = `<div class="ins-head"><span class="ki ${esc(t.kind)}">${KIND_LETTER[t.kind] || '?'}</span><h2>${esc(t.synthetic ? t.name : t.name)}</h2>${statusChip(st)}</div>`;
+  let h = (collage() ? printPlate(simple(t.name), t.id) : '') + `<div class="ins-head"><span class="ki ${esc(t.kind)}">${KIND_LETTER[t.kind] || '?'}</span><h2>${esc(t.synthetic ? t.name : t.name)}</h2>${statusChip(st)}</div>`;
   h += locLine(t.side === 'base' ? t.baseFile : t.file, t.side === 'base' ? t.baseLine : t.line, t.side === 'base' ? t.baseEnd : t.end);
   h += `<div class="chips"><span class="chip">${esc(t.kind)}</span>${t.ns ? `<span class="chip" title="namespace">${esc(t.ns)}</span>` : ''}<span class="chip link" data-module="${esc(t.module)}">${esc(mod ? mod.name : t.module)}</span>${(t.stereo || []).map(s => `<span class="chip" style="color:var(--stereo)">${esc(STEREO_LABEL[s] || s)}</span>`).join('')}${(t.mods || []).map(s => `<span class="chip muted">${esc(s)}</span>`).join('')}</div>`;
   if (t.movedFrom) h += `<div class="ins-sec"><span class="chip st-modified">moved from ${esc(t.movedFrom.replace(/^\w+:/, ''))}</span></div>`;
@@ -820,8 +948,8 @@ function renderInspector() {
   const pubs = [...new Map((ix.typeMembers.get(t.id) || []).flatMap(m => m.pub || []).map(p => [p[0], p])).values()];
   if (pubs.length) h += sec('Publishes messages', pubs.map(([name, id]) => msgChip(name, id)).join(''));
   const outT = groupEdges(ix.out.get(t.id) || [], 't'), inT = groupEdges(ix.in.get(t.id) || [], 's');
-  if (outT.length) h += sec(`Depends on (${outT.length})`, outT.map(([id, k]) => chip(id, nameOf(id), '') .replace('</span>', ` <span class="muted">${esc(k)}</span></span>`)).join(''));
-  if (inT.length) h += sec(`Used by (${inT.length})`, inT.map(([id, k]) => chip(id, nameOf(id)).replace('</span>', ` <span class="muted">${esc(k)}</span></span>`)).join(''));
+  if (outT.length) h += sec(`Depends on (${outT.length})`, outT.map(([id, k]) => chip(id, nameOf(id), '', k)).join(''));
+  if (inT.length) h += sec(`Used by (${inT.length})`, inT.map(([id, k]) => chip(id, nameOf(id), '', k)).join(''));
   const members = ix.typeMembers.get(t.id) || [];
   h += `<div class="ins-sec"><h4>Members (${members.length})<span class="seg-toggle" style="margin-left:auto"><button data-act="expand-all">expand all</button><button data-act="collapse-all">collapse</button></span></h4>${members.map(memberBlock).join('')}</div>`;
   h += `<div class="ins-actions"><button class="btn small" data-act="type-source">${S.expanded.has('src:' + t.id) ? 'Hide' : 'Show'} whole ${t.status === 'modified' && t.diff ? 'diff' : 'source'}</button>${members.some(m => m.calls && m.calls.length) ? '<button class="btn small" data-act="type-flow">Flow of this type</button>' : ''}<button class="btn small" data-act="center">Show on map</button><button class="btn small askbtn" data-act="ask">Ask Lector about this ↗</button></div>`;
@@ -1019,6 +1147,7 @@ function renderChanges() {
   const si = meta.scopeInfo || {};
   let h = `<div class="scope-title">${esc(meta.label || meta.scope)}</div><div class="scope-sub">${esc(meta.repo)} · ${esc(meta.branch || '')} ${meta.head ? '@ ' + esc(meta.head) : ''}${si.url ? ` · <a href="${esc(si.url)}" target="_blank" rel="noreferrer">open PR</a>` : ''}${si.author ? ' · ' + esc(si.author) : ''}<br>${meta.baseLabel ? `${esc(meta.baseLabel)} → ${esc(meta.headLabel)}` : esc(meta.headLabel || '')} · ${esc(meta.generatedAt)}</div>`;
   if (!M.summary) {
+    if (collage()) h += printPlate(meta.repo || 'archlens', 'left');
     h += `<div class="empty">No change overlay in this view.${SERVER ? ' Pick “Uncommitted changes”, a branch or a pull request in the top bar.' : ''}</div>`;
     box.innerHTML = h;
     return;
@@ -1029,6 +1158,7 @@ function renderChanges() {
     <div class="box"><div class="k">types</div><div class="v"><span class="a">+${s.types.added}</span><span class="m">~${s.types.modified}</span><span class="r">−${s.types.removed}</span></div></div>
     <div class="box"><div class="k">members</div><div class="v"><span class="a">+${s.members.added}</span><span class="m">~${s.members.modified}</span><span class="r">−${s.members.removed}</span></div></div></div>`;
   if (!ix.hasChanges && !(M.otherChanges || []).length && !s.files) {
+    if (collage()) h += printPlate(meta.repo || 'archlens', 'left');
     h += `<div class="empty">Nothing changed in this scope.</div>`;
     box.innerHTML = h;
     return;
@@ -1294,15 +1424,15 @@ async function layoutFlow() {
   $('#flowTitle').textContent = 'Flow from ' + (F.roots.length > 1 ? nameOf(r0.t) + ` (${F.roots.length} members)` : nameOf(r0.t) + '.' + r0.name) + ` — ${nodes.size} steps`;
   busy(true, 'Laying out flow…');
   await nextFrame();
-  const sizes = new Map();
+  const sizes = new Map(), G = geo();
   for (const [id, n] of nodes) {
     const L = flowLabel(n);
-    const w = clamp(Math.max(textWidth(L.main, `600 13px ${FONT}`) + (L.verb ? 46 : 22), textWidth(L.top, `10.5px ${FONT}`) + 40), 120, 420);
-    sizes.set(id, { w, h: 44, L });
+    const w = clamp(Math.max(textWidth(L.main, G.step()) + (L.verb ? 46 : 22), textWidth(L.top, G.stepTop()) + 40) + G.stepRoom, 120, 420);
+    sizes.set(id, { w, h: G.stepH, L });
   }
   const graph = { id: 'flow', layoutOptions: { 'elk.algorithm': 'layered', 'elk.direction': 'RIGHT', 'elk.spacing.nodeNode': '16',
     'elk.layered.spacing.nodeNodeBetweenLayers': '70', 'elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES', 'elk.separateConnectedComponents': 'false' },
-    children: [...nodes.keys()].map(id => ({ id, width: sizes.get(id).w, height: 44 })),
+    children: [...nodes.keys()].map(id => ({ id, width: sizes.get(id).w, height: G.stepH })),
     edges: edges.map((e, i) => ({ id: 'f' + i, sources: [e.s], targets: [e.t] })) };
   let res;
   try { res = await elk.layout(graph); } catch (err) { busy(false); toast('Flow layout failed: ' + err.message, 'error'); return; }
@@ -1314,7 +1444,9 @@ async function layoutFlow() {
   const svg = document.createElementNS(SVGNS, 'svg');
   svg.classList.add('edges'); svg.setAttribute('width', W + 200); svg.setAttribute('height', H + 200);
   svg.innerHTML = `<defs>${['calls', 'message', 'uses'].map(k => `<marker id="fk-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--e-${k})"/></marker>`).join('')}</defs>`;
+  if (collage()) printFlowGround(world, W, H);
   world.appendChild(svg);
+  let printed = 0;
   for (const e of edges) {
     const a = S.flow.boxes.get(e.s), b = S.flow.boxes.get(e.t);
     if (!a || !b) continue;
@@ -1324,6 +1456,7 @@ async function layoutFlow() {
     const d = back ? `M${a.x + a.w / 2},${a.y + a.h} C${a.x + a.w / 2},${a.y + a.h + 60} ${b.x + b.w / 2},${b.y + b.h + 60} ${b.x + b.w / 2},${b.y + b.h}` : `M${sx},${sy} C${sx + c},${sy} ${tx - c},${ty} ${tx},${ty}`;
     const k = e.k === 'message' ? 'message' : e.k === 'ext' ? 'uses' : 'calls';
     const p = document.createElementNS(SVGNS, 'path');
+    if (collage() && k === 'message') printMessage(svg, d, 'flow-band');
     p.setAttribute('d', d); p.setAttribute('class', `edge ${k}`); p.setAttribute('marker-end', `url(#fk-${k})`);
     svg.appendChild(p);
   }
@@ -1332,6 +1465,7 @@ async function layoutFlow() {
     const d = el('div', 'fnode' + (n.root ? ' root' : '') + (L.status ? ' ' + L.status : '') + (n.kind === 'msg' ? ' msg' : '') + (n.kind === 'ext' ? ' ext' : '') + (n.caller ? ' caller' : ''));
     Object.assign(d.style, { left: b.x + 'px', top: b.y + 'px', width: b.w + 'px', height: b.h + 'px' });
     d.innerHTML = `<div class="ft">${L.kind ? `<span class="ki ${esc(L.kind)}" style="width:12px;height:12px;font-size:8px">${KIND_LETTER[L.kind] || '?'}</span>` : ''}${esc(L.top)}${L.status ? ` <span class="dot ${L.status}"></span>` : ''}</div><div class="fm">${L.verb ? `<span class="verb ${esc(L.verb)}">${esc(L.verb)}</span>` : ''}${esc(L.main)}</div>`;
+    if (collage()) d.insertAdjacentHTML('afterbegin', stepPicture(n, L, printed++));
     d.dataset.id = id;
     if (n.kind === 'member') {
       d.addEventListener('click', ev => { ev.stopPropagation(); if (ev.shiftKey || ev.ctrlKey || ev.metaKey) { togglePick('m', id); d.classList.toggle('picked', Pick.items.has('m:' + id)); } else selectMember(id); });
@@ -1701,6 +1835,7 @@ function renderNotes() {
       const c1 = sx + (it.side === 'left' ? 1 : -1) * Math.max(40, Math.abs(e.x - sx) * 0.4);
       g.appendChild(svgEl('path', { d: `M${sx},${sy} C${c1},${sy} ${e.x + (sx - e.x) * 0.15},${e.y} ${e.x},${e.y}`, fill: 'none', stroke: pen, 'stroke-width': 1.5, opacity: 0.8 }));
       if (small) g.appendChild(svgEl('circle', { cx: ax, cy: ay, r: 11, fill: 'none', stroke: pen, 'stroke-width': 2.5 }));
+      else if (collage()) g.appendChild(svgEl('path', { d: Press.cut(Press.box(r.x - 6, r.y - 6, r.w + 12, r.h + 12), it.i + 3, .9, 12), fill: 'none', stroke: 'var(--text)', 'stroke-width': 2.6 }));
       else g.appendChild(svgEl('rect', { x: r.x - 4, y: r.y - 4, width: r.w + 8, height: r.h + 8, rx: 6, fill: pen, 'fill-opacity': 0.12, stroke: pen, 'stroke-width': 2 }));
     }
     // the note's number, pinned to its first place on the map
@@ -2235,12 +2370,25 @@ function wireDisplay() {
   $('#collapseAll').addEventListener('click', () => { S.model.modules.forEach(m => S.collapsed.add(m.id)); S._fitted = false; layoutMap(); });
 }
 function applyLook(id) {
-  const look = id === 'porcelana' || id === 'grafit' || id === 'tusze' ? id : 'current';
+  const look = ['kolaz', 'porcelana', 'grafit', 'tusze'].includes(id) ? id : 'current';
   if (look === 'current') delete document.documentElement.dataset.look;
   else document.documentElement.dataset.look = look;
-  try { localStorage.setItem('archlens.look', look); } catch (_) { /* no storage */ }
+  const css = getComputedStyle(document.documentElement);
+  FONT = css.getPropertyValue('--font'); MONO = css.getPropertyValue('--mono');
+  printPaper();
   const sel = $('#lookSelect');
   if (sel) sel.value = look;
+}
+async function chooseLook(id) {
+  const before = collage();
+  applyLook(id);
+  try { localStorage.setItem('archlens.look', document.documentElement.dataset.look || 'current'); localStorage.setItem('archlens.lookPicked', '1'); } catch (_) { /* no storage */ }
+  if (before === collage() || !S.model) return; // the other looks share one card geometry
+  if (collage()) await printFonts();
+  S._fitted = false;
+  await layoutMap();
+  if (S.view === 'flow') { S.flow.tf = null; await layoutFlow(); }
+  if (!$('#right').hidden) renderInspector();
 }
 function wire() {
   attachPanZoom($('#viewport'), () => S.tf, applyTransform);
@@ -2277,7 +2425,7 @@ function wire() {
   wireInspector(); wireLeft(); wireSearch(); wireDisplay(); wireAsk();
   if ($('#lookSelect')) {
     applyLook(document.documentElement.dataset.look || 'current');
-    $('#lookSelect').addEventListener('change', () => applyLook($('#lookSelect').value));
+    $('#lookSelect').addEventListener('change', () => chooseLook($('#lookSelect').value));
   }
 }
 function askArchitecture() {
@@ -2356,6 +2504,7 @@ function zoomBy(f) {
 
 async function start() {
   wire();
+  if (collage()) await printFonts();
   if (window.ARCHLENS_MODEL) {
     $('#scopeBar').hidden = true;
     const meta = window.ARCHLENS_MODEL.meta;

@@ -605,7 +605,7 @@ const Press = (() => {
   /* one large shape of a third ink behind the drawing; it may run off the page */
   function ground(vb, z, seed, ink3, nodes) {
     const R = rng(seed), [X, Y, W, H] = vb, g = mk('g', { class: 'gd', 'aria-hidden': 'true' }), pid = 'pg' + (seed % 1e6), u = v => v * z, S = v => n1(v), torn = (x, y, w, h) => cut(box(x, y, w, h), seed, 3 * z, 12 * z), disc = (x, y, r) => cut(round(x, y, r, r, 70), seed, .4 * z, 1e3);
-    g.innerHTML = `<defs><pattern id='${pid}' patternUnits='userSpaceOnUse' width='${170 * z}' height='${170 * z}'><image href='${tile(ink3)}' width='${170 * z}' height='${170 * z}'/></pattern></defs>`;
+    g.innerHTML = `<defs><pattern id='${pid}' patternUnits='userSpaceOnUse' width='${170 * z}' height='${170 * z}'><image href='${tile(ink3, { holes: .03 })}' width='${170 * z}' height='${170 * z}'/></pattern></defs>`;
     const flat = d => mk('path', { d, fill: `url(#${pid})` }, g), ln = (d, w = 1.6, o = {}) => mk('path', Object.assign({ d, fill: 'none', stroke: C.ink, 'stroke-width': w * z, 'stroke-linecap': 'round' }, o), g), dots = { 'stroke-dasharray': `.1 ${7 * z}`, 'stroke-width': 2.4 * z };
     const slow = (el, a, b) => { el.insertAdjacentHTML('beforeend', `<animateTransform attributeName='transform' type='translate' values='0 0;${S(u(a))} ${S(u(b))};0 0' dur='${9 + seed % 5}s' calcMode='spline' keySplines='.4 0 .6 1;.4 0 .6 1' repeatCount='indefinite'/>`); };
     const cx = X + W * (.2 + R() * .6), cy = Y + H * (.3 + R() * .35);
@@ -625,5 +625,5 @@ const Press = (() => {
 [data-s].past .pl,[data-s].past .pb,[data-s].fut .pl,[data-s].fut .pb{opacity:0}[data-s].fut .pk{opacity:.12}[data-s].fut .kl,[data-s].fut .hs{opacity:.28}[data-s].fut .tx{opacity:.4}[data-s].fut .inv{fill:${C.ink}}[data-s].past .hs{opacity:.55}
 @keyframes inkin{0%{opacity:0;translate:-9px -7px}55%{opacity:1;translate:2px 1px}100%{opacity:1;translate:0 0}}@media (prefers-reduced-motion:reduce){[data-s].on .pl{animation:none}.pl,.pb,.pk,.kl,.hs,.ps,.tx{transition:none}}`;
 
-  return { C, INK, SETS, FIG, ART, ICON, NAMES, defs, tile, stamp, figure, cut, box, round, named, diagram, css, n1, pick, print, ink, canvas, rng, hash, sky, noise, cutPts, star };
+  return { C, INK, SETS, FIG, ART, ICON, NAMES, defs, tile, stamp, figure, cut, box, round, named, diagram, ground, css, n1, pick, print, ink, canvas, rng, hash, sky, noise, cutPts, star };
 })();

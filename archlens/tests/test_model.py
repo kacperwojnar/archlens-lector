@@ -191,6 +191,7 @@ def test_export_inlines_everything(repo):
     html = render_html(model_for(repo))
     assert "window.ARCHLENS_MODEL = {" in html
     assert 'src="app.js"' not in html and "ARCHLENS:" not in html
+    assert 'src="press.js"' not in html and "const Press" in html
     assert "</script" not in html.split("window.ARCHLENS_MODEL = ", 1)[1].split("</script>", 1)[0]
 
 

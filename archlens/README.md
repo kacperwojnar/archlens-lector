@@ -195,6 +195,11 @@ that touch your other picks, not every private helper.
 - **Voice**: 🎙 next to search, the Explorer filter and Ask Lector (Chrome or Edge). Say a name and it is joined
   into one word, so "worktree snapshot" finds `WorktreeSnapshot`; in Ask Lector the question is sent as soon as
   you stop speaking.
+- **Looks**: the Look list in the top bar. **Collage** is the default: every module is a sheet of coloured paper
+  with an engraving on its edge, cards are white slips, and a small envelope travels along each message. Card
+  headers carry the change: green added, yellow modified, red removed, a lilac edge for impacted. Current, Porcelain,
+  Graphite and Two inks are still in the list. Collage loads its typefaces from Google Fonts and uses system
+  faces when there is no network; the other looks load nothing.
 - Keys: `/` search, `F` fit, `C` focus on changes, `N` explanations on or off, `P` play them, `A` ask Lector about
   the selection, `Esc` clear the selection.
 

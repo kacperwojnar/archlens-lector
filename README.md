@@ -46,7 +46,7 @@ uncommitted change laid over it: customers can cancel an order, and the worker r
 | archlens | Lector |
 | --- | --- |
 | ![Map: modules, namespaces and type cards with their members](docs/images/archlens-map.jpg) | ![A slide with C# code and the live picture for the sentence being read](docs/images/lector-code-slide.jpg) |
-| Map: modules → namespaces → type cards; every member is listed, changed ones are coloured. | Code slides: the code on the left, the diagram and bullets on the right, a live picture under the code. |
+| Map: modules → namespaces → type cards; every member is listed, changed ones are coloured. | Code slides: the code beside the bullets, with the diagram and a live picture under them. |
 | ![Inspector: the new endpoint with its body, what it publishes, calls and callers](docs/images/archlens-inspector.jpg) | ![The project atlas from archlens with the explained change](docs/images/lector-project-changes.jpg) |
 | Inspector: every member opens to its body or its diff, with what it calls and who calls it. | The project atlas from archlens, with the CHANGES card and a lesson about the change. |
 | ![Flow: from the cancel endpoint through a message to the worker and the refund](docs/images/archlens-flow.jpg) | ![Entry points with Trace, glossary and patterns](docs/images/lector-project-atlas.jpg) |
@@ -78,11 +78,13 @@ the lessons and reads them aloud, within your Claude plan. `python lector/serve.
 ```
 archlens/                 the map: Python backend (tree-sitter, git) + vanilla JS viewer (ELK layout)
   archlens/               package: language extractors, git scopes, analyzer, notes, Lector bridge, server
-  archlens/web/           the viewer: index.html, app.js, app.css, vendored ELK
+  archlens/web/           the viewer: index.html, app.js, app.css, looks.css, press.js (the figures and inks of the
+                          Collage look, also copied into Lector), vendored ELK
   tests/                  pytest suite
   .claude/commands/       /explain-changes and /to-lector for Claude Code
 lector/
   index.html              the whole Lector app (one file, published as a Claude artifact)
+  sync_press.py           copies press.js into index.html after an edit
   serve.py                local server: choose Claude or Cursor as the usage source
   tolearn/                the /tolearn skill as a Claude plugin
 docs/images/              screenshots used in the READMEs
@@ -112,5 +114,6 @@ compiler: calls through dynamic dispatch or into frameworks are listed as extern
 ## Licenses
 
 archlens vendors [ELK](https://eclipse.dev/elk/) (elkjs 0.10.0, EPL-2.0); its license is in
-`archlens/archlens/web/vendor/ELK-LICENSE.md`. Lector loads DOMPurify and Google Fonts from CDNs. No license has
+`archlens/archlens/web/vendor/ELK-LICENSE.md`. Lector loads DOMPurify and Google Fonts from CDNs;
+archlens loads Google Fonts in its Collage look only. No license has
 been chosen yet for the rest of this repository.

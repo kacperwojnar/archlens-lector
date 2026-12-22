@@ -978,7 +978,7 @@ const Press = (() => {
   /* one large shape of a third ink behind the drawing; it may run off the page */
   function ground(vb, z, seed, ink3, nodes) {
     const R = rng(seed), [X, Y, W, H] = vb, g = mk('g', { class: 'gd', 'aria-hidden': 'true' }), pid = 'pg' + (seed % 1e6), u = v => v * z, S = v => n1(v), torn = (x, y, w, h) => cut(box(x, y, w, h), seed, 3 * z, 12 * z), disc = (x, y, r) => cut(round(x, y, r, r, 70), seed, .4 * z, 1e3);
-    g.innerHTML = `<defs><pattern id='${pid}' patternUnits='userSpaceOnUse' width='${170 * z}' height='${170 * z}'><image href='${tile(ink3)}' width='${170 * z}' height='${170 * z}'/></pattern></defs>`;
+    g.innerHTML = `<defs><pattern id='${pid}' patternUnits='userSpaceOnUse' width='${170 * z}' height='${170 * z}'><image href='${tile(ink3, { holes: .03 })}' width='${170 * z}' height='${170 * z}'/></pattern></defs>`;
     const flat = d => mk('path', { d, fill: `url(#${pid})` }, g), ln = (d, w = 1.6, o = {}) => mk('path', Object.assign({ d, fill: 'none', stroke: C.ink, 'stroke-width': w * z, 'stroke-linecap': 'round' }, o), g), dots = { 'stroke-dasharray': `.1 ${7 * z}`, 'stroke-width': 2.4 * z };
     const slow = (el, a, b) => { el.insertAdjacentHTML('beforeend', `<animateTransform attributeName='transform' type='translate' values='0 0;${S(u(a))} ${S(u(b))};0 0' dur='${9 + seed % 5}s' calcMode='spline' keySplines='.4 0 .6 1;.4 0 .6 1' repeatCount='indefinite'/>`); };
     const cx = X + W * (.2 + R() * .6), cy = Y + H * (.3 + R() * .35);
@@ -998,7 +998,7 @@ const Press = (() => {
 [data-s].past .pl,[data-s].past .pb,[data-s].fut .pl,[data-s].fut .pb{opacity:0}[data-s].fut .pk{opacity:.12}[data-s].fut .kl,[data-s].fut .hs{opacity:.28}[data-s].fut .tx{opacity:.4}[data-s].fut .inv{fill:${C.ink}}[data-s].past .hs{opacity:.55}
 @keyframes inkin{0%{opacity:0;translate:-9px -7px}55%{opacity:1;translate:2px 1px}100%{opacity:1;translate:0 0}}@media (prefers-reduced-motion:reduce){[data-s].on .pl{animation:none}.pl,.pb,.pk,.kl,.hs,.ps,.tx{transition:none}}`;
 
-  return { C, INK, SETS, FIG, ART, ICON, NAMES, defs, tile, stamp, figure, cut, box, round, named, diagram, css, n1, pick, print, ink, canvas, rng, hash, sky, noise, cutPts, star };
+  return { C, INK, SETS, FIG, ART, ICON, NAMES, defs, tile, stamp, figure, cut, box, round, named, diagram, ground, css, n1, pick, print, ink, canvas, rng, hash, sky, noise, cutPts, star };
 })();
 /* END PRESS */</script>
 <script>/* PLATES */
@@ -1182,7 +1182,7 @@ const Plates = (() => {
   /* ---- a stack of layers ---- */
   S.layers = {
     strata: o => { const n = o.items.length, h = 208 / n, y0 = 18, x1 = 330; K.D = 1 + n * 1.1; const px = 396, cy = i => y0 + h * (i + .5), wv = (i, x) => y0 + i * h + (i && i < n ? 5 * Math.sin(x / 34 + i * 1.7) + 3 * Math.sin(x / 15 + i) : 0); let s = ''; const tex = ['d', 'l', 'h', 't', 'v']; o.items.forEach((l, i) => { let d = 'M'; for (let x = 20; x <= x1; x += 10) d += (x > 20 ? 'L' : '') + x + ' ' + n1(wv(i, x)); for (let x = x1; x >= 20; x -= 10) d += 'L' + x + ' ' + n1(wv(i + 1, x)); d += 'Z'; const a = .4 + i * .5, b = .4 + (2 * n - 2 - i) * .5, w = Math.min(230, wid(l, 18, 'di') + 26), hh = Math.min(28, h - 8); s += `<g class='in'${dl(i * .1)}><path d='${d}' fill='${K.sh}'/>${i === o.on ? flat(d, 'b') : hat(d, { t: tex[(i + K.pick) % 5], o: .85 })}<g${K.still ? '' : " opacity='0'"}>${K.still ? '' : flat(d, 'a')}${hold('opacity', 0, i === n - 1 ? [[a, a + .5]] : [[a, a + .5], [b, b + .5]], 1)}</g>${ln(d, 2)}<path d='${slab(38, cy(i) - hh / 2, w, hh, .5)}' fill='${K.sh}' stroke='${K.ln}' stroke-width='1.3'/>${tx(38 + w / 2, cy(i), l, { c: 'di', max: 18, w: w - 14, halo: false })}${ln(`M${x1 + 6} ${n1(cy(i))}H${px - 12}`, 1.1, { dash: '3 5' })}</g>`; });
-      const pts = []; const k = ticket(o.item || '', 'a', 'stub'); s += ln(`M${px} ${y0 - 6}V${n1(cy(n - 1) + 14)}`, 1.4) + ln(ticks(0, 0, 1, 0), 1); for (let i = 0; i < n; i++) s += ln(`M${px - 5} ${n1(cy(i))}h10`, 1.4); const T2 = .4 + (2 * n - 1) * .5; pts.push([0, `${px} ${n1(cy(0))}`]); for (let i = 0; i < 2 * n - 1; i++) { const q = i < n ? i : 2 * n - 2 - i; pts.push([.4 + i * .5 + .15, `${px} ${n1(cy(q))}`], [.4 + (i + 1) * .5, `${px} ${n1(cy(q))}`]); } K.D = Math.max(K.D, T2 + .8); s += `<g transform='translate(${px} ${n1(cy(0))})'>${k.s}${tr('translate', pts)}</g>`; return s; },
+      const pts = []; const k = ticket(o.item || '', 'a', 'stub'); s += ln(`M${px} ${y0 - 6}V${n1(cy(n - 1) + 14)}`, 1.4); for (let i = 0; i < n; i++) s += ln(`M${px - 5} ${n1(cy(i))}h10`, 1.4); const T2 = .4 + (2 * n - 1) * .5; pts.push([0, `${px} ${n1(cy(0))}`]); for (let i = 0; i < 2 * n - 1; i++) { const q = i < n ? i : 2 * n - 2 - i; pts.push([.4 + i * .5 + .15, `${px} ${n1(cy(q))}`], [.4 + (i + 1) * .5, `${px} ${n1(cy(q))}`]); } K.D = Math.max(K.D, T2 + .8); s += `<g transform='translate(${px} ${n1(cy(0))})'>${k.s}${tr('translate', pts)}</g>`; return s; },
     tower: o => { const n = o.items.length, h = Math.min(50, 204 / n), W2 = 250, x = 122, y0 = 222 - n * h; K.D = .8 + (2 * n) * .5; const cy = i => y0 + h * (i + .5); let s = ln(`M${x - 14} ${n1(y0)}L${x + W2 / 2} ${n1(Math.max(4, y0 - 26))}L${x + W2 + 14} ${n1(y0)}Z`, 2, { fill: K.sh }) + flat(`M${x - 14} ${n1(y0)}L${x + W2 / 2} ${n1(Math.max(4, y0 - 26))}V${n1(y0)}Z`, 'b') + ln(`M60 222H440`, 2.2); o.items.forEach((l, i) => { const y = y0 + i * h, d = slab(x, y, W2, h, .5), a = .4 + i * .5, b = .4 + (2 * n - 2 - i) * .5; let wins = ''; for (let q = 0; q < 3; q++) for (const X of [x + 8 + q * 15, x + W2 - 20 - q * 15]) wins += `M${X} ${n1(y + h - 7)}V${n1(y + 14)}a5.5 5.5 0 0 1 11 0V${n1(y + h - 7)}Z`; s += `<g class='in'${dl((n - i) * .1)}><path d='${d}' fill='${K.sh}'/>${i === o.on ? flat(d, 'b') : ''}<g${K.still ? '' : " opacity='0'"}>${K.still ? '' : flat(d, 'a')}${hold('opacity', 0, i === n - 1 ? [[a, a + .5]] : [[a, a + .5], [b, b + .5]], 1)}</g><path d='${wins}' fill='${K.ln}'/>${ln(d, 2)}${tx(x + W2 / 2, y + h / 2, l, { c: 'di', max: 18, w: W2 - 106, halo: false })}</g>`; }); const px = x + W2 + 44, pts = [[0, `${px} ${n1(cy(0))}`]]; for (let i = 0; i < 2 * n - 1; i++) { const q = i < n ? i : 2 * n - 2 - i; pts.push([.4 + i * .5 + .15, `${px} ${n1(cy(q))}`], [.4 + (i + 1) * .5, `${px} ${n1(cy(q))}`]); } s += ln(`M${px} ${n1(y0 - 8)}V222`, 1.3, { dash: '2 5' }); return s + fig(K.pick % 2 ? 'cloud' : 'balloon', 58, 58, 74, { ink: K.B }) + `<g transform='translate(${px} ${n1(cy(0))})'>${ticket(o.item || '').s}${tr('translate', pts)}</g>`; },
     depth: o => { const n = o.items.length, h = 200 / n, y0 = 30, cy = i => y0 + h * (i + .5) - 4; K.D = .8 + 2 * n * .55; let s = flat(slab(-20, y0, 520, 240, 2), 'b') + ln(`M-10 ${y0}q12 -7 24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0`, 2.2); for (let i = 0; i < 30; i++) { const y = y0 + 12 + i * 7; s += ln(`M${-10 + (i % 3) * 7} ${y}H490`, .4 + i * .055, { dash: `${60 - i} ${26 - i * .7}`, cap: false, at: "opacity='.7'" }); } const px = 366; s += fig('boat', px, 8, 62, { noflat: true }); const pts = [[0, `${px} ${n1(cy(0))}`]]; for (let i = 0; i < 2 * n - 1; i++) { const q = i < n ? i : 2 * n - 2 - i; pts.push([.4 + i * .55 + .2, `${px} ${n1(cy(q))}`], [.4 + (i + 1) * .55, `${px} ${n1(cy(q))}`]); } s += ln(`M${px} 34V${n1(cy(n - 1))}`, 1.6, { dash: '3 4' }); o.items.forEach((l, i) => { const w = Math.min(230, wid(l, 18, 'di') + 30), a = .4 + i * .55, b = .4 + (2 * n - 2 - i) * .55, d = slab(34, cy(i) - 14, w, Math.min(28, h - 6), .7); s += `<g class='in'${dl(i * .1)}><path d='${d}' fill='${K.sh}'/><g${K.still ? '' : " opacity='0'"}>${flat(d, 'a')}${hold('opacity', 0, i === n - 1 ? [[a, a + .55]] : [[a, a + .55], [b, b + .55]], 1)}</g>${ln(d, i === o.on ? 3.4 : 1.8)}${tx(34 + w / 2, cy(i) - 14 + Math.min(28, h - 6) / 2, l, { c: 'di', max: 18, w: w - 16, halo: false, fill: C.ink })}</g>`; }); return s + `<g transform='translate(${px} ${n1(cy(0))})'>${ticket(o.item || '').s}${tr('translate', pts)}</g>`; }
   };
@@ -3588,7 +3588,7 @@ function changesCard(C){
   else if(C.summary)c.append(el('p','atsum',C.summary));
   if(C.brief&&!C.brief.explained)c.append(el('p','atmute','This card lists the changed pieces. The short explanation is not written yet.'));
   if(C.brief&&Array.isArray(C.brief.problems)&&C.brief.problems.length)c.append(el('p','atmute','Check: '+C.brief.problems.join(' ')));
-  if(C.brief&&Array.isArray(C.brief.steps)&&C.brief.steps.length){const ol=el('div','atlist');C.brief.steps.slice(0,6).forEach(st=>{const r=el('div','atitem'),s=el('span');s.append(el('b',null,st.n+'. '+st.title));if(st.text)s.append(el('div','atmute',st.text));if(st.before)s.append(el('div','atmute','Before: '+st.before));if(st.after)s.append(el('div','atmute','After: '+st.after));if(st.picture)s.append(el('div','atmute','Picture: '+st.picture));r.append(s);ol.append(r)});c.append(ol)}
+  if(C.brief&&Array.isArray(C.brief.steps)&&C.brief.steps.length){const ol=el('div','atlist');C.brief.steps.slice(0,6).forEach(st=>{const r=el('div','atitem'),s=el('span');s.append(el('b',null,st.n+'. '+st.title));if(st.text)s.append(el('div','atmute',st.text));if(st.before)s.append(el('div','atmute','Before: '+st.before));if(st.after)s.append(el('div','atmute','After: '+st.after));if(st.picture){const pic=kolaz()&&stepPlate(st);if(pic)r.append(pic);else s.append(el('div','atmute','Picture: '+st.picture))}r.append(s);ol.append(r)});c.append(ol)}
   if(C.material){const row=el('div','atrow');row.append(btn('Lesson about this change ▶',()=>startCode(C.material,(C.brief&&C.brief.goal)||C.summary||'',{title:'Change: '+(C.title||C.label||PJ.name),projectId:PJ.id}),'btn'));c.append(row)}
   const l=el('div','atlist');
   C.notes.forEach(n=>{const r=el('div','atitem'),s=el('span');
@@ -3731,6 +3731,13 @@ let patMode='patterns';
 /* the gallery of the Collage look: a plate is printed when it scrolls into view and rests when it leaves */
 let galSalt=0;
 const FORMS=[['Queue',{queue:{in:'API',items:['order 1','order 2','order 3'],out:'Worker'}}],['Pipeline',{pipe:{stages:['Auth','Logging','Handler'],item:'request',back:'response'}}],['Broadcast',{fan:{from:'Upload API',to:['Search','Mail','Audit'],item:'file',in:false}}],['Layers',{layers:{items:['Controller','Service','Repository','Database'],item:'query',on:2}}],['Loop',{loop:{steps:['Plan','Act','Check'],exit:'Answer',n:2}}],['Filter',{funnel:{in:['a','b','c','d','e'],keep:[0,3],by:'score > 0.8'}}],['Split',{split:{whole:'report.pdf',parts:['part 1','part 2','part 3'],join:false}}],['Race',{race:[{l:'cache',t:10,u:'ms'},{l:'database',t:300,u:'ms'}]}],['Timeline',{time:{ev:[{l:'try',t:0},{l:'retry',t:1},{l:'retry',t:3},{l:'give up',t:7}],u:'s'}}],['Check',{gate:{item:'request',rule:'valid token?',ok:false}}],['Call graph',{graph:{nodes:['Controller','Service','Repository','DbContext'],edges:[[0,1],[1,2],[2,3]],path:[0,1,2,3]}}],['Change of form',{morph:{from:'JSON text',via:'deserialize',to:'Order object'}}],['Comparison',{vs:[{l:'before',v:300,u:'ms'},{l:'after',v:40,u:'ms'}]}],['Number',{num:{v:'1536',l:'numbers in one embedding'}}],['Sequence',{seq:['The','cat','sat','on','the','mat'],on:1}],['Map',{map:[{l:'dog',x:.2,y:.75,c:'b'},{l:'cat',x:.34,y:.5,c:'a'},{l:'car',x:.8,y:.2,c:'g'},{l:'truck',x:.86,y:.5,c:'r'}],q:0}],['Term',{term:{w:'Idempotency',d:'doing it twice changes nothing more'}}],['Variables',{vars:[{n:'userId',v:'42'},{n:'order.Status',v:'"Cancelled"',c:true},{n:'retries',v:'3'}]}]];
+/* a step of a change names a ready scene: print it beside the words */
+function stepPlate(st){
+  if(!PRESET_NAMES.includes(st.picture))return null;
+  const pb=el('div','picbox step'),sh=pb.attachShadow({mode:'open'});
+  quiet(()=>{sh.innerHTML=plate({scene:presetOf(st.picture)},{salt:Press.hash(st.title||'')%997,res:1.2})});
+  return pb;
+}
 function renderPlates(box){
   const ways=Math.floor(Plates.styles/5e4)*5e4;
   $('patInfo').textContent=PRESET_NAMES.length+' mechanisms and '+Plates.KINDS.length+' forms · over '+ways.toLocaleString('en-US')+' ways to print each scene';
@@ -4497,6 +4504,7 @@ html[data-look="kolaz"] .atcard h3{font:400 22px/1.15 var(--serif);color:#1a1917
 html[data-look="kolaz"] .atcard h3::first-letter{text-transform:uppercase}
 html[data-look="kolaz"] :is(.atsum,.patuse,#exAns){font:400 17px/1.5 var(--cas);color:#1a1917}
 html[data-look="kolaz"] :is(.atitem,.atlist.scroll){border-color:var(--line)}
+html[data-look="kolaz"] .atitem:has(>.picbox.step){display:grid;grid-template-columns:min(280px,36%) minmax(0,1fr);gap:30px;align-items:center;padding:16px 0}html[data-look="kolaz"] .picbox.step{width:100%;border:0;background:none;margin:0}html[data-look="kolaz"] .atitem:has(>.picbox.step)>span{font-size:17px}html[data-look="kolaz"] .atitem:has(>.picbox.step) b{font:400 24px/1.2 var(--serif)}
 html[data-look="kolaz"] .atitem .kind{font:italic 400 15px var(--cas);text-transform:none;color:var(--mute)}
 html[data-look="kolaz"] .snip{background:var(--soft);border-radius:0;font-family:var(--mono);color:#1a1917}
 html[data-look="kolaz"] .drop{border:2px dotted #1a1917;border-radius:0;color:#1a1917}
@@ -4554,14 +4562,14 @@ html[data-look="kolaz"] :is(.live,.slide.hascode .live){height:auto;max-height:n
 html[data-look="kolaz"] :is(#st,.slide.hascode #st){font-size:clamp(32px,10vw,54px)}
 html[data-look="kolaz"] #pts li{font-size:18px}
 html[data-look="kolaz"] #cap{font-size:18px}
-html[data-look="kolaz"] .logo{font-size:28px;margin-right:0;flex:1 1 auto;gap:7px}
+html[data-look="kolaz"] form.go>.logo{font-size:27px;margin-right:0;flex:1 1 auto;gap:6px}
 html[data-look="kolaz"] .logo i{width:20px;height:20px}
-html[data-look="kolaz"] form.go>:is(.logo,#codeBtn,#moreBtn,#chatsBtn){order:0;padding:0 7px}html[data-look="kolaz"] form.go>.logo{padding:0}
+html[data-look="kolaz"] form.go>:is(.logo,#codeBtn,#moreBtn,#chatsBtn){order:0}html[data-look="kolaz"] form.go>:is(#codeBtn,#moreBtn,#chatsBtn){padding:0 5px;font-size:14px;margin:0}
 html[data-look="kolaz"] #topic{order:1;margin:0;flex:1 1 150px}
 html[data-look="kolaz"] .go:not(.open)>:is(#spend,#signCursor){display:none}
 html[data-look="kolaz"] .ctrl{gap:2px 6px}html[data-look="kolaz"] form.ask{order:5;flex:1 0 100%;gap:0 6px}html[data-look="kolaz"] form.ask .sm:not(#askBtn){height:32px}
 html[data-look="kolaz"] #ccBtn{margin-left:auto}
-html[data-look="kolaz"] form.go{gap:4px 8px}
+html[data-look="kolaz"] form.go{gap:4px 5px}
 html[data-look="kolaz"] form.go>select{display:none}html[data-look="kolaz"] .go.open>select{display:block}
 html[data-look="kolaz"] .stn.on::after{width:24px;height:24px;margin:-12px}
 html[data-look="kolaz"] .rate,html[data-look="kolaz"] #voice{display:none}
