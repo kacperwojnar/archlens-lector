@@ -1,6 +1,7 @@
 """Read local Cursor and Claude chats for the Lector page.
 
-The page shows prompts and agent replies. Tool calls stay folded away.
+The page shows prompts and agent replies. Tool calls stay folded away: a turn
+carries them as short steps ("Read chats.py"), never with their output.
 Chats are read from the editor database, agent sessions, CLI stores,
 transcript files, and the Claude chat list cached by the browser.
 The browser cache is read from a temporary copy. Nothing is written back.
@@ -15,6 +16,8 @@ import shutil
 import sqlite3
 import sys
 import tempfile
+import threading
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -156,6 +159,61 @@ def _tool_names(content: object) -> list[str]:
     return names
 
 
+def _short(value: object, size: int = 90) -> str:
+    line = " ".join(str(value or "").split())
+    return line if len(line) <= size else line[: size - 1] + "…"
+
+
+def _leaf(value: object) -> str:
+    return re.split(r"[\\/]", str(value or "").rstrip("\\/"))[-1]
+
+
+FILE_KEYS = ("file_path", "path", "target_file", "relative_workspace_path", "notebook_path", "targetFile", "filePath")
+TEXT_KEYS = ("description", "title", "command", "query", "pattern", "search_term", "glob_pattern", "prompt", "url", "skill")
+
+
+def _step(name: str, data: object) -> dict:
+    """One tool call as a name and the thing it touched: a file, a command, a question."""
+    if isinstance(data, str):
+        data = _json_value(data) or {}
+    if not isinstance(data, dict):
+        data = {}
+    detail = ""
+    questions = data.get("questions")
+    if isinstance(questions, list) and questions and isinstance(questions[0], dict):
+        detail = _short(questions[0].get("question"), 300)
+    if not detail:
+        for key in FILE_KEYS:
+            if isinstance(data.get(key), str) and data[key].strip():
+                detail = _short(_leaf(data[key]))
+                break
+    if not detail:
+        for key in TEXT_KEYS:
+            if isinstance(data.get(key), str) and data[key].strip():
+                detail = _short(data[key])
+                break
+    shown = name.split("__")[-1] if name.startswith("mcp__") else name
+    return {"n": shown[:80], "d": detail}
+
+
+def _tool_steps(content: object) -> list[dict]:
+    if not isinstance(content, list):
+        return []
+    return [
+        _step(block["name"], block.get("input"))
+        for block in content
+        if isinstance(block, dict) and block.get("type") == "tool_use" and isinstance(block.get("name"), str)
+    ]
+
+
+def _window(turns: list[dict]) -> list[dict]:
+    """The newest turns, numbered by their place in the whole conversation."""
+    for index, turn in enumerate(turns):
+        turn["n"] = index
+        turn.setdefault("id", f"t{index}")
+    return turns[-MAX_TURNS:]
+
+
 def _clean_user(text: str) -> str:
     text = text.strip()
     if not text:
@@ -221,6 +279,37 @@ def _user_texts(turns: list[dict]) -> list[str]:
     return texts
 
 
+def _new_reply() -> dict:
+    return {"role": "assistant", "text": "", "tools": [], "parts": []}
+
+
+def _add_text(turn: dict, piece: str) -> None:
+    turn["text"] = (turn["text"] + "\n\n" + piece).strip()
+    turn["parts"].append({"t": piece})
+
+
+def _push_user(turns: list[dict], text: str, **more: str) -> None:
+    turns.append({"role": "user", "text": text[:20000], "tools": [], **{k: v for k, v in more.items() if v}})
+
+
+def _push_reply(turns: list[dict], text: str, steps: list[dict], **more: str) -> None:
+    """Add to the reply being written, or start one after a prompt."""
+    if not turns or turns[-1]["role"] != "assistant":
+        turns.append({**_new_reply(), **{k: v for k, v in more.items() if v}})
+    turn = turns[-1]
+    text = text.strip()[:20000]
+    if text:
+        _add_text(turn, text)
+    for step in steps:
+        turn["parts"].append(step)
+        if step["n"] not in turn["tools"]:
+            turn["tools"].append(step["n"])
+
+
+def _filled(turns: list[dict]) -> list[dict]:
+    return _window([turn for turn in turns if turn.get("text") or turn.get("tools")])
+
+
 def parse_cursor(rows: list[dict]) -> list[dict]:
     turns: list[dict] = []
     current: dict | None = None
@@ -240,66 +329,257 @@ def parse_cursor(rows: list[dict]) -> list[dict]:
             text = _clean_user(_blocks_text(content))
             if text:
                 turns.append({"role": "user", "text": text, "tools": []})
-            current = {"role": "assistant", "text": "", "tools": []}
+            current = _new_reply()
         elif role == "assistant":
             if current is None:
-                current = {"role": "assistant", "text": "", "tools": []}
+                current = _new_reply()
             piece = _blocks_text(content).strip()
             if piece:
-                current["text"] = (current["text"] + "\n\n" + piece).strip()
+                _add_text(current, piece)
             current["tools"].extend(_tool_names(content))
-        if len(turns) >= MAX_TURNS:
-            break
+            current["parts"].extend(_tool_steps(content))
     push_assistant()
-    return turns[:MAX_TURNS]
+    return _window(turns)
 
 
-def parse_claude(rows: list[dict]) -> list[dict]:
-    turns: list[dict] = []
-    current: dict | None = None
-    seen_assistant: set[str] = set()
+INTERRUPTED = re.compile(r"^\[request interrupted", re.I)
+ASKING = {"AskUserQuestion", "ExitPlanMode"}
 
-    def push_assistant() -> None:
-        nonlocal current
-        if current and (current.get("text") or current.get("tools")):
-            turns.append(current)
-        current = None
 
-    for row in rows:
-        if row.get("isSidechain") or row.get("isMeta"):
-            continue
+class ClaudeTurns:
+    """Turns of one Claude Code transcript, fed row by row so a growing file is read once."""
+
+    def __init__(self) -> None:
+        self.turns: list[dict] = []
+        self.current: dict | None = None
+        self.title = ""
+        self.stamp = ""
+        self.asked = ""
+        self.state = "done"
+        self.cwd = ""
+
+    def _reply(self, row: dict) -> dict:
+        if self.current is None:
+            self.current = _new_reply()
+        if "id" not in self.current and isinstance(row.get("uuid"), str):
+            self.current["id"] = row["uuid"]
+        return self.current
+
+    def _close(self) -> None:
+        if self.current and (self.current["text"] or self.current["tools"]):
+            self.turns.append(self.current)
+        self.current = None
+
+    def feed(self, row: dict) -> None:
         kind = row.get("type")
+        if kind not in ("user", "assistant"):
+            title = _row_title(row)
+            if title:
+                self.title = title
+            return
+        if row.get("isSidechain") or row.get("isMeta"):
+            return
+        stamp = row.get("timestamp") if isinstance(row.get("timestamp"), str) else ""
+        self.stamp = stamp or self.stamp
+        if not self.cwd and isinstance(row.get("cwd"), str):
+            self.cwd = row["cwd"]
         message = row.get("message") if isinstance(row.get("message"), dict) else {}
         content = message.get("content")
         if kind == "user":
             if isinstance(content, list) and content and all(
                 isinstance(block, dict) and block.get("type") == "tool_result" for block in content
             ):
-                continue
-            text = _clean_user(_blocks_text(content) if not isinstance(content, str) else content)
+                self.state = "working"
+                return
+            raw = content if isinstance(content, str) else _blocks_text(content)
+            if INTERRUPTED.match(raw.strip()):
+                if self.current:
+                    self.current["stopped"] = True
+                self.state = "done"
+                return
+            text = _clean_user(raw)
             if not text:
-                continue
-            push_assistant()
-            turns.append({"role": "user", "text": text, "tools": []})
-            current = {"role": "assistant", "text": "", "tools": []}
-        elif kind == "assistant":
-            msg_id = str(message.get("id") or "")
-            if current is None:
-                current = {"role": "assistant", "text": "", "tools": []}
-            piece = _blocks_text(content).strip()
-            if piece:
-                # Streaming writes one line per block. Keep later text, skip an exact repeat.
-                if piece not in current["text"]:
-                    current["text"] = (current["text"] + "\n\n" + piece).strip()
-            for name in _tool_names(content):
-                if name not in current["tools"]:
-                    current["tools"].append(name)
-            if msg_id:
-                seen_assistant.add(msg_id)
-        if len(turns) >= MAX_TURNS:
-            break
-    push_assistant()
-    return turns[:MAX_TURNS]
+                return
+            self._close()
+            turn = {"role": "user", "text": text, "tools": []}
+            if isinstance(row.get("uuid"), str):
+                turn["id"] = row["uuid"]
+            if stamp:
+                turn["at"] = stamp
+            if row.get("isCompactSummary"):
+                turn["kind"] = "summary"
+            else:
+                self.asked = stamp or self.asked
+            self.turns.append(turn)
+            self.current = _new_reply()
+            self.state = "working"
+            return
+        turn = self._reply(row)
+        piece = _blocks_text(content).strip()
+        # Streaming writes one line per block. Keep later text, skip an exact repeat.
+        if piece and piece not in turn["text"]:
+            _add_text(turn, piece)
+        for name in _tool_names(content):
+            if name not in turn["tools"]:
+                turn["tools"].append(name)
+        steps = _tool_steps(content)
+        turn["parts"].extend(steps)
+        if stamp:
+            turn["at"] = stamp
+        stop = message.get("stop_reason")
+        if any(step["n"] in ASKING for step in steps):
+            self.state = "asks"
+        elif steps or stop == "tool_use":
+            self.state = "working"
+        elif stop:
+            self.state = "done"
+        else:
+            self.state = "writing" if piece else "working"
+
+    def whole(self) -> list[dict]:
+        turns = list(self.turns)
+        if self.current and (self.current["text"] or self.current["tools"]):
+            turns.append(self.current)
+        return turns
+
+    def result(self) -> list[dict]:
+        return _window(self.whole())
+
+
+def parse_claude(rows: list[dict]) -> list[dict]:
+    parser = ClaudeTurns()
+    for row in rows:
+        parser.feed(row)
+    return parser.result()
+
+
+def _settled(state: str, quiet: float) -> str:
+    """What the agent is doing, once the time since the last written line is known."""
+    if state == "writing":
+        return "working" if quiet < 45 else "done"
+    if state == "working":
+        return "working" if quiet < 900 else "done"
+    if state == "asks":
+        return "asks" if quiet < 86_400 else "done"
+    return "done"
+
+
+class _Tail:
+    """A transcript that keeps growing: only the new lines are read on each visit."""
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        self.offset = 0
+        self.key: tuple | None = None
+        self.parser = ClaudeTurns()
+
+    def read(self) -> ClaudeTurns:
+        try:
+            stat = self.path.stat()
+        except OSError:
+            return self.parser
+        if self.key and (stat.st_ino != self.key[0] or stat.st_size < self.offset):
+            self.offset, self.parser = 0, ClaudeTurns()
+        elif self.key == (stat.st_ino, stat.st_mtime_ns, stat.st_size):
+            return self.parser
+        self.key = (stat.st_ino, stat.st_mtime_ns, stat.st_size)
+        try:
+            with self.path.open("rb") as fh:
+                fh.seek(self.offset)
+                data = fh.read()
+        except OSError:
+            return self.parser
+        lines = data.split(b"\n")
+        tail = lines.pop()
+        for line in lines:
+            self._feed(line)
+        self.offset += len(data) - len(tail)
+        # The last line has no newline yet: take it when it is already whole.
+        if tail.strip() and self._feed(tail):
+            self.offset += len(tail)
+        return self.parser
+
+    def _feed(self, line: bytes) -> bool:
+        if not line.strip():
+            return False
+        try:
+            row = json.loads(line.decode("utf-8", "replace"))
+        except json.JSONDecodeError:
+            return False
+        if isinstance(row, dict):
+            self.parser.feed(row)
+        return True
+
+
+_files_lock = threading.RLock()
+_tails: dict[str, _Tail] = {}
+_memo: dict[str, tuple[tuple, object]] = {}
+TAILS = 8
+
+
+def _stat_key(*paths: Path) -> tuple:
+    key = []
+    for path in paths:
+        try:
+            stat = path.stat()
+            key.append((stat.st_ino, stat.st_mtime_ns, stat.st_size))
+        except OSError:
+            key.append(None)
+    return tuple(key)
+
+
+def _remember(name: str, paths: list[Path], make):
+    """The value made from these files, made again only after one of them changed."""
+    key = _stat_key(*paths)
+    with _files_lock:
+        known = _memo.get(name)
+        if known and known[0] == key:
+            return known[1]
+    value = make()
+    with _files_lock:
+        _memo[name] = (key, value)
+    return value
+
+
+def _claude_transcript(path: Path) -> dict:
+    """Turns and state of one transcript file; the files in use stay open for more lines."""
+    with _files_lock:
+        name = str(path)
+        tail = _tails.pop(name, None) or _Tail(path)
+        parser = tail.read()
+        _tails[name] = tail
+        while len(_tails) > TAILS:
+            _tails.pop(next(iter(_tails)))
+        turns = [dict(turn, parts=list(turn["parts"])) if "parts" in turn else dict(turn) for turn in parser.result()]
+        return {
+            "turns": turns,
+            "count": turns[-1]["n"] + 1 if turns else 0,
+            "users": _user_texts(parser.whole()),
+            "title": parser.title,
+            "stamp": parser.stamp,
+            "asked": parser.asked,
+            "state": parser.state,
+        }
+
+
+def _claude_summary(path: Path) -> dict:
+    """What the list needs from a transcript, without keeping its text."""
+
+    def make() -> dict:
+        read = _claude_transcript(path)
+        users = read["users"]
+        read["first"] = next((line for line in map(_display_title, users) if line), "")
+        del read["turns"]
+        return read
+
+    return _remember("claude|" + str(path), [path], make)
+
+
+def _quiet(path: Path) -> float:
+    try:
+        return max(0.0, time.time() - path.stat().st_mtime)
+    except OSError:
+        return 1e9
 
 
 def _json_value(raw: object) -> dict | None:
@@ -324,6 +604,16 @@ def _ms_iso(value: object) -> str:
     if stamp <= 0:
         return ""
     return datetime.fromtimestamp(stamp, timezone.utc).isoformat()
+
+
+def _age(iso: str) -> float:
+    try:
+        stamp = datetime.fromisoformat(iso.replace("Z", "+00:00"))
+    except ValueError:
+        return 1e9
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=timezone.utc)
+    return max(0.0, time.time() - stamp.timestamp())
 
 
 def cursor_dbs() -> list[Path]:
@@ -394,6 +684,14 @@ def _composer_rows(con: sqlite3.Connection) -> list[tuple[str, dict]]:
     return found
 
 
+def _composer(con: sqlite3.Connection, chat_id: str) -> dict | None:
+    try:
+        row = con.execute("SELECT value FROM cursorDiskKV WHERE key = ?", ("composerData:" + chat_id,)).fetchone()
+    except sqlite3.Error:
+        return None
+    return _json_value(row[0]) if row else None
+
+
 def _bubble_text(bubble: dict) -> str:
     text = bubble.get("text")
     if isinstance(text, str) and text.strip():
@@ -404,13 +702,13 @@ def _bubble_text(bubble: dict) -> str:
     return ""
 
 
-def _bubble_tool(bubble: dict) -> str:
+def _bubble_steps(bubble: dict) -> list[dict]:
     tool = bubble.get("toolFormerData")
     if isinstance(tool, dict):
         name = tool.get("name") or tool.get("tool")
         if isinstance(name, str) and name.strip():
-            return name.strip()[:80]
-    return ""
+            return [_step(name.strip(), tool.get("rawArgs") or tool.get("params"))]
+    return []
 
 
 def _turns_from_composer(con: sqlite3.Connection, chat_id: str, data: dict) -> list[dict]:
@@ -437,9 +735,11 @@ def _turns_from_composer(con: sqlite3.Connection, chat_id: str, data: dict) -> l
                 bubble = legacy[bubble_id]
             if bubble is None:
                 bubble = {"type": header.get("type"), "text": ""}
-            elif "type" not in bubble:
+            else:
                 bubble = dict(bubble)
-                bubble["type"] = header.get("type")
+                bubble.setdefault("type", header.get("type"))
+            if bubble_id:
+                bubble["bubbleId"] = bubble_id
             bubbles.append(bubble)
     elif legacy:
         bubbles = [item for item in legacy.values() if isinstance(item, dict)]
@@ -449,22 +749,14 @@ def _turns_from_composer(con: sqlite3.Connection, chat_id: str, data: dict) -> l
         role = "user" if kind == 1 else "assistant" if kind == 2 else ""
         if not role:
             continue
-        text = _clean_user(_bubble_text(bubble)) if role == "user" else _bubble_text(bubble)
-        tool = _bubble_tool(bubble)
+        bubble_id = str(bubble.get("bubbleId") or "")
         if role == "user":
+            text = _clean_user(_bubble_text(bubble))
             if text:
-                turns.append({"role": "user", "text": text[:20000], "tools": []})
+                _push_user(turns, text, id=bubble_id)
             continue
-        if not turns or turns[-1]["role"] != "assistant":
-            turns.append({"role": "assistant", "text": "", "tools": []})
-        if text:
-            prev = turns[-1]["text"]
-            turns[-1]["text"] = (prev + "\n\n" + text).strip()[:20000]
-        if tool and tool not in turns[-1]["tools"]:
-            turns[-1]["tools"].append(tool)
-        if len(turns) >= MAX_TURNS:
-            break
-    return [turn for turn in turns if turn.get("text") or turn.get("tools")][:MAX_TURNS]
+        _push_reply(turns, _bubble_text(bubble), _bubble_steps(bubble), id=bubble_id)
+    return _filled(turns)
 
 
 def _ide_chats() -> list[dict]:
@@ -506,27 +798,33 @@ def _ide_chats() -> list[dict]:
     return items
 
 
+def _wal(db: Path) -> list[Path]:
+    return [db, db.with_name(db.name + "-wal")]
+
+
 def _read_ide(chat_id: str) -> dict | None:
     for db in cursor_dbs():
         con = _open_db(db)
         if con is None:
             continue
         try:
-            for found_id, data in _composer_rows(con):
-                if found_id != chat_id:
-                    continue
-                turns = _turns_from_composer(con, chat_id, data)
-                name = data.get("name") if isinstance(data.get("name"), str) else ""
-                return {
-                    "id": chat_id,
-                    "source": "cursor",
-                    "project": "Cursor",
-                    "title": _display_title(name) or _title(turns, ""),
-                    "updated": _ms_iso(data.get("lastUpdatedAt") or data.get("createdAt")),
-                    "turns": turns,
-                }
+            data = _composer(con, chat_id)
+            if not data:
+                continue
+            turns = _turns_from_composer(con, chat_id, data)
         finally:
             con.close()
+        name = data.get("name") if isinstance(data.get("name"), str) else ""
+        updated = _ms_iso(data.get("lastUpdatedAt") or data.get("createdAt"))
+        return {
+            "id": chat_id,
+            "source": "cursor",
+            "project": "Cursor",
+            "title": _display_title(name) or _title(turns, ""),
+            "updated": updated,
+            "turns": turns,
+            "state": "working" if data.get("status") == "generating" and _age(updated) < 900 else "done",
+        }
     return None
 
 
@@ -592,22 +890,20 @@ def _cli_turns(session: Path) -> list[dict]:
             continue
         content = data.get("content")
         text = _blocks_text(content) if not isinstance(content, str) else content
-        tools = _tool_names(content) if isinstance(content, list) else []
+        steps = _tool_steps(content)
         if isinstance(content, list):
             for block in content:
                 if isinstance(block, dict) and block.get("type") == "tool-call":
                     name = block.get("toolName") or block.get("name")
                     if isinstance(name, str):
-                        tools.append(name[:80])
+                        steps.append(_step(name, block.get("args") or block.get("input")))
         if role == "user":
             text = _clean_user(text)
             if text:
-                turns.append({"role": "user", "text": text, "tools": []})
-        elif text or tools:
-            turns.append({"role": "assistant", "text": text.strip()[:20000], "tools": tools})
-        if len(turns) >= MAX_TURNS:
-            break
-    return turns
+                _push_user(turns, text)
+        elif text.strip() or steps:
+            _push_reply(turns, text, steps)
+    return _filled(turns)
 
 
 def _cursor_files() -> list[tuple[str, str, Path]]:
@@ -621,7 +917,7 @@ def _cursor_files() -> list[tuple[str, str, Path]]:
         return found
     for project in projects:
         folder = project / "agent-transcripts"
-        if not folder.is_dir():
+        if _own(project.name) or not folder.is_dir():
             continue
         try:
             entries = list(folder.iterdir())
@@ -778,18 +1074,26 @@ def _claude_label(project: str, path: Path, index: dict, desktop: dict) -> str:
     return project
 
 
-def _record_title(rows: list[dict]) -> str:
-    for row in rows:
-        kind = row.get("type")
-        if kind in ("ai-title", "custom-title", "summary"):
-            for key in ("aiTitle", "customTitle", "title", "summary", "text"):
-                value = row.get(key)
-                if isinstance(value, str) and value.strip():
-                    return " ".join(value.split())[:90]
-        message = row.get("message") if isinstance(row.get("message"), dict) else {}
-        if kind == "summary" and isinstance(message.get("content"), str) and message["content"].strip():
-            return " ".join(message["content"].split())[:90]
+def _row_title(row: dict) -> str:
+    kind = row.get("type")
+    if kind not in ("ai-title", "custom-title", "summary"):
+        return ""
+    for key in ("aiTitle", "customTitle", "title", "summary", "text"):
+        value = row.get(key)
+        if isinstance(value, str) and value.strip():
+            return " ".join(value.split())[:90]
+    message = row.get("message") if isinstance(row.get("message"), dict) else {}
+    if kind == "summary" and isinstance(message.get("content"), str) and message["content"].strip():
+        return " ".join(message["content"].split())[:90]
     return ""
+
+
+# serve.py runs the CLIs in folders with these names. What Lector asks for itself is not a conversation.
+OWN_RE = re.compile(r"lector-(?:claude|cursor)-[A-Za-z0-9_-]{8}$")
+
+
+def _own(folder: str) -> bool:
+    return bool(OWN_RE.search(folder.rstrip("/\\")))
 
 
 def _claude_files() -> list[tuple[str, str, Path]]:
@@ -801,7 +1105,7 @@ def _claude_files() -> list[tuple[str, str, Path]]:
         except OSError:
             continue
         for project in projects:
-            if not project.is_dir():
+            if _own(project.name) or not project.is_dir():
                 continue
             candidates: list[Path] = []
             try:
@@ -884,8 +1188,11 @@ def _safe_file(source: str, chat_id: str) -> tuple[str, Path] | None:
     return None
 
 
+PUBLIC = ("id", "source", "project", "title", "updated", "turns", "asked", "state")
+
+
 def _public(item: dict) -> dict:
-    return {key: item[key] for key in ("id", "source", "project", "title", "updated", "turns") if key in item}
+    return {key: item[key] for key in PUBLIC if key in item}
 
 
 def _isolated() -> bool:
@@ -1009,13 +1316,13 @@ def _host_meta(session: Path) -> dict:
     return data if isinstance(data, dict) else {}
 
 
-def _host_message_text(content: object) -> tuple[str, list[str]]:
+def _host_message_text(content: object) -> tuple[str, list[dict]]:
     if isinstance(content, str):
         return content, []
     if not isinstance(content, list):
         return "", []
     parts: list[str] = []
-    tools: list[str] = []
+    steps: list[dict] = []
     for block in content:
         if not isinstance(block, dict):
             continue
@@ -1025,8 +1332,8 @@ def _host_message_text(content: object) -> tuple[str, list[str]]:
         elif kind == "tool-call":
             name = block.get("toolName") or block.get("name")
             if isinstance(name, str) and name.strip():
-                tools.append(name.strip()[:80])
-    return "\n".join(parts), tools
+                steps.append(_step(name.strip(), block.get("args") or block.get("input")))
+    return "\n".join(parts), steps
 
 
 def _host_turns(session: Path) -> list[dict]:
@@ -1081,27 +1388,18 @@ def _host_turns(session: Path) -> list[dict]:
             role = message.get("role")
             if role not in ("user", "assistant"):
                 continue
-            text, tools = _host_message_text(message.get("content"))
+            text, steps = _host_message_text(message.get("content"))
             if role == "user":
                 text = _clean_user(text)
                 if text:
-                    turns.append({"role": "user", "text": text[:20000], "tools": []})
-            elif text.strip() or tools:
-                if turns and turns[-1]["role"] == "assistant":
-                    prev = turns[-1]["text"]
-                    turns[-1]["text"] = (prev + "\n\n" + text.strip()).strip()[:20000]
-                    for tool in tools:
-                        if tool not in turns[-1]["tools"]:
-                            turns[-1]["tools"].append(tool)
-                else:
-                    turns.append({"role": "assistant", "text": text.strip()[:20000], "tools": tools})
-            if len(turns) >= MAX_TURNS:
-                break
+                    _push_user(turns, text)
+            elif text.strip() or steps:
+                _push_reply(turns, text, steps)
     except sqlite3.Error:
         return []
     finally:
         con.close()
-    return [turn for turn in turns if turn.get("text") or turn.get("tools")][:MAX_TURNS]
+    return [turn for turn in turns if turn.get("text") or turn.get("tools")]
 
 
 def _host_sessions() -> list[tuple[Path, str, dict]]:
@@ -1182,8 +1480,6 @@ def _cli_history_turns(path: Path) -> list[dict]:
                 turns.append({"role": "user", "text": text[:20000], "tools": []})
         elif text.strip() or tools:
             turns.append({"role": "assistant", "text": text.strip()[:20000], "tools": tools})
-        if len(turns) >= MAX_TURNS:
-            break
     return turns
 
 
@@ -1599,9 +1895,7 @@ def _molten_bodies(con: sqlite3.Connection, session_key: object) -> list[dict]:
         agent = "\n\n".join(slot["agent"]).strip()
         if agent:
             turns.append({"role": "assistant", "text": agent[:20000], "tools": []})
-        if len(turns) >= MAX_TURNS:
-            break
-    return turns[:MAX_TURNS]
+    return turns
 
 
 def _molten_turns(path: Path, chat_id: str) -> list[dict]:
@@ -1657,9 +1951,7 @@ def _molten_turns(path: Path, chat_id: str) -> list[dict]:
         step_text, tools = _molten_steps(steps)
         if step_text or tools:
             turns.append({"role": "assistant", "text": step_text[:20000], "tools": tools})
-        if len(turns) >= MAX_TURNS:
-            break
-    return [turn for turn in turns if turn.get("text") or turn.get("tools")][:MAX_TURNS]
+    return [turn for turn in turns if turn.get("text") or turn.get("tools")]
 
 
 def _molten_text(value: object) -> str:
@@ -2169,8 +2461,6 @@ def _claude_tree_turns(tree: dict) -> list[dict]:
                 turns.append({"role": "user", "text": text[:20000], "tools": []})
         elif text or tools:
             turns.append({"role": "assistant", "text": text[:20000], "tools": tools})
-        if len(turns) >= MAX_TURNS:
-            break
     return turns
 
 
@@ -2219,54 +2509,64 @@ def _read_claude_web(chat_id: str) -> dict | None:
     return None
 
 
-def list_chats() -> list[dict]:
-    items: list[dict] = []
-    seen: set[tuple[str, str]] = set()
+def _cursor_summary(path: Path) -> dict:
+    """What the list needs from an agent transcript. It has no times, so a new prompt is dated when it shows up."""
+    name = "cursor|" + str(path)
 
-    def add(item: dict) -> None:
-        key = (item["source"], item["id"])
-        if key in seen:
-            return
-        seen.add(key)
-        items.append(item)
-
-    for item in _ide_chats():
-        add(item)
-    for item in _header_chats():
-        add(item)
-    for item in _search_rows():
-        add(item)
-    for item in _cloud_repo_chats():
-        add(item)
-    for item in _host_chats():
-        add(item)
-    for item in _grok_cli_chats():
-        add(item)
-    for item in _molten_rows():
-        add(item)
-    for project, chat_id, path in _cursor_files():
+    def make() -> dict:
+        with _files_lock:
+            before = _memo.get(name)
         turns = parse_cursor(_read_lines(path))
-        if not turns:
+        count = turns[-1]["n"] + 1 if turns else 0
+        users = sum(1 for turn in turns if turn["role"] == "user")
+        old = before[1] if before else {}
+        fresh = not old or users > old.get("users", 0)
+        return {
+            "count": count,
+            "users": users,
+            "title": _title(turns, ""),
+            "asked": _mtime(path) if fresh else old.get("asked", ""),
+            "open": bool(turns) and turns[-1]["role"] == "user",
+        }
+
+    return _remember(name, [path], make)
+
+
+def _cursor_state(open_prompt: bool, path: Path) -> str:
+    return "working" if _quiet(path) < (120 if open_prompt else 12) else "done"
+
+
+def _cursor_file_chats() -> list[dict]:
+    items = []
+    for project, chat_id, path in _cursor_files():
+        read = _cursor_summary(path)
+        if not read["title"]:
             continue
-        title = _title(turns, "")
-        if not title:
-            continue
-        add({
+        items.append({
             "id": chat_id,
             "source": "cursor",
             "project": project,
-            "title": title,
+            "title": read["title"],
             "updated": _mtime(path),
-            "turns": len(turns),
+            "asked": read["asked"],
+            "state": _cursor_state(read["open"], path),
+            "turns": read["count"],
         })
+    return items
+
+
+def _cursor_cli_chats() -> list[dict]:
+    items = []
     for project, chat_id, session in _cli_sessions():
         meta = _cli_meta(session)
-        turns = _cli_turns(session)
+        if isinstance(meta.get("cwd"), str) and _own(meta["cwd"]):
+            continue
+        turns = _remember("cli|" + str(session), _wal(session / "store.db"), lambda: _cli_turns(session))
         title = _display_title(meta.get("title") if isinstance(meta.get("title"), str) else "") or _title(turns, "")
         if not title:
             continue
         cwd = meta.get("cwd") if isinstance(meta.get("cwd"), str) else ""
-        add({
+        items.append({
             "id": chat_id,
             "source": "cursor",
             "project": Path(cwd).name if cwd else project,
@@ -2274,117 +2574,236 @@ def list_chats() -> list[dict]:
             "updated": _ms_iso(meta.get("updatedAtMs") or meta.get("createdAtMs")) or _mtime(session),
             "turns": len(turns),
         })
+    return items
+
+
+def _claude_index(path: Path, chat_id: str) -> dict:
+    folder = path.parent.parent if path.parent.name == chat_id else path.parent
+    index = folder / "sessions-index.json"
+    return _remember("index|" + str(index), [index], lambda: _index_entries(folder)).get(chat_id) or {}
+
+
+def _claude_file_chats() -> list[dict]:
     desktop = _desktop_meta()
-    claude_items: list[dict] = []
+    items: list[dict] = []
     for chat_id, (project, path) in _best_claude_files().items():
-        rows = _read_lines(path)
-        turns = parse_claude(rows)
-        if not turns:
+        read = _claude_summary(path)
+        if not read["count"]:
             continue
-        index = {}
-        if path.parent.name == chat_id:
-            index = _index_entries(path.parent.parent).get(chat_id) or {}
-        else:
-            index = _index_entries(path.parent).get(chat_id) or {}
+        index = _claude_index(path, chat_id)
         meta = desktop.get(chat_id) or {}
         title = ""
-        if isinstance(meta.get("title"), str):
-            title = _display_title(meta["title"])
-        if not title and isinstance(index.get("summary"), str):
-            title = _display_title(index["summary"])
-        if not title and isinstance(index.get("firstPrompt"), str):
-            title = _display_title(index["firstPrompt"])
-        if not title:
-            title = _display_title(_record_title(rows)) or _title(turns, "")
+        for value in (meta.get("title"), index.get("summary"), index.get("firstPrompt"), read["title"], read["first"]):
+            title = _display_title(value) if isinstance(value, str) else ""
+            if title:
+                break
         if not title:
             continue
-        updated = (
-            _ms_iso(meta.get("lastActivityAt") or meta.get("createdAt"))
-            or (index.get("modified") if isinstance(index.get("modified"), str) else "")
-            or _mtime(path)
-        )
-        claude_items.append({
+        items.append({
             "id": chat_id,
             "source": "claude",
-            "project": _claude_label(project, path, index, meta),
+            "project": _remember("label|" + str(path), [path.parent], lambda: _claude_label(project, path, index, meta)),
             "title": title,
-            "updated": updated,
-            "turns": len(turns),
-            "_users": _user_texts(turns),
+            "updated": (
+                read["stamp"]
+                or _ms_iso(meta.get("lastActivityAt") or meta.get("createdAt"))
+                or (index.get("modified") if isinstance(index.get("modified"), str) else "")
+                or _mtime(path)
+            ),
+            "asked": read["asked"],
+            "state": _settled(read["state"], _quiet(path)),
+            "turns": read["count"],
+            "_users": read["users"],
         })
-    for item in _collapse_claude(claude_items):
-        add(item)
-    for item in _claude_web_chats():
-        add(item)
+    return _collapse_claude(items)
+
+
+# Where chats come from, in the order that wins when two places hold the same chat.
+# "live" ones are plain files or one database and are cheap to look at again; the rest are
+# caches of other apps that change rarely and cost seconds to read.
+GROUPS = (
+    ("ide", _ide_chats, True),
+    ("header", _header_chats, False),
+    ("search", _search_rows, False),
+    ("cloud", _cloud_repo_chats, False),
+    ("host", _host_chats, True),
+    ("grok", _grok_cli_chats, True),
+    ("molten", _molten_rows, False),
+    ("cursor", _cursor_file_chats, True),
+    ("cli", _cursor_cli_chats, True),
+    ("claude", _claude_file_chats, True),
+    ("web", _claude_web_chats, False),
+)
+SLOW_AGE = 60.0
+_groups_lock = threading.Lock()
+_groups: dict[str, tuple[float, float, list[dict]]] = {}
+
+
+def _group(name: str, make, live: bool, watching: bool, quick: bool) -> list[dict]:
+    """One source of chats. While someone is watching, a source is read again only after resting
+    for ten times as long as the last read took, so a large store never keeps the disk busy."""
+    with _groups_lock:
+        known = _groups.get(name)
+    if watching and known:
+        rest = max(1.0, known[1] * 10) if live else max(SLOW_AGE, known[1] * 30)
+        if time.monotonic() - known[0] < rest:
+            return known[2]
+    if quick and not live:
+        return known[2] if known else []
+    begun = time.monotonic()
+    rows = make()
+    ended = time.monotonic()
+    with _groups_lock:
+        _groups[name] = (ended, ended - begun, rows)
+    return rows
+
+
+def list_chats(watching: bool = False, quick: bool = False) -> list[dict]:
+    """Every chat, newest first. watching: reuse what was read a moment ago. quick: leave out sources
+    that take seconds, unless they are already known."""
+    items: list[dict] = []
+    seen: set[tuple[str, str]] = set()
+    for name, make, live in GROUPS:
+        for item in _group(name, make, live, watching, quick):
+            key = (item["source"], item["id"])
+            if key not in seen:
+                seen.add(key)
+                items.append(item)
     items.sort(key=lambda item: item.get("updated") or "", reverse=True)
     return [_public(item) for item in items]
+
+
+def _read_cursor(chat_id: str) -> dict | None:
+    ide = _read_ide(chat_id)
+    if ide and ide["turns"]:
+        return ide
+    located = _safe_file("cursor", chat_id)
+    if located:
+        project, path = located
+        turns = parse_cursor(_read_lines(path))
+        if turns:
+            return {
+                "id": chat_id,
+                "source": "cursor",
+                "project": project,
+                "title": _title(turns, ""),
+                "updated": _mtime(path),
+                "state": _cursor_state(turns[-1]["role"] == "user", path),
+                "turns": turns,
+            }
+    for project, found_id, session in _cli_sessions():
+        if found_id != chat_id:
+            continue
+        turns = _cli_turns(session)
+        meta = _cli_meta(session)
+        title = meta.get("title") if isinstance(meta.get("title"), str) else ""
+        return {
+            "id": chat_id,
+            "source": "cursor",
+            "project": meta.get("cwd") if isinstance(meta.get("cwd"), str) else project,
+            "title": _display_title(title) or _title(turns, ""),
+            "updated": _ms_iso(meta.get("updatedAtMs") or meta.get("createdAtMs")) or _mtime(session),
+            "turns": turns,
+        }
+    return _read_host(chat_id) or _read_grok_cli(chat_id) or _read_molten(chat_id) or _read_search(chat_id) or ide
+
+
+def _read_claude(chat_id: str) -> dict | None:
+    located = _safe_file("claude", chat_id)
+    if not located:
+        return _read_claude_web(chat_id)
+    project, path = located
+    return _claude_chat(chat_id, project, path)
+
+
+def _claude_chat(chat_id: str, project: str, path: Path, desktop: dict | None = None) -> dict:
+    read = _claude_transcript(path)
+    index = _claude_index(path, chat_id)
+    meta = (_desktop_meta() if desktop is None else desktop).get(chat_id) or {}
+    title = _display_title(meta["title"]) if isinstance(meta.get("title"), str) else ""
+    return {
+        "id": chat_id,
+        "source": "claude",
+        "project": _claude_label(project, path, index, meta),
+        "title": title or _display_title(read["title"]) or _title(read["turns"], ""),
+        "updated": read["stamp"] or _ms_iso(meta.get("lastActivityAt")) or _mtime(path),
+        "asked": read["asked"],
+        "state": _settled(read["state"], _quiet(path)),
+        "turns": read["turns"],
+    }
 
 
 def read_chat(source: str, chat_id: str) -> dict | None:
     if source not in ("cursor", "claude") or not ID_RE.match(chat_id):
         return None
-    if source == "cursor":
-        ide = _read_ide(chat_id)
-        if ide and ide["turns"]:
-            return ide
-        located = _safe_file(source, chat_id)
-        if located:
-            project, path = located
-            turns = parse_cursor(_read_lines(path))
-            if turns:
-                return {
-                    "id": chat_id,
-                    "source": source,
-                    "project": project,
-                    "title": _title(turns, ""),
-                    "updated": _mtime(path),
-                    "turns": turns,
-                }
-        for project, found_id, session in _cli_sessions():
-            if found_id != chat_id:
+    chat = _read_claude(chat_id) if source == "claude" else _read_cursor(chat_id)
+    if chat and chat["turns"] and "n" not in chat["turns"][0]:
+        chat["turns"] = _window(chat["turns"])
+    return chat
+
+
+class Watch:
+    """One open conversation. read() gives it back only when something in it has changed."""
+
+    def __init__(self, source: str, chat_id: str) -> None:
+        self.source = source
+        self.id = chat_id
+        self.key: tuple | None = None
+        self.cost = 0.0
+        self.at = 0.0
+        self.claude: tuple[str, Path] | None = None
+        self.desktop: dict = {}
+        self.paths: list[Path] = []
+        if source == "claude" and ID_RE.match(chat_id):
+            self.claude = _safe_file("claude", chat_id)
+            self.desktop = _desktop_meta() if self.claude else {}
+            self.paths = [self.claude[1]] if self.claude else []
+        elif source == "cursor" and ID_RE.match(chat_id):
+            self.paths = self._cursor_paths(chat_id)
+
+    @staticmethod
+    def _cursor_paths(chat_id: str) -> list[Path]:
+        for db in cursor_dbs():
+            con = _open_db(db)
+            if con is None:
                 continue
-            turns = _cli_turns(session)
-            meta = _cli_meta(session)
-            title = meta.get("title") if isinstance(meta.get("title"), str) else ""
-            return {
-                "id": chat_id,
-                "source": source,
-                "project": meta.get("cwd") if isinstance(meta.get("cwd"), str) else project,
-                "title": _display_title(title) or _title(turns, ""),
-                "updated": _ms_iso(meta.get("updatedAtMs") or meta.get("createdAtMs")) or _mtime(session),
-                "turns": turns,
-            }
-        host = _read_host(chat_id)
-        if host:
-            return host
-        cli = _read_grok_cli(chat_id)
-        if cli:
-            return cli
-        molten = _read_molten(chat_id)
-        if molten:
-            return molten
-        cached = _read_search(chat_id)
-        if cached:
-            return cached
-        return ide
-    located = _safe_file(source, chat_id)
-    if not located:
-        return _read_claude_web(chat_id)
-    project, path = located
-    rows = _read_lines(path)
-    turns = parse_claude(rows)
-    index = _index_entries(path.parent.parent if path.parent.name == chat_id else path.parent).get(chat_id) or {}
-    meta = _desktop_meta().get(chat_id) or {}
-    title = ""
-    if isinstance(meta.get("title"), str):
-        title = _display_title(meta["title"])
-    if not title:
-        title = _display_title(_record_title(rows)) or _title(turns, "")
-    return {
-        "id": chat_id,
-        "source": source,
-        "project": _claude_label(project, path, index, meta),
-        "title": title,
-        "updated": _ms_iso(meta.get("lastActivityAt")) or _mtime(path),
-        "turns": turns,
-    }
+            try:
+                if _composer(con, chat_id):
+                    return _wal(db)
+            finally:
+                con.close()
+        located = _safe_file("cursor", chat_id)
+        if located:
+            return [located[1]]
+        for _, found_id, session in _cli_sessions():
+            if found_id == chat_id:
+                return [*_wal(session / "store.db"), session / "meta.json"]
+        for session, found_id, _ in _host_sessions():
+            if found_id == chat_id:
+                return [*_wal(session / "session.sqlite"), session / "meta.json"]
+        for session, found_id, _ in _grok_cli_sessions():
+            if found_id == chat_id:
+                return [session / "chat_history.jsonl"]
+        return []
+
+    def read(self) -> dict | None:
+        key = _stat_key(*self.paths)
+        if self.key is not None and (key == self.key or time.monotonic() - self.at < self.cost * 6):
+            return None
+        begun = time.monotonic()
+        if self.claude:
+            chat = _claude_chat(self.id, *self.claude, desktop=self.desktop)
+        else:
+            chat = read_chat(self.source, self.id)
+        self.at = time.monotonic()
+        self.cost = self.at - begun
+        self.key = key
+        return chat
+
+    def state(self) -> str:
+        """The agent can also finish by falling silent, which changes no file."""
+        if self.claude:
+            return _settled(_claude_summary(self.claude[1])["state"], _quiet(self.claude[1]))
+        if len(self.paths) == 1 and self.paths[0].suffix == ".jsonl":
+            return "working" if _quiet(self.paths[0]) < 12 else "done"
+        return ""

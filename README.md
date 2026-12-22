@@ -7,7 +7,8 @@ Two tools for understanding code quickly, built to work together:
 - **[archlens](archlens/)** draws any repository as a map you can walk through, and lays a change on top of it:
   your uncommitted work, a branch or a pull request. It answers *where* and *what changed*.
 - **[Lector](lector/)** turns a topic, a piece of code, a diff, a whole project or a chat into a narrated lesson with
-  moving pictures. It answers *how it works* and *why*, out loud.
+  moving pictures. It answers *how it works* and *why*, out loud. It also follows your **conversations with Claude Code
+  and Cursor live** and explains any reply you choose as a scene in an imagined place.
 
 Pick anything on the map, ask a question by voice, and Lector starts a lesson about exactly those pieces.
 
@@ -28,10 +29,19 @@ slides rarely look alike.
 - **Word by word**: the part of the diagram, the bullet, the exact words and the code line light up as they are read.
 - **Go deeper**: select any phrase or label for a quick answer or a new branch. Every branch grows a topic tree.
 - **Projects**: an atlas of a whole application, with entry points you can trace through the code.
-- **Chats**: `/tolearn` sends a chat to Lector as a lesson. With the local server, Lector also lists your Claude and
-  Cursor chats, with search and filters.
+- **Chats**: `/tolearn` sends a chat to Lector as a lesson.
 - **Your plan**: lessons run on your Claude plan or your Cursor plan.
 - **Learning games**, all optional: guess first, predictions, recall questions, spaced review.
+
+## Lector: your conversation with an agent, live
+
+![The agent's reply on the left, the scene that explains it on the right](docs/images/lector-world.jpg)
+
+Opened from its local server, Lector shows the conversation you are having with Claude Code or Cursor as it happens:
+what the agent answers, what it is doing now, when it waits for your decision. When a reply is hard to follow, choose
+**Explain this** on it, on one paragraph or on a few words. You are taken to a place where the same thing happens in
+front of you, tied to the agent's exact words. Every question you add grows the conversation's tree.
+[How it works](lector/README.md#conversations-with-agents-live).
 
 ## archlens: the map of a repository and its changes
 
@@ -92,6 +102,7 @@ flowchart LR
 | --- | --- | --- | --- |
 | archlens | Lector | `/explain-changes` in Claude Code | the project's **exact atlas** (areas from real modules, entry points with their file and line, the files every request passes through) and a **CHANGES** card with a "Lesson about this change ▶" button |
 | archlens | Lector | **Ask Lector** on the map (text or voice) | a pack with the code of what you picked, how the pieces connect and what the change did to them; the installed Lector app starts the lesson within two seconds |
+| Claude Code, Cursor | Lector | `python lector/serve.py` | the conversation as it happens; **Explain this** on a reply, a paragraph or selected words |
 | any chat | Lector | `/tolearn` | the chat's question, conclusions and key code, as a lesson waiting in the inbox |
 
 ## Quick start
@@ -108,7 +119,7 @@ py -m venv .venv
 It opens <http://127.0.0.1:7317>, where you pick a scope. More in [archlens/README.md](archlens/README.md).
 
 **Lector** is one HTML page that runs as a Claude artifact, within your Claude plan. To run it locally, and to use a
-Cursor plan or the Chats list:
+Cursor plan or live conversations with agents:
 
 ```powershell
 python lector/serve.py
@@ -136,7 +147,8 @@ archlens/                 the map: Python backend (tree-sitter, git) + vanilla J
 lector/
   index.html              the whole Lector app (one file, published as a Claude artifact)
   sync_press.py           copies press.js into index.html after an edit
-  serve.py                local server: Claude or Cursor as the usage source, and the Chats list
+  serve.py                local server: Claude or Cursor as the usage source
+  chats.py, live.py       read conversations from Claude Code and Cursor, and stream the open one
   tolearn/                the /tolearn skill as a Claude plugin
   tests/                  pytest suite
 docs/collage.md           the look: inks, type, motion, how to add a picture
