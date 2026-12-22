@@ -25,3 +25,9 @@ def test_the_model_is_asked_for_drawings_the_press_can_print():
     rules = rules[:rules.index("`;")]
     assert "cream paper" in rules and "Room for the engravings" in rules and "Never name a colour" in rules
     assert "pure black" not in page and "watches slides on AR glasses" not in page
+
+
+def test_a_red_word_on_a_box_is_printed_in_ink():
+    engine = sync_press.SOURCE.read_text(encoding="utf-8")
+    assert engine.count("classList.add('bad')") == 1
+    assert "if (k === 'r' && !dk) e.classList.add('bad')" in engine
