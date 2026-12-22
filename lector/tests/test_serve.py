@@ -291,6 +291,55 @@ def test_claude_chats_skip_copies_and_keep_each_session(server, tmp_path, monkey
     assert desktop_chat["turns"][0]["text"] == "Open the desktop session list"
 
 
+def test_chat_list_hides_ids_and_wake_tags(server, tmp_path, monkeypatch):
+    import sqlite3
+
+    claude = tmp_path / "claude" / "demo"
+    claude.mkdir(parents=True)
+    wake = (
+        '<wake reason="mention" current-time="2026-11-29T17:08:17Z">'
+        '<project id="chan_01UiHBYtJchR">Popraw liste czatow</project></wake>'
+    )
+    (claude / "sess-wake.jsonl").write_text(
+        "\n".join([
+            _claude_line("user", wake, "sess-wake"),
+            _claude_line("assistant", "Lista pokazuje zwykle tytuly.", "sess-wake"),
+        ]),
+        encoding="utf-8",
+    )
+    db = tmp_path / "state.vscdb"
+    con = sqlite3.connect(db)
+    con.execute("CREATE TABLE cursorDiskKV (key TEXT PRIMARY KEY, value TEXT)")
+    empty_id = "896f06f7-ab7a-45a8-886b-f92f9b67f55b"
+    con.execute(
+        "INSERT INTO cursorDiskKV VALUES (?, ?)",
+        ("composerData:" + empty_id, json.dumps({
+            "composerId": empty_id,
+            "name": "",
+            "createdAt": 1_700_000_000_000,
+            "fullConversationHeadersOnly": [],
+        })),
+    )
+    con.commit()
+    con.close()
+    monkeypatch.setenv("LECTOR_CURSOR_DB", str(db))
+    monkeypatch.setenv("LECTOR_CURSOR_PROJECTS", str(tmp_path / "no-projects"))
+    monkeypatch.setenv("LECTOR_CURSOR_CHATS", str(tmp_path / "no-cli"))
+    monkeypatch.setenv("LECTOR_CLAUDE_PROJECTS", str(tmp_path / "claude"))
+    status, body = get(server, "/api/chats")
+    data = json.loads(body)
+    assert status == 200
+    titles = [item["title"] for item in data["chats"]]
+    assert "Popraw liste czatow" in titles
+    assert empty_id not in titles
+    assert not any(title.startswith("<wake") or title.startswith("<project") for title in titles)
+    _, opened = get(server, "/api/chats/claude/sess-wake")
+    chat = json.loads(opened)["chat"]
+    assert chat["title"] == "Popraw liste czatow"
+    assert chat["turns"][0]["text"] == "Popraw liste czatow"
+    assert "<wake" not in json.dumps(chat)
+
+
 def test_login_starts_cursor_sign_in(server):
     status, body = post(server, "/api/login", {"provider": "cursor"})
     assert status == 200

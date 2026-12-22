@@ -23,6 +23,16 @@ SKIP_USER = re.compile(
     r"<(?:system_notification|system_reminder|task-notification)\b",
     re.I,
 )
+WAKE_RE = re.compile(r"<wake\b[^>]*>([\s\S]*?)</wake>", re.I)
+INNER_RE = re.compile(r"<(?:project|channel|mention)\b[^>]*>([\s\S]*?)</(?:project|channel|mention)>", re.I)
+MARKUP_RE = re.compile(
+    r"</?(?:wake|project|channel|mention|timestamp|user_query|user_info|image_files|attached_files|"
+    r"uploaded_documents|system_notification|system_reminder|task-notification)\b[^>]*>",
+    re.I,
+)
+UUID_RE = re.compile(
+    r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+)
 
 
 def cursor_root() -> Path:
@@ -143,14 +153,38 @@ def _tool_names(content: object) -> list[str]:
 
 def _clean_user(text: str) -> str:
     text = text.strip()
-    if not text or SKIP_USER.search(text):
+    if not text:
         return ""
     found = QUERY_RE.search(text)
     if found:
         text = found.group(1)
+    else:
+        wake = WAKE_RE.search(text)
+        if wake:
+            text = wake.group(1)
+        inner = INNER_RE.search(text)
+        if inner and inner.group(1).strip():
+            text = inner.group(1)
+    if SKIP_USER.search(text):
+        return ""
     text = TAG_RE.sub("", text)
+    text = MARKUP_RE.sub("", text)
     text = re.sub(r"\n{3,}", "\n\n", text).strip()
+    if not text or text.startswith("<"):
+        return ""
     return text[:20000]
+
+
+def _looks_like_id(text: str) -> bool:
+    return bool(UUID_RE.match(text.strip()))
+
+
+def _display_title(text: str) -> str:
+    cleaned = _clean_user(text) if text else ""
+    line = " ".join(cleaned.split())
+    if not line or line.startswith("<") or _looks_like_id(line):
+        return ""
+    return line[:90]
 
 
 SKIP_TITLE = re.compile(
@@ -164,14 +198,11 @@ SESSION_SKIP = {"audit", "journal", "history"}
 def _title(turns: list[dict], fallback: str) -> str:
     for turn in turns:
         if turn.get("role") == "user" and turn.get("text"):
-            line = " ".join(str(turn["text"]).split())
+            line = _display_title(str(turn["text"]))
             if line and not SKIP_TITLE.search(line):
-                return line[:90]
-    for turn in turns:
-        if turn.get("role") == "user" and turn.get("text"):
-            line = " ".join(str(turn["text"]).split())
-            return line[:90] or fallback
-    return fallback
+                return line
+    shown = _display_title(fallback)
+    return shown
 
 
 def _user_texts(turns: list[dict]) -> list[str]:
@@ -431,12 +462,20 @@ def _ide_chats() -> list[dict]:
                 headers = data.get("fullConversationHeadersOnly")
                 count = len(headers) if isinstance(headers, list) else 0
                 name = data.get("name") if isinstance(data.get("name"), str) else ""
+                title = _display_title(name)
+                turns = []
+                if not title and count:
+                    turns = _turns_from_composer(con, chat_id, data)
+                    title = _title(turns, "")
+                    count = len(turns) or count
+                if not title:
+                    continue
                 updated = _ms_iso(data.get("lastUpdatedAt") or data.get("createdAt"))
                 items.append({
                     "id": chat_id,
                     "source": "cursor",
                     "project": "Cursor",
-                    "title": (name or chat_id)[:90],
+                    "title": title,
                     "updated": updated,
                     "turns": count,
                     "kind": "ide",
@@ -462,7 +501,7 @@ def _read_ide(chat_id: str) -> dict | None:
                     "id": chat_id,
                     "source": "cursor",
                     "project": "Cursor",
-                    "title": (name or _title(turns, chat_id))[:90],
+                    "title": _display_title(name) or _title(turns, ""),
                     "updated": _ms_iso(data.get("lastUpdatedAt") or data.get("createdAt")),
                     "turns": turns,
                 }
@@ -844,24 +883,33 @@ def list_chats() -> list[dict]:
         add(item)
     for project, chat_id, path in _cursor_files():
         turns = parse_cursor(_read_lines(path))
+        if not turns:
+            continue
+        title = _title(turns, "")
+        if not title:
+            continue
         add({
             "id": chat_id,
             "source": "cursor",
             "project": project,
-            "title": _title(turns, chat_id),
+            "title": title,
             "updated": _mtime(path),
             "turns": len(turns),
         })
     for project, chat_id, session in _cli_sessions():
         meta = _cli_meta(session)
-        title = meta.get("title") if isinstance(meta.get("title"), str) else ""
+        turns = _cli_turns(session)
+        title = _display_title(meta.get("title") if isinstance(meta.get("title"), str) else "") or _title(turns, "")
+        if not title:
+            continue
+        cwd = meta.get("cwd") if isinstance(meta.get("cwd"), str) else ""
         add({
             "id": chat_id,
             "source": "cursor",
-            "project": meta.get("cwd") if isinstance(meta.get("cwd"), str) else project,
-            "title": (title or chat_id)[:90],
+            "project": Path(cwd).name if cwd else project,
+            "title": title,
             "updated": _ms_iso(meta.get("updatedAtMs") or meta.get("createdAtMs")) or _mtime(session),
-            "turns": 0,
+            "turns": len(turns),
         })
     desktop = _desktop_meta()
     claude_items: list[dict] = []
@@ -877,14 +925,16 @@ def list_chats() -> list[dict]:
             index = _index_entries(path.parent).get(chat_id) or {}
         meta = desktop.get(chat_id) or {}
         title = ""
-        if isinstance(meta.get("title"), str) and meta["title"].strip():
-            title = " ".join(meta["title"].split())[:90]
-        if not title and isinstance(index.get("summary"), str) and index["summary"].strip():
-            title = " ".join(index["summary"].split())[:90]
-        if not title and isinstance(index.get("firstPrompt"), str) and index["firstPrompt"].strip():
-            title = " ".join(index["firstPrompt"].split())[:90]
+        if isinstance(meta.get("title"), str):
+            title = _display_title(meta["title"])
+        if not title and isinstance(index.get("summary"), str):
+            title = _display_title(index["summary"])
+        if not title and isinstance(index.get("firstPrompt"), str):
+            title = _display_title(index["firstPrompt"])
         if not title:
-            title = _record_title(rows) or _title(turns, chat_id)
+            title = _display_title(_record_title(rows)) or _title(turns, "")
+        if not title:
+            continue
         updated = (
             _ms_iso(meta.get("lastActivityAt") or meta.get("createdAt"))
             or (index.get("modified") if isinstance(index.get("modified"), str) else "")
@@ -894,7 +944,7 @@ def list_chats() -> list[dict]:
             "id": chat_id,
             "source": "claude",
             "project": _claude_label(project, path, index, meta),
-            "title": title or chat_id,
+            "title": title,
             "updated": updated,
             "turns": len(turns),
             "_users": _user_texts(turns),
@@ -921,7 +971,7 @@ def read_chat(source: str, chat_id: str) -> dict | None:
                     "id": chat_id,
                     "source": source,
                     "project": project,
-                    "title": _title(turns, chat_id),
+                    "title": _title(turns, ""),
                     "updated": _mtime(path),
                     "turns": turns,
                 }
@@ -935,7 +985,7 @@ def read_chat(source: str, chat_id: str) -> dict | None:
                 "id": chat_id,
                 "source": source,
                 "project": meta.get("cwd") if isinstance(meta.get("cwd"), str) else project,
-                "title": (title or _title(turns, chat_id))[:90],
+                "title": _display_title(title) or _title(turns, ""),
                 "updated": _ms_iso(meta.get("updatedAtMs") or meta.get("createdAtMs")) or _mtime(session),
                 "turns": turns,
             }
@@ -949,10 +999,10 @@ def read_chat(source: str, chat_id: str) -> dict | None:
     index = _index_entries(path.parent.parent if path.parent.name == chat_id else path.parent).get(chat_id) or {}
     meta = _desktop_meta().get(chat_id) or {}
     title = ""
-    if isinstance(meta.get("title"), str) and meta["title"].strip():
-        title = " ".join(meta["title"].split())[:90]
+    if isinstance(meta.get("title"), str):
+        title = _display_title(meta["title"])
     if not title:
-        title = _record_title(rows) or _title(turns, chat_id)
+        title = _display_title(_record_title(rows)) or _title(turns, "")
     return {
         "id": chat_id,
         "source": source,
