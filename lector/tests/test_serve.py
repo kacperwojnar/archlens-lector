@@ -442,6 +442,49 @@ def test_agent_sessions_and_claude_web_chats_are_listed(server, tmp_path, monkey
     assert "scope ends" in claude["turns"][1]["text"]
 
 
+def test_claude_titles_survive_a_missing_browser_blob(tmp_path):
+    import chats
+
+    leveldb = tmp_path / "https_claude.ai_0.indexeddb.leveldb"
+    leveldb.mkdir()
+    (leveldb / "000003.log").write_text(
+        '{"uuid":"11111111-1111-4111-8111-111111111111","name":"Scope vs transient","updated_at":"2026-12-22T10:00:00Z"}',
+        encoding="utf-8",
+    )
+    cache = chats._scan_claude_files(leveldb, tmp_path / "https_claude.ai_0.indexeddb.blob")
+    rows = chats._claude_list_rows(cache)
+    assert rows[0]["name"] == "Scope vs transient"
+    assert rows[0]["uuid"] == "11111111-1111-4111-8111-111111111111"
+
+
+def test_grok_cli_sessions_are_listed(server, tmp_path, monkeypatch):
+    session = tmp_path / "cli" / "work" / "cli-scope-1"
+    session.mkdir(parents=True)
+    (session / "summary.json").write_text(json.dumps({
+        "generated_title": "Pull request analysis plan",
+        "cwd": "C:/work/eisenberg",
+    }), encoding="utf-8")
+    (session / "chat_history.jsonl").write_text(
+        json.dumps({"role": "user", "content": "Pull request analysis plan"}) + "\n"
+        + json.dumps({"role": "assistant", "content": "The plan starts from the diff."}) + "\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("LECTOR_CURSOR_PROJECTS", str(tmp_path / "no-cursor"))
+    monkeypatch.setenv("LECTOR_CURSOR_DB", str(tmp_path / "missing.vscdb"))
+    monkeypatch.setenv("LECTOR_CURSOR_CHATS", str(tmp_path / "no-cli"))
+    monkeypatch.setenv("LECTOR_CLAUDE_PROJECTS", str(tmp_path / "no-claude"))
+    monkeypatch.setenv("LECTOR_GROK_CLI", str(tmp_path / "cli"))
+    status, body = get(server, "/api/chats")
+    data = json.loads(body)
+    assert status == 200
+    titles = {item["title"] for item in data["chats"]}
+    assert "Pull request analysis plan" in titles
+    _, opened = get(server, "/api/chats/cursor/cli-scope-1")
+    chat = json.loads(opened)["chat"]
+    assert chat["turns"][0]["text"] == "Pull request analysis plan"
+    assert "diff" in chat["turns"][1]["text"]
+
+
 def test_login_starts_cursor_sign_in(server):
     status, body = post(server, "/api/login", {"provider": "cursor"})
     assert status == 200

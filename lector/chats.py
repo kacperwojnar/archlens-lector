@@ -331,15 +331,30 @@ def cursor_dbs() -> list[Path]:
     if override:
         return [Path(override)]
     found = []
+    roots = []
     appdata = os.environ.get("APPDATA")
     if appdata:
         base = Path(appdata)
-        found.extend([
-            base / "Cursor" / "User" / "globalStorage" / "state.vscdb",
-            base / "Grok Build" / "User" / "globalStorage" / "state.vscdb",
+        roots.extend([
+            base / "Cursor" / "User",
+            base / "Grok Build" / "User",
         ])
-    found.append(Path.home() / ".config" / "Cursor" / "User" / "globalStorage" / "state.vscdb")
-    found.append(Path.home() / "Library" / "Application Support" / "Cursor" / "User" / "globalStorage" / "state.vscdb")
+    roots.extend([
+        Path.home() / ".config" / "Cursor" / "User",
+        Path.home() / "Library" / "Application Support" / "Cursor" / "User",
+        Path.home() / "Library" / "Application Support" / "Grok Build" / "User",
+    ])
+    for root in roots:
+        found.append(root / "globalStorage" / "state.vscdb")
+        workspace = root / "workspaceStorage"
+        if not workspace.is_dir():
+            continue
+        try:
+            folders = list(workspace.iterdir())
+        except OSError:
+            continue
+        for folder in folders:
+            found.append(folder / "state.vscdb")
     return [path for path in found if path.is_file()]
 
 
@@ -942,6 +957,8 @@ def grok_session_roots() -> list[Path]:
     return [
         home / "agent-host-daemon" / "sessions",
         home / "agent-host" / "sessions",
+        Path.home() / ".cursor" / "agent-host-daemon" / "sessions",
+        Path.home() / ".cursor" / "agent-host" / "sessions",
     ]
 
 
@@ -1101,7 +1118,9 @@ def _host_sessions() -> list[tuple[Path, str, dict]]:
         for session in entries:
             if not session.is_dir() or not ID_RE.match(session.name) or session.name in children:
                 continue
-            if session.name in seen or not (session / "session.sqlite").is_file():
+            if session.name in seen:
+                continue
+            if not (session / "session.sqlite").is_file() and not (session / "meta.json").is_file():
                 continue
             meta = _host_meta(session)
             session_id = str(meta.get("sessionId") or session.name)
@@ -1132,6 +1151,130 @@ def _host_chats() -> list[dict]:
             "turns": len(turns) if turns else 0,
         })
     return items
+
+
+def grok_cli_root() -> Path | None:
+    override = os.environ.get("LECTOR_GROK_CLI")
+    if override:
+        return Path(override)
+    if os.environ.get("LECTOR_GROK_SESSIONS") or _isolated():
+        return None
+    home = Path(os.environ.get("GROK_HOME") or (Path.home() / ".grok"))
+    return home / "sessions"
+
+
+def _cli_history_turns(path: Path) -> list[dict]:
+    turns = []
+    for row in _read_lines(path):
+        if not isinstance(row, dict):
+            continue
+        role = row.get("role") or row.get("type")
+        if role not in ("user", "assistant"):
+            continue
+        content = row.get("content")
+        if content is None:
+            content = row.get("text") or row.get("message")
+        text = content if isinstance(content, str) else _blocks_text(content) if isinstance(content, list) else ""
+        tools = _tool_names(content) if isinstance(content, list) else []
+        if role == "user":
+            text = _clean_user(text)
+            if text:
+                turns.append({"role": "user", "text": text[:20000], "tools": []})
+        elif text.strip() or tools:
+            turns.append({"role": "assistant", "text": text.strip()[:20000], "tools": tools})
+        if len(turns) >= MAX_TURNS:
+            break
+    return turns
+
+
+def _grok_cli_sessions() -> list[tuple[Path, str, dict]]:
+    root = grok_cli_root()
+    found = []
+    if root is None or not root.is_dir():
+        return found
+    try:
+        buckets = list(root.iterdir())
+    except OSError:
+        return found
+    for bucket in buckets:
+        if not bucket.is_dir():
+            continue
+        try:
+            sessions = list(bucket.iterdir())
+        except OSError:
+            continue
+        for session in sessions:
+            if not session.is_dir() or not ID_RE.match(session.name):
+                continue
+            summary = session / "summary.json"
+            history = session / "chat_history.jsonl"
+            if not summary.is_file() and not history.is_file():
+                continue
+            meta = {}
+            if summary.is_file():
+                try:
+                    loaded = json.loads(summary.read_text(encoding="utf-8"))
+                except (OSError, json.JSONDecodeError):
+                    loaded = {}
+                if isinstance(loaded, dict):
+                    meta = loaded
+            found.append((session, session.name, meta))
+    return found
+
+
+def _grok_cli_title(meta: dict, turns: list[dict]) -> str:
+    for key in ("generated_title", "session_summary", "title", "name"):
+        value = meta.get(key)
+        if isinstance(value, str):
+            title = _display_title(value)
+            if title:
+                return title
+    info = meta.get("info") if isinstance(meta.get("info"), dict) else {}
+    for key in ("title", "name"):
+        value = info.get(key)
+        if isinstance(value, str):
+            title = _display_title(value)
+            if title:
+                return title
+    return _title(turns, "")
+
+
+def _grok_cli_chats() -> list[dict]:
+    items = []
+    for session, session_id, meta in _grok_cli_sessions():
+        turns = _cli_history_turns(session / "chat_history.jsonl")
+        title = _grok_cli_title(meta, turns)
+        if not title:
+            continue
+        info = meta.get("info") if isinstance(meta.get("info"), dict) else {}
+        cwd = meta.get("cwd") if isinstance(meta.get("cwd"), str) else info.get("cwd") if isinstance(info.get("cwd"), str) else ""
+        items.append({
+            "id": session_id,
+            "source": "cursor",
+            "project": Path(cwd).name if cwd else "Cursor",
+            "title": title,
+            "updated": _mtime(session),
+            "turns": len(turns),
+        })
+    return items
+
+
+def _read_grok_cli(chat_id: str) -> dict | None:
+    for session, session_id, meta in _grok_cli_sessions():
+        if session_id != chat_id:
+            continue
+        turns = _cli_history_turns(session / "chat_history.jsonl")
+        info = meta.get("info") if isinstance(meta.get("info"), dict) else {}
+        cwd = meta.get("cwd") if isinstance(meta.get("cwd"), str) else info.get("cwd") if isinstance(info.get("cwd"), str) else ""
+        return {
+            "id": chat_id,
+            "source": "cursor",
+            "project": Path(cwd).name if cwd else "Cursor",
+            "title": _grok_cli_title(meta, turns),
+            "updated": _mtime(session),
+            "turns": turns,
+        }
+    return None
 
 
 def _read_host(chat_id: str) -> dict | None:
@@ -1422,39 +1565,234 @@ def _indexeddb():
     return ccl_chromium_indexeddb
 
 
-def _read_idb_cache(leveldb: Path) -> dict:
-    blob = leveldb.with_name(leveldb.name[: -len(".leveldb")] + ".blob")
-    tmp = Path(tempfile.mkdtemp(prefix="lector-claude-"))
+def _copy_readable(src: Path, dst: Path) -> None:
+    dst.mkdir(parents=True, exist_ok=True)
     try:
-        copied = tmp / leveldb.name
-        shutil.copytree(leveldb, copied)
-        lock = copied / "LOCK"
-        if lock.exists():
-            lock.unlink()
-        blob_copy = None
-        if blob.is_dir():
-            blob_copy = tmp / blob.name
-            shutil.copytree(blob, blob_copy)
-        module = _indexeddb()
-        wrapper = module.WrappedIndexDB(copied, blob_copy)
+        entries = list(src.iterdir())
+    except OSError:
+        return
+    for entry in entries:
+        target = dst / entry.name
         try:
-            if "keyval-store" not in wrapper:
-                return {}
-            store = wrapper["keyval-store"]["keyval"]
-            for record in store.iterate_records(live_only=True):
+            if entry.is_dir():
+                _copy_readable(entry, target)
+            elif entry.is_file():
+                shutil.copy2(entry, target)
+        except OSError:
+            continue
+
+
+def _ignore_idb_error(key, data) -> None:
+    return None
+
+
+def _cache_from_store(store) -> dict:
+    found = {}
+    for live_only in (True, False):
+        try:
+            records = store.iterate_records(
+                live_only=live_only,
+                bad_deserializer_data_handler=_ignore_idb_error,
+            )
+        except Exception:
+            continue
+        for record in records:
+            try:
                 key = record.key.value if record.key is not None else None
                 if key != "react-query-cache":
                     continue
                 data = _plain(record.value)
-                if isinstance(data, dict):
+            except Exception:
+                continue
+            if isinstance(data, dict) and data:
+                if live_only:
                     return data
-        finally:
-            wrapper.close()
+                if not found:
+                    found = data
+    return found
+
+
+def _decode_payload(raw: bytes) -> list[bytes]:
+    payloads = [raw]
+    vendor = str(Path(__file__).resolve().parent / "vendor")
+    if vendor not in sys.path:
+        sys.path.insert(0, vendor)
+    try:
+        from ccl_simplesnappy import ccl_simplesnappy
+        import io
+        payloads.append(ccl_simplesnappy.decompress(io.BytesIO(raw)))
     except Exception:
+        pass
+    return payloads
+
+
+def _texts_from_bytes(raw: bytes) -> list[str]:
+    texts = []
+    for payload in _decode_payload(raw):
+        texts.append(payload.decode("utf-8", "replace"))
+        if len(payload) >= 2:
+            texts.append(payload.decode("utf-16-le", "replace"))
+    return texts
+
+
+def _conversation_rows(text: str) -> list[dict]:
+    rows = []
+    for match in re.finditer(
+        r'"uuid"\s*:\s*"([0-9a-fA-F-]{36})"',
+        text,
+    ):
+        window = text[max(0, match.start() - 400): match.end() + 800]
+        name = re.search(r'"name"\s*:\s*"((?:\\.|[^"\\])*)"', window)
+        if not name:
+            continue
+        try:
+            title = json.loads('"' + name.group(1) + '"')
+        except json.JSONDecodeError:
+            title = name.group(1)
+        if not isinstance(title, str) or not title.strip():
+            continue
+        updated = ""
+        stamp = re.search(r'"updated_at"\s*:\s*"([^"]+)"', window)
+        if stamp:
+            updated = stamp.group(1)
+        rows.append({"uuid": match.group(1), "name": title, "updated_at": updated})
+    return rows
+
+
+def _conversation_trees(text: str) -> list[dict]:
+    trees = []
+    for match in re.finditer(r'"chat_messages"\s*:', text):
+        start = text.rfind("{", 0, match.start())
+        if start < 0:
+            continue
+        depth = 0
+        end = None
+        in_string = False
+        escape = False
+        for index in range(start, min(len(text), start + 2_000_000)):
+            char = text[index]
+            if in_string:
+                if escape:
+                    escape = False
+                elif char == "\\":
+                    escape = True
+                elif char == '"':
+                    in_string = False
+                continue
+            if char == '"':
+                in_string = True
+            elif char == "{":
+                depth += 1
+            elif char == "}":
+                depth -= 1
+                if depth == 0:
+                    end = index + 1
+                    break
+        if end is None:
+            continue
+        try:
+            data = json.loads(text[start:end])
+        except json.JSONDecodeError:
+            continue
+        if isinstance(data, dict) and isinstance(data.get("uuid"), str):
+            trees.append(data)
+    return trees
+
+
+def _scan_claude_files(leveldb: Path, blob: Path) -> dict:
+    rows = []
+    trees = []
+    seen_rows: set[str] = set()
+    seen_trees: set[str] = set()
+    roots = [leveldb]
+    if blob.is_dir():
+        roots.append(blob)
+    files: list[Path] = []
+    for root in roots:
+        try:
+            files.extend(path for path in root.rglob("*") if path.is_file())
+        except OSError:
+            continue
+    for path in files:
+        try:
+            if path.stat().st_size > 40_000_000:
+                continue
+            raw = path.read_bytes()
+        except OSError:
+            continue
+        for text in _texts_from_bytes(raw):
+            if "uuid" not in text and "chat_messages" not in text:
+                continue
+            for row in _conversation_rows(text):
+                if row["uuid"] in seen_rows:
+                    continue
+                seen_rows.add(row["uuid"])
+                rows.append(row)
+            for tree in _conversation_trees(text):
+                chat_id = str(tree.get("uuid") or "")
+                if not chat_id or chat_id in seen_trees:
+                    continue
+                seen_trees.add(chat_id)
+                trees.append(tree)
+    if not rows and not trees:
         return {}
+    queries = []
+    if rows:
+        queries.append({
+            "queryKey": ["chat_conversation_list", "scan", "infinite", {"starred": None, "archived": False}],
+            "state": {"data": {"pages": [{"data": rows}]}},
+        })
+    for tree in trees:
+        queries.append({
+            "queryKey": ["chat_conversation_tree", tree.get("uuid")],
+            "state": {"data": tree},
+        })
+    return {"clientState": {"queries": queries}}
+
+
+def _read_idb_cache(leveldb: Path) -> dict:
+    blob = leveldb.with_name(leveldb.name[: -len(".leveldb")] + ".blob")
+    tmp = Path(tempfile.mkdtemp(prefix="lector-claude-"))
+    cache = {}
+    try:
+        copied = tmp / leveldb.name
+        _copy_readable(leveldb, copied)
+        lock = copied / "LOCK"
+        if lock.exists():
+            try:
+                lock.unlink()
+            except OSError:
+                pass
+        blob_dir = blob if blob.is_dir() else None
+        module = _indexeddb()
+        for folder in (copied, leveldb):
+            if not folder.is_dir():
+                continue
+            wrapper = None
+            try:
+                wrapper = module.WrappedIndexDB(folder, blob_dir)
+                if "keyval-store" in wrapper:
+                    cache = _cache_from_store(wrapper["keyval-store"]["keyval"])
+            except Exception:
+                cache = cache or {}
+            finally:
+                if wrapper is not None:
+                    try:
+                        wrapper.close()
+                    except Exception:
+                        pass
+            if cache and _claude_list_rows(cache):
+                return cache
+    except Exception:
+        cache = cache or {}
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    return {}
+    if cache and _claude_list_rows(cache):
+        return cache
+    scanned = _scan_claude_files(leveldb, blob)
+    if scanned:
+        return scanned
+    return cache if isinstance(cache, dict) else {}
 
 
 def _claude_caches() -> list[dict]:
@@ -1487,21 +1825,25 @@ def _claude_list_rows(cache: dict) -> list[dict]:
         if not isinstance(query, dict) or _query_name(query) != "chat_conversation_list":
             continue
         key = query.get("queryKey")
-        if not isinstance(key, list) or len(key) != 4:
+        if not isinstance(key, list) or not key:
             continue
-        marker = _plain(key[2])
-        filt = _plain(key[3])
-        if marker != "infinite" or not isinstance(filt, dict):
-            continue
-        if filt.get("starred") is not None or filt.get("archived") is not False:
+        filt = {}
+        for part in key[1:]:
+            plain = _plain(part)
+            if isinstance(plain, dict):
+                filt = plain
+        if filt.get("starred") is True or filt.get("archived") is True:
             continue
         data = _plain((query.get("state") or {}).get("data") if isinstance(query.get("state"), dict) else None)
+        if isinstance(data, list):
+            rows.extend(item for item in data if isinstance(item, dict))
+            continue
         pages = data.get("pages") if isinstance(data, dict) else None
         if not isinstance(pages, list):
             continue
         for page in pages:
             page = _plain(page)
-            chunk = page.get("data") if isinstance(page, dict) else None
+            chunk = page.get("data") if isinstance(page, dict) else page if isinstance(page, list) else None
             if isinstance(chunk, list):
                 rows.extend(item for item in chunk if isinstance(item, dict))
     return rows
@@ -1633,6 +1975,8 @@ def list_chats() -> list[dict]:
         add(item)
     for item in _host_chats():
         add(item)
+    for item in _grok_cli_chats():
+        add(item)
     for project, chat_id, path in _cursor_files():
         turns = parse_cursor(_read_lines(path))
         if not turns:
@@ -1746,6 +2090,9 @@ def read_chat(source: str, chat_id: str) -> dict | None:
         host = _read_host(chat_id)
         if host:
             return host
+        cli = _read_grok_cli(chat_id)
+        if cli:
+            return cli
         cached = _read_search(chat_id)
         if cached:
             return cached
