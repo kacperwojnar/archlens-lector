@@ -237,7 +237,9 @@ Select any phrase on a slide (title, bullets, captions, code) or click a label o
 - **Quick** (`S`): two or three spoken sentences about that fragment, right in the bubble;
 - **Go deeper** (`E`): a new 3-slide branch that fills exactly the gap in that fragment, in the context of the
   slide and of the whole lesson;
-- **…or ask about it**: a question about the fragment, answered as a 2–3 slide branch.
+- **Ask about it**: a question about the fragment gets a short answer in the bubble, read aloud. Ask on: the bubble
+  shows your last questions and answers, and Claude keeps them in mind. **Slides on this question** turns the last one
+  into a 2–3 slide branch. In a code file the bubble answers too, without the branches.
 
 Questions typed in the bottom bar (or dictated) are about the topic as a whole: Claude picks the node of the tree
 they belong under and grows a branch there. **Simpler** and **Example** add one slide to the current branch.
@@ -351,7 +353,8 @@ and the part of the picture lit up together (signaling, temporal contiguity), na
 ## Voice, captions and focus mode
 
 - **Voices**: Claude's narrator voices inside Claude; the browser's voices elsewhere (Edge's *Natural* voices sound
-  best). Speed from 0.7× to 1.5×.
+  best). Speed from 0.7× to 1.5×. When Claude's voice reaches its usage limit, the browser's voice carries on from the
+  same sentence and reads for the next 3 minutes.
 - **Ask by voice**: the microphone in the bottom bar, `M`, or in a check question. `V` asks about the line being
   read right now ("why is there a CancellationToken here?"); the answer is spoken, then the lesson picks up the
   sentence it stopped at. Every other field you can type into has a microphone too: the topic, what to focus on,

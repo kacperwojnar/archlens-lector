@@ -158,7 +158,7 @@ main{flex:1;display:flex;flex-direction:column;max-width:1400px;width:100%;margi
 #fvCode{margin:0;padding:12px 14px;background:#0b0e13;color:#d7dce3;font:clamp(13px,1vw,17px)/1.6 'JetBrains Mono',ui-monospace,Consolas,monospace;white-space:pre;overflow-y:auto;max-height:calc(100dvh - 240px)}
 #fvCode.num .ln::before{content:attr(data-n);flex:none;display:inline-block;width:3.4em;margin-right:1em;text-align:right;color:#4b5563}
 #fvCode .ln.on{background:#ffb40024;box-shadow:inset 3px 0 #ffb400}
-#explain.filectx #goDeeper,#explain.filectx #fq,#explain.filectx #fqAsk{display:none}
+#explain.filectx #goDeeper{display:none}
 #atBox,#patBox{display:grid;gap:16px}
 .atsum{color:#c9d1db;margin:0;max-width:1100px}
 .atgrid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
@@ -311,7 +311,6 @@ footer{background:var(--chrome);border-top:1px solid var(--line);padding:4px 16p
 .ic.big{width:52px;height:52px;background:var(--amber);color:#000;border:0}
 .ic.rec{background:var(--red);border-color:var(--red);color:#000}
 .micb{width:40px;height:40px}#explain .micb{height:44px;width:44px}
-#explain.filectx .micb{display:none}
 .rate{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)}
 .rate input{width:90px;accent-color:var(--amber)}
 .rate output{min-width:44px}
@@ -342,7 +341,10 @@ body.focus #ckQ{font-size:clamp(24px,2.4vw,36px)}
 #goDeeper{max-width:250px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
 #exAns{flex:1 1 100%;margin:4px 6px 2px;font-size:18px;line-height:1.45;color:#e8ebf0;max-height:40vh;overflow:auto}
 #exAns.loading{color:var(--mute)}
-#fq{flex:1 1 110px;min-width:0;height:44px;padding:0 12px;border-radius:10px;border:1px solid #2f3846;background:#000;font-size:16px}
+#exAns .xq{display:block;color:var(--amber);font-weight:700;font-size:15px;margin-top:10px}#exAns .xq:first-child{margin-top:0}
+#exAns .xa{display:block}#exAns .xmore{margin-top:8px}
+#fq{flex:1 1 260px;min-width:0;height:44px;padding:0 12px;border-radius:10px;border:1px solid #2f3846;background:#000;font-size:16px}
+@media(max-width:560px){#fq{flex-basis:calc(100% - 126px)}#explain.filectx #exQuick{margin-right:50%}}
 .libwrap{display:grid;gap:8px;align-content:start;overflow:auto;padding:2px}
 .libbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;position:sticky;top:0;z-index:2;background:var(--bg);padding:2px 0 8px}
 .libbar input{flex:1 1 280px;height:44px;padding:0 14px;border-radius:10px;border:1px solid #2f3846;background:#000;font-size:16px;min-width:0}
@@ -393,7 +395,7 @@ body.focus #ckQ{font-size:clamp(24px,2.4vw,36px)}
 </footer>
 <section class="modal" id="exportView" hidden><div class="mbox"><div class="treehead"><b>Notes</b><span>Markdown: keep it next to the repo</span><button type="button" class="sm" id="exCopy">Copy</button><button type="button" class="sm" id="exDl" hidden>Download .md</button><button type="button" class="sm" id="exClose">Close</button></div><textarea id="exText" spellcheck="false" aria-label="Notes"></textarea></div></section>
 <button type="button" class="ic" id="showBar" aria-label="Show the bar" title="Show the bar (H)" hidden><svg viewBox="0 0 24 24"><path d="M7 14l5-5 5 5z"/></svg></button>
-<form id="explain" hidden><button type="button" class="btn" id="exQuick" title="Explain it in 2 or 3 sentences (S)">Quick</button><button type="button" class="sm" id="goDeeper" title="A new branch of slides (E)"></button><input id="fq" placeholder="…or ask about it" autocomplete="off" aria-label="Question about the selected fragment"><button class="sm" id="fqAsk">Ask</button><p id="exAns" hidden aria-live="polite"></p></form>
+<form id="explain" hidden><button type="button" class="btn" id="exQuick" title="Explain it in 2 or 3 sentences (S)">Quick</button><button type="button" class="sm" id="goDeeper" title="A new branch of slides (E)"></button><input id="fq" placeholder="Ask about it: a short answer here" autocomplete="off" aria-label="Question about the selected fragment"><button class="sm" id="fqAsk" title="A short answer in this bubble (Enter)">Ask</button><p id="exAns" hidden aria-live="polite"></p></form>
 <div id="toast" role="status" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.0/dist/purify.min.js"></script>
@@ -1934,6 +1936,7 @@ function step(s){
 }
 let curLine=0,resumeK=null;
 function hl(id){
+  said=String(id);
   if(/^w\d+$/.test(String(id))){woLine(+String(id).slice(1));return}
   const m=/^s(\d+)$/.exec(String(id));if(!m)return;const k=+m[1];curLine=k;
   [...$('cap').children].forEach((sp,j)=>{sp.className=j<k?'done':j===k?'on':''});
@@ -2541,9 +2544,25 @@ function fillVoices(){
   sel.value=[...sel.options].some(o=>o.value===keep)?keep:'';
 }
 if(syn()&&syn().addEventListener)syn().addEventListener('voiceschanged',()=>{if(!T)fillVoices()});
-function say(lines,lang0){
-  const r=+$('rate').value,v=$('voice').value,lang=lang0||L.lang||'en';
-  if(T)return T.speak(lines.map(l=>v?{text:l.text,id:l.id,language:lang,rate:r,voice:v}:{text:l.text,id:l.id,language:lang,rate:r}));
+/* Claude's voice can run into its usage limit (rate_limited): then the browser's voice carries on from the same
+   sentence, and reads until ttsCool. said is the id of the last sentence started; held means paused */
+let ttsCool=0,webSp=false,sayN=0,said='',held=false;
+const canWeb=()=>!!(syn()&&window.SpeechSynthesisUtterance);
+async function say(lines,lang0){
+  const r=+$('rate').value,v=$('voice').value,lang=lang0||L.lang||'en',my=++sayN,was=webSp;said='';held=false;
+  webSp=!T||(Date.now()<ttsCool&&canWeb());
+  if(was&&!webSp)quiet(()=>syn().cancel());
+  if(webSp)return webSay(lines,lang,r,v);
+  try{return await T.speak(lines.map(l=>v?{text:l.text,id:l.id,language:lang,rate:r,voice:v}:{text:l.text,id:l.id,language:lang,rate:r}))}
+  catch(e){
+    if(!e||e.code!=='rate_limited'||!canWeb())throw e;
+    ttsCool=Date.now()+180000;
+    if(my!==sayN||held)throw e;
+    webSp=true;note(wo.on?tt('voiceLimit'):'Claude\'s narrator voice hit its usage limit. The browser\'s voice reads for the next 3 minutes.');
+    return webSay(lines.slice(Math.max(0,lines.findIndex(l=>l.id===said))),lang,r,v);
+  }
+}
+function webSay(lines,lang,r,v){
   const ss=syn();
   if(!ss||!window.SpeechSynthesisUtterance)return sleep(lines.reduce((a,l)=>a+l.text.length,0)*55/r);
   const all=langVoices(lang),voice=(v&&ss.getVoices().find(x=>x.voiceURI===v))||all[0]||null;
@@ -2551,9 +2570,9 @@ function say(lines,lang0){
     lines.forEach(l=>{const u=new SpeechSynthesisUtterance(l.text);u.lang=lang==='en'?'en-US':'pl-PL';u.rate=r;if(voice)u.voice=voice;
       u.onstart=()=>hl(l.id);u.onend=()=>{if(++n===lines.length)res()};u.onerror=e=>rej({code:e.error||'error'});ss.speak(u)})});
 }
-const stopSp=()=>quiet(()=>T?T.stop():syn()&&syn().cancel());
-const pauseSp=()=>quiet(()=>T?T.pause():syn()&&syn().pause());
-const resumeSp=()=>quiet(()=>T?T.resume():syn()&&syn().resume());
+const stopSp=()=>{sayN++;held=false;if(T)quiet(()=>T.stop());if(!T||webSp)quiet(()=>syn()&&syn().cancel())};
+const pauseSp=()=>{held=true;quiet(()=>webSp?syn()&&syn().pause():T&&T.pause())};
+const resumeSp=()=>{held=false;quiet(()=>webSp?syn()&&syn().resume():T&&T.resume())};
 
 /* ---------- dictation fallback: the browser's speech recognition (Chrome, Edge) ---------- */
 function webDict(){
@@ -2612,7 +2631,7 @@ async function playFrom(i,k=0){
   }catch(e){
     if(my!==tok)return;
     playing=false;paused=false;phase='idle';icon();
-    if(e&&e.code==='rate_limited')note('The narrator hit a limit. Resume in a moment.');
+    if(e&&e.code==='rate_limited'){resumeK=curLine;note(Date.now()<ttsCool?'Claude\'s narrator voice hit its usage limit. Press play: the browser\'s voice carries on.':'The narrator hit its usage limit. Press play again in a minute.')}
     else if(e&&e.code==='not_granted')note('Voice is turned off. The text stays on screen.');
     return;
   }
@@ -3118,7 +3137,7 @@ ask:'Zapytaj Lectora o tę rozmowę',askGo:'Zapytaj',toAgent:'Kopiuj do agenta',
 emptyH:'Czekam na rozmowę',emptyP:'Zacznij rozmawiać z agentem w Claude Code albo w Cursorze. Rozmowa pojawi się tutaj od razu, bez odświeżania.',
 artH:'Rozmowy na żywo działają na Twoim komputerze',artP:'Ta strona nie widzi plików na dysku. Uruchom u siebie „python lector/serve.py” i otwórz adres, który wypisze. Tutaj możesz wkleić dowolną rozmowę.',
 gone:'Tej rozmowy nie ma już na dysku. Jej drzewo zostało.',pasteT:'Wklej fragment rozmowy z agentem albo samą jego odpowiedź. Linie zaczynające się od „User:” i „Assistant:” rozdzielą role.',pasteGo:'Otwórz',cancel:'Anuluj',pasted:'Wklejone',
-making:'powstaje…',waitT:['Czytam rozmowę…','Szukam miejsca, w którym to widać…','Obsadzam role…'],wait2:'Dalsza część właśnie powstaje…',place:'Jesteś tutaj:',really:'Naprawdę',move:'Twój ruch',again:'Inny świat',againT:'Wyjaśnij to samo w zupełnie innym miejscu',treeB:'Drzewo',back:'Wróć do świata',full:'Pełny ekran',fullOff:'Pokaż rozmowę',close:'Zamknij',sound:'Głos',noVoice:'Ta przeglądarka nie ma polskiego głosu. Sceny zmieniają się same.',
+making:'powstaje…',waitT:['Czytam rozmowę…','Szukam miejsca, w którym to widać…','Obsadzam role…'],wait2:'Dalsza część właśnie powstaje…',place:'Jesteś tutaj:',really:'Naprawdę',move:'Twój ruch',again:'Inny świat',againT:'Wyjaśnij to samo w zupełnie innym miejscu',treeB:'Drzewo',back:'Wróć do świata',full:'Pełny ekran',fullOff:'Pokaż rozmowę',close:'Zamknij',sound:'Głos',voiceLimit:'Głos Claude\'a doszedł do limitu. Przez 3 minuty czyta głos przeglądarki.',noVoice:'Ta przeglądarka nie ma polskiego głosu. Sceny zmieniają się same.',
 askW:'Zapytaj dalej, wyrośnie nowa gałąź',failed:'Nie udało się tego wyjaśnić',retry:'Spróbuj jeszcze raz',treeT:'Drzewo rozmowy',treeI:'Każda gałąź to jeden wyjaśniony wątek. Kliknij, żeby do niego wrócić.',del:'Usuń gałąź',deleted:'Usunięto: ',undone:'Przywrócono.',rootH:'Cała rozmowa',rootP:'Jeszcze nikt nie opowiedział jej w całości.',
 prev:'Poprzednia scena',next:'Następna scena',play:'Odtwórz',pause:'Pauza',scene:n=>'Scena '+n,arrive:'Miejsce',ready:'Świat gotowy: ',opens:'Otwórz',nowTalk:'Piszesz teraz w innej rozmowie. Przejdź',mins:n=>n+' min',hours:n=>n+' godz.',justNow:'teraz',cut:'(fragment)'},
 en:{talk:'Conversation',talks:'Conversations',lessons:'Lessons',filters:'Filters',search:'Search conversations',allSrc:'Cursor and Claude',allProj:'All projects',anyTime:'Any time',d1:'Today',d7:'Last 7 days',d30:'Last 30 days',paste:'Paste a conversation',
@@ -3132,7 +3151,7 @@ ask:'Ask Lector about this conversation',askGo:'Ask',toAgent:'Copy for the agent
 emptyH:'Waiting for a conversation',emptyP:'Start talking to an agent in Claude Code or Cursor. The conversation shows up here at once.',
 artH:'Live conversations work on your own computer',artP:'This page cannot see the files on your disk. Run “python lector/serve.py” there and open the address it prints. Here you can paste any conversation.',
 gone:'This conversation is no longer on this disk. Its tree is still here.',pasteT:'Paste a piece of a conversation with an agent, or only its reply. Lines that start with “User:” and “Assistant:” separate the roles.',pasteGo:'Open',cancel:'Cancel',pasted:'Pasted',
-making:'being made…',waitT:['Reading the conversation…','Looking for a place where this can be seen…','Casting the roles…'],wait2:'The next part is being made…',place:'You are here:',really:'In reality',move:'Your move',again:'Another world',againT:'Explain the same thing in a completely different place',treeB:'Tree',back:'Back to the world',full:'Full screen',fullOff:'Show the conversation',close:'Close',sound:'Voice',noVoice:'This browser has no voice for this language. The scenes change by themselves.',
+making:'being made…',waitT:['Reading the conversation…','Looking for a place where this can be seen…','Casting the roles…'],wait2:'The next part is being made…',place:'You are here:',really:'In reality',move:'Your move',again:'Another world',againT:'Explain the same thing in a completely different place',treeB:'Tree',back:'Back to the world',full:'Full screen',fullOff:'Show the conversation',close:'Close',sound:'Voice',voiceLimit:'Claude\'s narrator voice hit its usage limit. The browser\'s voice reads for the next 3 minutes.',noVoice:'This browser has no voice for this language. The scenes change by themselves.',
 askW:'Ask further, a new branch grows',failed:'This could not be explained',retry:'Try again',treeT:'The tree of this conversation',treeI:'Each branch is one thing that was explained. Click it to go back there.',del:'Delete branch',deleted:'Deleted: ',undone:'Restored.',rootH:'The whole conversation',rootP:'Nobody has told it as one story yet.',
 prev:'Previous scene',next:'Next scene',play:'Play',pause:'Pause',scene:n=>'Scene '+n,arrive:'The place',ready:'The world is ready: ',opens:'Open',nowTalk:'You are writing in another conversation now. Go there',mins:n=>n+' min',hours:n=>n+' h',justNow:'now',cut:'(part)'}};
 let tkLang=get('talkLang','pl')==='en'?'en':'pl';
@@ -3927,7 +3946,7 @@ function placeEx(rect,text){
   exBtn.classList.toggle('filectx',view==='file');
   if(quickAc){quickAc.abort();quickAc=null}
   $('goDeeper').textContent='Go deeper: “'+(selText.length>24?selText.slice(0,22)+'…':selText)+'”';$('fq').value='';
-  $('exAns').hidden=true;$('exAns').textContent='';$('exQuick').disabled=false;
+  $('exAns').hidden=true;$('exAns').textContent='';$('exQuick').disabled=false;exThread=[];
   exBtn.hidden=false;exRect=rect;fitEx();
   hold();
 }
@@ -3952,7 +3971,18 @@ $('cap').addEventListener('click',e=>{const sp=e.target.closest('span');if(!sp||
 document.addEventListener('pointerdown',e=>{if(!labelMode||exBtn.contains(e.target))return;if(e.composedPath().some(n=>n&&n.tagName==='text'))return;hideEx()});
 ['exQuick','goDeeper','fqAsk'].forEach(id=>$(id).addEventListener('mousedown',e=>e.preventDefault()));
 /* Quick: 2 or 3 sentences about the selected fragment, right in the bubble, read aloud */
-const quickCache=new Map();let quickAc=null,qSpeak=false;
+const quickCache=new Map();let quickAc=null,qSpeak=false,exThread=[];
+/* what was asked and answered about this selection, newest last, with the answer being written */
+function drawThread(ask,cur){
+  const box=$('exAns');box.replaceChildren();
+  const add=(q,a)=>{if(q){const e=document.createElement('span');e.className='xq';e.textContent=q;box.append(e)}const e=document.createElement('span');e.className='xa';e.textContent=a;box.append(e)};
+  exThread.slice(-3).forEach(x=>add(x.q,x.a));
+  if(cur!=null)add(ask,cur);
+  const last=cur==null&&exThread[exThread.length-1];
+  if(last&&last.q&&view==='slides'){const b=document.createElement('button');b.type='button';b.className='sm xmore';b.textContent='Slides on this question';b.title='A new branch of slides about it';
+    b.addEventListener('mousedown',e=>e.preventDefault());b.addEventListener('click',()=>{const t=selText,q=last.q;hideEx();quiet(()=>getSelection().removeAllRanges());fragQ(t,q)});box.append(b)}
+  box.scrollTop=box.scrollHeight;fitEx();
+}
 const cleanQ=x=>String(x||'').replace(/\*\*|__|`/g,'').replace(/^\s*[-•*]\s+/gm,'').replace(/\s+/g,' ').trim();
 function speakQ(txt){
   if(!txt)return;if(view!=='slides'&&view!=='file')return;
@@ -3966,28 +3996,31 @@ async function quickEx(ask){
   const t=selText,s=L.slides[cur],inFile=view==='file'&&fv;if(!t||(!s&&!inFile)||exBtn.hidden)return;
   const key=(inFile?'file|'+fv.path:(L.id||'')+'|'+L.at+'|'+cur)+'|'+t+'|'+ask,box=$('exAns');
   box.hidden=false;
-  const show=x=>{box.textContent=x;fitEx()};
-  if(quickCache.has(key)){const v=quickCache.get(key);show(v);speakQ(v);return}
+  const show=x=>drawThread(ask,x);
+  const done=v=>{exThread.push({q:ask,a:v});drawThread()};
+  if(quickCache.has(key)&&!exThread.length){const v=quickCache.get(key);done(v);speakQ(v);return}
   if(quickAc)quickAc.abort();const ac=quickAc=new AbortController();
   box.classList.add('loading');show('…');$('exQuick').disabled=true;
   const lang=inFile?$('lang').value:L.lang;
   const ctx=inFile?`File: ${fv.path}\nThe code around it:\n${fvAround(t)}`
     :`Lesson topic: ${L.topic}\nCurrent slide: ${s.title}: ${s.points.join('; ')}${s.code?`\nCode on the slide:\n${s.code.slice(0,1500)}`:''}\nNarration of the slide: ${s.lines.map(l=>l.t).join(' ').slice(0,1500)}`;
-  const p=`${ask?'Answer a spoken question about':'Explain'} a fragment of ${inFile?'a code file':'a lesson slide'} in 2 or 3 short spoken sentences, in ${langName(lang)}.
+  const before=exThread.slice(-3).map(x=>(x.q?`Q: ${x.q}\n`:'Q: (explain the fragment)\n')+`A: ${x.a}`).join('\n');
+  const p=`${ask?'Answer the viewer\'s question, asked while looking at':'Explain'} a fragment of ${inFile?'a code file':'a lesson slide'} in 2 or 3 short spoken sentences, in ${langName(lang)}.
 The viewer is a .NET engineer learning AI and ML. Viewer level: ${LV[$('lvl').value]||LV.beginner}
 ${ctx}
 The viewer ${ask?'is looking at':'selected'}: «${t}»
-${ask?`Their question: «${ask}»\n\nAnswer it directly, in plain words, and define any term you use.`:'\nSay what it means here, in plain words, and define any term you use.'} Add one tiny concrete example only if it helps. No preamble, no markdown, no lists, at most 60 words.`;
+${before?`\nAlready said in this conversation (do not repeat it):\n${before}\n`:''}${ask?`Their question: «${ask}»\n\nAnswer exactly this question, even when it is general rather than about the fragment: if it asks what a word means, say what it is in plain words first, then in one sentence how it shows up here. Define any other term you use.`:'\nSay what it means here, in plain words, and define any term you use.'} Add one tiny concrete example only if it helps. No preamble, no markdown, no lists, at most 70 words.`;
   try{
     const r=await callAI(p,{quick:true,signal:ac.signal,onText:x=>{if(quickAc===ac)show(cleanQ(x.text))}});
     if(quickAc!==ac)return;
-    if(!inFile)addUsage(L,r,p);const v=cleanQ(r.text);quickCache.set(key,v);show(v);speakQ(v);
-  }catch(e){if(quickAc===ac)show('Could not explain it: '+why(e))}
+    if(!inFile)addUsage(L,r,p);const v=cleanQ(r.text);if(!before)quickCache.set(key,v);done(v);speakQ(v);
+  }catch(e){if(quickAc===ac)show(ac.signal.aborted?'':'Could not answer: '+why(e))}
   finally{if(quickAc===ac){quickAc=null;box.classList.remove('loading');$('exQuick').disabled=false}else box.classList.remove('loading')}
 }
-$('exQuick').addEventListener('click',()=>quickEx());
+const askBubble=()=>{const q=$('fq').value.trim();if(!q){$('fq').focus();return}$('fq').value='';quickEx(q)};
+$('exQuick').addEventListener('click',()=>{if($('fq').value.trim())askBubble();else quickEx()});
 $('goDeeper').addEventListener('click',()=>{const t=selText;hideEx();quiet(()=>getSelection().removeAllRanges());zoomQ(t)});
-exBtn.addEventListener('submit',e=>{e.preventDefault();const q=$('fq').value.trim();if(!q){$('fq').focus();return}const t=selText;hideEx();quiet(()=>getSelection().removeAllRanges());fragQ(t,q)});
+exBtn.addEventListener('submit',e=>{e.preventDefault();askBubble()});
 addEventListener('resize',()=>{if(!exBtn.hidden)hideEx()});
 
 /* ================= projects: a whole folder, mapped ================= */
