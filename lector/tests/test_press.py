@@ -11,7 +11,23 @@ def test_the_page_has_the_current_picture_engine():
     assert copy == sync_press.SOURCE.read_text(encoding="utf-8"), "run: python lector/sync_press.py"
 
 
-def test_collage_is_the_default_look():
+def test_collage_is_the_main_look():
     page = sync_press.PAGE.read_text(encoding="utf-8")
-    assert '<option value="kolaz"' in page
-    assert page.index('value="kolaz"') < page.index('value="porcelana"')
+    assert '<html lang="en" data-look="kolaz">' in page
+    looks = page[page.index('<select id="look"'):]
+    looks = looks[:looks.index("</select>")]
+    assert looks.index('value="kolaz" selected') < looks.index("Other looks") < looks.index('value="current"')
+
+
+def test_the_model_is_asked_for_drawings_the_press_can_print():
+    page = sync_press.PAGE.read_text(encoding="utf-8")
+    rules = page[page.index("const DIAGRAM="):]
+    rules = rules[:rules.index("`;")]
+    assert "cream paper" in rules and "Room for the engravings" in rules and "Never name a colour" in rules
+    assert "pure black" not in page and "watches slides on AR glasses" not in page
+
+
+def test_a_red_word_on_a_box_is_printed_in_ink():
+    engine = sync_press.SOURCE.read_text(encoding="utf-8")
+    assert engine.count("classList.add('bad')") == 1
+    assert "if (k === 'r' && !dk) e.classList.add('bad')" in engine

@@ -2370,7 +2370,7 @@ function wireDisplay() {
   $('#collapseAll').addEventListener('click', () => { S.model.modules.forEach(m => S.collapsed.add(m.id)); S._fitted = false; layoutMap(); });
 }
 function applyLook(id) {
-  const look = ['kolaz', 'porcelana', 'grafit', 'tusze'].includes(id) ? id : 'current';
+  const look = ['current', 'porcelana', 'grafit', 'tusze'].includes(id) ? id : 'kolaz';
   if (look === 'current') delete document.documentElement.dataset.look;
   else document.documentElement.dataset.look = look;
   const css = getComputedStyle(document.documentElement);

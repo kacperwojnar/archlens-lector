@@ -1,0 +1,80 @@
+# Collage: the look of archlens and Lector
+
+![All 63 engraved figures, each in one of the 12 inks](images/collage-figures.jpg)
+
+Collage is the main look of both apps. It works like a small printing press: a sheet of cream paper, black engraved
+lines, and one or two flat inks printed slightly off the line, with grain and paper showing through. New screens and new
+pictures are designed for Collage first and only then checked in the side looks.
+
+## Paper, line and type
+
+| part | value | used for |
+| --- | --- | --- |
+| paper | `#f7f4ed`, sheets `#fffdf7` | the page, cards, cut paper |
+| line and text | `#1a1917`, quiet text `#67625a` | every outline, arrow, button and letter |
+| Gloock | display serif | titles, names of cards and boxes |
+| Schibsted Grotesk | grotesque | body text, buttons, bullets |
+| Libre Caslon Text, italic | text serif | notes, labels on arrows, placeholders |
+| Spline Sans Mono | monospace | code, signatures, paths |
+
+## Inks
+
+| ink | hex | ink | hex | ink | hex |
+| --- | --- | --- | --- | --- | --- |
+| green | `#34aa45` | mint | `#9fcdbb` | olive | `#9bb05f` |
+| yellow | `#f3c93f` | rose | `#dd7f9c` | sky | `#8fc3e6` |
+| blue | `#5b8fd6` | lilac | `#a9a4dc` | kraft | `#d9b88f` |
+| clay | `#d98a62` | orange | `#f0913a` | red | `#e2562f` |
+
+The inks are used in 18 pairs (`Press.SETS`). Neighbouring slides never share a pair, and a third ink may stand behind
+the drawing as one large shape. Red is kept for errors, losses and risks.
+
+In archlens four inks carry a status and are never used for the sheet of a module: olive for added, yellow for
+modified, red for removed, lilac for impacted.
+
+## Rules
+
+1. **Colour belongs to a drawing.** Buttons, menus and text stay black on paper. If a control needs weight, fill it
+   with black.
+2. **Say it with a figure.** A named thing gets its engraving: a queue is a shoal, a model is an eye, an API is a gate.
+   The figure stands beside its name, never in place of it.
+3. **Cut, don't round.** Sheets have slightly uneven edges and a hatched shadow. No gradients, blur or glass.
+4. **Move like stop motion.** Figures run in 8 frames. Things that travel (a ticket, an envelope) move smoothly along a
+   line.
+5. **Respect reduced motion.** With `prefers-reduced-motion`, every picture shows its end state.
+6. **Never name a colour in text.** The same slide can be printed in another pair of inks.
+
+## How a slide diagram is printed
+
+The model draws a plain SVG of boxes and arrows. Its colours are codes for a role, and `Press.diagram` prints them:
+
+| in the SVG | role | printed as |
+| --- | --- | --- |
+| stroke `#ffb400` | the main thing | cut paper in the first ink |
+| stroke `#4d8dff` | an ordinary part | cut paper in the second ink, with a hatched shadow |
+| stroke `#19c37d` | the good result | solid black with light letters |
+| stroke `#ff5a4f` | an error, a loss, a risk | red |
+| `#8b95a5` | background | thin or dotted line, italic text |
+
+Up to five boxes with a known name get a figure when there is at least 74 px of empty space beside them. The prompt in
+`lector/index.html` (`DIAGRAM`) asks the model to leave that room. Side looks repaint the same SVG with their own colours.
+
+## Moving pictures
+
+A sentence gives a mechanism (a queue, a gate, a scene with steps). `Plates` in `lector/index.html` picks one of 54
+stagings for the 20 forms, then a ground, tickets, a rhythm, a route, a frame and a pair of inks. The choice follows from
+the content, so the same sentence always prints the same picture; **Print it another way** changes the seed.
+
+## Adding to it
+
+- **A figure**: add a function to `FIG` in [`press.js`](../archlens/archlens/web/press.js). It draws on a 400 × 400
+  field with two canvases, `g` for the flat ink and `k` for the black line; `t` runs from 0 to 1 over the 8 frames. Add the
+  words that call it, in English and Polish, to `WORD`. Then run `python lector/sync_press.py`, because Lector carries
+  its own copy of the file.
+- **A mechanism**: add a line to `PRESETS` in `lector/index.html`: nodes on a 5 × 3 grid, default labels, then the steps.
+- **A staging**: add a function to `Plates.S.<form>`; it joins the draw by itself.
+
+## Side looks
+
+Classic, Porcelain, Graphite and Two inks stay in the Look list. They recolour the page and keep one flat style for the
+pictures. Classic is the one for AR glasses: its black background is see-through there.
