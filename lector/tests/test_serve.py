@@ -147,6 +147,8 @@ def test_chats_show_prompts_and_hide_tool_results(server, tmp_path, monkeypatch)
     )
     monkeypatch.setenv("LECTOR_CURSOR_PROJECTS", str(tmp_path / "cursor"))
     monkeypatch.setenv("LECTOR_CLAUDE_PROJECTS", str(tmp_path / "claude"))
+    monkeypatch.setenv("LECTOR_CURSOR_DB", str(tmp_path / "missing.vscdb"))
+    monkeypatch.setenv("LECTOR_CURSOR_CHATS", str(tmp_path / "no-cli"))
     status, body = get(server, "/api/chats")
     data = json.loads(body)
     assert status == 200
@@ -162,6 +164,50 @@ def test_chats_show_prompts_and_hide_tool_results(server, tmp_path, monkeypatch)
     claude_chat = json.loads(other)["chat"]
     assert [turn["role"] for turn in claude_chat["turns"]] == ["user", "assistant"]
     assert "secret" not in json.dumps(claude_chat)
+
+
+def test_editor_chats_are_listed_from_the_cursor_database(server, tmp_path, monkeypatch):
+    import sqlite3
+
+    db = tmp_path / "state.vscdb"
+    con = sqlite3.connect(db)
+    con.execute("CREATE TABLE cursorDiskKV (key TEXT PRIMARY KEY, value TEXT)")
+    chat_id = "composer-1"
+    con.execute(
+        "INSERT INTO cursorDiskKV VALUES (?, ?)",
+        ("composerData:" + chat_id, json.dumps({
+            "composerId": chat_id,
+            "name": "Map the cancel flow",
+            "createdAt": 1_700_000_000_000,
+            "fullConversationHeadersOnly": [
+                {"bubbleId": "b1", "type": 1},
+                {"bubbleId": "b2", "type": 2},
+            ],
+        })),
+    )
+    con.execute(
+        "INSERT INTO cursorDiskKV VALUES (?, ?)",
+        ("bubbleId:composer-1:b1", json.dumps({"type": 1, "text": "Where does cancel start?"})),
+    )
+    con.execute(
+        "INSERT INTO cursorDiskKV VALUES (?, ?)",
+        ("bubbleId:composer-1:b2", json.dumps({"type": 2, "text": "Cancel starts in the form archive.", "toolFormerData": {"name": "Read"}})),
+    )
+    con.commit()
+    con.close()
+    monkeypatch.setenv("LECTOR_CURSOR_DB", str(db))
+    monkeypatch.setenv("LECTOR_CURSOR_PROJECTS", str(tmp_path / "no-projects"))
+    monkeypatch.setenv("LECTOR_CURSOR_CHATS", str(tmp_path / "no-cli"))
+    monkeypatch.setenv("LECTOR_CLAUDE_PROJECTS", str(tmp_path / "no-claude"))
+    status, body = get(server, "/api/chats")
+    data = json.loads(body)
+    assert status == 200
+    assert any(item["title"] == "Map the cancel flow" for item in data["chats"])
+    _, one = get(server, "/api/chats/cursor/composer-1")
+    chat = json.loads(one)["chat"]
+    assert chat["turns"][0]["text"] == "Where does cancel start?"
+    assert "Cancel starts in the form archive." in chat["turns"][1]["text"]
+    assert chat["turns"][1]["tools"] == ["Read"]
 
 
 def test_login_starts_cursor_sign_in(server):
