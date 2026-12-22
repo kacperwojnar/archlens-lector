@@ -609,6 +609,8 @@ function renderMap(edges) {
   applyTransform();
   applySelection();
   prepareNotes();
+  Board.mapDrawn();
+  if (!S._fitted && Board.open) S._fitted = true;
   if (!S._fitted) { if (!(S.opts.notes && N.data && fitNotes())) fit(); S._fitted = true; }
 }
 function nameOf(id) {
@@ -712,6 +714,7 @@ function applyTransform() {
   const ls = k < 0.42 ? Math.min(9, 0.75 / k) : 1; // the map label counter-scales, up to nine times
   for (const l of S.dom.labels || []) l.el.style.transform = `translate(0,-100%) scale(${Math.max(1, Math.min(ls, l.room / l.natural))})`;
   scheduleNotes();
+  Board.thread();
 }
 function fit(boxes = null) {
   const port = $('#viewport').getBoundingClientRect();
@@ -1775,13 +1778,13 @@ function svgEl(tag, attrs) {
 function renderNotes() {
   N.raf = 0;
   const layer = $('#notes'), svg = $('#notesSvg');
-  const show = !!(S.view === 'map' && N.data && N.data.notes.length && S.boxes.size);
+  const show = !!(S.view === 'map' && N.data && N.data.notes.length && S.boxes.size && !Board.open);
   layer.hidden = !show;
   $('#world').classList.toggle('annotated', show);
-  const noside = show && !S.sideWanted;
+  const noside = (show || Board.open) && !S.sideWanted;
   if ($('#layout').classList.contains('noside') !== noside) {
     $('#layout').classList.toggle('noside', noside);
-    if (!S._sideFit) { S._sideFit = true; requestAnimationFrame(() => { S._sideFit = false; if (!(N.data && fitNotes())) fit(); }); }
+    if (!S._sideFit && !Board.open) { S._sideFit = true; requestAnimationFrame(() => { S._sideFit = false; if (!(N.data && fitNotes())) fit(); }); }
     return;
   }
   if (!show) return;
@@ -1894,8 +1897,10 @@ const Play = { on: false, i: 0, run: 0, anim: 0 };
 if (window.speechSynthesis) speechSynthesis.getVoices(); // voices load lazily; ask early so the first note has one
 function animateTo(target, ms = 750) {
   cancelAnimationFrame(Play.anim);
+  if (Play.landed) Play.landed(); // a flight that another one replaces has ended too
   const from = { ...S.tf }, t0 = performance.now();
   return new Promise(resolve => {
+    Play.landed = resolve;
     const step = now => {
       const p = Math.min(1, (now - t0) / ms), e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
       S.tf = { x: from.x + (target.x - from.x) * e, y: from.y + (target.y - from.y) * e, k: from.k + (target.k - from.k) * e };
@@ -2274,7 +2279,8 @@ async function loadScope(params, { keepView = false, quiet = false } = {}) {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || res.statusText);
     S.scope = params;
-    location.hash = new URLSearchParams(params).toString();
+    const hash = '#' + new URLSearchParams(params).toString();
+    if (Board.embed) history.replaceState(null, '', hash); else location.hash = hash; // inside another page this must not add steps to its Back button
     S.stamp = data.meta.stamp || null;
     setModel(data, keepView);
     if (quiet) toast('Files changed — map updated', '', 2000);
@@ -2313,7 +2319,7 @@ function setModel(model, keepView = false) {
   renderExplorer();
   if (S.sel.type || S.sel.module) renderInspector();
   if (S.view === 'flow') layoutFlow();
-  layoutMap();
+  S.laid = layoutMap().then(() => Board.load());
   const live = SERVER && S.scope && ['worktree', 'branch', 'none', 'staged'].includes(S.scope.scope) || (S.scope && S.scope.scope === 'range' && !S.scope.head);
   $('#live').hidden = !live;
 }
@@ -2324,8 +2330,9 @@ async function pollStamp() {
   try {
     const res = await fetch('api/stamp?' + new URLSearchParams(S.scope));
     if (!res.ok) return;
-    const { stamp } = await res.json();
+    const { stamp, drawings } = await res.json();
     if (S.stamp && stamp && stamp !== S.stamp) { S.stamp = stamp; await loadScope(S.scope, { keepView: true, quiet: true }); }
+    Board.poll(drawings);
   } catch (_) { /* server gone */ }
 }
 
@@ -2389,6 +2396,7 @@ async function chooseLook(id) {
   await layoutMap();
   if (S.view === 'flow') { S.flow.tf = null; await layoutFlow(); }
   if (!$('#right').hidden) renderInspector();
+  await Board.relook();
 }
 function wire() {
   attachPanZoom($('#viewport'), () => S.tf, applyTransform);
@@ -2410,7 +2418,7 @@ function wire() {
   window.addEventListener('pointermove', ev => { if (rs) document.documentElement.style.setProperty('--right-w', clamp(rs.w + rs.x - ev.clientX, 320, window.innerWidth * 0.75) + 'px'); });
   window.addEventListener('pointerup', () => { rs = null; });
   document.addEventListener('keydown', ev => {
-    if (ev.target.matches('input, select, textarea')) return;
+    if (ev.target.matches('input, select, textarea') || Board.key(ev)) return;
     if (ev.key === '/') { ev.preventDefault(); $('#search').focus(); }
     else if (ev.key === 'f' || ev.key === 'F') { if (S.view === 'map') fit(); else { S.flow.tf = null; layoutFlow(); } }
     else if (ev.key === 'c' || ev.key === 'C') { if (S.ix && S.ix.hasChanges) setFocus(!S.opts.focus); }
@@ -2421,7 +2429,7 @@ function wire() {
     else if (ev.key === 'ArrowLeft' && N.story) { ev.preventDefault(); N.story.querySelector('.prev').click(); }
     else if (ev.key === 'Escape') { if (Play.on) stopPlay(); else if (S.view === 'flow') setView('map'); else { S.storyStep = null; N.items.forEach(it => it.el.classList.remove('dimstep')); clearSelection(); scheduleNotes(); } }
   });
-  window.addEventListener('resize', () => { N.placedK = null; if (S.view === 'map' && !S.sel.type) fit(); scheduleNotes(); });
+  window.addEventListener('resize', () => { N.placedK = null; if (S.view === 'map' && !S.sel.type && !Board.open) fit(); scheduleNotes(); });
   wireInspector(); wireLeft(); wireSearch(); wireDisplay(); wireAsk();
   if ($('#lookSelect')) {
     applyLook(document.documentElement.dataset.look || 'current');
@@ -2502,7 +2510,38 @@ function zoomBy(f) {
   if (S.view === 'map') applyTransform(); else applyFlowTransform();
 }
 
+// the sheet of drawings over the map works with the map's own cards, camera and voice
+function cardPart(p) {
+  // the part of a card worth looking at: the member with the rows around it, or the head of the card
+  const b = S.boxes.get(p.t);
+  if (!b || !b.size) return targetRect({ type: p.t, member: p.m });
+  const G = geo(), i = p.m ? b.size.rows.findIndex(m => m.id === p.m) : -1;
+  if (i < 0) return { x: b.x, y: b.y, w: b.w, h: Math.min(b.h, 260) };
+  const y = b.y + G.head + (b.size.sub ? G.sub : 0) + i * G.row;
+  return { x: b.x, y: Math.max(b.y, y - 80), w: b.w, h: Math.min(b.y + b.h, y + 100) - Math.max(b.y, y - 80) };
+}
+function mountBoard() {
+  document.documentElement.classList.toggle('embed', Board.embed);
+  Board.mount({
+    el, esc, elk, collage, union, toast, server: !!SERVER, still: stillLook, scope: () => S.scope || {},
+    onMap: () => S.view === 'map' && S.boxes.size > 0,
+    card: id => S.dom.cards.get(id), row: id => S.dom.rows.get(id), rect: targetRect, screen: toScreen, frame: cardPart, ensureVisible, panZoom: attachPanZoom,
+    fly: (r, pad, k) => { const to = frameFor(r, pad, k); if (stillLook()) { S.tf = to; applyTransform(); return Promise.resolve(); } return animateTo(to, 700); },
+    line: (file, n) => linesOf(file)[n - 1] || '',
+    openCode: p => { if (p.m && S.ix.members.has(p.m)) selectMember(p.m); else if (S.ix.types.has(p.t)) selectType(p.t); },
+    picks: () => [...Pick.items.values()].filter(p => p.id).map(p => p.id),
+    provider: () => ($('#usageProvider') && $('#usageProvider').value) || 'claude',
+    changed: () => { if (S.view === 'flow' && Board.open) setView('map'); if (Board.open) $('#layout').classList.toggle('noside', !S.sideWanted); scheduleNotes(); },
+    speak: (text, lang) => speak(text, lang, Play.run), hush: () => { if (window.speechSynthesis) speechSynthesis.cancel(); },
+  });
+}
+let mapReady; const ready = new Promise(done => { mapReady = done; });
+// what a page that carries this one (Lector) may ask of the map
+window.Archlens = { board: Board, ready, look: chooseLook, load: params => (sameScope(params, S.scope) ? null : loadScope(params)), select: id => (S.ix.members.has(id) ? selectMember(id) : selectType(id)),
+  get laid() { return S.laid; }, get model() { return S.model; }, get scope() { return S.scope; } };
+
 async function start() {
+  mountBoard();
   wire();
   if (collage()) await printFonts();
   if (window.ARCHLENS_MODEL) {
@@ -2511,6 +2550,7 @@ async function start() {
     $('#scopeStatic').hidden = false;
     $('#scopeStatic').innerHTML = `<b>${esc(meta.label)}</b> · exported ${esc(meta.generatedAt)}`;
     setModel(window.ARCHLENS_MODEL);
+    mapReady();
     return;
   }
   if (!SERVER) { toast('No model: open this page through `archlens serve` or an exported file.', 'error', 20000); return; }
@@ -2544,6 +2584,7 @@ async function start() {
     loadScope(next);
   });
   await loadScope(params);
+  mapReady();
   setInterval(pollStamp, 2500);
 }
 start();

@@ -267,7 +267,7 @@ body.focus .slide.hascode #code{font-size:clamp(14px,1.1vw,19px)}
 <div class="tk-head">
 <button type="button" class="sm" id="tkMenu"></button>
 <div class="tk-name"><h1 id="tkTitle"></h1><p id="tkMeta"></p></div>
-<div class="tk-acts"><button type="button" class="tk-link" id="tkFollow" aria-pressed="false"></button><button type="button" class="tk-link" id="tkTreeB" hidden></button><button type="button" class="tk-link" id="tkWhole" hidden></button><button type="button" class="tk-link" id="tkLangB"></button></div>
+<div class="tk-acts"><button type="button" class="tk-link" id="tkFollow" aria-pressed="false"></button><button type="button" class="tk-link" id="tkMapB" hidden></button><button type="button" class="tk-link" id="tkTreeB" hidden></button><button type="button" class="tk-link" id="tkWhole" hidden></button><button type="button" class="tk-link" id="tkLangB"></button></div>
 </div>
 <div class="tk-scroll" id="tkScroll" tabindex="-1"><div class="tk-col" id="tkCol"><div id="tkTurns"></div><div class="tk-live" id="tkLive" role="status" hidden></div><button type="button" class="tk-star" id="tkStar" hidden></button></div></div>
 <button type="button" class="tk-pill" id="tkNew" hidden></button>
@@ -275,8 +275,9 @@ body.focus .slide.hascode #code{font-size:clamp(14px,1.1vw,19px)}
 <form class="tk-paste" id="tkPaste" hidden><p id="tkPasteT"></p><textarea id="tkPasteIn" spellcheck="false"></textarea><div><button class="btn" id="tkPasteGo"></button><button type="button" class="sm" id="tkPasteNo"></button></div></form>
 </section>
 <section class="wo" id="wo" hidden>
-<div class="wo-top"><b id="woPlace"></b><button type="button" class="tk-link" id="woAgain"></button><button type="button" class="tk-link" id="woTreeB" aria-pressed="false"></button><button type="button" class="tk-link" id="woFull"></button><button type="button" class="tk-link" id="woClose"></button></div>
+<div class="wo-top"><b id="woPlace"></b><button type="button" class="tk-link" id="woAgain"></button><button type="button" class="tk-link" id="woMapB" hidden></button><button type="button" class="tk-link" id="woTreeB" aria-pressed="false"></button><button type="button" class="tk-link" id="woFull"></button><button type="button" class="tk-link" id="woClose"></button></div>
 <div class="wo-stage" id="woStage"><div class="wo-cast" id="woCast" hidden></div></div>
+<div class="wo-map off" id="woMap"><div class="wo-tale" id="woTale"></div></div>
 <div class="wo-tree" id="woTree" hidden><div class="wo-treeh"><h2 id="woTreeT"></h2><p id="woTreeI"></p><button type="button" class="sm del" id="woDel" hidden></button></div><div class="wo-treeb scroll" id="woTreeBox"></div></div>
 <div class="wo-foot">
 <div class="wo-ctl"><button type="button" class="ic" id="woPrev"><svg viewBox="0 0 24 24"><path d="M6 5h2.4v14H6zM20 5v14L9.6 12z"/></svg></button><button type="button" class="ic big" id="woPlay"><svg viewBox="0 0 24 24"><path id="woPlayP" d="M8 5v14l11-7z"/></svg></button><button type="button" class="ic" id="woNextB"><svg viewBox="0 0 24 24"><path d="M15.6 5H18v14h-2.4zM4 5v14l10.4-7z"/></svg></button><div class="wo-seg" id="woSeg"></div><button type="button" class="tk-link" id="woSound" aria-pressed="true"></button></div>
@@ -285,7 +286,7 @@ body.focus .slide.hascode #code{font-size:clamp(14px,1.1vw,19px)}
 </div>
 </section>
 <svg class="wo-thread" id="woThread" aria-hidden="true"><path/></svg>
-<div class="tk-pop" id="tkPop" hidden><button type="button" class="btn" id="tkPopGo"></button><button type="button" class="sm" id="tkPopCopy"></button></div>
+<div class="tk-pop" id="tkPop" hidden><button type="button" class="btn" id="tkPopGo"></button><button type="button" class="sm" id="tkPopMap" hidden></button><button type="button" class="sm" id="tkPopCopy"></button></div>
 </section>
 </main>
 
@@ -1761,7 +1762,7 @@ syncProvider();
 pDB.then(db=>{DB=db;recent();if(db)watchInbox(db)});
 
 /* ---------- helpers ---------- */
-const sents=t=>(String(t).match(/[^.!?…]+(?:[.!?…]+["”»)]?|$)\s*/g)||[String(t)]).map(x=>x.trim()).filter(Boolean);
+const sents=t=>(String(t).match(/\S[\s\S]*?(?:[.!?…]+["”»)]*(?=\s|$)|$)\s*/g)||[String(t)]).map(x=>x.trim()).filter(Boolean);
 const short=(s,n)=>{s=String(s||'');return s.length>n?s.slice(0,n-1)+'…':s};
 const betOf=b=>{if(!b||typeof b.q!=='string'||!Array.isArray(b.options))return null;const op=b.options.filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim().slice(0,90)).slice(0,4);const a=Math.round(+b.answer);return op.length>=2&&a>=0&&a<op.length?{q:b.q.slice(0,240),options:op,answer:a,why:typeof b.why==='string'?b.why.slice(0,300):''}:null};
 const qa=x=>x&&typeof x.q==='string'&&typeof x.a==='string'&&x.q.trim()?{q:x.q.slice(0,300),a:x.a.slice(0,600)}:null;
@@ -1852,7 +1853,7 @@ function mkTree(src){
   if(!t.nodes){const slides=t.slides||[];delete t.slides;t.rootId='root';t.nodes={root:{id:'root',parent:null,title:t.topic,label:'',kind:'root',from:-1,at:0,slides}}}
   const nodes={};
   for(const [k,n] of Object.entries(t.nodes)){if(!n)continue;const id=String(n.id||k);
-    nodes[id]={id,parent:n.parent==null?null:String(n.parent),title:String(n.title||'').slice(0,120)||'Branch',label:String(n.label||'').slice(0,500),frag:String(n.frag||'').slice(0,300),named:+n.named||0,guess:String(n.guess||'').slice(0,300),explained:+n.explained||0,kind:['root','zoom','question'].includes(n.kind)?n.kind:'zoom',from:Number.isFinite(+n.from)?+n.from:-1,at:+n.at||0,turn:String(n.turn||'').slice(0,80),size:+n.size||0,world:worldOf(n.world),slides:(Array.isArray(n.slides)?n.slides:[]).map(norm).filter(Boolean)}}
+    nodes[id]={id,parent:n.parent==null?null:String(n.parent),title:String(n.title||'').slice(0,120)||'Branch',label:String(n.label||'').slice(0,500),frag:String(n.frag||'').slice(0,300),named:+n.named||0,guess:String(n.guess||'').slice(0,300),explained:+n.explained||0,kind:['root','zoom','question','map'].includes(n.kind)?n.kind:'zoom',d:n.kind==='map'&&n.d&&Array.isArray(n.d.nodes)?n.d:null,from:Number.isFinite(+n.from)?+n.from:-1,at:+n.at||0,turn:String(n.turn||'').slice(0,80),size:+n.size||0,world:worldOf(n.world),slides:(Array.isArray(n.slides)?n.slides:[]).map(norm).filter(Boolean)}}
   t.nodes=nodes;
   if(!nodes[t.rootId]){const r=Object.values(nodes).find(n=>n.parent==null);if(!r)return null;t.rootId=r.id}
   nodes[t.rootId].parent=null;nodes[t.rootId].kind='root';nodes[t.rootId].title=t.topic||nodes[t.rootId].title;
@@ -2932,7 +2933,7 @@ const masteryOf=t=>{let k=0,n=0;for(const nd of Object.values(t.nodes))for(const
 const duesOf=t=>{const out=[];for(const n of Object.values(t.nodes))for(const s of n.slides)if(s.check)out.push(Math.round(cardDue(s,n)));return out.slice(0,800)};
 const shapeOf=t=>Object.values(t.nodes).map(n=>[n.id,n.parent,short(n.title,40),n.kind]);
 const treeMeta=t=>({topic:t.topic,lang:t.lang,source:t.source||'',mode:t.mode||'',focus:t.focus||'',projectId:t.projectId||'',plan:t.plan||null,rootId:t.rootId,tokens:t.tokens||0,usage:t.usage||null,nodeCount:Object.keys(t.nodes).length,shape:shapeOf(t),dues:duesOf(t),mastery:masteryOf(t),chat:t.chat||null,place:t.place||'',goal:t.goal||'',now:t.now||'',cast:t.cast||[],updatedAt:new Date().toISOString()});
-const nodeDoc=n=>({id:n.id,parent:n.parent,title:n.title,named:n.named||0,label:n.label||'',frag:n.frag||'',guess:n.guess||'',explained:n.explained||0,kind:n.kind,from:n.from,at:n.at||0,turn:n.turn||'',size:n.size||0,world:n.world||null,slides:n.slides});
+const nodeDoc=n=>({id:n.id,parent:n.parent,title:n.title,named:n.named||0,label:n.label||'',frag:n.frag||'',guess:n.guess||'',explained:n.explained||0,kind:n.kind,from:n.from,at:n.at||0,turn:n.turn||'',size:n.size||0,world:n.world||null,slides:n.slides,...(n.d?{d:mapKeep(n.d)}:{})});
 let saveQ=Promise.resolve();
 /* the oldest go first when the browser has no room */
 function putFit(k,list){for(let n=list.length;n>0;n=Math.floor(n*.7)){try{localStorage.setItem(K+k,JSON.stringify(list.slice(0,n)));return}catch(e){}}}
@@ -3139,7 +3140,13 @@ artH:'Rozmowy na żywo działają na Twoim komputerze',artP:'Ta strona nie widzi
 gone:'Tej rozmowy nie ma już na dysku. Jej drzewo zostało.',pasteT:'Wklej fragment rozmowy z agentem albo samą jego odpowiedź. Linie zaczynające się od „User:” i „Assistant:” rozdzielą role.',pasteGo:'Otwórz',cancel:'Anuluj',pasted:'Wklejone',
 making:'powstaje…',waitT:['Czytam rozmowę…','Szukam miejsca, w którym to widać…','Obsadzam role…'],wait2:'Dalsza część właśnie powstaje…',place:'Jesteś tutaj:',really:'Naprawdę',move:'Twój ruch',again:'Inny świat',againT:'Wyjaśnij to samo w zupełnie innym miejscu',treeB:'Drzewo',back:'Wróć do świata',full:'Pełny ekran',fullOff:'Pokaż rozmowę',close:'Zamknij',sound:'Głos',voiceLimit:'Głos Claude\'a doszedł do limitu. Przez 3 minuty czyta głos przeglądarki.',noVoice:'Ta przeglądarka nie ma polskiego głosu. Sceny zmieniają się same.',
 askW:'Zapytaj dalej, wyrośnie nowa gałąź',failed:'Nie udało się tego wyjaśnić',retry:'Spróbuj jeszcze raz',treeT:'Drzewo rozmowy',treeI:'Każda gałąź to jeden wyjaśniony wątek. Kliknij, żeby do niego wrócić.',del:'Usuń gałąź',deleted:'Usunięto: ',undone:'Przywrócono.',rootH:'Cała rozmowa',rootP:'Jeszcze nikt nie opowiedział jej w całości.',
-prev:'Poprzednia scena',next:'Następna scena',play:'Odtwórz',pause:'Pauza',scene:n=>'Scena '+n,arrive:'Miejsce',ready:'Świat gotowy: ',opens:'Otwórz',nowTalk:'Piszesz teraz w innej rozmowie. Przejdź',mins:n=>n+' min',hours:n=>n+' godz.',justNow:'teraz',cut:'(fragment)'},
+prev:'Poprzednia scena',next:'Następna scena',play:'Odtwórz',pause:'Pauza',scene:n=>'Scena '+n,arrive:'Miejsce',ready:'Świat gotowy: ',opens:'Otwórz',nowTalk:'Piszesz teraz w innej rozmowie. Przejdź',
+map:'Mapa kodu',mapOn:'Pokaż na mapie',mapOnT:'Pokazuje na stałej mapie kodu miejsca, o których mówi ta wiadomość',mapPick:'Na mapie',mapLive:'Patrz na mapie',mapNow:n=>n+' · niezapisane zmiany',mapSince:n=>n+' · zmiany od początku rozmowy',mapOpens:'Otwieram mapę…',mapN:'Mapa',
+mapWrote:n=>'Ta wiadomość zmieniła '+n+(n===1?' miejsce':n%10>1&&n%10<5&&(n%100<10||n%100>20)?' miejsca':' miejsc')+' w kodzie',mapWroteAll:n=>'Ta rozmowa zmieniła '+n+(n===1?' miejsce':n%10>1&&n%10<5&&(n%100<10||n%100>20)?' miejsca':' miejsc')+' w kodzie',mapTalks:n=>'Tu jest mowa o '+n+(n===1?' miejscu':' miejscach')+' w kodzie',
+mapNone:'Ta wiadomość nie nazywa żadnego miejsca na mapie',mapQuiet:'Ta rozmowa nie zmieniła jeszcze kodu',mapOutside:'Poza mapą:',mapDo:'Wytłumacz na mapie',mapDoAll:'Wytłumacz całą zmianę',mapDoWords:'Narysuj to na mapie',mapHint:'albo wybierz soczewkę nad mapą',added:'dodane',modified:'zmienione',removed:'usunięte',impacted:'może to odczuć',
+mapMaking:'Agent rysuje na mapie',mapStarts:'Czyta rozmowę i zmiany w kodzie…',mapReads:'Czyta:',mapDraws:'Rysuje…',mapFixes:'Poprawia to, czego kod nie potwierdza…',mapReady:'Rysunek gotowy: ',mapDrew:n=>'Agent narysował na mapie: '+n,mapAgain:'Narysuj inaczej',mapAgainT:'Pokazuje to samo na zupełnie innym poziomie',
+toDream:'Zabierz do wyobraźni',dreamQ:n=>'Jak to sobie wyobrazić: '+n+'?',backMap:'Wróć do mapy',askMap:'Zapytaj o kod, agent to narysuje',mapNo:'Tu nie ma jeszcze mapy',mapInstall:'Zainstaluj',mapInstalls:'Instaluję…',
+no_off:'Serwer Lectora nie odpowiada.',no_gone:'Tej rozmowy nie ma już na dysku.',no_folder:d=>'Folderu tej rozmowy nie ma na tym komputerze'+(d?': '+d:'')+'.',no_git:d=>'Ten folder nie jest repozytorium git, więc nie ma z czym porównać zmian'+(d?': '+d:'')+'.',no_archlens:'Obok Lectora nie ma folderu archlens. Pobierz całe repozytorium.',no_parsers:'Mapa potrzebuje jeszcze bibliotek, które czytają kod (tree-sitter, około 20 MB). Trafią do folderu .archlens w Twoim katalogu.',no_broken:'Mapa nie wczytała się. Spróbuj otworzyć ją jeszcze raz.',mins:n=>n+' min',hours:n=>n+' godz.',justNow:'teraz',cut:'(fragment)'},
 en:{talk:'Conversation',talks:'Conversations',lessons:'Lessons',filters:'Filters',search:'Search conversations',allSrc:'Cursor and Claude',allProj:'All projects',anyTime:'Any time',d1:'Today',d7:'Last 7 days',d30:'Last 30 days',paste:'Paste a conversation',
 now:'Now',today:'Today',yesterday:'Yesterday',week:'This week',older:'Earlier',more:'Show more',none:'Nothing matches the filters.',looking:'Looking for conversations…',
 follow:'Following you',followOff:'Follow me',followT:'Always shows the conversation in which you are writing to an agent now',tree:n=>'Tree · '+n,whole:'Explain the whole conversation',lang:'Polski',menu:'Conversations',
@@ -3153,7 +3160,13 @@ artH:'Live conversations work on your own computer',artP:'This page cannot see t
 gone:'This conversation is no longer on this disk. Its tree is still here.',pasteT:'Paste a piece of a conversation with an agent, or only its reply. Lines that start with “User:” and “Assistant:” separate the roles.',pasteGo:'Open',cancel:'Cancel',pasted:'Pasted',
 making:'being made…',waitT:['Reading the conversation…','Looking for a place where this can be seen…','Casting the roles…'],wait2:'The next part is being made…',place:'You are here:',really:'In reality',move:'Your move',again:'Another world',againT:'Explain the same thing in a completely different place',treeB:'Tree',back:'Back to the world',full:'Full screen',fullOff:'Show the conversation',close:'Close',sound:'Voice',voiceLimit:'Claude\'s narrator voice hit its usage limit. The browser\'s voice reads for the next 3 minutes.',noVoice:'This browser has no voice for this language. The scenes change by themselves.',
 askW:'Ask further, a new branch grows',failed:'This could not be explained',retry:'Try again',treeT:'The tree of this conversation',treeI:'Each branch is one thing that was explained. Click it to go back there.',del:'Delete branch',deleted:'Deleted: ',undone:'Restored.',rootH:'The whole conversation',rootP:'Nobody has told it as one story yet.',
-prev:'Previous scene',next:'Next scene',play:'Play',pause:'Pause',scene:n=>'Scene '+n,arrive:'The place',ready:'The world is ready: ',opens:'Open',nowTalk:'You are writing in another conversation now. Go there',mins:n=>n+' min',hours:n=>n+' h',justNow:'now',cut:'(part)'}};
+prev:'Previous scene',next:'Next scene',play:'Play',pause:'Pause',scene:n=>'Scene '+n,arrive:'The place',ready:'The world is ready: ',opens:'Open',nowTalk:'You are writing in another conversation now. Go there',
+map:'Map of the code',mapOn:'Show on the map',mapOnT:'Shows the places this message is about on the fixed map of the code',mapPick:'On the map',mapLive:'Watch on the map',mapNow:n=>n+' · uncommitted changes',mapSince:n=>n+' · changes since the conversation began',mapOpens:'Opening the map…',mapN:'Map',
+mapWrote:n=>'This message changed '+n+(n===1?' place':' places')+' in the code',mapWroteAll:n=>'This conversation changed '+n+(n===1?' place':' places')+' in the code',mapTalks:n=>'This is about '+n+(n===1?' place':' places')+' in the code',
+mapNone:'This message names no place on the map',mapQuiet:'This conversation has not changed the code yet',mapOutside:'Not on the map:',mapDo:'Explain on the map',mapDoAll:'Explain the whole change',mapDoWords:'Draw this on the map',mapHint:'or pick a lens above the map',added:'added',modified:'modified',removed:'removed',impacted:'may feel it',
+mapMaking:'The agent is drawing on the map',mapStarts:'Reading the conversation and the change…',mapReads:'Reading:',mapDraws:'Drawing…',mapFixes:'Putting right what the code does not confirm…',mapReady:'The drawing is ready: ',mapDrew:n=>'An agent drew on the map: '+n,mapAgain:'Draw it differently',mapAgainT:'Shows the same thing on a completely different level',
+toDream:'Take me to an imagined place',dreamQ:n=>'How can I picture this: '+n+'?',backMap:'Back to the map',askMap:'Ask about the code, an agent will draw it',mapNo:'There is no map here yet',mapInstall:'Install',mapInstalls:'Installing…',
+no_off:'The Lector server does not answer.',no_gone:'This conversation is no longer on this disk.',no_folder:d=>'The folder of this conversation is not on this computer'+(d?': '+d:'')+'.',no_git:d=>'This folder is not a git repository, so there is nothing to compare the changes with'+(d?': '+d:'')+'.',no_archlens:'There is no archlens folder next to Lector. Download the whole repository.',no_parsers:'The map still needs the libraries that read code (tree-sitter, about 20 MB). They go to the .archlens folder in your home directory.',no_broken:'The map did not load. Try opening it again.',mins:n=>n+' min',hours:n=>n+' h',justNow:'now',cut:'(part)'}};
 let tkLang=get('talkLang','pl')==='en'?'en':'pl';
 function tt(k,...a){const v=TT[tkLang][k];return typeof v==='function'?v(...a):v==null?k:v}
 const tk={chats:[],whole:false,src:'',id:'',chat:null,turns:[],low:0,es:null,esKey:null,follow:get('talkFollow',true)!==false,stick:true,gone:false,got:false,gen:0,tree:null,trees:new Map(),max:120,open:new Set(),long:new Set(),rows:new Map(),t0:0,off:false};
@@ -3280,7 +3293,8 @@ async function tkOpen(src,id,o={}){
   if(!o.auto){const n=tkNewest();if(tk.follow&&(!n||tkKeyOf(n)!==src+'|'+id)){tk.follow=false;put('talkFollow',false)}}
   if(wo.on)woClose(true);
   const my=++tk.gen;
-  Object.assign(tk,{src,id,turns:[],low:0,got:false,gone:false,tree:null,stick:true,jump:null,fresh:false,chat:tk.chats.find(c=>tkKeyOf(c)===src+'|'+id)||{source:src,id,title:'',project:'',state:''}});
+  mp.was='';
+  Object.assign(tk,{src,id,map:null,turns:[],low:0,got:false,gone:false,tree:null,stick:true,jump:null,fresh:false,chat:tk.chats.find(c=>tkKeyOf(c)===src+'|'+id)||{source:src,id,title:'',project:'',state:''}});
   tk.open.clear();tk.long.clear();$('tkTurns').replaceChildren();$('tkNew').hidden=true;tkPopHide();
   const tid=tkTreeId(src,id),kept=tk.trees.get(tid);tk.tree=kept||null;
   if(src==='paste'){const p=get('pasted',[]).find(x=>x.id===id);tk.got=true;if(p){tk.chat={source:'paste',id,title:p.title,project:'',state:'done',updated:p.updated};tk.turns=p.turns}else tk.gone=true}
@@ -3291,7 +3305,7 @@ function tkTurns(d){
   const first=!tk.got;tk.got=true;tk.gone=false;
   if(d.from>=0||first)tk.turns=tk.turns.filter(t=>t.n<d.from&&t.n>=d.first).concat(d.turns);
   tk.chat=Object.assign({},tk.chat,{source:d.source,id:d.id,title:d.title||tk.chat.title,project:d.project||tk.chat.project,updated:d.updated,state:d.state});
-  tkHead();tkPaint(!first)}
+  tkHead();tkPaint(!first);mapTurns()}
 
 /* ---------- the list of conversations ---------- */
 function tkShown(){
@@ -3328,12 +3342,12 @@ function tkHead(){
   $('tkMeta').textContent=c?[c.project,tkWho(c.source),st||tkAgo(c.updated)].filter(Boolean).join(' · '):tk.off?st:'';
   $('tkFollow').setAttribute('aria-pressed',String(tk.follow));$('tkFollow').textContent=tk.follow?tt('follow'):tt('followOff');$('tkFollow').hidden=!BE;
   $('tkTreeB').hidden=n<1&&!(tk.tree&&tk.tree.nodes[tk.tree.rootId].slides.length);$('tkTreeB').textContent=tt('tree',Math.max(1,n));
-  $('tkWhole').hidden=!tk.turns.some(t=>t.role==='assistant');$('tkAsk').hidden=!tk.turns.length;
+  $('tkMapB').hidden=!tk.turns.length||!mapCan()&&!mapWhy();$('tkWhole').hidden=!tk.turns.some(t=>t.role==='assistant');$('tkAsk').hidden=!tk.turns.length;
 }
-function tkNodes(id){return tk.tree?Object.values(tk.tree.nodes).filter(n=>n.turn===id&&n.id!==tk.tree.rootId&&(n.kind==='zoom'||!tk.tree.nodes[n.parent]||n.parent===tk.tree.rootId)).sort((a,b)=>a.at-b.at):[]}
+function tkNodes(id){return tk.tree?Object.values(tk.tree.nodes).filter(n=>n.turn===id&&n.id!==tk.tree.rootId&&(n.kind==='zoom'||n.kind==='map'||!tk.tree.nodes[n.parent]||n.parent===tk.tree.rootId)).sort((a,b)=>a.at-b.at):[]}
 function tkStamp(n){
-  const b=el('button','tk-stamp'+(genSet.has(n.id)?' gen':'')+(wo.on&&wo.node===n?' on':''));b.type='button';b.dataset.node=n.id;
-  const c=n.world&&n.world.cast[0];b.append(figEl(c?c.f:Press.pick(n.title,null,Press.hash(n.id)),{size:48}),el('b','',n.world?n.title:tt('making')));
+  const b=el('button','tk-stamp'+(isMap(n)?' map':'')+(genSet.has(n.id)?' gen':'')+(wo.on&&wo.node===n?' on':''));b.type='button';b.dataset.node=n.id;
+  const c=n.world&&n.world.cast[0];b.append(figEl(c?c.f:Press.pick(n.title,null,Press.hash(n.id)),{size:48}),el('b','',n.world?n.title:tt('making')));if(isMap(n))b.append(el('i','',tt('mapN')));
   if(n.frag)b.title='„'+short(n.frag,160)+'”';b.onclick=e=>woOpen(n.id,tkAt(e));return b}
 const tkAt=e=>{const r=e.currentTarget?e.currentTarget.getBoundingClientRect():null;return e.clientX?{x:e.clientX,y:e.clientY}:r?{x:r.left+r.width/2,y:r.top+r.height/2}:null};
 function tkUser(t){
@@ -3354,10 +3368,10 @@ function tkAgent(t,last){
   if(sp.note){const m=el('div','tk-md tk-note');m.append(...mdBlocks(sp.note));a.push(m)}
   if(sp.ans){const m=el('div','tk-md');m.dataset.ans='1';m.append(...mdBlocks(sp.ans));a.push(m)}
   if(t.stopped)a.push(el('p','tk-stop',tt('stopped')));
-  if(!busy&&(sp.ans||n)){const r=el('div','tk-do'),g=el('button','btn tk-go',tt('explain'));g.type='button';g.dataset.go='1';const c=el('button','tk-link',tt('copy'));c.type='button';c.dataset.copy='1';r.append(g,c,...tkNodes(t.id).map(tkStamp));a.push(r)}
+  if(!busy&&(sp.ans||n)){const r=el('div','tk-do'),g=el('button','btn tk-go',tt('explain'));g.type='button';g.dataset.go='1';const mb=mapCan()?el('button','sm tk-map',tt('mapOn')):null;if(mb){mb.type='button';mb.dataset.map='1';mb.title=tt('mapOnT')}const c=el('button','tk-link',tt('copy'));c.type='button';c.dataset.copy='1';r.append(g,...(mb?[mb]:[]),c,...tkNodes(t.id).map(tkStamp));a.push(r)}
   else{const k=tkNodes(t.id);if(k.length){const r=el('div','tk-do');r.append(...k.map(tkStamp));a.push(r)}}
   return a}
-function tkSig(t,last){const k=tkNodes(t.id);return[t.text.length,t.parts?t.parts.length+':'+JSON.stringify(t.parts[t.parts.length-1]||'').length:'',t.stopped?1:0,last?tk.chat.state:'',tkLang,tk.open.has(t.id)?1:0,tk.long.has(t.id)?1:0,k.map(n=>n.id+n.title+(genSet.has(n.id)?1:0)+(wo.on&&wo.node===n?1:0)).join()].join('|')}
+function tkSig(t,last){const k=tkNodes(t.id);return[t.text.length,t.parts?t.parts.length+':'+JSON.stringify(t.parts[t.parts.length-1]||'').length:'',t.stopped?1:0,last?tk.chat.state:'',tkLang,mapCan()?1:0,tk.open.has(t.id)?1:0,tk.long.has(t.id)?1:0,k.map(n=>n.id+n.title+(genSet.has(n.id)?1:0)+(wo.on&&wo.node===n?1:0)).join()].join('|')}
 function tkPaint(live){
   if(view!=='chats'||!$('tkTurns'))return;
   const box=$('tkTurns'),sc=$('tkScroll'),ts=tk.turns,first=!box.querySelector('.tk-t');
@@ -3401,8 +3415,9 @@ function tkLive(){
   const u=[...tk.turns].reverse().find(t=>t.role==='user'&&t.at);tk.t0=u?Date.parse(u.at):0;
   const k=[name,fig,tkLang].join('|');box.hidden=false;box.classList.toggle('asks',st==='asks');
   if(box.dataset.k!==k){box.dataset.k=k;box.replaceChildren(figEl(fig,{size:84,move:true,dur:1.1}),el('b','',name),el('span'));if(st==='asks'){const g=el('button','btn tk-go',tt('explain'));g.type='button';g.onclick=e=>{const l=tk.turns[tk.turns.length-1];if(l)woExplain({turn:l,frag:box.dataset.d||'',at:tkAt(e)})};box.insertBefore(g,box.lastChild)}}
+  if(!box.querySelector('.tk-map')&&mapCan()&&!wo.on){const m=el('button','sm tk-map',tt('mapLive'));m.type='button';m.onclick=e=>mapSpots({at:tkAt(e)});box.append(m)}else if(wo.on||!mapCan()){const m=box.querySelector('.tk-map');if(m)m.remove()}
   box.dataset.d=det;tkTick()}
-function tkTick(){const box=$('tkLive');if(box.hidden||!box.lastChild)return;const s=tk.t0?Math.max(0,Math.round((Date.now()-tk.t0)/1000)):0,c=s?(s>=3600?Math.floor(s/3600)+':'+String(Math.floor(s%3600/60)).padStart(2,'0'):Math.floor(s/60))+':'+String(s%60).padStart(2,'0'):'',v=[c,box.dataset.d].filter(Boolean).join(' · ');if(box.lastChild.textContent!==v)box.lastChild.textContent=v}
+function tkTick(){const box=$('tkLive'),line=box.querySelector(':scope>span');if(box.hidden||!line)return;const s=tk.t0?Math.max(0,Math.round((Date.now()-tk.t0)/1000)):0,c=s?(s>=3600?Math.floor(s/3600)+':'+String(Math.floor(s%3600/60)).padStart(2,'0'):Math.floor(s/60))+':'+String(s%60).padStart(2,'0'):'',v=[c,box.dataset.d].filter(Boolean).join(' · ');if(line.textContent!==v)line.textContent=v}
 setInterval(()=>{if(view==='chats'&&!document.hidden)tkTick()},1000);
 function tkEmpty(){
   const box=$('tkTurns'),st=tk.id?(tk.gone?'gone':'load'):BE?(tk.whole||tk.chats.length?'empty':'load'):BE===undefined?'load':'art',k=st+tkLang+document.documentElement.dataset.look;
@@ -3417,7 +3432,8 @@ function tkEmpty(){
 const tkTurnOf=n=>{const a=n&&(n.nodeType===1?n:n.parentNode).closest('.tk-t');return a?tk.turns.find(t=>t.id===a.dataset.id&&'t-'+t.n+'-'+t.id===a.dataset.k):null};
 $('tkTurns').addEventListener('click',e=>{
   const b=e.target.closest('button,summary');if(!b)return;const t=tkTurnOf(b);if(!t)return;
-  if(b.dataset.go)woExplain({turn:t,at:tkAt({currentTarget:b,clientX:e.clientX,clientY:e.clientY})});
+  if(b.dataset.map)mapSpots({turn:t,at:tkAt({currentTarget:b,clientX:e.clientX,clientY:e.clientY})});
+  else if(b.dataset.go)woExplain({turn:t,at:tkAt({currentTarget:b,clientX:e.clientX,clientY:e.clientY})});
   else if(b.dataset.copy)tkCopy(tkAnswer(t),tt('copied'));
   else if(b.dataset.long){tk.long.has(t.id)?tk.long.delete(t.id):tk.long.add(t.id);tkPaint()}
   else if(b.tagName==='SUMMARY'){e.preventDefault();tk.open.has(t.id)?tk.open.delete(t.id):tk.open.add(t.id);tkPaint()}
@@ -3440,11 +3456,12 @@ function tkOnSel(){
   if(!s||s.isCollapsed||!s.rangeCount){if(!$('tkPop').hidden)tkPopHide();if(tk.later){tk.later=false;tkPaint()}return}
   const r=s.getRangeAt(0),x=s.toString().trim(),t=tkTurnOf(r.startContainer);
   if(x.length<3||!t||!$('tkTurns').contains(r.startContainer)){tkPopHide();return}
-  tkSel={turn:t,frag:x.slice(0,1500)};const p=$('tkPop'),b=r.getBoundingClientRect(),touch=matchMedia('(pointer:coarse)').matches;p.hidden=false;
+  tkSel={turn:t,frag:x.slice(0,1500)};$('tkPopMap').hidden=!mapCan();const p=$('tkPop'),b=r.getBoundingClientRect(),touch=matchMedia('(pointer:coarse)').matches;p.hidden=false;
   const w=p.offsetWidth,h=p.offsetHeight,y=touch||b.top-h-10<8?b.bottom+(touch?26:10):b.top-h-10;p.style.left=Math.max(8,Math.min(innerWidth-w-8,b.left+b.width/2-w/2))+'px';p.style.top=Math.max(8,Math.min(innerHeight-h-8,y))+'px'}
 document.addEventListener('selectionchange',()=>{if(view!=='chats')return;clearTimeout(tkSelH);tkSelH=setTimeout(tkOnSel,180)});
 $('tkPop').addEventListener('mousedown',e=>e.preventDefault());
 $('tkPopGo').addEventListener('click',e=>{const s=tkSel,at=tkAt(e);if(!s)return;getSelection().removeAllRanges();tkPopHide();woExplain(Object.assign({at},s))});
+$('tkPopMap').addEventListener('click',e=>{const s=tkSel,at=tkAt(e);if(!s)return;getSelection().removeAllRanges();tkPopHide();mapSpots(Object.assign({at},s))});
 $('tkPopCopy').addEventListener('click',()=>{if(tkSel)tkCopy(tkSel.frag,tt('copied'))});
 $('tkScroll').addEventListener('scroll',()=>{const s=$('tkScroll');tk.stick=s.scrollHeight-s.scrollTop-s.clientHeight<90;if(tk.stick&&tk.fresh){tk.fresh=false;tkNewPill()}if(!$('tkPop').hidden)tkPopHide();if(wo.on)woThread()},{passive:true});
 addEventListener('resize',()=>{if(wo.on)woThread()});
@@ -3541,7 +3558,7 @@ function woTree(){
   if(tk.tree)return tk.tree;if(!tk.id)return null;const root='c'+shortId(),title=tk.chat.title||tt('talk'),id=tkTreeId(tk.src,tk.id);
   const t=mkTree({id,topic:title,lang:tkLang,mode:'chat',chat:{source:tk.src,id:tk.id,project:tk.chat.project||''},place:'',goal:'',now:'',cast:[],tokens:0,usage:null,rootId:root,nodes:{[root]:{id:root,parent:null,title,kind:'root',from:-1,at:Date.now(),slides:[]}}});
   tk.trees.set(id,t);return tk.tree=t}
-const woSize=t=>t?tkAnswer(t).length:0,woN=n=>n?n.slides.length+(n.world?1:0):0;
+const woSize=t=>t?tkAnswer(t).length:0,woHead=n=>n&&n.world&&n.kind!=='map'?1:0,woN=n=>n?n.slides.length+woHead(n):0;
 function woExplain(o){
   const t=woTree();if(!t)return;tkStarAt(null);
   const frag=(o.frag||'').slice(0,1500),turn=o.turn||null,size=woSize(turn);
@@ -3585,30 +3602,43 @@ function woNews(t,node,first){
 /* ---------- the world on the screen ---------- */
 function woInks(){const [A,B]=tkInks(wo.t),s=document.querySelector('.talk').style;if(kolaz()){s.setProperty('--wa',`${A} url(${Press.tile(A)}) 0 0/170px`);s.setProperty('--wb',`${B} url(${Press.tile(B)}) 0 0/170px`);s.setProperty('--hqk',A==='#5b8fd6'||A==='#34aa45'?B:A)}else for(const k of ['--wa','--wb','--hqk'])s.removeProperty(k);$('woPlace').textContent=wo.t.place||tt('making')}
 function woOpen(id,at){
-  const t=tk.tree,n=t&&t.nodes[id];if(!n)return;const was=wo.on,box=$('wo'),talk=document.querySelector('.talk');
+  const t=tk.tree,n=t&&(typeof id==='object'?id:t.nodes[id]);if(!n)return;id=n.id;const was=wo.on,box=$('wo'),talk=document.querySelector('.talk');
   if(playing)toggle();tkPopHide();stopSp();wo.tok++;
-  Object.assign(wo,{on:true,t,node:n,i:0,k:0,playing:true,done:false,waiting:false,shown:''});
+  for(const x of Object.values(t.nodes))if(x.err&&x!==n&&!genSet.has(x.id))delete t.nodes[x.id]; // a drawing that failed is not a branch
+  Object.assign(wo,{on:true,t,node:n,i:0,k:0,playing:!n.spots,done:false,waiting:false,shown:''});
   box.hidden=false;talk.classList.add('wopen');document.body.classList.add('inworld');woInks();
   if(!was&&!reduceMo()){const r=box.getBoundingClientRect(),x=at?at.x-r.left:0,y=at?at.y-r.top:r.height/2;box.animate([{clipPath:`circle(12px at ${x}px ${y}px)`},{clipPath:`circle(${Math.hypot(Math.max(Math.abs(x),Math.abs(r.width-x)),Math.max(y,r.height-y))+20}px at ${x}px ${y}px)`}],{duration:680,easing:'cubic-bezier(.55,.05,.15,1)'});$('tkScroll').animate([{opacity:0},{opacity:1}],{duration:420})}
-  woFace(false,true);tkPaint();
+  woFace(isMap(n)?'map':false,true);tkPaint();
   const a=n.turn&&[...$('tkTurns').children].find(x=>x.dataset.id===n.turn&&!x.classList.contains('tk-u'));if(!a&&n.turn){const k=tk.turns.findIndex(x=>x.id===n.turn);if(k>=0&&k<tk.low){tk.low=k;tkPaint()}}
   wo.range=null;const b=n.turn&&[...$('tkTurns').children].find(x=>x.dataset.id===n.turn);if(b&&(!n.frag||!woFind(n.frag,n)))$('tkScroll').scrollTo({top:Math.max(0,b.offsetTop-12)});
-  if(woN(n))woPlay(0);else if(genSet.has(id))woWait();else woRoot();
+  if(isMap(n))mapShow(n);else if(woN(n))woPlay(0);else if(genSet.has(id))woWait();else woRoot();
   woBar();woChips()}
 function woClose(now){
-  if(!wo.on)return;wo.on=false;wo.playing=false;wo.tok++;stopSp();woFullSet(false);const box=$('wo'),talk=document.querySelector('.talk');
-  const end=()=>{if(wo.on)return;box.hidden=true;talk.classList.remove('wopen');document.body.classList.remove('inworld');$('woStage').querySelectorAll('.wo-sc').forEach(x=>x.remove());wo.shown='';wo.range=null;woMark();woThread();tkPaint();tkFollow()};
+  if(!wo.on)return;wo.on=false;wo.playing=false;wo.tok++;mp.seq++;stopSp();woFullSet(false);const box=$('wo'),talk=document.querySelector('.talk');
+  const end=()=>{if(wo.on)return;box.hidden=true;talk.classList.remove('wopen','womap');document.body.classList.remove('inworld');$('woMap').classList.add('off');$('woStage').querySelectorAll('.wo-sc').forEach(x=>x.remove());wo.shown='';wo.range=null;woMark();woThread();tkPaint();tkFollow()};
   if(now||reduceMo()){end();return}
   const b=[...document.querySelectorAll('.tk-stamp')].find(x=>x.dataset.node===wo.node.id),r=box.getBoundingClientRect(),q=b?b.getBoundingClientRect():{left:0,top:innerHeight/2,height:0};
   box.animate([{clipPath:`circle(150% at ${q.left-r.left}px ${q.top-r.top}px)`},{clipPath:`circle(0 at ${q.left-r.left+20}px ${q.top-r.top+q.height/2}px)`}],{duration:380,easing:'cubic-bezier(.6,0,.4,1)'}).onfinish=end}
 function woFace(tree,quietly){
-  if(tree&&!wo.on){const t=tk.tree;if(!t)return;woOpen(t.rootId);wo.playing=false;wo.tok++;stopSp()}
-  wo.face=tree?'tree':'world';$('woTree').hidden=!tree;$('woStage').hidden=tree;$('woTreeB').textContent=tree?tt('back'):tt('treeB');$('woTreeB').setAttribute('aria-pressed',String(tree));
-  if(tree){woPause();woDraw()}else if(!quietly&&wo.on)woShow();woBar();woMark();woThread()}
+  tree=tree===true;if(tree&&!wo.on){const t=tk.tree;if(!t)return;woOpen(t.rootId);wo.playing=false;wo.tok++;stopSp()}
+  const map=!tree&&isMap(wo.node),talk=document.querySelector('.talk'),grew=talk.classList.contains('womap')!==map;
+  wo.face=tree?'tree':map?'map':'world';if(!tree&&$('woTree').contains(document.activeElement))document.activeElement.blur(); // the keys belong to the story now
+  $('woTree').hidden=!tree;$('woStage').hidden=tree||map;$('woMap').classList.toggle('off',!map);talk.classList.toggle('womap',map||tree&&isMap(wo.node));woNames();
+  if(tree){woPause();woDraw()}else if(!quietly&&wo.on){if(map)mapShow(wo.node);else{wo.shown='';woShow()}}woBar();woMark();woThread();if(grew)setTimeout(woThread,60)}
+/* the panel has three sides: the imagined world, the map of the code and the tree of everything explained */
+const woDream=n=>{const t=wo.t,up=t&&t.nodes[n.parent];return Object.values(t.nodes).find(x=>x.parent===n.id&&!isMap(x)&&(x.world||genSet.has(x.id)))||(n.turn?Object.values(t.nodes).find(x=>x.turn===n.turn&&x.kind==='zoom'&&!x.frag&&x.world):null)||(up&&!isMap(up)&&up.world&&(!n.turn||up.turn===n.turn)?up:null)};
+function woNames(){
+  const n=wo.node;if(!n)return;const map=isMap(n),tree=wo.face==='tree';$('woTreeB').textContent=tt(tree?map?'backMap':'back':'treeB');$('woTreeB').setAttribute('aria-pressed',String(tree));
+  const b=$('woMapB');b.hidden=tree||!map&&!mapCan();b.textContent=tt(map?woDream(n)?'back':'toDream':'map');$('woQ').placeholder=tt(map&&!tree?'askMap':'askW');$('woQ').setAttribute('aria-label',$('woQ').placeholder)}
+function woSide(e){
+  const n=wo.node,t=wo.t;if(!n)return;if(!isMap(n)){mapSpots({turn:n.turn,frag:n.frag,parent:n.id});return}
+  const w=woDream(n);if(w){woOpen(w.id);return}
+  if(n.temp||!n.d){const turn=mapTurn(n);if(turn||n.frag)woExplain({turn,frag:n.frag,at:tkAt(e)});else woExplain({whole:true,at:tkAt(e)});return}
+  woExplain({q:tt('dreamQ',n.title),parent:n.id,turn:mapTurn(n)})}
 function woDraw(){
-  const box=$('woTreeBox');$('treeBox').replaceChildren();drawTree({t:wo.t,at:wo.node.id,box,open:id=>woOpen(id)});
+  const box=$('woTreeBox');$('treeBox').replaceChildren();drawTree({t:wo.t,at:wo.t.nodes[wo.node.id]?wo.node.id:wo.node.parent||wo.t.rootId,box,open:id=>woOpen(id)});
   const v=box.querySelector('svg.prt,svg[role=group]'),[, ,W,H]=v.getAttribute('viewBox').split(' ').map(Number),z=Math.max(.72,Math.min(1.35,(box.clientWidth-4)/W,(box.clientHeight-4)/H));v.setAttribute('width',Math.round(W*z));v.setAttribute('height',Math.round(H*z));v.style.marginTop=Math.max(0,(box.clientHeight-H*z)*.4)+'px';box.scrollLeft=box.scrollLeft*z;
-  $('woDel').hidden=wo.node.id===wo.t.rootId||genSet.has(wo.node.id)}
+  $('woDel').hidden=wo.node.id===wo.t.rootId||!!wo.node.temp||genSet.has(wo.node.id)}
 function woFullSet(v){document.querySelector('.talk').classList.toggle('wofull',v);document.body.classList.toggle('wofull',v);$('woFull').textContent=v?tt('fullOff'):tt('full');woThread()}
 function woLayer(cls){
   const st=$('woStage'),old=[...st.querySelectorAll('.wo-sc')],l=el('div','wo-sc '+cls),back=wo.i<(wo.last||0);wo.last=wo.i;st.append(l);
@@ -3621,10 +3651,11 @@ function woWait(){
 function woRoot(){wo.playing=false;wo.shown=wo.node.id+'|root';$('woCast').hidden=true;const l=woLayer('wait gb'),d=el('div');l.append(figEl('fern',{size:320,move:true}),el('blockquote','',tt('rootH')),el('p','',tt('rootP')),d);d.append(btn(tt('whole'),e=>woExplain({whole:true}),'btn'))}
 function woFail(err,o){wo.playing=false;$('woPlace').textContent=wo.t.place||'';wo.shown=wo.node.id+'|fail';$('woCast').hidden=true;const l=woLayer('wait gb'),d=el('div');l.append(figEl('domino',{size:260}),el('blockquote','',tt('failed')),el('p','',err),d);d.append(btn(tt('retry'),()=>{const q=Object.assign({},o,{at:null});woExplain(q)},'btn'),btn(tt('close'),()=>woClose(),'sm'))}
 function woActors(cast,who,box,size){cast.forEach((c,i)=>{const d=el('div','wo-act'+(!who||who.includes(i)?' on':''));d.append(figEl(c.f,{size:size||64,color:tkInks(wo.t)[0],move:size>80}),el('b','',c.a),el('span','','=\u00a0'+c.r.replace(/\S{15,}/g,w=>w.replace(/[a-z0-9](?=[A-Z])|[./_](?=\w)/g,'$&\u200b'))));box.append(d)})}
-const woLines=i=>{const n=wo.node;if(!n)return[];if(n.world&&i===0)return[...sents(n.world.gist),...(n.world.open?sents(n.world.open):[])];const s=n.slides[i-(n.world?1:0)];return s?s.lines.map(l=>l.t):[]};
+const woLines=i=>{const n=wo.node;if(!n)return[];if(woHead(n)&&i===0)return[...sents(n.world.gist),...(n.world.open?sents(n.world.open):[])];const s=n.slides[i-woHead(n)];return s?s.lines.map(l=>l.t):[]};
+const woSheetEl=()=>wo.face==='map'?$('woTale'):[...$('woStage').querySelectorAll('.wo-sc')].pop();
 /* one scene: the ground changes from scene to scene, the people and the inks stay */
 function woShow(){
-  const n=wo.node,i=wo.i,key=n.id+'|'+i;if(wo.shown===key||wo.face==='tree')return;wo.shown=key;const cast=n.world?n.world.cast:[],inks=tkInks(wo.t),cb=$('woCast');
+  const n=wo.node,i=wo.i,key=n.id+'|'+i;if(wo.shown===key||wo.face==='tree')return;if(isMap(n)!==(wo.face==='map'))return;wo.shown=key;if(isMap(n)){mapTale();const a=mp.ready;if(a)a.then(m=>{if(m&&wo.on&&wo.node===n&&wo.i===i&&m.board.open&&m.board.state.step!==i)m.board.go(i,false)});woQuote(true);return}const cast=n.world?n.world.cast:[],inks=tkInks(wo.t),cb=$('woCast');
   if(n.world&&i===0){
     cb.hidden=true;const l=woLayer('arrive gb'),sh=el('div','wo-sheet'),g=el('p','wo-gist wo-say'),op=el('p','wo-say'),ng=sents(n.world.gist).length;
     woLines(0).forEach((t,k)=>(k<ng?g:op).append(el('span','',t+' ')));g.classList.remove('wo-say');g.dataset.say='1';op.dataset.say='1';
@@ -3643,19 +3674,19 @@ function woShow(){
   requestAnimationFrame(()=>quiet(draw));
   const sig=n.id+'|'+cast.map(c=>c.a).join();cb.hidden=!cast.length;if(cb.dataset.k!==sig){cb.dataset.k=sig;cb.replaceChildren();woActors(cast,who,cb)}else[...cb.children].forEach((d,k)=>d.classList.toggle('on',who.includes(k)));
   woQuote(true)}
-function woLine(k){wo.k=k;wo.heard=k;const l=[...$('woStage').querySelectorAll('.wo-sc')].pop();if(!l)return;[...l.querySelectorAll('[data-say] span')].forEach((s,j)=>{s.className=j<k?'done':j===k?'on':''})}
+function woLine(k){wo.k=k;wo.heard=k;const l=woSheetEl();if(!l)return;[...l.querySelectorAll('[data-say] span')].forEach((s,j)=>{s.className=j<k?'done':j===k?'on':''})}
 function woBar(){
   if(!wo.on)return;const n=wo.node,N=woN(n),box=$('woSeg'),gen=genSet.has(n.id),k=[n.id,N,wo.i,gen,tkLang].join('|');
-  if(box.dataset.k!==k){box.dataset.k=k;box.replaceChildren(...Array.from({length:N},(_,i)=>{const b=el('button',i<wo.i?'past':i===wo.i?'on':'');b.type='button';b.setAttribute('aria-label',i||!n.world?tt('scene',i+(n.world?0:1)):tt('arrive'));if(i===wo.i)b.setAttribute('aria-current','step');b.onclick=()=>woGo(i);return b}),...(gen?[el('i')]:[]))}
+  if(box.dataset.k!==k){box.dataset.k=k;box.replaceChildren(...Array.from({length:N},(_,i)=>{const b=el('button',i<wo.i?'past':i===wo.i?'on':'');b.type='button';b.setAttribute('aria-label',i||!woHead(n)?tt('scene',i+1-woHead(n)):tt('arrive'));if(i===wo.i)b.setAttribute('aria-current','step');b.onclick=()=>woGo(i);return b}),...(gen?[el('i')]:[]))}
   $('woPrev').disabled=!N||wo.i<1;$('woNextB').disabled=wo.i+1>=N;$('woPlay').disabled=!N||wo.face==='tree';$('woPlayP').setAttribute('d',wo.playing?PAUSE:PLAY);$('woPlay').setAttribute('aria-label',tt(wo.playing?'pause':'play'));
-  $('woAgain').hidden=gen||!n.world;$('woSound').setAttribute('aria-pressed',String(wo.sound))}
+  $('woAgain').hidden=gen||!n.world||!!n.temp;$('woAgain').textContent=tt(isMap(n)?'mapAgain':'again');$('woAgain').title=tt(isMap(n)?'mapAgainT':'againT');$('woTale').classList.toggle('still',!N);$('wo').classList.toggle('quiet',wo.face==='map'&&!N&&!gen);$('woSound').setAttribute('aria-pressed',String(wo.sound))}
 function woChips(){
   const n=wo.node,t=wo.t,box=$('woNext'),kids=Object.values(t.nodes).filter(x=>x.parent===n.id).sort((a,b)=>a.at-b.at),out=[],up=t.nodes[n.parent];
   if(up&&up.world)out.push(btn('↑ '+up.title,()=>woOpen(up.id),'up'));
   kids.forEach(x=>out.push(btn(x.title,()=>woOpen(x.id),'')));
   (n.world&&n.world.next||[]).filter(q=>!kids.some(x=>x.label===q)).forEach(q=>out.push(btn(q,()=>woAskQ(q),'ask')));
   box.replaceChildren(...out)}
-function woAskQ(q){const n=wo.node,turn=n.turn&&tk.turns.find(t=>t.id===n.turn);woExplain({q,parent:n.id,turn})}
+function woAskQ(q){if(isMap(wo.node)){const n=wo.node;mapExplain({q,parent:mapHome(n),start:n.d?n.lens||n.id:'',turn:mapTurn(n)});return}const n=wo.node,turn=n.turn&&tk.turns.find(t=>t.id===n.turn);woExplain({q,parent:n.id,turn})}
 
 /* ---------- playing it ---------- */
 const woRate=()=>+$('rate').value||1;
@@ -3676,7 +3707,7 @@ async function woPlay(i,k=0){
   await woWaitFor(wo.i?420:700,my);if(my!==wo.tok)return;
   try{await woSpeak(woLines(wo.i),k,my)}catch(e){}
   if(my!==wo.tok)return;await woWaitFor(wo.i?900:1100,my);if(my!==wo.tok||!wo.playing)return;woAfter()}
-function woAll(){const l=[...$('woStage').querySelectorAll('.wo-sc')].pop();if(l)l.querySelectorAll('[data-say] span').forEach(s=>{s.className='done'})}
+function woAll(){const l=woSheetEl();if(l)l.querySelectorAll('[data-say] span').forEach(s=>{s.className='done'})}
 function woAfter(){
   if(wo.i+1<woN(wo.node)){woPlay(wo.i+1);return}
   woAll();if(genSet.has(wo.node.id)){wo.waiting=true;woBar();return}
@@ -3696,7 +3727,7 @@ function woFind(q,n){
     if(i>=0&&map[i+l-1]){const r=document.createRange();r.setStart(map[i][0],map[i][1]);r.setEnd(map[i+l-1][0],map[i+l-1][1]+1);return r}}
   return null}
 function woQuote(scroll){
-  if(!wo.on)return;const n=wo.node,s=n.slides[wo.i-(n.world?1:0)],q=wo.face==='tree'?'':n.world&&wo.i===0?n.frag:s&&s.q||n.frag;wo.range=q?woFind(q,n):null;woMark();
+  if(!wo.on)return;const n=wo.node,s=n.slides[wo.i-woHead(n)],q=wo.face==='tree'?'':woHead(n)&&wo.i===0?n.frag:s&&s.q||n.frag;wo.range=q?woFind(q,n):null;woMark();
   if(wo.range&&(scroll||wo.i===0&&scroll!==undefined||!wo.scrolled)){const r=wo.range.getBoundingClientRect(),b=$('tkScroll').getBoundingClientRect();if(r.top<b.top+30||r.bottom>b.bottom-60)$('tkScroll').scrollBy({top:r.top-b.top-b.height*.34,behavior:reduceMo()?'auto':'smooth'})}
   woThread()}
 function woMark(){
@@ -3706,8 +3737,144 @@ function woThread(){
   const p=$('woThread').firstElementChild,off=()=>p.setAttribute('d','');if(!wo.on||!wo.range||wo.face==='tree'||innerWidth<=900||!wo.range.startContainer.isConnected){off();return}
   const c=$('chatView').getBoundingClientRect(),rs=wo.range.getClientRects(),b=$('tkScroll').getBoundingClientRect(),w=$('wo').getBoundingClientRect(),r=[...rs].reduce((a,x)=>!a||x.right>a.right+2?x:a,null);
   if(!r||r.top<b.top||r.bottom>b.bottom){off();return}
-  const x1=r.right-c.left+5,y1=r.top+r.height/2-c.top,x2=w.left-c.left+26,l=[...$('woStage').querySelectorAll('.wo-sheet')].pop(),y2=l?l.getBoundingClientRect().top-c.top+34:y1,m=Math.max(24,(x2-x1)/2);
+  const x1=r.right-c.left+5,y1=r.top+r.height/2-c.top,x2=w.left-c.left+26,l=[...(wo.face==='map'?$('woTale'):$('woStage')).querySelectorAll('.wo-sheet')].pop(),y2=l?l.getBoundingClientRect().top-c.top+34:y1,m=Math.max(24,(x2-x1)/2);
   p.setAttribute('d',`M${x1} ${y1}C${x1+m} ${y1} ${x2-m} ${y2} ${x2} ${y2}`)}
+
+/* ---------- the map: the fixed drawing of the code, beside the conversation ----------
+   The map is archlens, opened by the local server on the repository this conversation works in. What a message changed
+   lights up at once, without a model. An explanation is a drawing that an agent lays over the map and archlens checks
+   against the code; its steps are scenes, so the same narrator tells them. A node of kind "map" keeps the drawing. */
+const mp={key:'',scope:'',frame:null,ready:null,seq:0,edits:-1,live:0,was:''};
+const isMap=n=>!!n&&n.kind==='map',mapCan=()=>!!(BE&&tk.map&&(tk.map.ok||tk.map.why==='parsers'));
+/* code was changed here, yet there is no map: the button stays and says why */
+const mapWhy=()=>!!(BE&&tk.map&&!tk.map.ok&&tk.turns.some(t=>mapEdits(t).length));
+const mapEdits=t=>(t&&t.parts||[]).filter(p=>p.n&&p.d&&tkTool(p.n)[0]==='edit'&&!/todo|plan/i.test(p.n));
+async function mapInfo(){
+  if(!BE||!tk.id||tk.src==='paste')return null;const my=tk.gen,d=await fetch('api/map?source='+tkEsc(tk.src)+'&id='+tkEsc(tk.id)).then(r=>r.json()).catch(()=>null);
+  if(my!==tk.gen)return null;const was=mapCan();tk.map=d;if(was!==mapCan()||mapWhy()){tkHead();tkPaint()}return d}
+/* the page of the map stays open while its repository is the one on show */
+function mapFrame(info){
+  const sc=JSON.stringify(info.scope);
+  if(mp.key!==info.key||!mp.frame){
+    if(mp.frame)mp.frame.remove();mp.key=info.key;mp.scope=sc;quiet(()=>localStorage.setItem('archlens.look',document.documentElement.dataset.look||'current'));quiet(()=>localStorage.setItem('archlens.lookPicked','1'));
+    const f=mp.frame=el('iframe','wo-frame');f.title='archlens';f.src='map/'+info.key+'/?embed=1&lang='+tkLang+'#'+new URLSearchParams(info.scope);
+    mp.ready=new Promise(res=>{f.onload=async()=>{const a=f.contentWindow.Archlens;if(!a){res(null);return}mapHooks(a);await a.ready;await a.laid;res(a)}});$('woMap').prepend(f)}
+  else if(mp.scope!==sc){mp.scope=sc;mp.ready=mp.ready.then(async a=>{if(a){await a.load(info.scope);await a.laid}return a})}
+  return mp.ready}
+function mapHooks(a){
+  const b=a.board,here=()=>wo.on&&wo.face==='map';
+  b.on('lens',id=>{if(!here())return;mapLens(id);return true});
+  b.on('ask',(q,o)=>{mapExplain({q,start:o.start,picks:o.picks,parent:mapHome(wo.node),turn:mapTurn(wo.node)});return true});
+  b.on('step',i=>{if(here()&&isMap(wo.node)&&i!==wo.i){wo.playing=false;woGo(i)}});
+  b.on('close',()=>{if(here())mapSpots({turn:wo.node.turn,parent:mapHome(wo.node)})});
+  b.on('lenses',()=>{if(here()&&wo.node.spots)mapLight()});
+  /* somebody else drew: the agent of this very conversation has the map's tools too */
+  b.on('drawn',d=>{if(tk.tree&&tk.tree.nodes[d.id]||genSet.size&&[...genSet].includes(d.id))return true;note(tt('mapDrew',d.title),{label:tt('opens'),run:()=>{woTree();mapLens(d.id)}});return true});
+}
+const mapHome=n=>n&&wo.t&&wo.t.nodes[n.id]?n.id:n&&n.parent||(wo.t||tk.tree||{}).rootId,mapTurn=n=>n&&n.turn?tk.turns.find(t=>t.id===n.turn)||null:null;
+const mapSlides=d=>(d.steps||[]).map(s=>norm({title:String(s.h||''),points:s.r?[String(s.r)]:[],lines:sents(String(s.say||'')).map((t,i)=>i?{t,s:0}:{t,s:0,v:s.v})})).filter(Boolean);
+const mapKeep=d=>{const o={};for(const k of ['id','title','level','question','summary','lang','form','lanes','next','made','by','chat','count'])if(d[k]!=null)o[k]=d[k];o.nodes=(d.nodes||[]).map(({places,proof,why,change,warn,...n})=>n);o.edges=(d.edges||[]).map(({places,proof,why,how,via,change,...e})=>e);o.steps=d.steps||[];return o};
+function mapTake(n,d,draft){n.d=d;n.draft=!!draft;n.slides=mapSlides(d);if(d.title){n.title=short(d.title,60);n.named=1}n.world=worldOf({title:d.title,gist:d.summary||d.title,next:d.next})}
+/* a node that is only looked at: it is not a part of the tree until somebody asks for an explanation */
+const mapTemp=o=>Object.assign({id:'look'+shortId(),temp:true,kind:'map',parent:null,title:'',label:'',frag:'',turn:'',world:null,slides:[],at:Date.now()},o);
+function mapSpots(o){
+  const t=woTree();if(!t)return;const turn=typeof o.turn==='string'?o.turn:o.turn?o.turn.id:'';
+  woOpen(mapTemp({parent:o.parent&&t.nodes[o.parent]?o.parent:t.rootId,turn,frag:(o.frag||'').slice(0,1500),spots:{wait:true,places:[],outside:[],kind:''}}),o.at)}
+async function mapLens(id){
+  const t=woTree();if(!t)return;if(t.nodes[id]){woOpen(id);return}
+  woOpen(mapTemp({parent:mapHome(wo.on?wo.node:null)||t.rootId,turn:wo.on&&wo.node?wo.node.turn:'',lens:id}))}
+/* ---------- what the panel shows under the map ---------- */
+async function mapShow(n){
+  const my=++mp.seq,on=()=>my===mp.seq&&wo.on&&wo.node===n;mapTale();
+  const info=await mapInfo();if(!on())return;if(!info||!info.ok){mapNo(info);return}
+  $('woPlace').textContent=tt(info.scope.scope==='range'?'mapSince':'mapNow',info.name);
+  if(!mp.frame)mapWord(tt('mapOpens'));
+  const a=await mapFrame(info);if(!on())return;if(!a){mapNo({why:'broken'});return}
+  const b=a.board;
+  if(n.lens){const own=b.state.drawings.find(x=>x.id===n.lens),d=own||await fetch(mapUrl(info,'api/lens',{id:n.lens})).then(r=>r.ok?r.json():null).catch(()=>null);
+    if(!on())return;if(!d){note(tt('failed'));mapSpots({turn:n.turn,parent:n.parent});return}mapTake(n,d);n.own=!!own;n.fresh=true;wo.playing=false}
+  if(n.d){
+    if(!n.draft&&!n.fresh){const d=await fetch(mapUrl(info,'api/drawings/check'),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({drawing:n.d,scope:info.scope})}).then(r=>r.ok?r.json():null).catch(()=>null);if(!on())return;if(d&&d.nodes){n.d=Object.assign({},d,{id:n.id});n.fresh=true}}
+    woBar();woChips();woPlay(wo.i);b.show(n.d,{step:wo.i,draft:n.draft});return}
+  b.close(false);if(n.spots)await mapLook(n);else{b.places([]);mapTale()}}
+const mapUrl=(info,path,p)=>'map/'+info.key+'/'+path+(p?'?'+new URLSearchParams(Object.assign({lang:tkLang},info.scope,p)):'');
+async function mapLook(n){
+  const p=new URLSearchParams(Object.assign({source:tk.src,id:tk.id},tk.map.scope));if(n.turn)p.append('turn',n.turn);if(n.frag)p.append('words',n.frag);
+  const d=await fetch('api/map/touched?'+p).then(r=>r.ok?r.json():null).catch(()=>null);if(!wo.on||wo.node!==n)return;
+  n.spots=d&&d.places?d:{places:[],outside:[],kind:''};mapTale();woQuote(true);mapLight()}
+async function mapLight(only){const n=wo.node,a=mp.ready&&await mp.ready;if(!a||!wo.on||wo.node!==n||!n.spots)return;if(!a.board.open)a.board.places(only?[only]:n.spots.places)}
+/* the agent is still writing: what it changed a moment ago lights up as well */
+function mapTurns(){
+  const k=tk.turns.reduce((a,t)=>a+mapEdits(t).length,0)+'|'+(tk.chat.state||'');if(k===mp.was)return;const first=!mp.was,ended=/\|done$/.test(k)&&!first;mp.was=k;
+  if(first||ended||!mapCan())mapInfo().then(i=>{if(i&&i.ok&&mp.key===i.key&&ended)mapFrame(i)});
+  if(wo.on&&wo.face==='map'&&wo.node.spots&&!wo.node.frag){clearTimeout(mp.live);mp.live=setTimeout(()=>{if(wo.on&&wo.node.spots)mapLook(wo.node)},700)}}
+function mapWord(s){const p=$('woTale').querySelector('.wo-doing');if(p&&p.textContent!==s)p.textContent=s}
+function mapTale(){
+  const n=wo.node,box=$('woTale');if(!isMap(n))return;const s=n.slides[wo.i],key=[n.id,s?wo.i+s.title:'',n.spots?n.spots.kind+n.spots.places.map(p=>p.m||p.t).join():'',genSet.has(n.id)?1:0,n.err||'',tkLang].join('|');
+  if(box.dataset.k===key)return;box.dataset.k=key;
+  const sh=el('div','wo-sheet'),pic=el('div','wo-tpic');box.replaceChildren(pic,sh);const fig=(f,move)=>pic.append(figEl(f,{size:200,move,now:true}));
+  if(s){
+    const say=el('p','wo-say');say.dataset.say='1';s.lines.forEach(x=>say.append(el('span','',x.t+' ')));sh.append(el('h2','',s.title),say);
+    if(s.points[0]){const p=el('p','wo-real');p.append(el('b','',tt('really')),el('span','',s.points.join(' ')));sh.append(p)}
+    const v=(s.lines.find(x=>x.v)||{}).v;if(!v){fig(Press.pick(s.title+' '+(s.points[0]||''),null,Press.hash(n.id)+wo.i));return}
+    pic.classList.add('has');const root=pic.attachShadow({mode:'open'});requestAnimationFrame(()=>quiet(()=>{if(!pic.isConnected)return;if(kolaz())root.innerHTML=plate(v,{inks:tkInks(wo.t),bleed:false,lang:wo.t.lang,own:wo.t.cast.map(c=>[c.a.toLowerCase(),c.f]),res:plateRes(pic)});else{root.innerHTML='<style>:host{display:grid;place-items:center}svg:not(#ic){width:100%;aspect-ratio:2}</style>'+flatLive(v);skinRoot(root)}countUp(root)}));return}
+  if(n.err){fig('domino');sh.append(el('h2','',tt('failed')),el('p','wo-doing',n.err),btn(tt('retry'),()=>mapExplain(n.o),'btn'));return}
+  if(genSet.has(n.id)){fig('lens',true);sh.append(el('h2','',n.frag?'„'+short(n.frag,90)+'”':n.kind&&n.label?short(n.label,90):tt('mapMaking')),el('p','wo-doing',n.doing||tt('mapStarts')));return}
+  const w=n.spots;if(!w||w.wait){fig('lens',true);sh.append(el('p','wo-doing',tt('mapOpens')));return}
+  const N=w.places.length,edits=w.kind==='edits';fig(edits?'domino':'key');
+  sh.append(el('h2','',!N?tt(n.turn||n.frag?'mapNone':'mapQuiet'):edits?tt(n.turn?'mapWrote':'mapWroteAll',N):tt('mapTalks',N)));
+  if(N){const ul=el('div','wo-spots');w.places.forEach(p=>{const b=el('button',p.status||'');b.type='button';b.append(p.name);if(p.status)b.title=tt(p.status);b.onmouseenter=()=>mapLight(p);b.onmouseleave=()=>mapLight();b.onfocus=()=>mapLight(p);b.onclick=async()=>{const a=await mp.ready;if(a)a.select(p.m||p.t)};ul.append(b)});sh.append(ul)}
+  if(w.outside.length)sh.append(el('p','wo-out',tt('mapOutside')+' '+w.outside.map(x=>x.split('/').pop()).join(', ')));
+  const d=el('div','wo-tdo');d.append(btn(tt(n.frag?'mapDoWords':n.turn?'mapDo':'mapDoAll'),e=>mapExplain({turn:mapTurn(n),frag:n.frag,whole:!n.turn,parent:n.parent,at:tkAt(e)}),'btn'),el('span','',tt('mapHint')));sh.append(d)}
+/* why there is no map, and what can be done about it */
+function mapNo(info){
+  const w=info&&info.why||'off',box=$('woTale'),sh=el('div','wo-sheet'),pic=el('div','wo-tpic');box.dataset.k='';$('woPlace').textContent='archlens';pic.append(figEl('shell',{size:200,now:true}));box.replaceChildren(pic,sh);
+  sh.append(el('h2','',tt('mapNo')),el('p','wo-doing',tt('no_'+w,info&&info.folder||'')));
+  if(w==='parsers'){const st=info.setup&&info.setup.state,go=async()=>{const r=await fetch('api/map/setup',{method:'POST'}).then(r=>r.json()).catch(()=>null);if(!r)return;b.disabled=true;b.textContent=tt('mapInstalls');
+      const h=setInterval(async()=>{const i=await mapInfo();if(!i)return;if(i.ok){clearInterval(h);if(wo.on&&isMap(wo.node))mapShow(wo.node)}else if(i.setup&&i.setup.state==='failed'){clearInterval(h);b.disabled=false;b.textContent=tt('mapInstall');sh.querySelector('.wo-doing').textContent=i.setup.detail}},1500)},b=btn(tt(st==='running'?'mapInstalls':'mapInstall'),go,'btn');
+    sh.append(b);if(st==='running')go()}}
+/* ---------- an agent explains by drawing on the map ---------- */
+function mapAsk(o){
+  const n=o.turn?o.turn.n+1:0;
+  return o.q?tkSafe(o.q)+(n?`\n(The question was asked while reading message #${n} of the conversation.)`:'')
+    :o.again?`${o.frag?`These words from message #${n}: "${tkSafe(tkClip(o.frag,2000))}"`:n?`What message #${n}, marked THE MESSAGE TO EXPLAIN, says about the code.`:'The whole change made in this conversation.'}\nThe last drawing was "${o.again.title}", on the level "${o.again.level||''}". The person wants to see the same matter from a completely different side: choose another level of abstraction.`
+    :o.frag?`These words from message #${n}, in the light of everything around them:\n"${tkSafe(tkClip(o.frag,3000))}"`
+    :o.whole?'Everything this conversation changed in the code, as one story: what the person wanted, what the application does differently now, and what is still open.'
+    :`Message #${n}, marked THE MESSAGE TO EXPLAIN: what it changed in the code, or what it proposes to change, and what follows from it for the application.`}
+function mapExplain(o){
+  const t=woTree();if(!t)return;tkStarAt(null);const turn=o.turn||null,frag=(o.frag||'').slice(0,1500);
+  if(!o.again&&!o.picks?.length){const old=Object.values(t.nodes).find(n=>isMap(n)&&n.turn===(turn?turn.id:'')&&(o.q?n.label===o.q:!n.label&&n.frag===frag.slice(0,300))&&(n.d||genSet.has(n.id))&&!n.err);if(old){woOpen(old.id,o.at);return}}
+  const up=o.parent&&t.nodes[o.parent]?o.parent:turn?(Object.values(t.nodes).find(n=>n.turn===turn.id&&n.kind==='zoom'&&!n.frag&&n.world)||{}).id||t.rootId:t.rootId;
+  let n=o.node;if(n){n.err='';n.slides=[];n.d=null;n.world=null;n.fresh=false;t.nodes[n.id]=n}
+  else{n={id:'m'+shortId(),parent:up,title:short(o.q||frag||tt('mapN'),60),label:(o.q||'').slice(0,500),frag:frag.slice(0,300),named:0,guess:'',explained:0,kind:'map',from:-1,at:Date.now(),turn:turn?turn.id:'',size:woSize(turn),world:null,slides:[],d:null};t.nodes[n.id]=n}
+  n.o=Object.assign({},o,{at:null,node:n,frag,turn});n.doing='';n.lang=t.lang=tkLang;genSet.add(n.id);woOpen(n.id,o.at);tkPaint();mapGrow(t,n,n.o)}
+async function mapGrow(t,n,o){
+  const ac=new AbortController(),here=()=>wo.on&&wo.node===n;let done=null,err='',last='',b=null;wo.ac=ac;
+  const show=async(d,draft)=>{const s=JSON.stringify([!!draft,d.nodes,d.edges,d.steps]);if(s===last)return;last=s;mapTake(n,d,draft);n.fresh=!draft;if(tk.tree===t){tkPaint();tkHead()}if(!here())return;woBar();woChips();
+    if(wo.face==='tree'){woDraw();return}
+    const a=b||mp.ready&&(b=(await mp.ready||{}).board);if(!here())return;if(a)a.show(d,{draft,step:Math.min(wo.i,n.slides.length-1)});
+    if(n.slides.length&&(!wo.shown||wo.shown.endsWith('wait')))woPlay(0);else if(wo.waiting)woAfter()};
+  try{
+    const info=await mapInfo();if(!info||!info.ok)throw{message:tt('no_'+(info&&info.why||'off'),info&&info.folder||'')};
+    const r=await fetch(mapUrl(info,'api/draw'),{method:'POST',signal:ac.signal,headers:{'content-type':'application/json'},body:JSON.stringify({id:n.id,question:mapAsk(o),lang:tkLang,provider:providerOf(),tier:$('tier').value==='complex'?'best':'standard',scope:info.scope,start:o.start||'',picks:o.picks||[],
+      context:tkContext(o.turn),files:[...new Set((o.turn?[o.turn]:tk.turns).flatMap(mapEdits).map(p=>p.d))].slice(0,20),world:t.place?{place:t.place,cast:t.cast}:null,pictures:WOPIC,chat:{source:tk.src,id:tk.id,turn:n.turn}})});
+    if(!r.ok)throw{message:((await r.json().catch(()=>({}))).error)||r.statusText};
+    const rd=r.body.getReader(),dec=new TextDecoder();let rest='',lit=[];
+    for(;;){const{value,done:end}=await rd.read();rest+=dec.decode(value||new Uint8Array(),{stream:!end});const ls=rest.split('\n');rest=ls.pop();
+      for(const l of ls){if(!l.trim())continue;const e=JSON.parse(l);
+        if(e.error)err=e.error;
+        else if(e.step){n.doing=tt('mapReads')+' '+(e.step.about||'');lit=lit.concat(e.step.places||[]).slice(-4);if(here()&&wo.face==='map'){mapWord(n.doing);const a=mp.ready&&(await mp.ready||{}).board;if(a&&here()&&!a.open&&lit.length)a.places(lit)}}
+        else if(e.drawing_starts){n.doing=tt(e.again?'mapFixes':'mapDraws');if(here())mapWord(n.doing)}
+        else if(e.draft&&!e.again)await show(e.draft,true);
+        else if(e.done){done=e.drawing;addUsage(t,{usage:e.usage,text:''},'')}
+        else if(e.drawing)await show(e.drawing,false)}
+      if(end)break}
+  }catch(e){err=ac.signal.aborted?'':why(e)}
+  genSet.delete(n.id);
+  if(done||n.d&&!n.draft){if(done)await show(done,false);n.d=done||n.d;n.err='';saveTree(t,t.rootId,n.id);if(!here())note(tt('mapReady')+n.title,{label:tt('opens'),run:()=>{if(tk.tree!==t)tkOpenTree(t,n.id);else woOpen(n.id)}})}
+  else{n.err=err||tt('failed');n.slides=[];n.d=null;if(!here()){delete t.nodes[n.id];if(err)note(tt('failed')+': '+err)}}
+  spend();if(here()){wo.shown=n.err?n.id+'|fail':wo.shown;woBar();woChips();mapTale();if(wo.waiting)woAfter()}
+  if(tk.tree===t){tkHead();tkPaint()}if(wo.on&&wo.t===t&&wo.face==='tree')woDraw()}
 
 /* ---------- opening, languages, keys ---------- */
 async function tkOpenTree(t,id){
@@ -3716,12 +3883,12 @@ async function tkOpenTree(t,id){
   if(tkTreeId(tk.src,tk.id)!==t.id)await tkOpen(c.source,c.id,{auto:true});tk.tree=tk.trees.get(t.id);
   if(tk.chat&&!tk.chat.title)tk.chat.title=t.topic;tkHead();if(id)woOpen(id);else woFace(true)}
 function tkForget(id){tk.trees.delete(id);if(tk.tree&&tk.tree.id===id){woClose(true);tk.tree=null;if(view==='chats'){tkHead();tkPaint()}}}
-function tkRelook(){if(view!=='chats')return;$('tkTurns').querySelectorAll('.tk-t').forEach(a=>{a.dataset.sig=''});$('tkLive').dataset.k='';$('woCast').dataset.k='';tkPaint();if(wo.on){woInks();const w=wo.shown;wo.shown='';if(wo.face==='tree')woDraw();else if(w.endsWith('wait'))woWait();else if(w.endsWith('root'))woRoot();else woShow()}}
+function tkRelook(){if(view!=='chats')return;$('tkTurns').querySelectorAll('.tk-t').forEach(a=>{a.dataset.sig=''});$('tkLive').dataset.k='';$('woCast').dataset.k='';quiet(()=>{const a=mp.frame&&mp.frame.contentWindow.Archlens;if(a)a.look(document.documentElement.dataset.look||'current')});tkPaint();if(wo.on){woInks();if(isMap(wo.node)&&wo.face==='map'){$('woTale').dataset.k='';wo.shown='';woShow();mapTale();return}const w=wo.shown;wo.shown='';if(wo.face==='tree')woDraw();else if(w.endsWith('wait'))woWait();else if(w.endsWith('root'))woRoot();else woShow()}}
 function tkWords(){
   const s=(id,k,ti)=>{const e=$(id);e.textContent=tt(k);if(ti)e.title=tt(ti)},ph=(id,k)=>{$(id).placeholder=tt(k);$(id).setAttribute('aria-label',tt(k))};
   s('tkRt','talks');s('tkFilt','filters');ph('chatQ','search');s('tkPasteB','paste');s('tkMenu','menu');s('tkWhole','whole');s('tkLangB','lang');$('tkFollow').title=tt('followT');
-  ph('tkQ','ask');s('tkQgo','askGo');s('tkQcopy','toAgent','toAgentT');s('tkPasteT','pasteT');s('tkPasteGo','pasteGo');s('tkPasteNo','cancel');s('tkPopGo','explain');s('tkPopCopy','copy');$('tkStar').title=tt('explain');$('tkStar').setAttribute('aria-label',tt('explain'));
-  s('woAgain','again','againT');s('woFull','full');s('woClose','close');s('woSound','sound');ph('woQ','askW');s('woQgo','askGo');s('woTreeT','treeT');s('woTreeI','treeI');s('woDel','del');$('woPrev').setAttribute('aria-label',tt('prev'));$('woNextB').setAttribute('aria-label',tt('next'));$('woTreeB').textContent=tt(wo.face==='tree'?'back':'treeB');$('chatView').lang=tkLang;$('tkLangB').lang=tkLang==='pl'?'en':'pl';
+  ph('tkQ','ask');s('tkQgo','askGo');s('tkQcopy','toAgent','toAgentT');s('tkPasteT','pasteT');s('tkPasteGo','pasteGo');s('tkPasteNo','cancel');s('tkPopGo','explain');s('tkPopMap','mapPick');s('tkMapB','map');s('tkPopCopy','copy');$('tkStar').title=tt('explain');$('tkStar').setAttribute('aria-label',tt('explain'));
+  s('woAgain','again','againT');s('woFull','full');s('woClose','close');s('woSound','sound');ph('woQ','askW');s('woQgo','askGo');s('woTreeT','treeT');s('woTreeI','treeI');s('woDel','del');$('woPrev').setAttribute('aria-label',tt('prev'));$('woNextB').setAttribute('aria-label',tt('next'));woNames();$('chatView').lang=tkLang;$('tkLangB').lang=tkLang==='pl'?'en':'pl';
   const o=(id,list)=>{const e=$(id),v=e.value;e.replaceChildren(...list.map(([a,b])=>new Option(b,a)));e.value=v||''};
   o('chatSource',[['',tt('allSrc')],['cursor','Cursor'],['claude','Claude']]);o('chatWhen',[['',tt('anyTime')],['1',tt('d1')],['7',tt('d7')],['30',tt('d30')]]);['chatSource','chatProject','chatWhen'].forEach(x=>$(x).setAttribute('aria-label',tt('filters')));
 }
@@ -3733,9 +3900,10 @@ function tkKey(e){
   const t=e.target,tn=t&&t.tagName,k=e.key.length===1?e.key.toLowerCase():e.key;
   if(tn==='INPUT'||tn==='SELECT'||tn==='TEXTAREA'){if(k==='Escape')t.blur();return true}
   if(e.ctrlKey||e.metaKey||e.altKey)return true;
-  if(k==='Escape'){const d=document.querySelector('.talk');if(!$('exportView').hidden)return false;if(!$('tkPaste').hidden)tkPasteShut();else if(!$('tkPop').hidden){getSelection().removeAllRanges();tkPopHide()}else if(d.classList.contains('drawer'))d.classList.remove('drawer');else if(wo.on){if(d.classList.contains('wofull'))woFullSet(false);else if(wo.face==='tree'&&woN(wo.node))woFace(false);else woClose()}return true}
+  if(k==='Escape'){const d=document.querySelector('.talk');if(!$('exportView').hidden)return false;if(!$('tkPaste').hidden)tkPasteShut();else if(!$('tkPop').hidden){getSelection().removeAllRanges();tkPopHide()}else if(d.classList.contains('drawer'))d.classList.remove('drawer');else if(wo.on){if(d.classList.contains('wofull'))woFullSet(false);else if(wo.face==='tree'&&(woN(wo.node)||isMap(wo.node)))woFace(false);else woClose()}return true}
   if(k==='e'){e.preventDefault();if(tkSel)$('tkPopGo').click();else if(tkBlock)$('tkStar').click();else{const a=[...tk.turns].reverse().find(x=>x.role==='assistant');if(a&&!(tk.chat.state==='working'||tk.chat.state==='writing'))woExplain({turn:a})}return true}
   if(k==='t'){if(wo.on&&wo.face==='tree')woFace(false);else if(tk.tree)woFace(true);return true}
+  if(k==='g'){if(wo.on)$('woMapB').hidden||woSide(e);else if(mapCan())mapSpots({});return true}
   if(k==='/'){e.preventDefault();$('chatQ').offsetParent&&$('chatQ').focus();return true}
   if(k==='q'){e.preventDefault();(wo.on?$('woQ'):$('tkQ')).focus();return true}
   if(wo.on){
@@ -3749,20 +3917,21 @@ $('tkFilt').addEventListener('click',()=>{const f=$('tkFilters');f.hidden=!f.hid
 $('tkMenu').addEventListener('click',()=>document.querySelector('.talk').classList.toggle('drawer'));
 $('tkMain').addEventListener('click',e=>{if(!e.target.closest('#tkMenu'))document.querySelector('.talk').classList.remove('drawer')});
 $('tkFollow').addEventListener('click',()=>{tk.follow=!tk.follow;put('talkFollow',tk.follow);tkHead();tkFollow()});
-$('tkTreeB').addEventListener('click',()=>woFace(true));$('tkWhole').addEventListener('click',e=>woExplain({whole:true,at:tkAt(e)}));
-$('tkLangB').addEventListener('click',()=>{tkLang=tkLang==='pl'?'en':'pl';put('talkLang',tkLang);tk.rows.clear();$('tkList').replaceChildren();tkWords();$('chatsBtn').textContent=tt('lessons');tkHead();tkRail();const o=$('tkTurns').querySelector('.tk-older');if(o)o.remove();tkPaint()});
+$('tkMapB').addEventListener('click',e=>mapSpots({at:tkAt(e)}));$('tkTreeB').addEventListener('click',()=>woFace(true));$('tkWhole').addEventListener('click',e=>woExplain({whole:true,at:tkAt(e)}));
+$('tkLangB').addEventListener('click',()=>{tkLang=tkLang==='pl'?'en':'pl';put('talkLang',tkLang);tk.rows.clear();$('tkList').replaceChildren();tkWords();$('chatsBtn').textContent=tt('lessons');quiet(()=>{const a=mp.frame&&mp.frame.contentWindow.Archlens;if(a)a.board.setLang(tkLang)});tkHead();tkRail();const o=$('tkTurns').querySelector('.tk-older');if(o)o.remove();tkPaint()});
 $('tkAsk').addEventListener('submit',e=>{e.preventDefault();const q=$('tkQ').value.trim();if(!q){$('tkQ').focus();return}$('tkQ').value='';const r=$('tkQgo').getBoundingClientRect();woExplain({q,at:{x:r.left+r.width/2,y:r.top+r.height/2}})});
 $('tkQcopy').addEventListener('click',()=>{const q=$('tkQ').value.trim();if(!q){$('tkQ').focus();return}tkCopy(q,tt('agentDone'));$('tkQ').value=''});
 $('woAsk').addEventListener('submit',e=>{e.preventDefault();const q=$('woQ').value.trim();if(!q){$('woQ').focus();return}$('woQ').value='';woAskQ(q)});
 $('woPrev').addEventListener('click',()=>woGo(wo.i-1));$('woNextB').addEventListener('click',()=>woGo(wo.i+1));$('woPlay').addEventListener('click',woToggle);
 $('woSound').addEventListener('click',()=>{wo.sound=!wo.sound;put('talkSound',wo.sound);woBar();if(wo.playing)woPlay(wo.i,wo.k)});
-$('woTreeB').addEventListener('click',()=>{if(wo.face==='tree'&&!woN(wo.node)&&!genSet.has(wo.node.id))woClose();else woFace(wo.face!=='tree')});
+$('woMapB').addEventListener('click',woSide);
+$('woTreeB').addEventListener('click',()=>{if(wo.face==='tree'&&!woN(wo.node)&&!isMap(wo.node)&&!genSet.has(wo.node.id))woClose();else woFace(wo.face!=='tree')});
 $('woFull').addEventListener('click',()=>woFullSet(!document.body.classList.contains('wofull')));$('woClose').addEventListener('click',()=>woClose());
-$('woAgain').addEventListener('click',()=>{const n=wo.node,t=wo.t;if(genSet.has(n.id)||!n.world)return;const turn=tk.turns.find(x=>x.id===n.turn);woExplain({again:{place:n.world.place||t.place},node:n,whole:n.id===t.rootId,q:n.kind==='question'?n.label:'',frag:n.frag,turn,parent:n.parent})});
+$('woAgain').addEventListener('click',()=>{const n=wo.node,t=wo.t;if(genSet.has(n.id)||!n.world)return;const turn=tk.turns.find(x=>x.id===n.turn);if(isMap(n)){mapExplain({again:{title:n.title,level:n.d&&n.d.level},frag:n.frag,q:n.label,turn,parent:n.parent});return}woExplain({again:{place:n.world.place||t.place},node:n,whole:n.id===t.rootId,q:n.kind==='question'?n.label:'',frag:n.frag,turn,parent:n.parent})});
 $('woDel').addEventListener('click',()=>{
   const t=wo.t,n=wo.node;if(n.id===t.rootId||genSet.has(n.id))return;const kids=childrenMap(t),gone=[];(function walk(id){gone.push(t.nodes[id]);(kids[id]||[]).forEach(c=>walk(c.id))})(n.id);if(gone.some(x=>genSet.has(x.id)))return;
-  gone.forEach(x=>{delete t.nodes[x.id]});wo.node=t.nodes[n.parent]||t.nodes[t.rootId];wo.shown='';wo.i=0;quiet(async()=>{await dropTreeDocs(t.id,gone.map(x=>x.id));saveTree(t,'-')});woDraw();woChips();woBar();tkPaint();
-  note(tt('deleted')+short(n.title,50),{label:tkLang==='pl'?'Cofnij':'Undo',run:()=>{gone.forEach(x=>{t.nodes[x.id]=x});saveTree(t,...gone.map(x=>x.id));if(wo.on&&wo.t===t)woDraw();tkPaint();note(tt('undone'))}})});
+  gone.forEach(x=>{delete t.nodes[x.id]});wo.node=t.nodes[n.parent]||t.nodes[t.rootId];wo.shown='';wo.i=0;woNames();quiet(async()=>{await dropTreeDocs(t.id,gone.map(x=>x.id));saveTree(t,'-')});const maps=gone.filter(x=>x.d&&tk.map&&tk.map.ok),mapDo=(path,body)=>quiet(()=>fetch('map/'+tk.map.key+'/api/'+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}).catch(()=>{}));maps.forEach(x=>mapDo('drawings/remove',{id:x.id}));woDraw();woChips();woBar();tkPaint();
+  note(tt('deleted')+short(n.title,50),{label:tkLang==='pl'?'Cofnij':'Undo',run:()=>{gone.forEach(x=>{t.nodes[x.id]=x});maps.forEach(x=>mapDo('drawings',{drawing:mapKeep(x.d),scope:tk.map.scope}));saveTree(t,...gone.map(x=>x.id));if(wo.on&&wo.t===t&&wo.face==='tree'){wo.node=n;wo.i=0;wo.shown='';woNames();woDraw();woChips();woBar()}tkPaint();note(tt('undone'))}})});
 /* the page opened from the local server starts with the conversation that is going on */
 async function tkHome(){
   micFor($('woQ'));micFor($('tkQ'));const be=BE||await pBE;
@@ -3809,7 +3978,7 @@ function drawTree(o){
     E('text',{x:14,y:24,fill:'#ffffff','font-size':16,'font-weight':700},g).textContent=t1;
     if(t2)E('text',{x:14,y:44,fill:'#ffffff','font-size':16,'font-weight':700},g).textContent=t2;
     const fromS=n.kind==='zoom'&&t.nodes[n.parent]?t.nodes[n.parent].slides[n.from]:null;
-    const sub=n.kind==='root'?(t.chat?tt('talk'):'Topic'):t.chat&&n.kind==='zoom'?(n.frag?'“'+n.frag+'”':n.world&&n.world.gist||''):n.kind==='question'?'Q: '+n.label:fromS?'from: '+fromS.title:'zoom';
+    const sub=n.kind==='map'?tt('mapN')+(n.d&&n.d.level?' · '+n.d.level:''):n.kind==='root'?(t.chat?tt('talk'):'Topic'):t.chat&&n.kind==='zoom'?(n.frag?'“'+n.frag+'”':n.world&&n.world.gist||''):n.kind==='question'?'Q: '+n.label:fromS?'from: '+fromS.title:'zoom';
     E('text',{x:14,y:t2?64:46,fill:'#8b95a5','font-size':13},g).textContent=short((busyN?(t.chat?tt('making')+' ':'writing… '):'')+sub,t.chat?26:30)+(n.slides.length?' · '+n.slides.length:'');
     E('title',{},g).textContent=n.title+(n.kind!=='root'&&n.label?' — '+n.label:'');
     g.addEventListener('click',()=>open(n.id));
@@ -5412,6 +5581,31 @@ body.intalk #toast{bottom:auto;top:66px}
 .wo-next button.up{border-color:transparent;padding-left:0;text-decoration:underline;text-underline-offset:4px}
 .wo-next button:hover{background:var(--ink);color:var(--bg)}
 .wo-ask{display:flex;gap:10px;align-items:center}
+#wo.quiet .wo-ctl{display:none}
+.talk.womap{grid-template-columns:minmax(290px,29fr) minmax(0,71fr)}
+.wo-map{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
+.wo-map.off{position:absolute;inset:0;visibility:hidden;pointer-events:none;z-index:-1}
+.wo-frame{flex:1;min-height:0;width:100%;border:0;display:block;background:var(--bg)}
+.wo-tale{flex:none;position:relative;display:grid;grid-template-columns:minmax(150px,24%) minmax(0,1fr);gap:0 20px;align-items:center;height:clamp(172px,25vh,250px);overflow:hidden auto;padding:12px 22px 0;border-top:1.5px solid var(--ink);scrollbar-width:none}
+.wo-tale .wo-sheet{margin:0 0 12px;padding:14px 22px 16px}
+.wo-tale h2{font-size:clamp(21px,1.9vw,30px)}
+.wo-tale .wo-say{font-size:clamp(15.5px,1.2vw,18px);line-height:1.45;margin-top:7px!important}
+.wo-tale .wo-real{margin-top:9px!important;padding-top:8px;font-size:14px}
+.wo-tpic{align-self:center;display:grid;place-items:center;min-width:0;height:150px}
+.wo-tpic .fg{width:140px;height:140px}
+.wo-tpic.has{height:auto;aspect-ratio:2}
+.wo-tale.still .wo-tpic .fg{width:112px;height:112px}.wo-tale.still .wo-tpic{height:118px}
+.wo-doing{margin-top:8px!important;font:italic 400 17px/1.4 var(--tc);color:var(--mute);overflow-wrap:anywhere}
+.wo-tale .wo-sheet>.btn{margin-top:12px}
+.wo-spots{display:flex;flex-wrap:wrap;gap:6px 8px;margin-top:10px;max-height:104px;overflow:auto;scrollbar-width:thin}
+.wo-spots button{border:1.4px solid var(--ink);background:none;color:inherit;font:500 13.5px/1.2 var(--tm);padding:5px 9px;overflow-wrap:anywhere;text-align:left}
+.wo-spots button.added{background:#93a955;color:#1a1917}.wo-spots button.modified{background:#f3c93f;color:#1a1917}.wo-spots button.removed{background:#e8705a;color:#1a1917;text-decoration:line-through}
+.wo-spots button:hover,.wo-spots button:focus-visible{text-decoration:underline;text-underline-offset:3px}
+.wo-out{margin-top:8px!important;font:italic 400 14.5px/1.4 var(--tc);color:var(--mute)}
+.wo-tdo{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:12px}
+.wo-tdo span{font:italic 400 15px/1.3 var(--tc);color:var(--mute)}
+.talk .tk-map{height:40px;font-size:15px}
+.tk-stamp.map{padding-right:10px}.tk-stamp i{font:italic 400 13px/1 var(--tc);color:var(--mute);align-self:center}
 .wo-tree{flex:1;min-height:0;display:flex;flex-direction:column;padding:18px 22px 0}
 .wo-treeh{display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}
 .wo-treeh h2{font:400 32px/1.1 var(--td)}
@@ -5431,7 +5625,8 @@ body.wofull header{display:none}
 
 @media(max-width:1180px){.talk{grid-template-columns:240px minmax(0,1fr)}.wo-sc.scene{padding-right:30px}.wo-sc.scene.cast{padding-top:104px}.wo-cast{right:0;left:0;top:10px;bottom:auto;width:auto;flex-direction:row;justify-content:flex-start;overflow:hidden;padding:0 30px;gap:18px}.wo-cast .wo-act{flex:0 1 210px}.wo-cast .wo-act:not(.on){display:none}#spend{display:none}}
 @media(max-width:900px){
-.talk,.talk.wopen{grid-template-columns:minmax(0,1fr)}
+.talk,.talk.wopen,.talk.womap{grid-template-columns:minmax(0,1fr)}
+.wo-tale{grid-template-columns:minmax(0,1fr);height:clamp(170px,27vh,250px);padding:8px 16px 0}.wo-tpic{display:none}
 .tk-rail{position:absolute;inset:0 auto 0 0;width:min(340px,88vw);z-index:8;background:var(--bg);translate:-102% 0;visibility:hidden;transition:translate .25s,visibility .25s}
 .talk.drawer .tk-rail{translate:0 0;visibility:visible;box-shadow:0 0 0 100vw #0007}
 #tkMenu{display:inline-flex;align-items:center}
@@ -5454,7 +5649,7 @@ body.wofull header{display:none}
 .wo-sc.arrive{padding:16px 16px 14px}.wo-troupe{gap:10px 14px}.wo-troupe .wo-act{flex:0 0 calc(33% - 10px)}
 .wo-next{flex-wrap:nowrap;overflow:auto hidden}.wo-next button{white-space:nowrap}
 }
-@media(max-height:800px){.wo-sheet h2{font-size:26px}.wo-next{flex-wrap:nowrap;overflow:auto hidden}.wo-next button{white-space:nowrap;max-width:none}.wo-foot{gap:5px;padding-bottom:8px}.wo-sheet{padding:14px 20px 16px;margin-bottom:14px}}
+@media(max-height:800px){.wo-tale{height:158px;padding-top:6px}.wo-tale .wo-sheet{padding:9px 18px 11px;margin-bottom:8px}.wo-tale h2{font-size:21px}.wo-tale .wo-say{font-size:15px;margin-top:4px!important}.wo-tale .wo-real{font-size:13px;margin-top:6px!important;padding-top:5px}.wo-tale .wo-tpic .fg{width:112px;height:112px}.wo-sheet h2{font-size:26px}.wo-next{flex-wrap:nowrap;overflow:auto hidden}.wo-next button{white-space:nowrap;max-width:none}.wo-foot{gap:5px;padding-bottom:8px}.wo-sheet{padding:14px 20px 16px;margin-bottom:14px}}
 
 html[data-look="kolaz"] .talk{--line:#1a19172e;--hq:var(--hqk,#f3c93f)}
 html[data-look="kolaz"] :is(.tk-rail,.tk-head,.tk-ask,.wo-top){border-color:#1a1917}
@@ -5471,6 +5666,7 @@ html[data-look="kolaz"] :is(.tk-ask,.wo-ask) input:focus{outline:0;border-bottom
 html[data-look="kolaz"] .wo-stage{--wi:#1a1917}
 html[data-look="kolaz"] .wo-say{color:#7a756c}
 html[data-look="kolaz"] .wo-ctl .ic.big{background:#1a1917;color:#f7f4ed}
+html:not([data-look="kolaz"]) .wo-spots button{border-radius:7px;border-width:1px}
 html:not([data-look="kolaz"]) .wo-sheet{clip-path:none;border-radius:14px;border:1px solid var(--line)}
 html:not([data-look="kolaz"]) .wo-pic{display:grid;place-items:center}
 html:not([data-look="kolaz"]) .talk :is(h1,h2){font-weight:800}

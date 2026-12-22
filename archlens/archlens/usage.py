@@ -11,6 +11,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -82,7 +83,7 @@ def agent_argv(agent: str, args: list[str]) -> list[str]:
     if lower.endswith(".ps1"):
         return ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", agent, *args]
     if lower.endswith(".py"):
-        return [os.environ.get("PYTHON") or "py", agent, *args]
+        return [os.environ.get("PYTHON") or sys.executable, agent, *args]
     return [agent, *args]
 
 
@@ -525,7 +526,7 @@ def run_claude(prompt: str) -> tuple[str, dict]:
         raise UsageError(status.get("reason") or "Claude is not signed in. Use Sign in to Claude.")
     body = json.dumps({
         "model": CLAUDE_MODEL,
-        "max_tokens": 1200,
+        "max_tokens": 8000,
         "messages": [{"role": "user", "content": prompt}],
     }).encode("utf-8")
     req = urllib.request.Request(

@@ -1,0 +1,47 @@
+"""Stand-in for Claude Code that draws: it reads the tools' address from --mcp-config, looks around, draws once wrong and once right."""
+from __future__ import annotations
+
+import json
+import os
+import sys
+import urllib.request
+
+
+def ask(url: str, method: str, params: dict) -> dict:
+    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode()
+    with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(urllib.request.Request(url, body, {"Content-Type": "application/json"}), timeout=20) as r:
+        return json.loads(r.read())["result"]
+
+
+def say(event: dict) -> None:
+    print(json.dumps(event), flush=True)
+
+
+def main() -> None:
+    args = sys.argv[1:]
+    if args[:2] == ["auth", "status"]:
+        print(json.dumps({"loggedIn": True, "authMethod": "claude.ai"}))
+        return
+    prompt = sys.stdin.read()
+    with open(args[args.index("--mcp-config") + 1], encoding="utf-8") as fh:
+        url = json.load(fh)["mcpServers"]["archlens"]["url"]
+    if os.environ.get("FAKE_ARTIST_LOG"):
+        with open(os.environ["FAKE_ARTIST_LOG"], "w", encoding="utf-8") as fh:
+            json.dump({"args": args, "prompt": prompt, "url": url}, fh)
+    assert any(t["name"] == "draw_on_map" for t in ask(url, "tools/list", {})["tools"])
+    ask(url, "tools/call", {"name": "get_member", "arguments": {"id": "InvoiceService.Cancel"}})
+    for wrong in (True, False):
+        drawing = {"title": "Cancelling", "level": "events", "summary": "It is announced.", "next": [],
+                   "nodes": [{"id": "a", "label": "Cancel", "kind": "step", "at": ["InvoiceService.Refund" if wrong else "InvoiceService.Cancel"]},
+                             {"id": "b", "label": "InvoiceCancelled", "kind": "event", "at": ["InvoiceCancelled"]}],
+                   "edges": [{"from": "a", "to": "b", "label": "publishes"}],
+                   "steps": [{"h": "Announced", "say": "Everyone is told.", "r": "Publish", "show": ["a", "b"]}]}
+        text = json.dumps(drawing)
+        say({"type": "stream_event", "event": {"type": "content_block_start", "content_block": {"type": "tool_use", "name": "mcp__archlens__draw_on_map"}}})
+        say({"type": "stream_event", "event": {"type": "content_block_delta", "delta": {"type": "input_json_delta", "partial_json": text[: text.index('"edges"')]}}})
+        ask(url, "tools/call", {"name": "draw_on_map", "arguments": drawing})
+    say({"type": "result", "is_error": False, "result": "done", "usage": {"input_tokens": 7, "output_tokens": 5}})
+
+
+if __name__ == "__main__":
+    main()

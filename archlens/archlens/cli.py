@@ -63,6 +63,7 @@ def main(argv: list[str] | None = None) -> int:
     export = sub.add_parser("export", help="write a self-contained HTML file")
     _scope_args(export)
     export.add_argument("-o", "--output", default="archlens.html")
+    export.add_argument("--drawings", action="store_true", help="include the drawings agents made on this map (they may quote a conversation)")
 
     model = sub.add_parser("model", help="write the model as JSON")
     _scope_args(model)
@@ -107,7 +108,7 @@ def main(argv: list[str] | None = None) -> int:
     exp.add_argument("-o", "--output", default="-")
     exp.add_argument("--json", action="store_true", help="write the brief as JSON")
 
-    mcp = sub.add_parser("mcp", help="run a stdio MCP server so a chat can query the architecture")
+    mcp = sub.add_parser("mcp", help="run a stdio MCP server so an agent in a chat can query the map and draw on it")
     _scope_args(mcp)
 
     args = parser.parse_args(argv)
@@ -126,12 +127,8 @@ def main(argv: list[str] | None = None) -> int:
                 print(json.dumps(notes_mod.outbox_list(), ensure_ascii=False))
             return 0
         if args.cmd == "mcp":
-            try:
-                from .mcp_server import serve_mcp
-            except ImportError as exc:
-                print("archlens: the MCP server needs the optional extra: pip install -e .[mcp]", file=sys.stderr)
-                print(f"archlens: {exc}", file=sys.stderr)
-                return 2
+            from .mcp_server import serve_mcp
+
             serve_mcp(os.path.abspath(args.repo), scope=args.scope, pr=args.pr, base=args.base, head=args.head,
                       network=not args.no_network)
             return 0
@@ -226,9 +223,9 @@ def main(argv: list[str] | None = None) -> int:
                     fh.write(text)
             return 0
         data["notes"] = notes_mod.load_notes(info.root, key, data)
-        from .export import write_html
+        from .export import export_board, write_html
 
-        write_html(data, args.output)
+        write_html(data, args.output, export_board(data, info.root if args.drawings else ""))
         s = data.get("summary")
         detail = ""
         if s:

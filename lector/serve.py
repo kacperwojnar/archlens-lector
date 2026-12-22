@@ -24,6 +24,7 @@ from urllib.parse import parse_qs, urlparse
 
 import chats
 import live
+import maps
 
 ROOT = Path(__file__).resolve().parent
 INDEX = ROOT / "index.html"
@@ -828,10 +829,29 @@ class Handler(BaseHTTPRequestHandler):
             if len(parts) == 4:
                 chat = chats.read_chat(parts[2], parts[3])
                 if chat:
+                    chat["turns"] = chats.bare(chat["turns"])
                     self.send_json(200, {"ok": True, "chat": chat})
                     return
             self.send_json(404, {"error": "chat not found"})
             return
+        if url.path in ("/api/map", "/api/map/touched"):
+            query = parse_qs(url.query)
+            source, chat_id = (query.get("source") or [""])[0], (query.get("id") or [""])[0]
+            if url.path == "/api/map":
+                self.send_json(200, maps.for_talk(source, chat_id, add_usage))
+                return
+            scope = {key: query[key][0] for key in ("scope", "base", "head", "pr") if query.get(key)}
+            try:
+                self.send_json(200, maps.touched(source, chat_id, query.get("turn") or [], scope, (query.get("words") or [""])[0][:4000]))
+            except (ValueError, OSError, RuntimeError) as exc:
+                self.send_json(400, {"error": str(exc)})
+            return
+        if url.path.startswith("/map/"):
+            answer = maps.get(url.path, url.query)
+            if answer:
+                code, body, ctype = answer
+                self.send_bytes(code, body, ctype + ("; charset=utf-8" if ctype.startswith(("text", "application/j")) else ""))
+                return
         self.send_bytes(404, b"not found", "text/plain")
 
     def do_POST(self) -> None:  # noqa: N802
@@ -856,6 +876,17 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(400, {"error": str(exc)})
                 return
             self.send_json(200, {"ok": True, "login": state})
+            return
+        if url.path == "/api/map/setup":
+            if self.headers.get("Origin") and urlparse(self.headers["Origin"]).netloc != self.headers.get("Host"):
+                self.send_json(403, {"error": "this request came from another page"})
+                return
+            self.send_json(200, {"ok": True, "setup": maps.install()})
+            return
+        if url.path.startswith("/map/"):
+            answer = maps.post(self, url.path, url.query)
+            if answer:
+                self.send_bytes(*answer)
             return
         if url.path != "/api/generate":
             self.send_bytes(404, b"not found", "text/plain")

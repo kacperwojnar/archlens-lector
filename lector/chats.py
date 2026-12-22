@@ -20,9 +20,17 @@ import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import urlparse
+from urllib.request import url2pathname
 
 ID_RE = re.compile(r"^[A-Za-z0-9._~-]{1,160}$")
 MAX_TURNS = 400
+EDIT_LINES = 10
+EDITING = re.compile(r"edit|write|patch|replace|create_?file|delete_?file", re.I)
+NOT_EDITING = re.compile(r"todo|stdin|memory|plan", re.I)
+PATCH_FILE = re.compile(r"^\*\*\* (?:Add|Update|Delete) File: (.+)$", re.M)
+NEW_KEYS = ("new_string", "new_str", "newString", "code_edit", "new_source", "file_text", "contents", "content", "streamingContent")
+OLD_KEYS = ("old_string", "old_str", "oldString")
 TAG_RE = re.compile(
     r"</?(?:timestamp|user_query|user_info|image_files|attached_files|uploaded_documents|system_notification|system_reminder)>"
 )
@@ -175,7 +183,7 @@ TEXT_KEYS = ("description", "title", "command", "query", "pattern", "search_term
 def _step(name: str, data: object) -> dict:
     """One tool call as a name and the thing it touched: a file, a command, a question."""
     if isinstance(data, str):
-        data = _json_value(data) or {}
+        data = _json_value(data) or ({"patch": data} if PATCH_FILE.search(data) else {})
     if not isinstance(data, dict):
         data = {}
     detail = ""
@@ -193,7 +201,61 @@ def _step(name: str, data: object) -> dict:
                 detail = _short(data[key])
                 break
     shown = name.split("__")[-1] if name.startswith("mcp__") else name
-    return {"n": shown[:80], "d": detail}
+    step = {"n": shown[:80], "d": detail}
+    wrote = _edits(shown, data)
+    if wrote:
+        step["e"] = wrote
+        step["d"] = detail or ", ".join(dict.fromkeys(_short(_leaf(edit["p"])) for edit in wrote))[:300]
+    return step
+
+
+def _path_in(data: dict) -> str:
+    return next((data[key].strip() for key in FILE_KEYS if isinstance(data.get(key), str) and data[key].strip()), "")
+
+
+def _new_lines(new: object, old: object = "") -> list[str]:
+    """The lines a person would know the edit by: those that were not there before, long enough to be found again."""
+    if not isinstance(new, str):
+        return []
+    before = {line.strip() for line in old.splitlines()} if isinstance(old, str) else set()
+    fresh = list(dict.fromkeys(line.strip() for line in new.splitlines() if len(line.strip()) > 9 and line.strip() not in before))
+    step = max(1, len(fresh) // EDIT_LINES)
+    return [line[:300] for line in fresh[::step]][:EDIT_LINES]
+
+
+def _edits(name: str, data: dict) -> list[dict]:
+    """What a tool call wrote: each file with some of its new lines. The map finds the place in the code by them.
+    This stays on the server; the page never gets it (see bare)."""
+    if not EDITING.search(name) or NOT_EDITING.search(name):
+        return []
+    patch = next((data[key] for key in ("patch", "input", "diff") if isinstance(data.get(key), str) and PATCH_FILE.search(data[key])), "")
+    if patch:
+        out = []
+        for block in PATCH_FILE.finditer(patch):
+            rest = patch[block.end():]
+            stop = PATCH_FILE.search(rest)
+            added = "\n".join(line[1:] for line in rest[: stop.start() if stop else None].splitlines() if line.startswith("+"))
+            out.append({"p": block.group(1).strip()[:500], "l": _new_lines(added)})
+        return out[:40]
+    path = _path_in(data)
+    if not path:
+        return []
+    pieces = data.get("edits") if isinstance(data.get("edits"), list) else [data]
+    lines: list[str] = []
+    for piece in pieces[:20]:
+        if isinstance(piece, dict):
+            new = next((piece[key] for key in NEW_KEYS if isinstance(piece.get(key), str)), "")
+            lines += _new_lines(new, next((piece[key] for key in OLD_KEYS if isinstance(piece.get(key), str)), ""))
+    return [{"p": path[:500], "l": list(dict.fromkeys(lines))[: EDIT_LINES * 2]}]
+
+
+def bare(turns: list[dict]) -> list[dict]:
+    """Turns as the page gets them: a step says what was touched, without the lines that were written."""
+    return [
+        {**turn, "parts": [{k: v for k, v in part.items() if k != "e"} for part in turn["parts"]]}
+        if any("e" in part for part in turn.get("parts") or []) else turn
+        for turn in turns
+    ]
 
 
 def _tool_steps(content: object) -> list[dict]:
@@ -356,7 +418,8 @@ class ClaudeTurns:
         self.stamp = ""
         self.asked = ""
         self.state = "done"
-        self.cwd = ""
+        self.begun = ""
+        self.folders: list[str] = []
 
     def _reply(self, row: dict) -> dict:
         if self.current is None:
@@ -381,8 +444,10 @@ class ClaudeTurns:
             return
         stamp = row.get("timestamp") if isinstance(row.get("timestamp"), str) else ""
         self.stamp = stamp or self.stamp
-        if not self.cwd and isinstance(row.get("cwd"), str):
-            self.cwd = row["cwd"]
+        self.begun = self.begun or stamp
+        cwd = row.get("cwd")
+        if isinstance(cwd, str) and cwd and self.folders[-1:] != [cwd]:
+            self.folders = [folder for folder in self.folders if folder != cwd] + [cwd]
         message = row.get("message") if isinstance(row.get("message"), dict) else {}
         content = message.get("content")
         if kind == "user":
@@ -559,6 +624,8 @@ def _claude_transcript(path: Path) -> dict:
             "stamp": parser.stamp,
             "asked": parser.asked,
             "state": parser.state,
+            "begun": parser.begun,
+            "folders": parser.folders[::-1],
         }
 
 
@@ -2740,6 +2807,113 @@ def read_chat(source: str, chat_id: str) -> dict | None:
     if chat and chat["turns"] and "n" not in chat["turns"][0]:
         chat["turns"] = _window(chat["turns"])
     return chat
+
+
+def _uris(data: object, found: list[str], deep: int = 0) -> list[str]:
+    """Paths of files and folders that Cursor keeps with a conversation, wherever in it they are."""
+    if len(found) > 60 or deep > 7:
+        return found
+    if isinstance(data, dict):
+        for key, value in data.items():
+            if key.startswith("file://"):
+                found.append(key)
+            if key == "fsPath" and isinstance(value, str):
+                found.append(value)
+            elif isinstance(value, (dict, list)):
+                _uris(value, found, deep + 1)
+            elif isinstance(value, str) and value.startswith("file://"):
+                found.append(value)
+    elif isinstance(data, list):
+        for value in data[:200]:
+            if isinstance(value, str) and value.startswith("file://"):
+                found.append(value)
+            else:
+                _uris(value, found, deep + 1)
+    return found
+
+
+def _disk_path(text: str) -> str:
+    return url2pathname(urlparse(text).path) if text.startswith("file://") else text
+
+
+def _unslug(slug: str) -> str:
+    """The folder whose path Cursor wrote as one name, with a dash for everything that is not a letter or a digit."""
+    want = re.sub(r"[^A-Za-z0-9]+", "-", slug).strip("-").lower()
+
+    def walk(folder: Path, rest: str, deep: int) -> str:
+        if not rest:
+            return str(folder)
+        if deep > 14:
+            return ""
+        try:
+            names = [entry for entry in os.scandir(folder) if entry.is_dir()]
+        except OSError:
+            return ""
+        for entry in sorted(names, key=lambda item: -len(item.name)):
+            part = re.sub(r"[^A-Za-z0-9]+", "-", entry.name).strip("-").lower()
+            if part and (rest == part or rest.startswith(part + "-")):
+                got = walk(Path(entry.path), rest[len(part) + 1:], deep + 1)
+                if got:
+                    return got
+        return ""
+
+    drive = re.match(r"^([a-z])-(.+)$", want) if os.name == "nt" else None
+    return walk(Path(drive.group(1) + ":\\"), drive.group(2), 0) if drive else walk(Path("/"), want, 0)
+
+
+def _cursor_place(chat_id: str) -> tuple[list[str], str]:
+    for db in cursor_dbs():
+        con = _open_db(db)
+        if con is None:
+            continue
+        try:
+            data = _composer(con, chat_id)
+        finally:
+            con.close()
+        if data:
+            return [_disk_path(text) for text in _uris(data, [])], _ms_iso(data.get("createdAt"))
+    located = _safe_file("cursor", chat_id)
+    if located:
+        return [folder for folder in [_unslug(located[0])] if folder], ""
+    for _, found_id, session in _cli_sessions():
+        if found_id == chat_id:
+            meta = _cli_meta(session)
+            return [meta["cwd"]] if isinstance(meta.get("cwd"), str) else [], _ms_iso(meta.get("createdAtMs"))
+    for _, found_id, meta in _host_sessions():
+        if found_id == chat_id:
+            paths = meta.get("workspacePaths") if isinstance(meta.get("workspacePaths"), list) else []
+            return [path for path in paths if isinstance(path, str)], _ms_iso(meta.get("createdAtMs"))
+    for _, found_id, meta in _grok_cli_sessions():
+        if found_id == chat_id:
+            info = meta.get("info") if isinstance(meta.get("info"), dict) else {}
+            return [path for path in (meta.get("cwd"), info.get("cwd")) if isinstance(path, str)], ""
+    return [], ""
+
+
+def place_of(source: str, chat_id: str) -> dict | None:
+    """Where on this disk a conversation works and when: the folders it was started in, newest first, and its edits by turn."""
+    chat = read_chat(source, chat_id)
+    if not chat:
+        return None
+    folders, begun = [], ""
+    if source == "claude":
+        located = _safe_file("claude", chat_id)
+        if located:
+            read = _claude_summary(located[1])
+            folders, begun = read["folders"], read["begun"]
+    else:
+        folders, begun = _cursor_place(chat_id)
+    edits = {
+        turn["id"]: [edit for part in turn.get("parts") or [] for edit in part.get("e") or []]
+        for turn in chat["turns"]
+    }
+    return {
+        "folders": folders,
+        "begun": begun or next((turn["at"] for turn in chat["turns"] if turn.get("at")), ""),
+        "updated": chat.get("updated") or "",
+        "state": chat.get("state") or "",
+        "edits": {turn: wrote for turn, wrote in edits.items() if wrote},
+    }
 
 
 class Watch:
