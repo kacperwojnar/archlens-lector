@@ -18,7 +18,7 @@ import urllib.request
 from datetime import date
 from pathlib import Path
 
-from .signin import CURSOR_LABEL, CURSOR_MODEL, agent_argv, claude_status, cursor_status, find_agent, find_claude, login_view, providers
+from .signin import CURSOR_LABEL, CURSOR_MODEL, agent_argv, claude_status, cursor_status, find_agent, find_claude, lean, login_view, providers, refused
 
 CLAUDE_MODEL = os.environ.get("ARCHLENS_CLAUDE_MODEL") or "claude-sonnet-5-5"
 USAGE_PATH = Path(os.environ.get("ARCHLENS_USAGE") or (Path.home() / ".archlens" / "usage.json"))
@@ -170,6 +170,7 @@ def run_claude_cli(prompt: str) -> tuple[str, dict]:
         "--disallowedTools", "mcp__*",
         "--permission-mode", "dontAsk",
         "--model", CLAUDE_MODEL,
+        *lean(),
     ]
     try:
         proc = subprocess.run(
@@ -186,6 +187,8 @@ def run_claude_cli(prompt: str) -> tuple[str, dict]:
         raise UsageError("Could not ask Claude: " + str(exc)) from exc
     finally:
         shutil.rmtree(work, ignore_errors=True)
+    if proc.returncode != 0 and refused(proc.stderr or ""):
+        return run_claude_cli(prompt)
     text = ""
     usage = {"inputTokens": 0, "outputTokens": 0}
     for line in (proc.stdout or "").splitlines():

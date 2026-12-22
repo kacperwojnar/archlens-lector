@@ -24,7 +24,7 @@ from urllib.parse import urlparse
 from urllib.request import url2pathname
 
 ID_RE = re.compile(r"^[A-Za-z0-9._~-]{1,160}$")
-MAX_TURNS = 400
+MAX_TURNS = 4000
 EDIT_LINES = 10
 EDITING = re.compile(r"edit|write|patch|replace|create_?file|delete_?file", re.I)
 NOT_EDITING = re.compile(r"todo|stdin|memory|plan", re.I)
@@ -418,6 +418,16 @@ INTERRUPTED = re.compile(r"^\[request interrupted", re.I)
 ASKING = {"AskUserQuestion", "ExitPlanMode"}
 
 
+
+def _sent_meanwhile(row: dict) -> dict:
+    """What the person sent while the agent was working is kept as an attachment; as a message it reads like any other."""
+    kept = row.get("attachment") if isinstance(row.get("attachment"), dict) else {}
+    origin = kept.get("origin") if isinstance(kept.get("origin"), dict) else {}
+    if kept.get("type") != "queued_command" or kept.get("isMeta") or kept.get("commandMode", "prompt") != "prompt" or origin.get("kind", "human") != "human":
+        return {}
+    return {**row, "type": "user", "message": {"role": "user", "content": kept.get("prompt")}}
+
+
 class ClaudeTurns:
     """Turns of one Claude Code transcript, fed row by row so a growing file is read once."""
 
@@ -430,6 +440,7 @@ class ClaudeTurns:
         self.state = "done"
         self.begun = ""
         self.folders: list[str] = []
+        self.after: object = None
 
     def _reply(self, row: dict) -> dict:
         if self.current is None:
@@ -445,6 +456,9 @@ class ClaudeTurns:
 
     def feed(self, row: dict) -> None:
         kind = row.get("type")
+        if kind == "attachment":
+            row = _sent_meanwhile(row)
+            kind = row.get("type")
         if kind not in ("user", "assistant"):
             title = _row_title(row)
             if title:
@@ -476,6 +490,10 @@ class ClaudeTurns:
             if not text:
                 return
             self._close()
+            after = row.get("parentUuid")
+            if after and after == self.after and self.turns and self.turns[-1]["role"] == "user":
+                self.turns.pop()  # stopped before any answer and sent again: both hang on the same message, the last one counts
+            self.after = after
             turn = {"role": "user", "text": text, "tools": []}
             if isinstance(row.get("uuid"), str):
                 turn["id"] = row["uuid"]
@@ -1166,7 +1184,7 @@ def _row_title(row: dict) -> str:
 
 
 # serve.py runs the CLIs in folders with these names. What Lector asks for itself is not a conversation.
-OWN_RE = re.compile(r"lector-(?:claude|cursor)-[A-Za-z0-9_-]{8}$")
+OWN_RE = re.compile(r"(?:lector-(?:claude|cursor)|archlens-(?:claude|cursor|draw))-[A-Za-z0-9_-]{8}$")
 
 
 def _own(folder: str) -> bool:
@@ -1730,12 +1748,18 @@ def _search_rows() -> list[dict]:
         con = _open_db(path)
         if con is None:
             continue
+        told: set[str] = set()
         try:
-            if "conversations" not in _tables(con):
+            tables = _tables(con)
+            if "conversations" not in tables:
                 continue
             rows = con.execute(
                 "SELECT id, title, source, updated_at, is_archived FROM conversations"
             ).fetchall()
+            if "conversation_fts" in tables:
+                told = {str(row[0]) for row in con.execute(
+                    "SELECT c.id FROM conversations c JOIN conversation_fts f ON f.rowid = c.fts_rowid WHERE length(f.body) > 0"
+                )}
         except sqlite3.Error:
             continue
         finally:
@@ -1754,7 +1778,7 @@ def _search_rows() -> list[dict]:
                 "project": "Cursor",
                 "title": shown,
                 "updated": _ms_iso(updated),
-                "turns": 0,
+                "turns": 1 if chat_id in told else 0,
                 "kind": "cloud" if source == "cloud-cache" else "search",
             })
     return items
@@ -1869,6 +1893,22 @@ def molten_indexes() -> list[Path]:
     return found
 
 
+def _molten_counts(con: sqlite3.Connection) -> dict[str, int]:
+    """How many entries each session has, by its id."""
+    try:
+        if "turns" not in _tables(con):
+            return {}
+        counts = {str(key): count for key, count in con.execute("SELECT session, COUNT(*) FROM turns GROUP BY session")}
+        columns = {str(row[1]) for row in con.execute("PRAGMA table_info(sessions)")}
+        if "id" in columns:
+            for session_id, key in con.execute("SELECT session_id, id FROM sessions"):
+                if str(key) in counts:
+                    counts[str(session_id)] = counts[str(key)]
+    except sqlite3.Error:
+        return {}
+    return counts
+
+
 def _molten_rows() -> list[dict]:
     items = []
     seen: set[str] = set()
@@ -1885,6 +1925,7 @@ def _molten_rows() -> list[dict]:
             rows = con.execute(
                 "SELECT session_id, title, updated_at, workspace, side_chat FROM sessions"
             ).fetchall()
+            counts = _molten_counts(con)
         except sqlite3.Error:
             continue
         finally:
@@ -1904,7 +1945,7 @@ def _molten_rows() -> list[dict]:
                 "project": place.rstrip("/").split("/")[-1] or "Cursor",
                 "title": shown,
                 "updated": _ms_iso(updated),
-                "turns": 0,
+                "turns": counts.get(chat_id, 0),
                 "index": str(path),
             })
     return items
@@ -2757,6 +2798,7 @@ GROUPS = (
     ("web", _claude_web_chats, False),
 )
 SLOW_AGE = 60.0
+WEB_AGE = 5.0  # claude.ai is read again only when its store changed, so asking more often costs little
 _groups_lock = threading.Lock()
 _groups: dict[str, tuple[float, float, list[dict]]] = {}
 
@@ -2767,7 +2809,7 @@ def _group(name: str, make, live: bool, watching: bool, quick: bool) -> list[dic
     with _groups_lock:
         known = _groups.get(name)
     if watching and known:
-        rest = max(1.0, known[1] * 10) if live else max(SLOW_AGE, known[1] * 30)
+        rest = max(1.0, known[1] * 10) if live else max(WEB_AGE if name == "web" else SLOW_AGE, known[1] * 30)
         if time.monotonic() - known[0] < rest:
             return known[2]
     if quick and not live:
@@ -2783,16 +2825,18 @@ def _group(name: str, make, live: bool, watching: bool, quick: bool) -> list[dic
 def list_chats(watching: bool = False, quick: bool = False) -> list[dict]:
     """Every chat, newest first. watching: reuse what was read a moment ago. quick: leave out sources
     that take seconds, unless they are already known."""
-    items: list[dict] = []
-    seen: set[tuple[str, str]] = set()
+    found: dict[tuple[str, str], dict] = {}
     for name, make, live in GROUPS:
         for item in _group(name, make, live, watching, quick):
             key = (item["source"], item["id"])
-            if key not in seen:
-                seen.add(key)
-                items.append(item)
-    items.sort(key=lambda item: item.get("updated") or "", reverse=True)
-    return [_public(item) for item in items]
+            known = found.get(key)
+            if known is None:
+                found[key] = item
+            elif not known.get("turns") and item.get("turns"):
+                # one place knew only the title; the place with the text also knows the project and what the agent does
+                found[key] = {**item, "title": known["title"], "updated": max(known.get("updated") or "", item.get("updated") or "")}
+    items = sorted(found.values(), key=lambda item: item.get("updated") or "", reverse=True)
+    return [_public(item if item.get("turns") else {**item, "bare": True}) for item in items]
 
 
 def _read_cursor(chat_id: str) -> dict | None:

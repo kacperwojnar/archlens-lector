@@ -293,3 +293,30 @@ def test_the_server_streams_events(home):
     finally:
         httpd.shutdown()
         httpd.server_close()
+
+
+def test_a_message_sent_while_the_agent_works_is_part_of_the_conversation():
+    say = lambda text, **more: {"type": "assistant", "message": {"content": [{"type": "text", "text": text}], **more}}
+    queued = lambda **kept: {"type": "attachment", "uuid": "q1", "timestamp": "2026-12-22T10:00:00Z", "attachment": {"type": "queued_command", "commandMode": "prompt", **kept}}
+    turns = chats.parse_claude([
+        {"type": "user", "uuid": "a", "message": {"content": "Fix the queue"}},
+        say("I read the code."),
+        queued(prompt="Keep the old field too", origin={"kind": "human"}),
+        queued(prompt="<task-notification>done</task-notification>", commandMode="task-notification", origin={"kind": "task-notification"}),
+        queued(prompt="Report of a helper", origin={"kind": "peer"}, isMeta=True),
+        say("Both are there now.", stop_reason="end_turn"),
+    ])
+    assert [(turn["role"], turn["text"]) for turn in turns] == [
+        ("user", "Fix the queue"), ("assistant", "I read the code."), ("user", "Keep the old field too"), ("assistant", "Both are there now."),
+    ]
+
+
+def test_a_message_that_was_stopped_and_sent_again_is_shown_once():
+    ask = lambda uuid, text, after: {"type": "user", "uuid": uuid, "parentUuid": after, "message": {"content": text}}
+    turns = chats.parse_claude([ask("a", "Not a chat", "z"), ask("b", "Not a chat, a picture of it", "z"), ask("c", "And keep the questions", "b")])
+    assert [turn["text"] for turn in turns] == ["Not a chat, a picture of it", "And keep the questions"]
+
+
+def test_the_sessions_of_the_drawing_agent_are_not_conversations():
+    assert chats._own("/tmp/archlens-draw-_gjn_f7j") and chats._own("-tmp-archlens-claude-ab12cd34") and chats._own("/tmp/lector-claude-ab12cd34")
+    assert not chats._own("/work/archlens") and not chats._own("/work/archlens-draw")

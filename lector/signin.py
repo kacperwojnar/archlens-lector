@@ -70,6 +70,25 @@ def agent_argv(agent: str, args: list[str]) -> list[str]:
     return [agent, *args]
 
 
+# Short answers for a waiting person: without the person's own hooks, plugins, skills and MCP servers, which can take seconds
+# to start, without a saved session for every question, and with little silent thinking before the first word.
+_refused: set[str] = set()
+
+
+def lean(effort: str = "low") -> list[str]:
+    options = [["--safe-mode"], ["--strict-mcp-config"], ["--no-session-persistence"], ["--effort", effort]]
+    return [word for option in options if option[0] not in _refused for word in option]
+
+
+def refused(said: str) -> bool:
+    """An older Claude Code does not know some of these. True when it has just named one, so asking again makes sense."""
+    named = re.search(r"unknown option '(--[a-z-]+)", said)
+    if not named or named.group(1) in _refused or named.group(1) not in lean():
+        return False
+    _refused.add(named.group(1))
+    return True
+
+
 def stop(proc: subprocess.Popen) -> None:
     """End a program together with what it started. On Windows the real one runs under cmd and PowerShell."""
     if proc.poll() is not None:

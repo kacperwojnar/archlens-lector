@@ -98,7 +98,8 @@ const Press = (() => {
     moon(P) {
       const { g, R } = P, cx = 200, cy = 200, r = 172, la = .53 + (P.t || 0) * TAU, lx = Math.cos(la), ly = Math.sin(la); circle(g, cx - 10, cy - 8, r); g.fill();
       const cr = Array.from({ length: 34 }, () => { const a = R() * TAU, q = Math.sqrt(R()) * r * .93; return [cx + Math.cos(a) * q, cy + Math.sin(a) * q, 5 + Math.pow(R(), 3) * 34]; });
-      const N = noise(); burin(P, cx - r, cy - r, r * 2, r * 2, (x, y) => { const u = (x - cx) / r, v = (y - cy) / r, q = u * u + v * v; if (q > 1) return 0; let d = smooth(-.35, 1, u * lx + v * ly) * 1.05 + (lerpAt(N.big, x * .8, y * .8) - .55) * .5; for (const [a, b, c] of cr) { const dx = x - a, dy = y - b, l = Math.hypot(dx, dy) / c; if (l < 1.25) { const s = -(dx * lx + dy * ly) / (c * Math.max(l, .2)); d += l < 1 ? s * .55 * smooth(.2, .95, l) : -s * .3 * (1.25 - l) * 4; } } return clamp(d, 0, .97); }, { step: 5.2, ang: -.5 });
+      let row = NaN, near = cr; const N = noise(); /* a pixel asks only the craters its row crosses */
+      burin(P, cx - r, cy - r, r * 2, r * 2, (x, y) => { if (y !== row) { row = y; near = cr.filter(c => Math.abs(y - c[1]) < c[2] * 1.25); } const u = (x - cx) / r, v = (y - cy) / r, q = u * u + v * v; if (q > 1) return 0; let d = smooth(-.35, 1, u * lx + v * ly) * 1.05 + (lerpAt(N.big, x * .8, y * .8) - .55) * .5; for (const [a, b, c] of near) { const dx = x - a; if (dx > c * 1.25 || dx < -c * 1.25) continue; const dy = y - b, l = Math.hypot(dx, dy) / c; if (l < 1.25) { const s = -(dx * lx + dy * ly) / (c * Math.max(l, .2)); d += l < 1 ? s * .55 * smooth(.2, .95, l) : -s * .3 * (1.25 - l) * 4; } } return clamp(d, 0, .97); }, { step: 5.2, ang: -.5 });
       const k = P.k; pen(k, 1.4, [.1, 6]); k.beginPath(); k.arc(cx, cy, r + 17, -2.6, .9); k.stroke();
     },
     /* phases: anything measured in time */
