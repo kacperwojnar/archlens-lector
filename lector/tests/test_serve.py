@@ -340,6 +340,108 @@ def test_chat_list_hides_ids_and_wake_tags(server, tmp_path, monkeypatch):
     assert "<wake" not in json.dumps(chat)
 
 
+def _varint(value):
+    out = bytearray()
+    while value > 0x7F:
+        out.append((value & 0x7F) | 0x80)
+        value >>= 7
+    out.append(value)
+    return bytes(out)
+
+
+def _pb_bytes(field, payload):
+    return _varint((field << 3) | 2) + _varint(len(payload)) + payload
+
+
+def test_agent_sessions_and_claude_web_chats_are_listed(server, tmp_path, monkeypatch):
+    import hashlib
+    import sqlite3
+
+    sessions = tmp_path / "sessions"
+    session = sessions / "agent-scope-1"
+    session.mkdir(parents=True)
+    user = json.dumps({
+        "role": "user",
+        "content": [{"type": "text", "text": "<timestamp>now</timestamp>\n<user_query>\nAgent UI aesthetic and graphics\n</user_query>"}],
+    }).encode("utf-8")
+    assistant = json.dumps({
+        "role": "assistant",
+        "content": [{"type": "text", "text": "The agent window uses a light list."}],
+    }).encode("utf-8")
+    user_id = hashlib.sha256(user).hexdigest()
+    assistant_id = hashlib.sha256(assistant).hexdigest()
+    root = _pb_bytes(1, bytes.fromhex(user_id)) + _pb_bytes(1, bytes.fromhex(assistant_id))
+    root_id = hashlib.sha256(root).hexdigest()
+    db = session / "session.sqlite"
+    con = sqlite3.connect(db)
+    con.execute("CREATE TABLE ItemTable (key TEXT UNIQUE, value BLOB)")
+    con.execute("CREATE TABLE cursorDiskKV (key TEXT UNIQUE, value BLOB)")
+    con.execute(
+        "INSERT INTO ItemTable VALUES (?, ?)",
+        ("agentHost:sessionManifest", json.dumps({"sessionId": "agent-scope-1", "latestRootBlobIdHex": root_id})),
+    )
+    for blob_id, payload in ((user_id, user), (assistant_id, assistant), (root_id, root)):
+        con.execute("INSERT INTO cursorDiskKV VALUES (?, ?)", ("agentKv:blob:" + blob_id, payload))
+    con.commit()
+    con.close()
+    (session / "meta.json").write_text(json.dumps({
+        "schemaVersion": 1,
+        "sessionId": "agent-scope-1",
+        "title": "Agent UI aesthetic and graphics",
+        "updatedAtMs": 1_700_000_200_000,
+        "workspacePaths": ["C:/work/eisenberg"],
+        "latestRootBlobIdHex": root_id,
+    }), encoding="utf-8")
+
+    web = tmp_path / "claude-web.json"
+    web.write_text(json.dumps({
+        "clientState": {
+            "queries": [
+                {
+                    "queryKey": ["chat_conversation_list", "org", "infinite", {"starred": None, "archived": False}],
+                    "state": {"data": {"pages": [{"data": [
+                        {"uuid": "11111111-1111-4111-8111-111111111111", "name": "Scope vs transient", "updated_at": "2026-12-22T10:00:00Z"},
+                        {"uuid": "22222222-2222-4222-8222-222222222222", "name": "Miasto Worklo", "updated_at": "2026-12-21T10:00:00Z"},
+                    ]}]}},
+                },
+                {
+                    "queryKey": ["chat_conversation_tree", "11111111-1111-4111-8111-111111111111"],
+                    "state": {"data": {
+                        "uuid": "11111111-1111-4111-8111-111111111111",
+                        "chat_messages": [
+                            {"sender": "human", "text": "Scope vs transient", "content": [{"type": "text", "text": "Scope vs transient"}]},
+                            {"sender": "assistant", "text": "A scope ends with the block.", "content": [{"type": "text", "text": "A scope ends with the block."}]},
+                        ],
+                    }},
+                },
+            ]
+        }
+    }), encoding="utf-8")
+
+    monkeypatch.setenv("LECTOR_CURSOR_PROJECTS", str(tmp_path / "no-cursor"))
+    monkeypatch.setenv("LECTOR_CURSOR_DB", str(tmp_path / "missing.vscdb"))
+    monkeypatch.setenv("LECTOR_CURSOR_CHATS", str(tmp_path / "no-cli"))
+    monkeypatch.setenv("LECTOR_CLAUDE_PROJECTS", str(tmp_path / "no-claude"))
+    monkeypatch.setenv("LECTOR_GROK_SESSIONS", str(sessions))
+    monkeypatch.setenv("LECTOR_CLAUDE_WEB", str(web))
+    status, body = get(server, "/api/chats")
+    data = json.loads(body)
+    assert status == 200
+    titles = {item["title"] for item in data["chats"]}
+    assert "Agent UI aesthetic and graphics" in titles
+    assert "Scope vs transient" in titles
+    assert "Miasto Worklo" in titles
+    _, opened = get(server, "/api/chats/cursor/agent-scope-1")
+    chat = json.loads(opened)["chat"]
+    assert chat["turns"][0]["text"] == "Agent UI aesthetic and graphics"
+    assert "light list" in chat["turns"][1]["text"]
+    _, scope = get(server, "/api/chats/claude/11111111-1111-4111-8111-111111111111")
+    claude = json.loads(scope)["chat"]
+    assert claude["title"] == "Scope vs transient"
+    assert claude["turns"][0]["text"] == "Scope vs transient"
+    assert "scope ends" in claude["turns"][1]["text"]
+
+
 def test_login_starts_cursor_sign_in(server):
     status, body = post(server, "/api/login", {"provider": "cursor"})
     assert status == 200

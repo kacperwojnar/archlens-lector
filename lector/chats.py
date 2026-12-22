@@ -1,15 +1,20 @@
-"""Read local Cursor and Claude Code chats for the Lector page.
+"""Read local Cursor and Claude chats for the Lector page.
 
 The page shows prompts and agent replies. Tool calls stay folded away.
-Chats are read from the editor database, CLI stores, and transcript files
-on this machine. Nothing is copied.
+Chats are read from the editor database, agent sessions, CLI stores,
+transcript files, and the Claude chat list cached by the browser.
+The browser cache is read from a temporary copy. Nothing is written back.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
+import shutil
 import sqlite3
+import sys
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -868,6 +873,745 @@ def _public(item: dict) -> dict:
     return {key: item[key] for key in ("id", "source", "project", "title", "updated", "turns") if key in item}
 
 
+def _isolated() -> bool:
+    return any(os.environ.get(name) for name in (
+        "LECTOR_CURSOR_DB",
+        "LECTOR_CURSOR_PROJECTS",
+        "LECTOR_CURSOR_CHATS",
+        "LECTOR_CLAUDE_PROJECTS",
+    ))
+
+
+def _bytes(raw: object) -> bytes:
+    if isinstance(raw, bytes):
+        return raw
+    if isinstance(raw, str):
+        return raw.encode("utf-8")
+    return b""
+
+
+def _varint(data: bytes, index: int) -> tuple[int, int]:
+    shift = 0
+    value = 0
+    while index < len(data):
+        byte = data[index]
+        index += 1
+        value |= (byte & 0x7F) << shift
+        if byte < 0x80:
+            return value, index
+        shift += 7
+        if shift > 63:
+            break
+    raise ValueError("bad varint")
+
+
+def _pb_chunks(data: bytes, field: int) -> list[bytes]:
+    found: list[bytes] = []
+    index = 0
+    try:
+        while index < len(data):
+            key, index = _varint(data, index)
+            number = key >> 3
+            wire = key & 7
+            if wire == 0:
+                _, index = _varint(data, index)
+            elif wire == 1:
+                index += 8
+            elif wire == 5:
+                index += 4
+            elif wire == 2:
+                size, index = _varint(data, index)
+                chunk = data[index:index + size]
+                index += size
+                if number == field:
+                    found.append(chunk)
+            else:
+                break
+    except ValueError:
+        return found
+    return found
+
+
+def grok_session_roots() -> list[Path]:
+    override = os.environ.get("LECTOR_GROK_SESSIONS")
+    if override:
+        return [Path(override)]
+    if _isolated():
+        return []
+    home = Path(os.environ.get("GROK_HOME") or (Path.home() / ".grok"))
+    return [
+        home / "agent-host-daemon" / "sessions",
+        home / "agent-host" / "sessions",
+    ]
+
+
+def _host_children(root: Path) -> set[str]:
+    db = root.parent / "data.sqlite"
+    if not db.is_file():
+        return set()
+    con = _open_db(db)
+    if con is None:
+        return set()
+    found: set[str] = set()
+    try:
+        if "ItemTable" not in _tables(con):
+            return set()
+        rows = con.execute(
+            "SELECT key, value FROM ItemTable WHERE key LIKE 'agentHostDaemon:subagentChild:%'"
+        ).fetchall()
+    except sqlite3.Error:
+        return set()
+    finally:
+        con.close()
+    for key, value in rows:
+        child = ""
+        text = _bytes(value).decode("utf-8", "replace").strip()
+        if text.startswith('"'):
+            try:
+                parsed = json.loads(text)
+            except json.JSONDecodeError:
+                parsed = ""
+            if isinstance(parsed, str):
+                child = parsed
+        elif ID_RE.match(text):
+            child = text
+        if not child:
+            rest = str(key).split(":", 2)[-1]
+            child = rest.split(":", 1)[0]
+        if ID_RE.match(child):
+            found.add(child)
+    return found
+
+
+def _host_meta(session: Path) -> dict:
+    path = session / "meta.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _host_message_text(content: object) -> tuple[str, list[str]]:
+    if isinstance(content, str):
+        return content, []
+    if not isinstance(content, list):
+        return "", []
+    parts: list[str] = []
+    tools: list[str] = []
+    for block in content:
+        if not isinstance(block, dict):
+            continue
+        kind = block.get("type")
+        if kind == "text" and isinstance(block.get("text"), str):
+            parts.append(block["text"])
+        elif kind == "tool-call":
+            name = block.get("toolName") or block.get("name")
+            if isinstance(name, str) and name.strip():
+                tools.append(name.strip()[:80])
+    return "\n".join(parts), tools
+
+
+def _host_turns(session: Path) -> list[dict]:
+    db = session / "session.sqlite"
+    con = _open_db(db)
+    if con is None:
+        return []
+    turns: list[dict] = []
+    try:
+        tables = _tables(con)
+        if "cursorDiskKV" not in tables:
+            return []
+        root_id = ""
+        if "ItemTable" in tables:
+            row = con.execute(
+                "SELECT value FROM ItemTable WHERE key = ?",
+                ("agentHost:sessionManifest",),
+            ).fetchone()
+            manifest = _json_value(row[0]) if row else None
+            if manifest and isinstance(manifest.get("latestRootBlobIdHex"), str):
+                root_id = manifest["latestRootBlobIdHex"]
+        if not root_id:
+            meta = _host_meta(session)
+            if isinstance(meta.get("latestRootBlobIdHex"), str):
+                root_id = meta["latestRootBlobIdHex"]
+        if not re.fullmatch(r"[0-9a-fA-F]{64}", root_id or ""):
+            return []
+        row = con.execute(
+            "SELECT value FROM cursorDiskKV WHERE key = ?",
+            ("agentKv:blob:" + root_id.lower(),),
+        ).fetchone()
+        if not row:
+            return []
+        root = _bytes(row[0])
+        if hashlib.sha256(root).hexdigest() != root_id.lower():
+            return []
+        for reference in _pb_chunks(root, 1):
+            raw = reference
+            if len(reference) == 32:
+                blob_id = reference.hex()
+                blob = con.execute(
+                    "SELECT value FROM cursorDiskKV WHERE key = ?",
+                    ("agentKv:blob:" + blob_id,),
+                ).fetchone()
+                if blob:
+                    raw = _bytes(blob[0])
+                    if hashlib.sha256(raw).hexdigest() != blob_id:
+                        continue
+            message = _json_value(raw)
+            if not message:
+                continue
+            role = message.get("role")
+            if role not in ("user", "assistant"):
+                continue
+            text, tools = _host_message_text(message.get("content"))
+            if role == "user":
+                text = _clean_user(text)
+                if text:
+                    turns.append({"role": "user", "text": text[:20000], "tools": []})
+            elif text.strip() or tools:
+                if turns and turns[-1]["role"] == "assistant":
+                    prev = turns[-1]["text"]
+                    turns[-1]["text"] = (prev + "\n\n" + text.strip()).strip()[:20000]
+                    for tool in tools:
+                        if tool not in turns[-1]["tools"]:
+                            turns[-1]["tools"].append(tool)
+                else:
+                    turns.append({"role": "assistant", "text": text.strip()[:20000], "tools": tools})
+            if len(turns) >= MAX_TURNS:
+                break
+    except sqlite3.Error:
+        return []
+    finally:
+        con.close()
+    return [turn for turn in turns if turn.get("text") or turn.get("tools")][:MAX_TURNS]
+
+
+def _host_sessions() -> list[tuple[Path, str, dict]]:
+    found: list[tuple[Path, str, dict]] = []
+    seen: set[str] = set()
+    for root in grok_session_roots():
+        if not root.is_dir():
+            continue
+        children = _host_children(root)
+        try:
+            entries = list(root.iterdir())
+        except OSError:
+            continue
+        for session in entries:
+            if not session.is_dir() or not ID_RE.match(session.name) or session.name in children:
+                continue
+            if session.name in seen or not (session / "session.sqlite").is_file():
+                continue
+            meta = _host_meta(session)
+            session_id = str(meta.get("sessionId") or session.name)
+            if session_id != session.name or not ID_RE.match(session_id):
+                continue
+            if meta.get("isArchived") is True:
+                continue
+            seen.add(session_id)
+            found.append((session, session_id, meta))
+    return found
+
+
+def _host_chats() -> list[dict]:
+    items = []
+    for session, session_id, meta in _host_sessions():
+        turns = _host_turns(session)
+        title = _display_title(meta.get("title") if isinstance(meta.get("title"), str) else "") or _title(turns, "")
+        if not title:
+            continue
+        paths = meta.get("workspacePaths") if isinstance(meta.get("workspacePaths"), list) else []
+        cwd = next((item for item in paths if isinstance(item, str) and item.strip()), "")
+        items.append({
+            "id": session_id,
+            "source": "cursor",
+            "project": Path(cwd).name if cwd else "Cursor",
+            "title": title,
+            "updated": _ms_iso(meta.get("updatedAtMs") or meta.get("createdAtMs")) or _mtime(session),
+            "turns": len(turns) if turns else 0,
+        })
+    return items
+
+
+def _read_host(chat_id: str) -> dict | None:
+    for session, session_id, meta in _host_sessions():
+        if session_id != chat_id:
+            continue
+        turns = _host_turns(session)
+        title = _display_title(meta.get("title") if isinstance(meta.get("title"), str) else "") or _title(turns, "")
+        paths = meta.get("workspacePaths") if isinstance(meta.get("workspacePaths"), list) else []
+        cwd = next((item for item in paths if isinstance(item, str) and item.strip()), "")
+        return {
+            "id": chat_id,
+            "source": "cursor",
+            "project": Path(cwd).name if cwd else "Cursor",
+            "title": title,
+            "updated": _ms_iso(meta.get("updatedAtMs") or meta.get("createdAtMs")) or _mtime(session),
+            "turns": turns,
+        }
+    return None
+
+
+def _header_chats() -> list[dict]:
+    items = []
+    for db in cursor_dbs():
+        con = _open_db(db)
+        if con is None:
+            continue
+        rows = []
+        try:
+            if "composerHeaders" not in _tables(con):
+                continue
+            columns = {str(row[1]) for row in con.execute("PRAGMA table_info(composerHeaders)").fetchall()}
+            if "composerId" not in columns or "value" not in columns:
+                continue
+            rows = con.execute("SELECT composerId, value FROM composerHeaders").fetchall()
+        except sqlite3.Error:
+            continue
+        finally:
+            con.close()
+        for chat_id, value in rows:
+            chat_id = str(chat_id)
+            if not ID_RE.match(chat_id) or chat_id.startswith("task-"):
+                continue
+            data = _json_value(value)
+            if not data or data.get("isArchived") is True:
+                continue
+            title = _display_title(data.get("name") if isinstance(data.get("name"), str) else "")
+            if not title:
+                continue
+            items.append({
+                "id": chat_id,
+                "source": "cursor",
+                "project": "Cursor",
+                "title": title,
+                "updated": _ms_iso(data.get("lastUpdatedAt") or data.get("createdAt")),
+                "turns": 0,
+            })
+    return items
+
+
+def _search_db(db: Path) -> Path:
+    return db.parent / "conversation-search.db"
+
+
+def _search_rows() -> list[dict]:
+    items = []
+    seen: set[str] = set()
+    paths = []
+    override = os.environ.get("LECTOR_CURSOR_SEARCH")
+    if override:
+        paths.append(Path(override))
+    elif not _isolated():
+        for db in cursor_dbs():
+            paths.append(_search_db(db))
+    elif os.environ.get("LECTOR_CURSOR_DB"):
+        paths.append(_search_db(Path(os.environ["LECTOR_CURSOR_DB"])))
+    for path in paths:
+        if not path.is_file():
+            continue
+        con = _open_db(path)
+        if con is None:
+            continue
+        try:
+            if "conversations" not in _tables(con):
+                continue
+            rows = con.execute(
+                "SELECT id, title, source, updated_at, is_archived FROM conversations"
+            ).fetchall()
+        except sqlite3.Error:
+            continue
+        finally:
+            con.close()
+        for chat_id, title, source, updated, archived in rows:
+            chat_id = str(chat_id or "")
+            if chat_id in seen or not ID_RE.match(chat_id) or archived:
+                continue
+            shown = _display_title(title if isinstance(title, str) else "")
+            if not shown:
+                continue
+            seen.add(chat_id)
+            items.append({
+                "id": chat_id,
+                "source": "cursor",
+                "project": "Cursor",
+                "title": shown,
+                "updated": _ms_iso(updated),
+                "turns": 0,
+                "kind": "cloud" if source == "cloud-cache" else "search",
+            })
+    return items
+
+
+def _cloud_repo_chats() -> list[dict]:
+    items = []
+    for db in cursor_dbs():
+        con = _open_db(db)
+        if con is None:
+            continue
+        try:
+            if "ItemTable" not in _tables(con):
+                continue
+            rows = con.execute(
+                "SELECT value FROM ItemTable WHERE key LIKE 'cloudAgentRepository.agents.%'"
+            ).fetchall()
+        except sqlite3.Error:
+            continue
+        finally:
+            con.close()
+        for (value,) in rows:
+            raw = value.decode("utf-8", "replace") if isinstance(value, bytes) else value
+            try:
+                agents = json.loads(raw) if isinstance(raw, str) else None
+            except json.JSONDecodeError:
+                agents = None
+            if not isinstance(agents, list):
+                continue
+            for agent in agents:
+                if not isinstance(agent, dict) or agent.get("isArchived") is True:
+                    continue
+                chat_id = str(agent.get("bcId") or "")
+                title = _display_title(agent.get("name") if isinstance(agent.get("name"), str) else "")
+                if not ID_RE.match(chat_id) or not title:
+                    continue
+                repo = agent.get("repoUrl") if isinstance(agent.get("repoUrl"), str) else ""
+                items.append({
+                    "id": chat_id,
+                    "source": "cursor",
+                    "project": repo.rstrip("/").split("/")[-1] or "Cursor",
+                    "title": title,
+                    "updated": _ms_iso(agent.get("lastMessageActivityAtMs") or agent.get("updatedAt") or agent.get("createdAt")),
+                    "turns": 0,
+                })
+    return items
+
+
+def _search_body(chat_id: str) -> str:
+    paths = []
+    override = os.environ.get("LECTOR_CURSOR_SEARCH")
+    if override:
+        paths.append(Path(override))
+    else:
+        for db in cursor_dbs():
+            paths.append(_search_db(db))
+    for path in paths:
+        if not path.is_file():
+            continue
+        con = _open_db(path)
+        if con is None:
+            continue
+        try:
+            if "conversations" not in _tables(con) or "conversation_fts" not in _tables(con):
+                continue
+            row = con.execute(
+                "SELECT fts_rowid FROM conversations WHERE id = ?",
+                (chat_id,),
+            ).fetchone()
+            if not row:
+                continue
+            body = con.execute(
+                "SELECT body FROM conversation_fts WHERE rowid = ?",
+                (row[0],),
+            ).fetchone()
+        except sqlite3.Error:
+            continue
+        finally:
+            con.close()
+        if body and isinstance(body[0], str) and body[0].strip():
+            return body[0].strip()
+        if body and isinstance(body[0], bytes):
+            text = body[0].decode("utf-8", "replace").strip()
+            if text:
+                return text
+    return ""
+
+
+def _read_search(chat_id: str) -> dict | None:
+    for item in _search_rows() + _cloud_repo_chats() + _header_chats():
+        if item["id"] != chat_id:
+            continue
+        body = _search_body(chat_id)
+        turns = []
+        if body:
+            turns.append({"role": "assistant", "text": body[:20000], "tools": []})
+        return {
+            "id": chat_id,
+            "source": "cursor",
+            "project": item.get("project") or "Cursor",
+            "title": item["title"],
+            "updated": item.get("updated") or "",
+            "turns": turns,
+        }
+    return None
+
+
+def _plain(value: object) -> object:
+    if isinstance(value, bytes):
+        value = value.decode("utf-8", "replace")
+    if isinstance(value, str):
+        text = value.strip()
+        if text[:1] in "{[":
+            try:
+                return json.loads(text)
+            except json.JSONDecodeError:
+                return value
+        return value
+    return value
+
+
+def _claude_web_fixture() -> dict | None:
+    override = os.environ.get("LECTOR_CLAUDE_WEB")
+    if not override:
+        return None
+    path = Path(override)
+    if not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _claude_idb_dirs() -> list[Path]:
+    if os.environ.get("LECTOR_CLAUDE_WEB") or _isolated():
+        return []
+    found: list[Path] = []
+    local = os.environ.get("LOCALAPPDATA")
+    appdata = os.environ.get("APPDATA")
+    bases: list[Path] = []
+    if local:
+        bases.extend([
+            Path(local) / "Microsoft" / "Edge" / "User Data",
+            Path(local) / "Google" / "Chrome" / "User Data",
+            Path(local) / "BraveSoftware" / "Brave-Browser" / "User Data",
+        ])
+    if appdata:
+        bases.extend([
+            Path(appdata) / "Claude",
+            Path(appdata) / "Cursor",
+            Path(appdata) / "Grok Build",
+        ])
+    for base in bases:
+        if not base.is_dir():
+            continue
+        candidates = [base / "IndexedDB"]
+        try:
+            candidates.extend(child / "IndexedDB" for child in base.iterdir() if child.is_dir())
+        except OSError:
+            pass
+        for folder in candidates:
+            if not folder.is_dir():
+                continue
+            try:
+                entries = list(folder.iterdir())
+            except OSError:
+                continue
+            for entry in entries:
+                if entry.is_dir() and entry.name.endswith(".indexeddb.leveldb") and "claude.ai" in entry.name:
+                    found.append(entry)
+    return found
+
+
+def _indexeddb():
+    vendor = str(Path(__file__).resolve().parent / "vendor")
+    if vendor not in sys.path:
+        sys.path.insert(0, vendor)
+    from ccl_chromium_reader import ccl_chromium_indexeddb
+    return ccl_chromium_indexeddb
+
+
+def _read_idb_cache(leveldb: Path) -> dict:
+    blob = leveldb.with_name(leveldb.name[: -len(".leveldb")] + ".blob")
+    tmp = Path(tempfile.mkdtemp(prefix="lector-claude-"))
+    try:
+        copied = tmp / leveldb.name
+        shutil.copytree(leveldb, copied)
+        lock = copied / "LOCK"
+        if lock.exists():
+            lock.unlink()
+        blob_copy = None
+        if blob.is_dir():
+            blob_copy = tmp / blob.name
+            shutil.copytree(blob, blob_copy)
+        module = _indexeddb()
+        wrapper = module.WrappedIndexDB(copied, blob_copy)
+        try:
+            if "keyval-store" not in wrapper:
+                return {}
+            store = wrapper["keyval-store"]["keyval"]
+            for record in store.iterate_records(live_only=True):
+                key = record.key.value if record.key is not None else None
+                if key != "react-query-cache":
+                    continue
+                data = _plain(record.value)
+                if isinstance(data, dict):
+                    return data
+        finally:
+            wrapper.close()
+    except Exception:
+        return {}
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return {}
+
+
+def _claude_caches() -> list[dict]:
+    fixture = _claude_web_fixture()
+    if fixture is not None:
+        return [fixture] if fixture else []
+    caches = []
+    for leveldb in _claude_idb_dirs():
+        cache = _read_idb_cache(leveldb)
+        if cache:
+            caches.append(cache)
+    return caches
+
+
+def _query_name(query: dict) -> str:
+    key = query.get("queryKey")
+    if not isinstance(key, list) or not key:
+        return ""
+    name = _plain(key[0])
+    return name if isinstance(name, str) else ""
+
+
+def _claude_list_rows(cache: dict) -> list[dict]:
+    state = _plain(cache.get("clientState"))
+    queries = state.get("queries") if isinstance(state, dict) else None
+    if not isinstance(queries, list):
+        return []
+    rows = []
+    for query in queries:
+        if not isinstance(query, dict) or _query_name(query) != "chat_conversation_list":
+            continue
+        key = query.get("queryKey")
+        if not isinstance(key, list) or len(key) != 4:
+            continue
+        marker = _plain(key[2])
+        filt = _plain(key[3])
+        if marker != "infinite" or not isinstance(filt, dict):
+            continue
+        if filt.get("starred") is not None or filt.get("archived") is not False:
+            continue
+        data = _plain((query.get("state") or {}).get("data") if isinstance(query.get("state"), dict) else None)
+        pages = data.get("pages") if isinstance(data, dict) else None
+        if not isinstance(pages, list):
+            continue
+        for page in pages:
+            page = _plain(page)
+            chunk = page.get("data") if isinstance(page, dict) else None
+            if isinstance(chunk, list):
+                rows.extend(item for item in chunk if isinstance(item, dict))
+    return rows
+
+
+def _claude_trees(cache: dict) -> dict[str, dict]:
+    state = _plain(cache.get("clientState"))
+    queries = state.get("queries") if isinstance(state, dict) else None
+    found: dict[str, dict] = {}
+    if not isinstance(queries, list):
+        return found
+    for query in queries:
+        if not isinstance(query, dict) or _query_name(query) != "chat_conversation_tree":
+            continue
+        data = _plain((query.get("state") or {}).get("data") if isinstance(query.get("state"), dict) else None)
+        if not isinstance(data, dict):
+            continue
+        chat_id = str(data.get("uuid") or "")
+        if ID_RE.match(chat_id):
+            found[chat_id] = data
+    return found
+
+
+def _claude_message_text(message: dict) -> tuple[str, list[str]]:
+    tools: list[str] = []
+    content = message.get("content")
+    parts: list[str] = []
+    if isinstance(content, list):
+        for block in content:
+            if not isinstance(block, dict):
+                continue
+            if block.get("type") == "text" and isinstance(block.get("text"), str):
+                parts.append(block["text"])
+            elif block.get("type") == "tool_use" and isinstance(block.get("name"), str):
+                tools.append(block["name"][:80])
+    text = "\n".join(parts).strip()
+    if not text and isinstance(message.get("text"), str):
+        text = message["text"].strip()
+    return text, tools
+
+
+def _claude_tree_turns(tree: dict) -> list[dict]:
+    messages = tree.get("chat_messages")
+    if not isinstance(messages, list):
+        return []
+    turns = []
+    for message in messages:
+        if not isinstance(message, dict):
+            continue
+        sender = message.get("sender")
+        role = "user" if sender == "human" else "assistant" if sender == "assistant" else ""
+        if not role:
+            continue
+        text, tools = _claude_message_text(message)
+        if role == "user":
+            text = _clean_user(text)
+            if text:
+                turns.append({"role": "user", "text": text[:20000], "tools": []})
+        elif text or tools:
+            turns.append({"role": "assistant", "text": text[:20000], "tools": tools})
+        if len(turns) >= MAX_TURNS:
+            break
+    return turns
+
+
+def _claude_web_chats() -> list[dict]:
+    items = []
+    seen: set[str] = set()
+    for cache in _claude_caches():
+        trees = _claude_trees(cache)
+        for row in _claude_list_rows(cache):
+            chat_id = str(row.get("uuid") or "")
+            title = _display_title(row.get("name") if isinstance(row.get("name"), str) else "")
+            if chat_id in seen or not ID_RE.match(chat_id) or not title:
+                continue
+            seen.add(chat_id)
+            tree = trees.get(chat_id) or {}
+            turns = _claude_tree_turns(tree) if tree else []
+            updated = row.get("updated_at") if isinstance(row.get("updated_at"), str) else ""
+            items.append({
+                "id": chat_id,
+                "source": "claude",
+                "project": "Claude",
+                "title": title,
+                "updated": updated,
+                "turns": len(turns),
+            })
+    return items
+
+
+def _read_claude_web(chat_id: str) -> dict | None:
+    for cache in _claude_caches():
+        trees = _claude_trees(cache)
+        for row in _claude_list_rows(cache):
+            if str(row.get("uuid") or "") != chat_id:
+                continue
+            title = _display_title(row.get("name") if isinstance(row.get("name"), str) else "")
+            turns = _claude_tree_turns(trees.get(chat_id) or {})
+            updated = row.get("updated_at") if isinstance(row.get("updated_at"), str) else ""
+            return {
+                "id": chat_id,
+                "source": "claude",
+                "project": "Claude",
+                "title": title or _title(turns, ""),
+                "updated": updated,
+                "turns": turns,
+            }
+    return None
+
+
 def list_chats() -> list[dict]:
     items: list[dict] = []
     seen: set[tuple[str, str]] = set()
@@ -880,6 +1624,14 @@ def list_chats() -> list[dict]:
         items.append(item)
 
     for item in _ide_chats():
+        add(item)
+    for item in _header_chats():
+        add(item)
+    for item in _search_rows():
+        add(item)
+    for item in _cloud_repo_chats():
+        add(item)
+    for item in _host_chats():
         add(item)
     for project, chat_id, path in _cursor_files():
         turns = parse_cursor(_read_lines(path))
@@ -951,6 +1703,8 @@ def list_chats() -> list[dict]:
         })
     for item in _collapse_claude(claude_items):
         add(item)
+    for item in _claude_web_chats():
+        add(item)
     items.sort(key=lambda item: item.get("updated") or "", reverse=True)
     return [_public(item) for item in items]
 
@@ -989,10 +1743,16 @@ def read_chat(source: str, chat_id: str) -> dict | None:
                 "updated": _ms_iso(meta.get("updatedAtMs") or meta.get("createdAtMs")) or _mtime(session),
                 "turns": turns,
             }
+        host = _read_host(chat_id)
+        if host:
+            return host
+        cached = _read_search(chat_id)
+        if cached:
+            return cached
         return ide
     located = _safe_file(source, chat_id)
     if not located:
-        return None
+        return _read_claude_web(chat_id)
     project, path = located
     rows = _read_lines(path)
     turns = parse_claude(rows)
