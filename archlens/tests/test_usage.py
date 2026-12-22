@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-from archlens import usage
+from archlens import signin, usage
 
 
 def test_cursor_answer_uses_the_pinned_model(tmp_path, monkeypatch):
@@ -10,8 +10,7 @@ def test_cursor_answer_uses_the_pinned_model(tmp_path, monkeypatch):
     monkeypatch.setenv("ARCHLENS_CURSOR_AGENT", str(fake))
     monkeypatch.setenv("ARCHLENS_USAGE", str(tmp_path / "usage.json"))
     monkeypatch.setattr(usage, "USAGE_PATH", tmp_path / "usage.json")
-    usage._status_cache = None
-    usage._claude_cache = None
+    signin.clear_status()
 
     status = usage.cursor_status()
     assert status["available"] is True
@@ -35,8 +34,8 @@ def test_claude_without_a_key_does_not_call_cursor(tmp_path, monkeypatch):
     monkeypatch.setattr(usage, "USAGE_PATH", tmp_path / "usage.json")
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.setattr(usage, "find_claude", lambda: None)
-    usage._status_cache = None
-    usage._claude_cache = None
+    monkeypatch.setattr(signin, "find_claude", lambda: None)
+    signin.clear_status()
     try:
         usage.complete("claude", "What changed?")
     except usage.UsageError as exc:

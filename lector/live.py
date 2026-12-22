@@ -74,7 +74,7 @@ def stream(source: str, chat_id: str, send, sleep=time.sleep) -> None:
             "first": turns[0]["n"] if turns else 0,
             "total": turns[-1]["n"] + 1 if turns else 0,
             "from": start,
-            "turns": [turn for turn in turns if start >= 0 and turn["n"] >= start],
+            "turns": chats.bare([turn for turn in turns if start >= 0 and turn["n"] >= start]),
         })
 
     while True:

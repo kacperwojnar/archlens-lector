@@ -87,7 +87,9 @@ Then open <http://127.0.0.1:7331>. **Usage** chooses where the lesson is billed:
 
 The local server opens on [the conversations](#conversations-with-agents-live); **Lessons** in the top bar goes to the lesson player and **Chats** goes back.
 
-The server answers `GET api/config`, streaming `POST api/generate`, `GET api/usage?provider=claude|cursor`, `POST api/login`, `GET api/chats`, `GET api/chats/<source>/<id>`, and `GET api/live?source=&id=`, a stream of server-sent events with the list of conversations and the open one as it grows. Usage for each source is kept separately in `~/.lector/usage.json`. Without Claude and without the local server, only the built-in sample lesson plays.
+**Sign in** opens the program's own page in the browser and waits until the program says that you are signed in; pressing it again opens the page once more. If it fails, the page shows what the program said. You can also run `agent login` or `claude auth login` in a terminal: Lector notices it when you come back to the page.
+
+The server answers `GET api/config`, streaming `POST api/generate`, `GET api/usage?provider=claude|cursor`, `POST api/login`, `GET api/chats`, `GET api/chats/<source>/<id>`, and `GET api/live?source=&id=`, a stream of server-sent events with the list of conversations and the open one as it grows. `api/map` and `/map/…` serve the [archlens map](#the-code-on-the-map) of a conversation's repository, and `api/packs…` what archlens sends. Usage for each source is kept separately in `~/.lector/usage.json`. Without Claude and without the local server, only the built-in sample lesson plays.
 
 ## Conversations with agents, live
 
@@ -120,6 +122,27 @@ place where every person and object stands for one real thing.
 - It plays by itself, with a voice if the browser has one for the language. **Another world** tries a different place.
 - The conversation keeps its place and its cast, so the next explanation continues in the same world.
 
+### The code on the map
+
+![This reply changed five places: they are marked on the map of the repository](../docs/images/lector-map-change.jpg)
+
+A conversation about code has a second place to be explained in: the [archlens](../archlens/) map of its repository. It never
+moves around, so after a few looks you know where things are. **Show on the map** under a reply (or `G`) opens it beside the
+chat at the places that this reply changed or named. While the agent works, its edits appear on the map about a second
+after it writes them.
+
+- **Explain on the map** and every question you ask there start an agent that reads the code, picks the level of
+  abstraction and draws it over the map: the road of one request, the states of a saga, who may do what, or its own idea.
+  Lector tells it step by step, with a voice and a moving picture. The first step is there after about 10 seconds.
+- **Lenses** above the map show the same code from one side at once, without a model: states, events, roles, one domain
+  object, this change.
+- **What the code confirms.** Each node and arrow is looked up in the code. The heading says how many were confirmed, and the
+  rest is marked. **In reality** gives the exact names; a click on a node goes to its place.
+- **Take me to an imagined place** turns the same step into a world, and **Tree** keeps both kinds of branches together.
+
+The map needs git and the parsers of archlens. When they are missing, Lector says so and installs them with one click, into
+`~/.archlens/lib`. The map opens only for repositories in which a conversation on this computer works.
+
 **The tree.** Every explanation is a branch. Ask further, pick one of the three suggested questions, or select words
 in a scene, and a new branch grows from where you are. **Tree** (`T`) shows them all; a mark under each reply
 leads back to its branches, and the trees are kept in the Park under *From chats*.
@@ -134,7 +157,7 @@ are written in the same language.
 | `Space` | play / pause | `←` `→` | previous / next scene |
 | `Q` | ask a question | `F` | full screen |
 | `M` | voice on / off | `/` | search conversations |
-| `Esc` | one step back | | |
+| `Esc` | one step back | `G` | the code on the map, and back |
 
 ## Lessons
 
@@ -310,10 +333,13 @@ not available (Claude Code without the artifacts connector), the skill prints th
   **Trace ▶** follows that path instead of asking a model to pick files. The header says "exact map from archlens".
 - **CHANGES card.** The change archlens explained (numbered places, the changed lines, why) shows above the map,
   with **Lesson about this change ▶**, which turns the diff into a narrated lesson. Changed entry points are marked.
-- **Ask Lector.** Pick cards, members and connections on the archlens map, ask by text or voice, and send. When
-  Lector is **installed as a desktop app** (Claude desktop app → *Install as app*) and connected once (Projects →
+- **The map beside a conversation**, with drawings that Lector tells: see [The code on the map](#the-code-on-the-map).
+- **Ask Lector.** Pick cards, members and connections on the archlens map, ask by text or voice, and send. The Lector
+  opened from `python lector/serve.py` takes it within a second, also from a background tab, and starts the lesson; if
+  Lector is closed, archlens starts it and opens the page. Something sent while a lesson is being written waits in the bar
+  *From the map* and in the Park. When Lector is **installed as a desktop app** (Claude desktop app → *Install as app*) and connected once (Projects →
   *Connect archlens*, allow full access), it watches `~/.archlens/outbox`, moves each pack to `outbox/sent` and
-  starts the lesson within two seconds. In the browser, `/to-lector` in Claude Code puts the packs in the inbox,
+  starts the lesson within two seconds. As an artifact in the browser, `/to-lector` in Claude Code puts the packs in the inbox,
   and an open Lector starts the newest one by itself.
 
 ![The project atlas from archlens, with the explained change and a lesson about it](../docs/images/lector-project-changes.jpg)
@@ -395,6 +421,8 @@ During a question: `1`–`4` rate it (or pick a prediction), `Enter` checks or c
 | project code | this browser's IndexedDB; never stored in the database |
 | conversations | read from the files of Claude Code and Cursor on your computer, never copied or changed |
 | explanations of conversations and their trees | this browser's `localStorage` (the 40 newest conversations); when Lector runs as an artifact, its database |
+| drawings on the map | `.git/archlens/drawings` of the repository, and the conversation's tree |
+| what archlens sends | `~/.archlens/outbox`, and `outbox/sent` once a Lector has taken it |
 | settings | this browser's `localStorage` |
 
 Only an outline of a project and the parts you open are sent to Claude. When you ask for an explanation, the part of the

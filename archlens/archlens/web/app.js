@@ -33,9 +33,11 @@ function el(tag, cls, html) {
   if (html != null) e.innerHTML = html;
   return e;
 }
-function toast(msg, kind = '', ms = 3500) {
+function toast(msg, kind = '', ms = 3500, link = null) {
   const t = $('#toast');
-  t.textContent = msg; t.className = 'toast ' + kind; t.hidden = false;
+  t.textContent = msg;
+  if (link) { const a = document.createElement('a'); a.href = link.url; a.target = 'lector'; a.textContent = link.text; t.append(' ', a); }
+  t.className = 'toast ' + kind; t.hidden = false;
   clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, ms);
 }
 function busy(on, text = 'Laying out…') { $('#busy').hidden = !on; $('#busyText').textContent = text; }
@@ -609,6 +611,8 @@ function renderMap(edges) {
   applyTransform();
   applySelection();
   prepareNotes();
+  Board.mapDrawn();
+  if (!S._fitted && Board.open) S._fitted = true;
   if (!S._fitted) { if (!(S.opts.notes && N.data && fitNotes())) fit(); S._fitted = true; }
 }
 function nameOf(id) {
@@ -712,6 +716,7 @@ function applyTransform() {
   const ls = k < 0.42 ? Math.min(9, 0.75 / k) : 1; // the map label counter-scales, up to nine times
   for (const l of S.dom.labels || []) l.el.style.transform = `translate(0,-100%) scale(${Math.max(1, Math.min(ls, l.room / l.natural))})`;
   scheduleNotes();
+  Board.thread();
 }
 function fit(boxes = null) {
   const port = $('#viewport').getBoundingClientRect();
@@ -1775,13 +1780,13 @@ function svgEl(tag, attrs) {
 function renderNotes() {
   N.raf = 0;
   const layer = $('#notes'), svg = $('#notesSvg');
-  const show = !!(S.view === 'map' && N.data && N.data.notes.length && S.boxes.size);
+  const show = !!(S.view === 'map' && N.data && N.data.notes.length && S.boxes.size && !Board.open);
   layer.hidden = !show;
   $('#world').classList.toggle('annotated', show);
-  const noside = show && !S.sideWanted;
+  const noside = (show || Board.open) && !S.sideWanted;
   if ($('#layout').classList.contains('noside') !== noside) {
     $('#layout').classList.toggle('noside', noside);
-    if (!S._sideFit) { S._sideFit = true; requestAnimationFrame(() => { S._sideFit = false; if (!(N.data && fitNotes())) fit(); }); }
+    if (!S._sideFit && !Board.open) { S._sideFit = true; requestAnimationFrame(() => { S._sideFit = false; if (!(N.data && fitNotes())) fit(); }); }
     return;
   }
   if (!show) return;
@@ -1894,8 +1899,10 @@ const Play = { on: false, i: 0, run: 0, anim: 0 };
 if (window.speechSynthesis) speechSynthesis.getVoices(); // voices load lazily; ask early so the first note has one
 function animateTo(target, ms = 750) {
   cancelAnimationFrame(Play.anim);
+  if (Play.landed) Play.landed(); // a flight that another one replaces has ended too
   const from = { ...S.tf }, t0 = performance.now();
   return new Promise(resolve => {
+    Play.landed = resolve;
     const step = now => {
       const p = Math.min(1, (now - t0) / ms), e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
       S.tf = { x: from.x + (target.x - from.x) * e, y: from.y + (target.y - from.y) * e, k: from.k + (target.k - from.k) * e };
@@ -2163,18 +2170,37 @@ async function sendPack(copyOnly) {
   if (copyOnly || !SERVER) { toast('Copied. Paste it into Lector → Explain code.', '', 5000); return; }
   let id;
   try {
-    const r = await fetch('api/outbox', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title, focus: q, lang, material }) });
+    const r = await fetch('api/outbox', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title, focus: q, lang, material, provider: $('#usageProvider').value }) });
     const d = await r.json(); if (!r.ok) throw new Error(d.error || r.statusText);
     id = d.id;
   } catch (err) { toast('Could not save: ' + err.message + ' (copied instead)', 'error', 6000); return; }
   $('#askQ').value = '';
-  toast('Sent to Lector…', '', 2500);
-  // the Lector app takes a pack within a couple of seconds; tell the person which way it went
-  for (let i = 0; i < 8; i++) {
-    await new Promise(r => setTimeout(r, 750));
-    try { const s = await (await fetch('api/outbox?id=' + encodeURIComponent(id))).json(); if (!s.pending) { toast('Lector took it — the lesson is starting there.', '', 5000); return; } } catch (_) { break; }
+  handOver(id);
+}
+/* The pack lies in the outbox. An open Lector takes it within a second; when none is open, the server starts one and this
+   page opens it. The toasts say which way it went. */
+async function handOver(id) {
+  const taken = async (tries) => {
+    for (let i = 0; i < tries; i++) {
+      await new Promise(r => setTimeout(r, 400));
+      try { if (!(await (await fetch('api/outbox?id=' + encodeURIComponent(id))).json()).pending) return true; } catch (_) { /* asked again */ }
+    }
+    return false;
+  };
+  toast('Sending to Lector…', '', 15000);
+  let lector = {};
+  try { lector = await (await fetch('api/lector', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).json(); } catch (_) { /* told below */ }
+  if (lector.pages && await taken(10)) { toast('Lector has it. The explanation is starting in its tab.', '', 7000); return; }
+  if (lector.url) {
+    if (window.open(lector.url, 'lector')) { if (await taken(25)) { toast('Lector has it. The explanation is starting in its tab.', '', 7000); return; } }
+    else {
+      toast('It waits in Lector.', '', 60000, { url: lector.url, text: 'Open Lector' }); // the browser blocked the new tab
+      if (await taken(140)) toast('Lector has it. The explanation is starting in its tab.', '', 7000);
+      return;
+    }
   }
-  toast('Waiting for Lector. Open the Lector app (installed from Claude), or run /to-lector in Claude Code. It is also copied: paste it into Lector → Explain code.', '', 10000);
+  if (await taken(5)) { toast('Lector has it. The explanation is starting there.', '', 7000); return; } // the installed app
+  toast((lector.why ? lector.why + '. ' : '') + 'It waits for Lector: open the Lector app installed from Claude, or run /to-lector in Claude Code. It is also copied: paste it into Lector → Explain code.', 'error', 15000);
 }
 // ---------------------------------------------------------------------------------------------------------
 // speak instead of typing: every field you can type a question or a search into has a microphone
@@ -2274,7 +2300,8 @@ async function loadScope(params, { keepView = false, quiet = false } = {}) {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || res.statusText);
     S.scope = params;
-    location.hash = new URLSearchParams(params).toString();
+    const hash = '#' + new URLSearchParams(params).toString();
+    if (Board.embed) history.replaceState(null, '', hash); else location.hash = hash; // inside another page this must not add steps to its Back button
     S.stamp = data.meta.stamp || null;
     setModel(data, keepView);
     if (quiet) toast('Files changed — map updated', '', 2000);
@@ -2313,7 +2340,7 @@ function setModel(model, keepView = false) {
   renderExplorer();
   if (S.sel.type || S.sel.module) renderInspector();
   if (S.view === 'flow') layoutFlow();
-  layoutMap();
+  S.laid = layoutMap().then(() => Board.load());
   const live = SERVER && S.scope && ['worktree', 'branch', 'none', 'staged'].includes(S.scope.scope) || (S.scope && S.scope.scope === 'range' && !S.scope.head);
   $('#live').hidden = !live;
 }
@@ -2324,8 +2351,9 @@ async function pollStamp() {
   try {
     const res = await fetch('api/stamp?' + new URLSearchParams(S.scope));
     if (!res.ok) return;
-    const { stamp } = await res.json();
+    const { stamp, drawings } = await res.json();
     if (S.stamp && stamp && stamp !== S.stamp) { S.stamp = stamp; await loadScope(S.scope, { keepView: true, quiet: true }); }
+    Board.poll(drawings);
   } catch (_) { /* server gone */ }
 }
 
@@ -2389,6 +2417,7 @@ async function chooseLook(id) {
   await layoutMap();
   if (S.view === 'flow') { S.flow.tf = null; await layoutFlow(); }
   if (!$('#right').hidden) renderInspector();
+  await Board.relook();
 }
 function wire() {
   attachPanZoom($('#viewport'), () => S.tf, applyTransform);
@@ -2410,7 +2439,7 @@ function wire() {
   window.addEventListener('pointermove', ev => { if (rs) document.documentElement.style.setProperty('--right-w', clamp(rs.w + rs.x - ev.clientX, 320, window.innerWidth * 0.75) + 'px'); });
   window.addEventListener('pointerup', () => { rs = null; });
   document.addEventListener('keydown', ev => {
-    if (ev.target.matches('input, select, textarea')) return;
+    if (ev.target.matches('input, select, textarea') || Board.key(ev)) return;
     if (ev.key === '/') { ev.preventDefault(); $('#search').focus(); }
     else if (ev.key === 'f' || ev.key === 'F') { if (S.view === 'map') fit(); else { S.flow.tf = null; layoutFlow(); } }
     else if (ev.key === 'c' || ev.key === 'C') { if (S.ix && S.ix.hasChanges) setFocus(!S.opts.focus); }
@@ -2421,7 +2450,7 @@ function wire() {
     else if (ev.key === 'ArrowLeft' && N.story) { ev.preventDefault(); N.story.querySelector('.prev').click(); }
     else if (ev.key === 'Escape') { if (Play.on) stopPlay(); else if (S.view === 'flow') setView('map'); else { S.storyStep = null; N.items.forEach(it => it.el.classList.remove('dimstep')); clearSelection(); scheduleNotes(); } }
   });
-  window.addEventListener('resize', () => { N.placedK = null; if (S.view === 'map' && !S.sel.type) fit(); scheduleNotes(); });
+  window.addEventListener('resize', () => { N.placedK = null; if (S.view === 'map' && !S.sel.type && !Board.open) fit(); scheduleNotes(); });
   wireInspector(); wireLeft(); wireSearch(); wireDisplay(); wireAsk();
   if ($('#lookSelect')) {
     applyLook(document.documentElement.dataset.look || 'current');
@@ -2448,51 +2477,65 @@ function syncUsage() {
   if (!sel || !note) return;
   const provider = sel.value === 'cursor' ? 'cursor' : 'claude';
   try { localStorage.setItem('archlens.usage', provider); } catch (_) { /* no storage */ }
-  fetch('api/config', { cache: 'no-store' }).then(r => r.json()).then(cfg => {
-    const info = cfg.providers && cfg.providers[provider];
-    if (provider === 'cursor') note.textContent = (info && info.label) || 'Grok 4.7 · Low · 256k';
-    else note.textContent = info && info.signedIn ? 'Claude plan' : 'Claude';
-    sel.title = info && !info.available && info.reason ? info.reason : 'Where answers are generated';
-    note.hidden = false;
-    const btn = $('#signIn');
-    if (btn) {
-      btn.hidden = !(info && !info.available);
-      btn.textContent = provider === 'cursor' ? 'Sign in to Cursor' : 'Sign in to Claude';
-      btn.dataset.provider = provider;
-    }
-  }).catch(() => { note.hidden = true; });
+  fetch('api/config', { cache: 'no-store' }).then(r => r.json()).then(showUsage).catch(() => { note.hidden = true; });
 }
+function showUsage(cfg) {
+  const sel = $('#usageProvider'), note = $('#usageNote'), btn = $('#signIn');
+  const provider = sel.value === 'cursor' ? 'cursor' : 'claude';
+  const info = cfg.providers && cfg.providers[provider], login = cfg.login && cfg.login[provider];
+  if (provider === 'cursor') note.textContent = (info && info.label) || 'Grok 4.7 · Low · 256k';
+  else note.textContent = info && info.signedIn ? 'Claude plan' : 'Claude';
+  sel.title = info && !info.available && info.reason ? info.reason : 'Where answers are generated';
+  note.hidden = false;
+  Sign.off = !!(info && !info.available);
+  if (btn) {
+    btn.hidden = !Sign.off;
+    btn.textContent = provider === 'cursor' ? 'Sign in to Cursor' : 'Sign in to Claude';
+    btn.dataset.provider = provider;
+  }
+  if (Sign.off && login && (login.state === 'installing' || login.state === 'waiting')) followSignIn(provider); // the page was reloaded meanwhile
+}
+/* Signing in happens in the browser, in the program's own page. The server asks the program whether it is done; this page
+   asks the server, one question after another, and says what is going on for as long as it lasts. */
+const Sign = { off: false, on: '', at: 0 };
+const askSign = () => fetch('api/login', { cache: 'no-store' }).then(r => r.json());
 function startSignIn() {
-  const btn = $('#signIn');
-  const provider = btn && btn.dataset.provider === 'cursor' ? 'cursor' : 'claude';
-  if (btn) btn.disabled = true;
+  const provider = $('#signIn').dataset.provider === 'cursor' ? 'cursor' : 'claude';
   fetch('api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provider }) })
     .then(r => r.json()).then(data => {
-      const state = data.login || {};
-      toast(state.url ? 'Finish signing in: ' + state.url : (state.detail || data.error || 'Sign-in started.'), 'info', 12000);
-      if (state.url) window.open(state.url, '_blank', 'noopener');
-      const timer = setInterval(() => {
-        fetch('api/login', { cache: 'no-store' }).then(r => r.json()).then(view => {
-          const info = view.providers && view.providers[provider];
-          const login = view.login && view.login[provider];
-          if (login && login.needsCode) {
-            const code = window.prompt('Paste the sign-in code from the browser');
-            if (code) fetch('api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provider, code }) });
-          }
-          if (info && info.available) {
-            clearInterval(timer);
-            if (btn) btn.disabled = false;
-            syncUsage();
-            toast(provider === 'cursor' ? 'Cursor is signed in.' : 'Claude is signed in.');
-          } else if (login && login.state === 'failed') {
-            clearInterval(timer);
-            if (btn) btn.disabled = false;
-            toast(login.detail || 'Sign-in failed.', 'error', 12000);
-          }
-        }).catch(() => {});
-      }, 1500);
-    }).catch(() => { if (btn) btn.disabled = false; toast('Sign-in did not start.', 'error'); });
+      if (!data.login) { toast(data.error || 'Sign-in did not start.', 'error', 8000); return; }
+      toast(data.login.detail, 'info', 8000);
+      followSignIn(provider);
+    }).catch(() => toast('Sign-in did not start.', 'error'));
 }
+async function followSignIn(provider) {
+  if (Sign.on === provider) return;
+  Sign.on = provider;
+  const name = provider === 'cursor' ? 'Cursor' : 'Claude';
+  let told = '', coded = false, lost = 0;
+  while (Sign.on === provider) {
+    await new Promise(r => setTimeout(r, 1200));
+    let view; try { view = await askSign(); lost = 0; } catch (_) { if (++lost > 5) break; continue; }
+    const info = view.providers && view.providers[provider], login = (view.login && view.login[provider]) || {};
+    if (info && info.available) { toast(name + ' is signed in.', '', 5000); showUsage(view); break; }
+    if (login.state === 'failed') { toast(login.detail || 'Sign-in failed.', 'error', 20000); showUsage(view); break; }
+    if (login.state !== 'installing' && login.state !== 'waiting') break;
+    const say = login.detail + (login.url ? ' If no page opened: ' + login.url : '');
+    if (say !== told) { told = say; toast(say, 'info', 20000); }
+    if (login.needsCode && !coded) {
+      coded = true;
+      const code = window.prompt('Paste the sign-in code from the browser');
+      if (code) fetch('api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provider, code }) }).catch(() => {});
+    }
+  }
+  Sign.on = '';
+}
+// signed in somewhere else, in a terminal or in Lector: noticed when the person comes back to this page
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !SERVER || !Sign.off || Sign.on || Date.now() - Sign.at < 5000) return;
+  Sign.at = Date.now();
+  askSign().then(showUsage).catch(() => {});
+});
 function zoomBy(f) {
   const port = (S.view === 'map' ? $('#viewport') : $('#flowview')).getBoundingClientRect();
   const tf = S.view === 'map' ? S.tf : S.flow.tf;
@@ -2502,7 +2545,38 @@ function zoomBy(f) {
   if (S.view === 'map') applyTransform(); else applyFlowTransform();
 }
 
+// the sheet of drawings over the map works with the map's own cards, camera and voice
+function cardPart(p) {
+  // the part of a card worth looking at: the member with the rows around it, or the head of the card
+  const b = S.boxes.get(p.t);
+  if (!b || !b.size) return targetRect({ type: p.t, member: p.m });
+  const G = geo(), i = p.m ? b.size.rows.findIndex(m => m.id === p.m) : -1;
+  if (i < 0) return { x: b.x, y: b.y, w: b.w, h: Math.min(b.h, 260) };
+  const y = b.y + G.head + (b.size.sub ? G.sub : 0) + i * G.row;
+  return { x: b.x, y: Math.max(b.y, y - 80), w: b.w, h: Math.min(b.y + b.h, y + 100) - Math.max(b.y, y - 80) };
+}
+function mountBoard() {
+  document.documentElement.classList.toggle('embed', Board.embed);
+  Board.mount({
+    el, esc, elk, collage, union, toast, server: !!SERVER, still: stillLook, scope: () => S.scope || {},
+    onMap: () => S.view === 'map' && S.boxes.size > 0,
+    card: id => S.dom.cards.get(id), row: id => S.dom.rows.get(id), rect: targetRect, screen: toScreen, frame: cardPart, ensureVisible, panZoom: attachPanZoom,
+    fly: (r, pad, k) => { const to = frameFor(r, pad, k); if (stillLook()) { S.tf = to; applyTransform(); return Promise.resolve(); } return animateTo(to, 700); },
+    line: (file, n) => linesOf(file)[n - 1] || '',
+    openCode: p => { if (p.m && S.ix.members.has(p.m)) selectMember(p.m); else if (S.ix.types.has(p.t)) selectType(p.t); },
+    picks: () => [...Pick.items.values()].filter(p => p.id).map(p => p.id),
+    provider: () => ($('#usageProvider') && $('#usageProvider').value) || 'claude',
+    changed: () => { if (S.view === 'flow' && Board.open) setView('map'); if (Board.open) $('#layout').classList.toggle('noside', !S.sideWanted); scheduleNotes(); },
+    speak: (text, lang) => speak(text, lang, Play.run), hush: () => { if (window.speechSynthesis) speechSynthesis.cancel(); },
+  });
+}
+let mapReady; const ready = new Promise(done => { mapReady = done; });
+// what a page that carries this one (Lector) may ask of the map
+window.Archlens = { board: Board, ready, look: chooseLook, load: params => (sameScope(params, S.scope) ? null : loadScope(params)), select: id => (S.ix.members.has(id) ? selectMember(id) : selectType(id)),
+  get laid() { return S.laid; }, get model() { return S.model; }, get scope() { return S.scope; } };
+
 async function start() {
+  mountBoard();
   wire();
   if (collage()) await printFonts();
   if (window.ARCHLENS_MODEL) {
@@ -2511,6 +2585,7 @@ async function start() {
     $('#scopeStatic').hidden = false;
     $('#scopeStatic').innerHTML = `<b>${esc(meta.label)}</b> · exported ${esc(meta.generatedAt)}`;
     setModel(window.ARCHLENS_MODEL);
+    mapReady();
     return;
   }
   if (!SERVER) { toast('No model: open this page through `archlens serve` or an exported file.', 'error', 20000); return; }
@@ -2544,6 +2619,7 @@ async function start() {
     loadScope(next);
   });
   await loadScope(params);
+  mapReady();
   setInterval(pollStamp, 2500);
 }
 start();

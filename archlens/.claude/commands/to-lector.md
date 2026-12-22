@@ -2,8 +2,8 @@
 description: Send the packs picked on the archlens map ("Ask Lector") to Lector's inbox
 ---
 
-Send the pending archlens packs to Lector. Use this when Lector runs in the browser; the installed Lector app takes
-them from the outbox by itself. Lector's artifact is given by the `LECTOR_ARTIFACT` environment variable (its id or its claude.ai link). If it is not set, ask the user for it.
+Send the pending archlens packs to Lector. Use this when Lector runs as an artifact in the browser; the local
+Lector (`python lector/serve.py`) and the installed app take them from the outbox by themselves. Lector's artifact is given by the `LECTOR_ARTIFACT` environment variable (its id or its claude.ai link). If it is not set, ask the user for it.
 
 1. From the archlens folder (the one with `pyproject.toml`) run `.venv\Scripts\archlens outbox`. It prints a JSON list of the
    packs in `~/.archlens/outbox`: `id`, `title`, `focus` (the question), `lang`, `material`, `createdAt`, `repo`.

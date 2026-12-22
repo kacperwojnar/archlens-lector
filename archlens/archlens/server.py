@@ -2,85 +2,62 @@
 change, and exposes a cheap stamp the page polls so the map follows local edits while you work."""
 from __future__ import annotations
 
-import hashlib
 import json
 import os
-import threading
 import time
+import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from .analyzer import build_model
-from .gitscope import GitError, git, list_branches, list_prs, repo_info, resolve_scope
-from .notes import load_notes, notes_path, outbox_add, outbox_pending, scope_key
+from . import drawings, open_lector
+from .agent_tools import Tools
+from .artist import Cancelled, Run
+from .gitscope import GitError, list_branches, list_prs
+from .notes import outbox_add, outbox_pending
+from .usage import UsageError
+from .workspace import LIVE_SCOPES, Workspace, scope_of, worktree_stamp  # noqa: F401  (worktree_stamp and LIVE_SCOPES are imported from here)
 
 WEB = os.path.join(os.path.dirname(__file__), "web")
-STATIC = {"/app.js": "application/javascript", "/press.js": "application/javascript", "/app.css": "text/css", "/looks.css": "text/css",
-          "/vendor/elk.bundled.js": "application/javascript"}
-LIVE_SCOPES = {"none", "worktree", "staged", "branch"}
+STATIC = {"/app.js": "application/javascript", "/board.js": "application/javascript", "/press.js": "application/javascript", "/app.css": "text/css",
+          "/looks.css": "text/css", "/vendor/elk.bundled.js": "application/javascript"}
+MAX_BODY = 2_000_000
+Answer = tuple[int, bytes, str]
 
 
-def worktree_stamp(root: str) -> str:
-    """Changes whenever HEAD moves, the index changes or a modified or untracked file is saved again."""
-    h = hashlib.sha1()
-    h.update(git(root, "rev-parse", "--verify", "--quiet", "HEAD", check=False))
-    status = git(root, "status", "--porcelain=v1", "-z", "--untracked-files=all")
-    h.update(status)
-    for token in status.decode("utf-8", "replace").split("\0"):
-        if len(token) > 3 and token[2] == " ":
-            try:
-                st = os.stat(os.path.join(root, token[3:]))
-                h.update(f"{st.st_mtime_ns}:{st.st_size}".encode())
-            except OSError:
-                pass
-    return h.hexdigest()[:16]
+def as_json(code: int, obj) -> Answer:
+    return code, json.dumps(obj, ensure_ascii=False).encode("utf-8"), "application/json"
+
+
+def same_site(headers) -> bool:
+    """False for a request that another web page sent to this computer."""
+    origin = headers.get("Origin")
+    return not origin or urlparse(origin).netloc == (headers.get("Host") or "")
 
 
 class App:
+    """The map of one repository: what its page, an agent and Lector ask for. It answers paths and knows nothing of sockets,
+    so the archlens server and Lector's server can both carry it."""
+
     def __init__(self, repo: str):
         self.repo = repo
-        self.info = repo_info(repo)
-        self.cache: dict[tuple, tuple[str, bytes]] = {}
-        self.lock = threading.Lock()
+        self.ws = Workspace(repo)
+        self.info = self.ws.info
+        self.bodies: dict[tuple, tuple[int, bytes]] = {}
+        self.runs: dict[str, Run] = {}
 
     def params(self, q: dict[str, list[str]]) -> dict:
-        p = {k: (v[0] if v else "") for k, v in q.items()}
-        return {"scope": p.get("scope") or "worktree", "pr": p.get("pr") or None, "base": p.get("base") or None,
-                "head": p.get("head") or None}
-
-    def stamp(self, p: dict) -> str:
-        live = p["scope"] in LIVE_SCOPES or (p["scope"] == "range" and not p["head"])
-        if not live or not self.info.is_git:
-            return "fixed"
-        return worktree_stamp(self.info.root)
-
-    def notes_stamp(self, p: dict) -> str:
-        if not self.info.is_git:
-            return ""
-        path = notes_path(self.info.root, scope_key(p["scope"], p["pr"], p["base"], p["head"]))
-        try:
-            return str(os.stat(path).st_mtime_ns) if path else ""
-        except OSError:
-            return ""
+        return scope_of({k: (v[0] if v else "") for k, v in q.items()})
 
     def model(self, p: dict) -> bytes:
+        data = self.ws.model(p)
         key = (p["scope"], p["pr"], p["base"], p["head"])
-        stamp = self.stamp(p) + ":" + self.notes_stamp(p)
-        with self.lock:
-            hit = self.cache.get(key)
-            if hit and hit[0] == stamp:
-                return hit[1]
-            info, scope = resolve_scope(self.repo, p["scope"], pr=int(p["pr"]) if p["pr"] else None,
-                                        base=p["base"], head=p["head"])
-            data = build_model(info, scope)
-            data["meta"]["stamp"] = stamp
-            from .enrich import attach
-
-            attach(data, info, scope, key=scope_key(p["scope"], p["pr"], p["base"], p["head"]))
-            body = json.dumps(data, ensure_ascii=False).encode("utf-8")
-            self.cache[key] = (stamp, body)
-            return body
+        hit = self.bodies.get(key)
+        if hit and hit[0] is data:
+            return hit[1]
+        body = json.dumps(data, ensure_ascii=False).encode("utf-8")
+        self.bodies[key] = (data, body)
+        return body
 
     def index(self) -> bytes:
         with open(os.path.join(WEB, "index.html"), encoding="utf-8") as fh:
@@ -88,13 +65,187 @@ class App:
         boot = json.dumps({"repo": self.info.name}).replace("<", "\\u003c")
         return html.replace("<!--ARCHLENS:HEAD-->", f"<script>window.ARCHLENS_SERVER = {boot};</script>").encode("utf-8")
 
+    # --- GET ---------------------------------------------------------------------------------------------
+    def get(self, path: str, q: dict[str, list[str]]) -> Answer:
+        first = lambda key, other="": (q.get(key) or [other])[0]
+        if path in ("/", "/index.html"):
+            return 200, self.index(), "text/html"
+        if path in STATIC:
+            with open(os.path.join(WEB, *path.strip("/").split("/")), "rb") as fh:
+                return 200, fh.read(), STATIC[path]
+        if path == "/api/config":
+            from .usage import config
+            return as_json(200, config())
+        if path == "/api/login":
+            from .signin import sign_in_state
+            return as_json(200, sign_in_state())
+        if path == "/api/usage":
+            from .usage import usage_view
+            return as_json(200, usage_view(first("provider") if first("provider") in ("claude", "cursor") else "cursor"))
+        if path == "/api/info":
+            info = self.info
+            return as_json(200, {"name": info.name, "root": info.root, "branch": info.branch, "isGit": info.is_git, "defaultBranch": info.default_branch,
+                                 "branches": list_branches(info.root) if info.is_git else [], "prs": list_prs(info.root) if info.is_git else []})
+        if path == "/api/outbox":
+            return as_json(200, {"pending": outbox_pending(first("id"))})
+        p = self.params(q)
+        if path == "/api/model":
+            return 200, self.model(p), "application/json"
+        if path == "/api/stamp":
+            return as_json(200, {"stamp": self.ws.full_stamp(p), "drawings": drawings.stamp(self.ws.root)})
+        if path == "/api/lenses":
+            return as_json(200, {"lenses": self.ws.lenses(p, first("lang", "en"))})
+        if path == "/api/lens":
+            got = self.ws.lens(p, first("id"), first("lang", "en"))
+            return as_json(200, got) if got else as_json(404, {"error": "This repository has nothing to show through that lens."})
+        if path == "/api/drawings":
+            return as_json(200, {"drawings": self.ws.drawings(p), "stamp": drawings.stamp(self.ws.root)})
+        if path == "/api/drawing":
+            got = self.ws.drawing(p, first("id"))
+            return as_json(200, got) if got else as_json(404, {"error": "This drawing is not on this computer."})
+        return 404, b"not found", "text/plain"
+
+    # --- POST --------------------------------------------------------------------------------------------
+    def post(self, path: str, q: dict[str, list[str]], item) -> Answer:
+        if path == "/mcp":
+            return self.mcp(q, item)
+        if not isinstance(item, dict):
+            return as_json(400, {"error": "a JSON object is expected"})
+        if path == "/api/login":
+            from .signin import start_login, submit_login_code
+            code = item.get("code")
+            try:
+                state = submit_login_code(str(item.get("provider") or ""), code) if isinstance(code, str) and code.strip() else start_login(str(item.get("provider") or ""))
+            except (ValueError, OSError) as exc:
+                return as_json(400, {"error": str(exc)})
+            return as_json(200, {"ok": True, "login": state})
+        if path == "/api/chat":
+            return self.chat(item)
+        if path == "/api/drawings":
+            raw = item.get("drawing")
+            return as_json(200, self.ws.draw(scope_of(item.get("scope") if isinstance(item.get("scope"), dict) else None), raw, "person"))
+        if path == "/api/drawings/check":  # a drawing somebody keeps elsewhere, checked against the code as it is now
+            return as_json(200, drawings.check(self.ws.look(scope_of(item.get("scope") if isinstance(item.get("scope"), dict) else None)), item.get("drawing")))
+        if path == "/api/drawings/remove":
+            return as_json(200, {"removed": drawings.remove(self.ws.root, str(item.get("id") or ""))})
+        if path == "/api/outbox":
+            if not isinstance(item.get("material"), str) or not item["material"].strip():
+                return as_json(400, {"error": "empty pack"})
+            keep = {k: str(item.get(k) or "")[:300] for k in ("title", "focus", "lang", "provider")}
+            keep["repo"] = self.info.name
+            keep.update(material=item["material"][:200_000], createdAt=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), status="new", source="archlens")
+            return as_json(200, {"id": outbox_add(self.info.root, keep)})
+        if path == "/api/lector":  # somebody has to read the outbox: see that Lector runs
+            return as_json(200, open_lector.ready())
+        return 404, b"not found", "text/plain"
+
+    def mcp(self, q: dict[str, list[str]], item) -> Answer:
+        """The agent's tools over HTTP. A run that this server started is told apart by its token."""
+        token = (q.get("run") or [""])[0]
+        run = self.runs.get(token)
+        if token and not run:
+            return as_json(404, {"error": "this run is over"})
+        tools = run.tools if run else Tools(self.ws, self.params(q))
+        got = [a for a in map(tools.handle, item) if a] if isinstance(item, list) else tools.handle(item)
+        return as_json(200, got) if got else (202, b"", "application/json")
+
+    def chat(self, item: dict) -> Answer:
+        from .explain import answer_question, change_answer
+        from .usage import complete
+
+        question = str(item.get("question") or "").strip()
+        model, look = self.ws.model(scope_of(item)), self.ws.look(scope_of(item))
+        places = look.asked(question)
+        answered = answer_question(model, question) or (answer_question(model, places[0]["name"]) if places else None)
+        facts = answered["answer"] if answered else (
+            "This question does not name a place in the model. Here is the current change.\n\n" + change_answer(model))
+        kind = (answered or {}).get("kind") or "change"
+        provider = item.get("provider") if item.get("provider") in ("claude", "cursor") else ""
+        if not provider:
+            return as_json(200, {"answer": facts, "kind": kind})
+        try:
+            text = complete(provider, "Answer this question about the architecture in a few sentences, in the language of the question. Say what the code does and why, "
+                            "in plain words. Use only the facts and the code below. Do not invent names.\n\n"
+                            "Question: " + question + "\n\nFacts:\n" + facts + ("\n\nCode:\n" + look.source(places) if places else ""))
+        except UsageError as exc:
+            return as_json(200, {"answer": facts, "kind": kind, "provider": provider, "note": str(exc)})
+        return as_json(200, {"answer": text, "kind": "model", "provider": provider})
+
+    # --- an agent draws ----------------------------------------------------------------------------------
+    def draw(self, item: dict, mcp_url: str, send) -> None:
+        """Runs an agent that explains by drawing. send(dict) carries what it reads, its drafts and the checked drawing."""
+        run = Run(self.ws, scope_of(item.get("scope") if isinstance(item.get("scope"), dict) else None), item, send)
+        self.runs[run.token] = run
+        try:
+            run.go("cursor" if item.get("provider") == "cursor" else "claude", "best" if item.get("tier") == "best" else "standard", mcp_url)
+        except Cancelled:
+            return
+        except (UsageError, GitError, ValueError) as exc:
+            try:
+                run.send({"error": str(exc)})
+            except Cancelled:
+                return
+        finally:
+            run.cancelled.set()
+            self.runs.pop(run.token, None)
+
+
+def answer_get(app: App, path: str, q: dict[str, list[str]]) -> Answer:
+    """app.get, with an error as an answer the page can show."""
+    try:
+        return app.get(path, q)
+    except GitError as exc:
+        return as_json(400, {"error": str(exc)})
+    except (ValueError, KeyError) as exc:
+        return as_json(400, {"error": f"bad request: {exc}"})
+    except Exception as exc:  # surface analysis bugs in the page instead of a dropped connection
+        import traceback
+
+        traceback.print_exc()
+        return as_json(500, {"error": f"{type(exc).__name__}: {exc}"})
+
+
+def serve_post(handler: BaseHTTPRequestHandler, app: App, path: str, q: dict[str, list[str]], prefix: str = "") -> Answer | None:
+    """Reads the body and answers it; None when the answer was streamed by this call."""
+    size = int(handler.headers.get("Content-Length") or 0)
+    if size > MAX_BODY:
+        handler.close_connection = True
+        return as_json(413, {"error": "request too large"})
+    raw = handler.rfile.read(size)
+    if not same_site(handler.headers):
+        return as_json(403, {"error": "this request came from another page"})
+    try:
+        item = json.loads(raw or b"{}")
+        if path != "/api/draw":
+            return app.post(path, q, item)
+    except (ValueError, RuntimeError, GitError) as exc:
+        return as_json(400, {"error": str(exc)})
+    if not isinstance(item, dict):
+        return as_json(400, {"error": "a JSON object is expected"})
+    handler.close_connection = True
+    handler.send_response(200)
+    handler.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
+    handler.send_header("Cache-Control", "no-store")
+    handler.send_header("Connection", "close")
+    handler.end_headers()
+
+    def send(event: dict) -> None:
+        handler.wfile.write(json.dumps(event, ensure_ascii=False).encode("utf-8") + b"\n")
+        handler.wfile.flush()
+
+    host, port = handler.server.server_address[:2]
+    host = "127.0.0.1" if host in ("0.0.0.0", "", "::") else f"[{host}]" if ":" in host else host
+    app.draw(item, f"http://{host}:{port}{prefix}/mcp", send)
+    return None
+
 
 def make_handler(app: App):
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, fmt, *args):  # quiet: the terminal shows only errors
             return
 
-        def send(self, code: int, body: bytes, ctype: str) -> None:
+        def send(self, answer: Answer) -> None:
+            code, body, ctype = answer
             self.send_response(code)
             self.send_header("Content-Type", ctype + ("; charset=utf-8" if ctype.startswith(("text", "application/j")) else ""))
             self.send_header("Content-Length", str(len(body)))
@@ -102,115 +253,15 @@ def make_handler(app: App):
             self.end_headers()
             self.wfile.write(body)
 
-        def json(self, code: int, obj) -> None:
-            self.send(code, json.dumps(obj, ensure_ascii=False).encode("utf-8"), "application/json")
-
-        def do_POST(self):  # noqa: N802
-            try:
-                path = urlparse(self.path).path
-                if path == "/api/login":
-                    size = int(self.headers.get("Content-Length") or 0)
-                    item = json.loads(self.rfile.read(size) or b"{}")
-                    from .usage import UsageError, start_login, submit_login_code
-                    provider = item.get("provider") if isinstance(item, dict) else ""
-                    try:
-                        if isinstance(item, dict) and isinstance(item.get("code"), str) and item.get("code").strip():
-                            state = submit_login_code(str(provider), item["code"])
-                        else:
-                            state = start_login(str(provider))
-                    except UsageError as exc:
-                        return self.json(400, {"error": str(exc)})
-                    return self.json(200, {"ok": True, "login": state})
-                if path == "/api/chat":
-                    size = int(self.headers.get("Content-Length") or 0)
-                    item = json.loads(self.rfile.read(size) or b"{}")
-                    question = str(item.get("question") or "").strip()
-                    from .explain import answer_question
-
-                    scope = str(item.get("scope") or "worktree")
-                    model = json.loads(app.model({"scope": scope, "pr": item.get("pr"), "base": item.get("base"),
-                                                  "head": item.get("head")}))
-                    answered = answer_question(model, question)
-                    from .explain import change_answer
-                    facts = answered["answer"] if answered else (
-                        "This question does not name a place in the model. Here is the current change.\n\n"
-                        + change_answer(model))
-                    provider = item.get("provider") if item.get("provider") in ("claude", "cursor") else ""
-                    if provider:
-                        from .usage import UsageError, complete
-                        prompt = (
-                            "Answer this question about the architecture in a few sentences. "
-                            "Use only the facts below. Do not invent names.\n\n"
-                            "Question: " + question + "\n\nFacts:\n" + facts
-                        )
-                        try:
-                            text = complete(provider, prompt)
-                            return self.json(200, {"answer": text, "kind": "model", "provider": provider})
-                        except UsageError as exc:
-                            return self.json(200, {"answer": facts, "kind": (answered or {}).get("kind") or "change",
-                                                   "provider": provider, "note": str(exc)})
-                    return self.json(200, {"answer": facts, "kind": (answered or {}).get("kind") or "change"})
-                if path != "/api/outbox":
-                    return self.send(404, b"not found", "text/plain")
-                size = int(self.headers.get("Content-Length") or 0)
-                if size > 2_000_000:
-                    return self.json(413, {"error": "pack too large"})
-                item = json.loads(self.rfile.read(size) or b"{}")
-                if not isinstance(item.get("material"), str) or not item["material"].strip():
-                    return self.json(400, {"error": "empty pack"})
-                keep = {k: str(item.get(k) or "")[:300] for k in ("title", "focus", "lang")}
-                keep["repo"] = app.info.name
-                keep.update(material=item["material"][:200_000], createdAt=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), status="new", source="archlens")
-                self.json(200, {"id": outbox_add(app.info.root, keep)})
-            except (ValueError, RuntimeError) as exc:
-                self.json(400, {"error": str(exc)})
-
         def do_GET(self):  # noqa: N802 (http.server API)
             url = urlparse(self.path)
-            q = parse_qs(url.query)
-            try:
-                if url.path in ("/", "/index.html"):
-                    self.send(200, app.index(), "text/html")
-                elif url.path in STATIC:
-                    with open(os.path.join(WEB, *url.path.strip("/").split("/")), "rb") as fh:
-                        self.send(200, fh.read(), STATIC[url.path])
-                elif url.path == "/api/config":
-                    from .usage import config
-                    self.json(200, config())
-                elif url.path == "/api/login":
-                    from .usage import clear_status, config, login_view
-                    clear_status()
-                    self.json(200, {"ok": True, "login": login_view(), "providers": config()["providers"]})
-                elif url.path == "/api/usage":
-                    from .usage import usage_view
-                    provider = (q.get("provider") or ["cursor"])[0]
-                    if provider not in ("claude", "cursor"):
-                        provider = "cursor"
-                    self.json(200, usage_view(provider))
-                elif url.path == "/api/info":
-                    info = app.info
-                    self.json(200, {"name": info.name, "root": info.root, "branch": info.branch, "isGit": info.is_git,
-                                    "defaultBranch": info.default_branch,
-                                    "branches": list_branches(info.root) if info.is_git else [],
-                                    "prs": list_prs(info.root) if info.is_git else []})
-                elif url.path == "/api/model":
-                    self.send(200, app.model(app.params(q)), "application/json")
-                elif url.path == "/api/outbox":
-                    self.json(200, {"pending": outbox_pending((q.get("id") or [""])[0])})
-                elif url.path == "/api/stamp":
-                    p = app.params(q)
-                    self.json(200, {"stamp": app.stamp(p) + ":" + app.notes_stamp(p)})
-                else:
-                    self.send(404, b"not found", "text/plain")
-            except GitError as exc:
-                self.json(400, {"error": str(exc)})
-            except (ValueError, KeyError) as exc:
-                self.json(400, {"error": f"bad request: {exc}"})
-            except Exception as exc:  # surface analysis bugs in the page instead of a dropped connection
-                import traceback
+            self.send(answer_get(app, url.path, parse_qs(url.query)))
 
-                traceback.print_exc()
-                self.json(500, {"error": f"{type(exc).__name__}: {exc}"})
+        def do_POST(self):  # noqa: N802
+            url = urlparse(self.path)
+            answer = serve_post(self, app, url.path, parse_qs(url.query))
+            if answer:
+                self.send(answer)
 
     return Handler
 

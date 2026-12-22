@@ -10,6 +10,12 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import serve
+import signin
+
+
+def use_claude(monkeypatch, program):
+    for module in (serve, signin):
+        monkeypatch.setattr(module, "find_claude", lambda: program)
 
 
 @pytest.fixture
@@ -18,10 +24,10 @@ def server(tmp_path, monkeypatch):
     monkeypatch.setenv("LECTOR_CURSOR_AGENT", str(fake))
     monkeypatch.setenv("LECTOR_USAGE", str(tmp_path / "usage.json"))
     monkeypatch.setattr(serve, "USAGE_PATH", tmp_path / "usage.json")
-    monkeypatch.setattr(serve, "find_claude", lambda: None)
+    use_claude(monkeypatch, None)
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-    serve._status_cache = None
-    serve._claude_cache = None
+    signin.clear_status()
+    signin._logins.clear()
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), serve.Handler)
     thread = threading.Thread(target=httpd.serve_forever, daemon=True)
     thread.start()
@@ -93,8 +99,8 @@ def test_cursor_generate_streams_text_and_records_usage(server):
 def test_claude_without_sign_in_does_not_call_cursor(server, monkeypatch):
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.delenv("LECTOR_CLAUDE", raising=False)
-    monkeypatch.setattr(serve, "find_claude", lambda: None)
-    serve._claude_cache = None
+    use_claude(monkeypatch, None)
+    signin.clear_status()
     status, body = post(server, "/api/generate", {"prompt": "Say hello", "provider": "claude"})
     assert status == 502
     assert "Sign in to Claude" in body
@@ -108,8 +114,8 @@ def test_claude_cli_generate_uses_the_signed_in_plan(server, tmp_path, monkeypat
     mark = tmp_path / "signed"
     mark.write_text("1", encoding="utf-8")
     monkeypatch.setenv("LECTOR_FAKE_CLAUDE_MARK", str(mark))
-    monkeypatch.setattr(serve, "find_claude", lambda: str(fake))
-    serve._claude_cache = None
+    use_claude(monkeypatch, str(fake))
+    signin.clear_status()
     status, body = post(server, "/api/generate", {"prompt": "Say hello", "provider": "claude", "tier": "quick"})
     assert status == 200
     assert "Hello from Claude" in body
