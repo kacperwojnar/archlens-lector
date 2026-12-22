@@ -1,3 +1,5 @@
+![Six moving pictures from Lector: a queue on a belt, one message sent to three places, a race, a gate, an agent loop, and JSON turning into an object](../docs/images/moving-pictures.gif)
+
 # Lector
 
 A narrated, visual lesson player. You give it a topic, a piece of code, a `git diff`, a whole project folder or the
@@ -7,19 +9,23 @@ it is about light up, the exact words are highlighted, the code line being read 
 picture changes with the sentence. Slides advance on their own.
 
 It is tuned for .NET engineers (C#, ASP.NET Core, EF Core, DI, Azure) who are learning AI and machine learning and
-want to understand code and applications quickly. It also works well on **AR glasses**: the background is pure
-black, which such glasses show as transparent, so only the text and drawings float in front of you.
+want to understand code and applications quickly.
 
-![A slide: diagram, bullets and the live picture for the sentence being read](../docs/images/lector-slide.jpg)
+Lessons are printed in **Collage**, the look Lector shares with archlens: cream paper, black engraving and flat grainy
+inks, a new pair on every slide. See [The look](#the-look).
+
+![A slide: the title and bullets on the left with a live picture, the printed diagram on the right, the narration under it](../docs/images/lector-slide.jpg)
 
 ## Contents
 
 - [Running it](#running-it)
 - [Lessons](#lessons)
+- [The look](#the-look)
 - [Moving pictures](#moving-pictures)
 - [Going deeper: branches, the topic tree and quick answers](#going-deeper-branches-the-topic-tree-and-quick-answers)
 - [Explaining code](#explaining-code)
 - [Projects: the atlas of a whole application](#projects-the-atlas-of-a-whole-application)
+- [Chats](#chats)
 - [Lessons from chats: /tolearn](#lessons-from-chats-tolearn)
 - [archlens](#archlens)
 - [Park, patterns and notes](#park-patterns-and-notes)
@@ -71,8 +77,6 @@ Then open <http://127.0.0.1:7331>. **Usage** chooses where the lesson is billed:
 - **Claude**: your Claude plan when the page runs inside Claude. From the local server, use **Sign in to Claude**. That installs Claude Code if needed and opens the browser sign-in. A signed-in Claude plan is used first. `ANTHROPIC_API_KEY` is used only when Claude Code is not signed in.
 - **Cursor**: the signed-in Cursor plan. Use **Sign in to Cursor**. That installs the Cursor CLI if needed and opens the browser sign-in. Cursor always uses **Grok 4.7**, effort **low**, context **256k**. The page shows that model and hides the Standard/Best choice.
 
-**Chats** lists Cursor editor chats, Cursor agent sessions, Cursor CLI chats, Claude Code conversations from the CLI and Claude Desktop, and the Claude chat list cached by the browser. A resumed Claude session is shown once, as the longer conversation. Subagent logs and tool dumps stay out of the list. Each prompt and agent reply starts folded. Tool calls stay folded under the reply. **Przetłumacz** translates an agent reply into Polish with the Usage source selected above.
-
 The server answers `GET api/config`, streaming `POST api/generate`, `GET api/usage?provider=claude|cursor`, `POST api/login`, and `GET api/chats`. Usage for each source is kept separately in `~/.lector/usage.json`. Without Claude and without the local server, only the built-in sample lesson plays.
 
 ## Lessons
@@ -93,10 +97,11 @@ time it appears, and ends with a recap. Code on slides is C# unless another lang
 SDKs). The prompt forbids inventing APIs or numbers.
 
 **On screen**
-- The **diagram** is drawn by Claude as SVG in a fixed, flat style: boxes, circles, arrows, short labels and a set
-  of 25 pictograms (database, queue, model, vector, cache, user…). Each bullet owns one group of the drawing.
+- The **diagram** starts as a plain drawing by Claude: boxes, circles, arrows, short labels and a set of 29
+  pictograms (database, queue, model, vector, cache, user…). Lector then prints it: boxes become cut paper, arrows
+  become pen lines, and named things get an engraving beside them. Each bullet owns one group of the drawing.
 - While the narrator speaks, the camera **zooms** to the part being explained, the **exact words** of the bullet
-  are swept with a highlight, and the **live picture** under the bullets shows the concrete thing the sentence
+  are marked, and the **live picture** under the bullets shows the concrete thing the sentence
   says. When the sentence says how something works, the picture moves: a request passes through middleware, a
   queue drains, a breaker trips (see [Moving pictures](#moving-pictures)). Otherwise it is a still: a flow of
   steps, bars comparing amounts, one number that matters, a row of tokens, points on a plane (embeddings), a new
@@ -106,6 +111,30 @@ SDKs). The prompt forbids inventing APIs or numbers.
 - **Next:** the last slide offers three follow-up questions, which grow the tree when clicked.
 
 ![A slide with code; the live picture under it shows the call the model asks for](../docs/images/lector-code-slide.jpg)
+
+## The look
+
+Collage is the main look, and everything in Lector is designed for it: slides, the tree, the Park, project maps, the
+gallery and the phone layout.
+
+- **Diagrams are printed.** A slide uses two inks out of twelve, with a third one as a large shape behind the drawing.
+  The next slide gets another pair.
+- **Figures name things.** 63 engravings (an eye for a model, a shoal for a queue, a gateway for an API) are drawn and
+  animated in code, frame by frame. None is a copied picture.
+- **The page stays black on paper**, so colour always belongs to a drawing. The narration never names a colour, because
+  the same slide can be printed in other inks.
+- **Reduced motion** is respected: every picture then shows its end state.
+
+The Look list has four side looks. They recolour the page and draw the pictures in one flat style:
+
+| look | for |
+| --- | --- |
+| **Classic** | AR glasses: the background is pure black, which such glasses show as transparent. *Learning → Classic background* switches it to dark grey for reading code. |
+| **Porcelain** | a light, quiet page |
+| **Graphite** | a dark, low-contrast page |
+| **Two inks** | navy and coral on a pale page |
+
+The inks, the type, the rules and how to add a figure are in [docs/collage.md](../docs/collage.md).
 
 ## Moving pictures
 
@@ -127,7 +156,7 @@ own example (`user 42`, `Redis`, `429`) in the lesson's language. There are thre
    into another).
 3. **Scenes**: when nothing above fits, the model composes its own. Up to 7 nodes on a 5×3 grid, each with an
    optional pictogram, then up to 10 steps played in order and looped: `go` moves a labelled token along nodes
-   (`back` returns it, `wait` parks it before the last node), `hit` turns a node to a colour to show a new state,
+   (`back` returns it, `wait` parks it before the last node), `hit` reprints a node in another ink to show a new state,
    and `mark` puts a badge on a node (✓, ✗, a count, one word). Steps marked `and` run together.
    ```json
    {"scene": {"n": [{"id": "api", "l": "API", "i": "api", "at": [0, 1]}, {"id": "db", "l": "SQL", "i": "db", "at": [4, 1]}],
@@ -138,12 +167,12 @@ Every picture is drawn by Lector itself from that data; the model never writes a
 SVG SMIL and stop for `prefers-reduced-motion`, which shows the end state instead. **Patterns → Moving
 pictures** plays every ready scene, with a button for a lesson on each.
 
-In the **Collage** look the same data goes through a small printing press. It picks one of 54 stagings for the 20
-forms (a queue can be a belt, stairs or a waiting line), then a ground, tickets, a rhythm, a route, a frame and a
-pair of inks: more than 250,000 ways to print each scene. The choice follows from the content, so a slide always
-looks the same when you come back to it, and **Print it another way** makes a new one. 63 engraved figures (an
-eye, a gateway, a shoal, a lighthouse) are drawn and animated in code, frame by frame; none is a copied picture.
-In the other looks the pictures keep one flat style, four colours on black.
+That data then goes through a small printing press. It picks one of 54 stagings for the 20 forms (a queue can be a
+belt, stairs or a waiting line), then a ground, tickets, a rhythm, a route, a frame and a pair of inks: more than
+250,000 ways to print each scene. The choice follows from the content, so a slide always looks the same when you come
+back to it, and **Print it another way** makes a new one.
+
+![The gallery of moving pictures, each with a lesson and another print](../docs/images/lector-moving-pictures.jpg)
 
 ## Going deeper: branches, the topic tree and quick answers
 
@@ -197,6 +226,17 @@ The atlas is saved; the code has to be added again on another device.
 
 ![Entry points with Trace, the glossary and the patterns of a project mapped by archlens](../docs/images/lector-project-atlas.jpg)
 
+## Chats
+
+With the local server (`python lector/serve.py`), **Chats** lists the conversations on this computer:
+
+- Cursor editor chats, Cursor agent and cloud sessions, and Cursor CLI chats;
+- Claude Code conversations from the CLI and Claude Desktop, and the Claude chat list cached by the browser.
+
+Search by title or project, or filter by source, project and time. A resumed Claude session is shown once, as the longer
+conversation; subagent logs and tool dumps stay out of the list. Prompts, replies and tool calls start folded.
+**Przetłumacz** translates a reply into Polish with the selected Usage source.
+
 ## Lessons from chats: /tolearn
 
 Nothing outside a claude.ai chat can read it, so the chat sends its own topic. The [`tolearn`](tolearn/) skill does
@@ -237,7 +277,7 @@ not available (Claude Code without the artifacts connector), the skill prints th
   questions and a mastery bar. A *Trees* mode shows every lesson as a tree.
 - **Patterns** collects every design pattern found in your code lessons and project atlases: where it occurs in
   *your* code and why, with **Explain this pattern** for a lesson on it. Its **Moving pictures** tab plays the
-  43 ready scenes.
+  140 ready scenes and the 20 forms.
 - **Delete** is on every lesson in the Park, on chats not started yet, on projects (Projects → your projects) and,
   as **Delete branch**, in the path above a branch's title. Every deletion can be taken back with **Undo** for
   10 seconds.
@@ -260,7 +300,7 @@ Learning games: Off**) or one by one. Each follows a well-studied effect:
 
 The slides themselves follow multimedia-learning principles: one idea per slide (segmenting), the spoken word
 and the part of the picture lit up together (signaling, temporal contiguity), narration instead of on-screen text
-(modality), and flat drawings without decoration (coherence).
+(modality), and pictures that show the thing being said rather than decorate it (coherence).
 
 ## Voice, captions and focus mode
 
@@ -274,16 +314,10 @@ and the part of the picture lit up together (signaling, temporal contiguity), na
 - **Captions** (`C`): the narration under the slide, the current sentence highlighted. Auto: on for English
   lessons, off for others.
 - **Focus mode** (`F`): the top menu disappears, text grows, the bottom bar hides and comes back only when the
-  mouse goes to the bottom of the screen. `H` hides the bar for good. On AR glasses: open Lector in its own tab,
-  press F11, then F.
-- **Looks**: the Look list in the opening bar. **Collage** is the default: cream paper, black engraving and flat
-  grainy inks, a different pair on every slide. Slide diagrams are reprinted in it too: boxes become cut paper,
-  arrows become pen lines and named parts get a figure. The page itself stays black on paper, so colour always
-  belongs to a drawing. Porcelain, Graphite, Two inks and Current are still there. For AR glasses choose Current:
-  its black background is see-through, cream paper is not.
-- **Themes**: Learning → Theme. Focus is the default. Review is brighter, for reading code. The opening bar keeps
-  Teach me and Explain code in front; Park, Projects, Patterns, Review and Learning sit under More. If a lesson
-  was left unfinished, Continue resumes that slide.
+  mouse goes to the bottom of the screen. `H` hides the bar for good. On AR glasses: choose the Classic look, open
+  Lector in its own tab, press F11, then F.
+- **The opening bar** keeps Teach me, Explain code and Chats in front; Park, Projects, Patterns, Review and Learning
+  sit under More. If a lesson was left unfinished, Continue resumes that slide.
 
 ## Keyboard
 
