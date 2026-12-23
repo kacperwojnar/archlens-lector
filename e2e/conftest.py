@@ -227,6 +227,7 @@ def visit(chromium, request):
         context.route(lambda u: "127.0.0.1" not in u, lambda route: route.abort())  # nothing goes out
         if storage:
             context.add_init_script("for (const [k, v] of Object.entries(%s)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v)" % json.dumps(storage))
+        context.set_default_timeout(8000)
         page = context.new_page()
         page.on("pageerror", lambda err: errors.append(str(err)))
         page.goto(url)

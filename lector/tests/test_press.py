@@ -81,3 +81,19 @@ def test_the_lesson_prompts_teach_with_the_same_craft():
     assert "const CRAFT=" in page and page.count("${CRAFT}") >= 2
     for field in ("kick", "pull", "aha", "by"):
         assert f'"{field}"' in page
+
+
+@pytest.mark.parametrize("name", ["lector", "archlens"])
+def test_the_scripts_of_the_page_can_be_read(name, tmp_path):
+    """One word declared twice stops the whole page, and nothing else would notice before a browser does."""
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed")
+    if name == "lector":
+        page = sync_press.PAGE.read_text(encoding="utf-8")
+        code = "\n;\n".join(part.split("</script>", 1)[0] for part in page.split("<script>")[1:])
+    else:
+        code = "\n;\n".join(sync_press.SOURCE.with_name(part + ".js").read_text(encoding="utf-8") for part in ("press", "mind", "fresh", "words", "board", "app"))
+    (tmp_path / "page.js").write_text(code, encoding="utf-8")
+    out = subprocess.run([node, "--check", str(tmp_path / "page.js")], capture_output=True, text=True, encoding="utf-8", timeout=30)
+    assert out.returncode == 0, out.stderr[-800:]

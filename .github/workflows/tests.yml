@@ -23,13 +23,13 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
         python: ["3.10", "3.13"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
           cache: pip
           cache-dependency-path: archlens/pyproject.toml
-      - run: python -m pip install -e "./archlens[test]" pytest-xdist
+      - run: python -m pip install -e "./archlens[test]" pytest-xdist pytest-github-actions-annotate-failures
       - name: archlens
         run: python -m pytest -q -n auto
         working-directory: archlens
@@ -49,13 +49,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
           cache: pip
           cache-dependency-path: archlens/pyproject.toml
-      - run: python -m pip install -e "./archlens[test]" pytest-xdist playwright
+      - run: python -m pip install -e "./archlens[test]" pytest-xdist pytest-github-actions-annotate-failures playwright
       - run: python -m playwright install --with-deps chromium
       - run: mkdir -p shots && python -m pytest -q e2e -n auto
         env:

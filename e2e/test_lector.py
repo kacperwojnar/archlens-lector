@@ -1,4 +1,6 @@
+import os
 import re
+from pathlib import Path
 
 from playwright.sync_api import expect
 
@@ -56,3 +58,28 @@ def test_an_update_that_failed_says_why(apps, visit):
     page.goto(apps.lector + "/#settings")
     page.locator("#verRow button").click()
     expect(page.locator("#verRow")).to_contain_text("Port 7331 zajmuje inny program")
+
+
+def test_a_word_said_in_an_answer_finds_the_conversation_and_opens_it_there(apps, visit):
+    page = visit(apps.lector + "/")
+    rows = page.locator("#tkList .tk-row")
+    expect(rows).to_have_count(5)
+    page.locator("#chatQ").fill("latarnia morska")
+    expect(rows).to_have_count(1)
+    expect(rows.first.locator("q mark")).to_have_text("latarnia morska")
+    page.locator("#chatQ").fill("idempotencji")  # it is in an answer, not in a title
+    expect(rows).to_have_count(1)
+    expect(rows.first).to_contain_text("Dlaczego zwrot")
+    page.locator("#chatQ").press("Enter")
+    expect(page.locator("#tkSeek")).to_contain_text("1 z 1")
+    expect(page.locator("#tkTurns")).to_contain_text("klucz idempotencji")
+    assert page.evaluate("[...CSS.highlights.get('found')].map(String)") == ["idempotencji"]
+    page.locator("#chatQ").fill("zwrot")
+    page.locator("#chatQ").press("Enter")
+    expect(page.locator("#tkSeek")).to_contain_text(re.compile("z 2"))
+    page.locator("#tkSeek button").first.click()
+    page.screenshot(path=str(Path(os.environ["E2E_SHOTS"]) / "find.png")) if os.environ.get("E2E_SHOTS") else None
+    page.locator("#chatQ").fill("nie ma takiego słowa")
+    expect(rows).to_have_count(0)
+    page.locator("#chatQ").press("Escape")
+    expect(rows).to_have_count(5)

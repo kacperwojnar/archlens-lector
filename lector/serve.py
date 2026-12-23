@@ -24,6 +24,7 @@ from urllib.parse import parse_qs, urlparse
 
 import chats
 import exports
+import find
 import live
 import maps
 import packs
@@ -586,6 +587,9 @@ class Handler(OwnNames, BaseHTTPRequestHandler):
             return
         if url.path == "/api/chats":
             self.send_json(200, {"ok": True, "chats": chats.list_chats()})
+            return
+        if url.path == "/api/find":  # what was said, in all conversations
+            self.send_json(200, {"ok": True, **find.search((parse_qs(url.query).get("q") or [""])[0][:200])})
             return
         if url.path == "/api/chat-sources":  # how many conversations come from where, and what could not be read
             self.send_json(200, {"ok": True, "sources": chats.report()})
