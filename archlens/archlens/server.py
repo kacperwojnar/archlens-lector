@@ -14,6 +14,7 @@ from . import drawings, open_lector
 from .agent_tools import Tools
 from .artist import Cancelled, Run
 from .gitscope import GitError, list_branches, list_prs
+from .hosts import OwnNames
 from .notes import outbox_add, outbox_pending
 from .usage import UsageError
 from .workspace import LIVE_SCOPES, Workspace, scope_of, worktree_stamp  # noqa: F401  (worktree_stamp and LIVE_SCOPES are imported from here)
@@ -239,8 +240,12 @@ def serve_post(handler: BaseHTTPRequestHandler, app: App, path: str, q: dict[str
     return None
 
 
-def make_handler(app: App):
-    class Handler(BaseHTTPRequestHandler):
+def make_handler(app: App, *called: str):
+    """called: names this server has besides the loopback ones, such as the one given to --host."""
+    class Handler(OwnNames, BaseHTTPRequestHandler):
+        names_from = "ARCHLENS_HOSTS"
+        names = called
+
         def log_message(self, fmt, *args):  # quiet: the terminal shows only errors
             return
 
@@ -268,7 +273,7 @@ def make_handler(app: App):
 
 def serve(repo: str, host: str = "127.0.0.1", port: int = 7317, open_browser: bool = True) -> None:
     app = App(repo)
-    server = ThreadingHTTPServer((host, port), make_handler(app))
+    server = ThreadingHTTPServer((host, port), make_handler(app, host))
     url = f"http://{host}:{server.server_address[1]}/"
     print(f"archlens: {app.info.name} ({app.info.root}) on {url}  — Ctrl+C to stop", flush=True)
     if open_browser:

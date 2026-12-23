@@ -168,6 +168,7 @@ archlens/                 the map: Python backend (tree-sitter, git) + vanilla J
     drawings.py, look.py  drawings on the map, each node and arrow checked against the code
     agent_tools.py        21 tools for an agent (MCP), artist.py: the agent that archlens starts to draw
     signin.py             signing in to Claude and Cursor from the page, shared with Lector
+    hosts.py              the names a local server answers to, shared with Lector
   archlens/web/           the viewer: index.html, app.js, app.css, vendored ELK
     board.js              lenses and drawings over the map
     press.js              the printing press of Collage: 63 figures, 12 inks, printed diagrams
@@ -176,7 +177,7 @@ archlens/                 the map: Python backend (tree-sitter, git) + vanilla J
   .claude/commands/       /explain-changes, /explain-in-chat, /review-changes and /to-lector for Claude Code
 lector/
   index.html              the whole Lector app (one file, published as a Claude artifact)
-  sync_press.py           copies press.js and signin.py from archlens after an edit
+  sync_press.py           copies press.js, signin.py and hosts.py from archlens after an edit
   serve.py                local server: Claude or Cursor as the usage source
   chats.py, live.py       read conversations from Claude Code and Cursor, and stream the open one
   maps.py, packs.py       the archlens map beside a conversation, and what is sent from the map

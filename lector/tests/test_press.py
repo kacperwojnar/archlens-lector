@@ -15,6 +15,10 @@ def test_both_apps_sign_in_the_same_way():
     assert sync_press.SIGNIN_COPY.read_text(encoding="utf-8") == sync_press.SIGNIN.read_text(encoding="utf-8"), "run: python lector/sync_press.py"
 
 
+def test_both_apps_check_names_the_same_way():
+    assert sync_press.HOSTS_COPY.read_text(encoding="utf-8") == sync_press.HOSTS.read_text(encoding="utf-8"), "run: python lector/sync_press.py"
+
+
 def test_collage_is_the_main_look():
     page = sync_press.PAGE.read_text(encoding="utf-8")
     assert '<html lang="en" data-look="kolaz">' in page

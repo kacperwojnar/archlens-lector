@@ -48,6 +48,12 @@ Pull requests are fetched as `pull/N/head` from `origin` and read with `git cat-
 is never touched. For a merged PR, the base is the parent of its merge commit, so the view shows what the PR
 contained. While a scope includes the working tree, the page refreshes itself whenever you save a file.
 
+The server answers only when it is opened as `127.0.0.1`, `localhost` or `[::1]`, or as the address given to `--host`. A request
+for another name gets 403, so that a web page which points its own name at your computer (DNS rebinding) cannot read your
+code. To open it under another name, through a tunnel or from another computer after `--host 0.0.0.0`, list that name
+or address in `ARCHLENS_HOSTS` before it starts, several separated by commas. There is no password: whoever can open it
+can read the repository.
+
 To produce a single file you can attach to a PR or send to someone:
 
 ```powershell

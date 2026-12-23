@@ -26,6 +26,7 @@ import chats
 import live
 import maps
 import packs
+from hosts import OwnNames
 from signin import (CURSOR_LABEL, CURSOR_MODEL, NAMES, agent_argv, claude_status, cursor_status, find_agent, find_claude, lean, login_view, providers,
                     refused, sign_in_state, start_login, stop, submit_login_code)
 
@@ -484,8 +485,9 @@ def run_claude(prompt: str, tier: str, write, cancelled: threading.Event, tell=n
     return usage
 
 
-class Handler(BaseHTTPRequestHandler):
+class Handler(OwnNames, BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
+    names_from = "LECTOR_HOSTS"
 
     def log_message(self, fmt: str, *args) -> None:
         return

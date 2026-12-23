@@ -1,4 +1,6 @@
+import http.client
 import json
+import socket
 import sys
 import threading
 import urllib.error
@@ -55,6 +57,79 @@ def post(httpd, path, payload):
             return res.status, res.read().decode("utf-8")
     except urllib.error.HTTPError as exc:
         return exc.code, exc.read().decode("utf-8")
+
+
+def ask_as(httpd, host, method="GET", path="/api/config", body=None, **headers):
+    """A request with this Host header, or without one for None."""
+    con = http.client.HTTPConnection(*httpd.server_address, timeout=20)
+    con.putrequest(method, path, skip_host=True)
+    data = b"" if body is None else json.dumps(body).encode("utf-8")
+    for name, value in {"Host": host, "Content-Length": str(len(data)) if data else None, **headers}.items():
+        if value is not None:
+            con.putheader(name, value)
+    con.endheaders(data or None)
+    res = con.getresponse()
+    got = res.status, res.read().decode("utf-8")
+    con.close()
+    return got
+
+
+HELLO = {"prompt": "Say hello", "provider": "cursor"}
+
+
+def test_a_page_that_points_its_name_here_reads_nothing(server):
+    for path in ("/", "/api/config", "/api/chats", "/api/chats/claude/x", "/api/live?source=claude&id=x", "/api/packs/live",
+                 "/api/map?source=claude&id=x", "/api/changed?source=claude&id=x", "/map/x/api/model", "/nothing"):
+        for host in ("somewhere.example", f"somewhere.example:{server.server_address[1]}"):
+            assert ask_as(server, host, path=path)[0] == 403, (host, path)
+
+
+def test_a_page_that_points_its_name_here_starts_nothing(server, monkeypatch):
+    begun = []
+    for module, name in ((serve, "run_cursor"), (serve, "start_login"), (serve.packs, "take"), (serve.packs, "put_back"), (serve.maps, "install")):
+        monkeypatch.setattr(module, name, lambda *_, name=name: begun.append(name))
+    for path in ("/api/generate", "/api/login", "/api/packs/take", "/api/packs/back", "/api/map/setup", "/map/x/mcp", "/nothing"):
+        assert ask_as(server, "somewhere.example:7331", "POST", path, HELLO, Origin="http://somewhere.example:7331")[0] == 403, path
+    assert begun == []
+
+
+def test_the_name_is_checked_for_every_method(server):
+    for method in ("HEAD", "OPTIONS", "PUT", "DELETE"):
+        assert ask_as(server, "somewhere.example", method)[0] == 403, method
+        assert ask_as(server, "localhost", method)[0] == 501, method
+
+
+def test_a_name_that_only_looks_like_this_computer_is_refused(server):
+    for host in (None, "", ":7331", "localhost.somewhere.example", "127.0.0.1.somewhere.example:7331", "somewhere.example:127.0.0.1", "localhost@somewhere.example",
+                 "localhost:7331@somewhere.example", "[::1].somewhere.example", "[::1", "192.168.1.5:7331"):
+        assert ask_as(server, host)[0] == 403, host
+
+
+def test_the_names_of_this_computer_get_through_on_any_port(server):
+    for host in ("127.0.0.1", "127.0.0.1:7331", "localhost", "localhost:9000", "LocalHost:7331", "[::1]", "[::1]:7331"):
+        assert ask_as(server, host)[0] == 200, host
+        assert ask_as(server, host, "POST", "/api/generate", {"prompt": ""}, Origin="http://" + host) == (400, '{"error": "empty prompt"}'), host
+    status, body = ask_as(server, "localhost:7331", "POST", "/api/generate", HELLO, Origin="http://localhost:7331")
+    assert status == 200 and "Hello from Cursor" in body
+
+
+def test_more_names_can_be_allowed(server, monkeypatch):
+    monkeypatch.setenv("LECTOR_HOSTS", "lector.example.com, My-Laptop:7331")
+    for host in ("lector.example.com", "lector.example.com:443", "my-laptop:9000", "localhost:7331"):
+        assert ask_as(server, host)[0] == 200
+    for host in ("somewhere.example", "x.lector.example.com", "example.com", ""):
+        status, body = ask_as(server, host)
+        assert status == 403 and "LECTOR_HOSTS" in body
+
+
+def test_a_refused_body_is_not_read_as_the_next_request(server):
+    inner = b"GET /api/config HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n"
+    with socket.create_connection(server.server_address, timeout=10) as con:
+        con.sendall(b"POST /api/generate HTTP/1.1\r\nHost: somewhere.example\r\nContent-Length: %d\r\n\r\n" % len(inner) + inner + inner)
+        got = b""
+        while piece := con.recv(65536):
+            got += piece
+    assert got.count(b"HTTP/1.1 ") == 1 and b" 403 " in got.split(b"\r\n")[0] and b"providers" not in got
 
 
 def test_config_pins_cursor_model(server):

@@ -57,7 +57,7 @@ def main(argv: list[str] | None = None) -> int:
     serve = sub.add_parser("serve", help="run the interactive app")
     serve.add_argument("repo", nargs="?", default=".")
     serve.add_argument("--port", type=int, default=7317)
-    serve.add_argument("--host", default="127.0.0.1")
+    serve.add_argument("--host", default="127.0.0.1", help="the address to listen on; other names it is opened under go in ARCHLENS_HOSTS")
     serve.add_argument("--no-open", action="store_true", help="do not open a browser")
 
     export = sub.add_parser("export", help="write a self-contained HTML file")
