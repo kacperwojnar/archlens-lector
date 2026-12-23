@@ -4,7 +4,8 @@
 
 Lector sits next to the conversation you are having with a coding agent. It shows that conversation as it happens,
 and when a reply is hard to follow, **Explain this** takes you to an imagined place where the same thing happens in
-front of you. It is also a narrated, visual [lesson player](#lessons-in-short).
+front of you. Every question you add grows a tree beside that conversation. Now and then you may want a lesson about a
+topic or a piece of code instead: Lector is also a narrated, visual [lesson player](#lessons-in-short).
 
 ![A conversation with an agent, open in Lector](../docs/images/lector-chat.jpg)
 
@@ -27,18 +28,20 @@ inks, a new pair on every slide. See [The look](#the-look).
 ## Contents
 
 - [Running it](#running-it)
+- [Finding your way](#finding-your-way)
 - [Conversations with agents, live](#conversations-with-agents-live)
+- [Settings](#settings)
 - [Lessons](#lessons)
 - [The look](#the-look)
 - [Moving pictures](#moving-pictures)
-- [Going deeper: branches, the topic tree and quick answers](#going-deeper-branches-the-topic-tree-and-quick-answers)
-- [Explaining code](#explaining-code)
+- [Going deeper in a lesson](#going-deeper-in-a-lesson)
+- [Code and changes](#code-and-changes)
 - [Projects: the atlas of a whole application](#projects-the-atlas-of-a-whole-application)
 - [Lessons from chats: /tolearn](#lessons-from-chats-tolearn)
 - [archlens](#archlens)
-- [Park, patterns and notes](#park-patterns-and-notes)
-- [Learning games (optional)](#learning-games-optional)
-- [Voice, captions and focus mode](#voice-captions-and-focus-mode)
+- [Trees, patterns and notes](#trees-patterns-and-notes)
+- [Check questions (optional)](#check-questions-optional)
+- [Voice and full screen](#voice-and-full-screen)
 - [Keyboard](#keyboard)
 - [What it costs](#what-it-costs)
 - [Where data lives](#where-data-lives)
@@ -80,16 +83,30 @@ Outside Claude, the page falls back to the browser's own voices and speech recog
 python lector/serve.py
 ```
 
-Then open <http://127.0.0.1:7331>. **Usage** chooses where the lesson is billed:
+Then open <http://127.0.0.1:7331>. It opens on [the conversations](#conversations-with-agents-live). **Settings → Model and account**
+says whose plan pays:
 
-- **Claude**: your Claude plan when the page runs inside Claude. From the local server, use **Sign in to Claude**. That installs Claude Code if needed and opens the browser sign-in. A signed-in Claude plan is used first. `ANTHROPIC_API_KEY` is used only when Claude Code is not signed in.
-- **Cursor**: the signed-in Cursor plan. Use **Sign in to Cursor**. That installs the Cursor CLI if needed and opens the browser sign-in. Cursor always uses **Grok 4.7**, effort **low**, context **256k**. The page shows that model and hides the Standard/Best choice.
+- **Claude**: your Claude plan when the page runs inside Claude. On the local server, **Connect Claude** installs Claude Code if needed and opens the browser sign-in. A signed-in Claude plan is used first. `ANTHROPIC_API_KEY` is used only when Claude Code is not signed in.
+- **Cursor**: the signed-in Cursor plan. **Connect Cursor** installs the Cursor CLI if needed and opens the browser sign-in. Cursor always uses **Grok 4.7**, effort **low**, context **256k**.
+- **Same as the conversation** (default): Cursor explains a conversation from Cursor, Claude explains one from Claude Code. When only one of them is connected, that one explains both.
 
-The local server opens on [the conversations](#conversations-with-agents-live); **Lessons** in the top bar goes to the lesson player and **Chats** goes back.
+Connecting opens the program's own page in the browser and waits until the program says that you are signed in; pressing it again opens the page once more. If it fails, the page shows what the program said. You can also run `agent login` or `claude auth login` in a terminal: Lector notices it when you come back to the page.
 
-**Sign in** opens the program's own page in the browser and waits until the program says that you are signed in; pressing it again opens the page once more. If it fails, the page shows what the program said. You can also run `agent login` or `claude auth login` in a terminal: Lector notices it when you come back to the page.
+The server answers `GET api/config`, streaming `POST api/generate`, `GET api/usage?provider=claude|cursor`, `POST api/login`, `GET api/chats`, `GET api/chats/<source>/<id>`, `GET api/changed?source=&id=&turn=`, the code that a message changed, and `GET api/live?source=&id=`, a stream of server-sent events with the list of conversations and the open one as it grows. `api/map` and `/map/…` serve the [archlens map](#the-code-on-the-map) of a conversation's repository, and `api/packs…` what archlens sends. Usage for each source is kept separately in `~/.lector/usage.json`. Without Claude and without the local server, only the built-in sample lesson plays.
 
-The server answers `GET api/config`, streaming `POST api/generate`, `GET api/usage?provider=claude|cursor`, `POST api/login`, `GET api/chats`, `GET api/chats/<source>/<id>`, and `GET api/live?source=&id=`, a stream of server-sent events with the list of conversations and the open one as it grows. `api/map` and `/map/…` serve the [archlens map](#the-code-on-the-map) of a conversation's repository, and `api/packs…` what archlens sends. Usage for each source is kept separately in `~/.lector/usage.json`. Without Claude and without the local server, only the built-in sample lesson plays.
+## Finding your way
+
+There are no bars of settings around the content. The left side has your conversations and three places:
+
+| place | what is there |
+| --- | --- |
+| **New** (`N`) | one box for everything that is not in a live conversation: paste a chat, code or a diff, drop files, or type a topic. Lector recognises what it is and says what you will get. |
+| **Trees** (`P`) | everything explained so far, by project: conversations, lessons, places to come back to |
+| **Settings** (`,`) | every setting, on one page |
+
+An open explanation has three faces of the same thing, always in the same corner: **World**, **Map** and **Tree**. Under them is one
+player and one field to ask further. Everything rare (another world, more depth, notes, delete) is under **⋯**. On a phone the left side
+is a drawer, and the explanation takes the whole screen.
 
 ## Conversations with agents, live
 
@@ -102,16 +119,18 @@ only reads them. Lector never types into your agent's session.
   search it and filter by source, project and time.
 - The whole conversation is there, also what you sent while the agent was working. Scroll up to go back to its beginning.
 - Of a claude.ai conversation the browser or the Claude app often keeps only the title. **Load whole Claude conversations** below
-  the list gets the text of all of them, see [below](#whole-conversations-from-claudeai).
+  the list, also in *Settings*, gets the text of all of them (see below).
 - Cursor's cloud agents keep their text in Cursor's cloud. They are in the list too, marked *title only*.
 - What you write to the agent and what it answers appear here, usually within half a second. While it works you see what
   it is doing (reading, writing, running a command) and for how long, and a bell when it **waits for your decision**.
   Its steps stay folded in one line above the reply.
-- **Following you** switches to the conversation you are writing in. Choosing one by hand stops that. If you have
-  scrolled up or an explanation is open, Lector only tells you that something new came.
-- **Paste a conversation** works for chats that are not on this computer, and in the artifact.
+- Lector follows you to the conversation you are writing in. Choosing one by hand stops that until you write again, and
+  *Settings → Follow me* switches it off. If you have scrolled up or an explanation is open, Lector only tells you that
+  something new came.
+- **Show where we are** puts three short lines above the conversation: the goal, where you are, and your move.
+- For chats that are not on this computer, and in the artifact, paste the conversation in **New**.
 
-### Whole conversations from claude.ai
+**Whole conversations from claude.ai**
 
 Claude keeps the text of conversations on its servers and gives it out as one file. You do this once:
 
@@ -130,17 +149,22 @@ incognito chat is shown while the browser has it, but it is not written down.
 
 Nothing is explained by itself. You choose what: **Visualise the conversation** at the bottom, the button under a reply, the
 star next to a paragraph, any words you select, or a question typed at the bottom. Lector reads the conversation
-around it (the goal, earlier decisions, the agent's steps, the last replies) and builds a **world**: one particular
-place where every person and object stands for one real thing.
+around it (the goal, earlier decisions, the agent's steps, the last replies) and the **code that this message changed**, and
+builds a **world**: one particular place where every person and object stands for one real thing.
 
 ![The reply on the left, the scene that explains it on the right](../docs/images/lector-world.jpg)
 
 - The first scene gives the answer in plain words, **your move** if there is one, and who is who.
 - Each next scene is one event with a moving picture. The words of the agent it explains are highlighted, and a
   dotted line leads from them to the scene. **In reality** says the same with the real names.
-- It plays by itself, with a voice if the browser has one for the language. **Another world** tries a different place.
+- It plays by itself, with a voice if the browser has one for the language. The speed and the voice are beside the player.
+- **Another world** (under ⋯) tells the same in a different place, and **Explain in more depth** does it once more with the best model.
 - The conversation keeps its place and its cast, so the next explanation continues in the same world.
 - When the conversation goes on after you visualised it, **Draw what came next** adds only the new part, again on a click.
+
+The changed code is a short git diff of the files the agent edited in that message, at most 12 files and about 14,000 characters. It
+goes to the model that explains, with the conversation. Files that usually hold secrets (`.env`, keys, anything with *secret*,
+*credential* or *password* in its name) and files outside the repository are left out.
 
 ### The code on the map
 
@@ -163,29 +187,59 @@ after it writes them.
 The map needs git and the parsers of archlens. When they are missing, Lector says so and installs them with one click, into
 `~/.archlens/lib`. The map opens only for repositories in which a conversation on this computer works.
 
-**The tree.** Every explanation is a branch. Ask further, pick one of the three suggested questions, or select words
-in a scene, and a new branch grows from where you are. **Tree** (`T`) shows them all; a mark under each reply
-leads back to its branches, and the trees are kept in the Park under *From chats*.
+### The tree
 
-**Copy for the agent** puts your question on the clipboard, to paste into the agent's window. Its answer then
-appears here by itself. The page speaks Polish or English (the switch is in the top right corner), and explanations
-are written in the same language.
+![The tree of a conversation: messages are the trunk, explanations are the branches](../docs/images/lector-tree.jpg)
+
+The messages of the conversation are the trunk and every explanation is a branch. Ask further, pick one of the suggested
+questions, or select words in a scene, and a new branch grows from where you are. **Tree** (`T`) shows them all.
+
+- **Ask from here** starts a branch at any card, or at a message that has none yet.
+- The field under the tree asks about the **whole tree**: what matters most, what was not checked, a summary for the team.
+- After the last scene Lector asks whether it is clear. What you mark **Come back to** is counted beside *Trees*, and the tree
+  can show only those places.
+- **Notes** gives the tree as Markdown. A mark under each reply leads back to its branches.
+
+**Copy for the agent** appears when you type in the field under the conversation. It puts your question on the clipboard, to paste
+into the agent's window. Its answer then appears here by itself.
 
 | key | action | key | action |
 | --- | --- | --- | --- |
 | `E` | explain the selected words, the paragraph under the mouse, or the last reply | `T` | the tree, and back |
 | `Space` | play / pause | `←` `→` | previous / next scene |
 | `Q` | ask a question | `F` | full screen |
-| `M` | voice on / off | `/` | search conversations |
+| `M` | voice on / off | `V` | dictate a question |
 | `Esc` | one step back | `G` | the code on the map, and back |
+
+## Settings
+
+![The settings page with a preview of the imagined place](../docs/images/lector-settings.jpg)
+
+The settings shape the picture you get in your head, not what is said. The content of an explanation comes from the
+conversation.
+
+| section | what you choose |
+| --- | --- |
+| **Imagination** | one place per conversation, per project, or always a new one; worlds you know (theatre, railway, your own…), which Lector then prefers; how many real names you see beside the scene. A preview shows the result. |
+| **Narrator** | voice, speed, whether scenes change by themselves |
+| **Conversations** | follow me, a notification when the agent waits for your decision, where conversations come from, [check questions](#check-questions-optional) in lessons |
+| **Model and account** | whose plan, quality, accounts, usage |
+| **Look and language** | English or Polish for the page, the explanations and the voice; [the look](#the-look); the gallery of drawings |
+
+**Quality** decides which Claude model answers:
+
+| choice | short questions | replies of the agent | whole conversations, trees and maps |
+| --- | --- | --- | --- |
+| **Faster** | Haiku 5.5 | Sonnet 5.6 | Sonnet 5.6 |
+| **Choose for me** (default) | Haiku 5.5 | Sonnet 5.6 | Opus 5.6 |
+| **More precise** | Opus 5.6 | Opus 5.6 | Opus 5.6 |
+
+Other models can be set before the server starts with `LECTOR_CLAUDE_QUICK`, `LECTOR_CLAUDE_STANDARD` and `LECTOR_CLAUDE_BEST`; for
+drawings on the map, with `ARCHLENS_CLAUDE_MODEL` and `ARCHLENS_CLAUDE_BEST`.
 
 ## Lessons
 
-Type a topic and press **Teach me**. Choose:
-- **level**: *New to AI/ML*, *Know AI basics* or *Advanced AI/ML*;
-- **length**: a 3-slide skim, 5, 8 or 12 slides;
-- **language**: English or Polish;
-- **model**: *Standard* or *Best* (slower, better drawings).
+Type a topic in **New** and press **Explain**. You get about 8 slides, in the language of the page.
 
 The first slide appears after about 10 to 20 seconds and the rest stream in while you watch. Until then the page says what
 is going on, with a running clock: Claude is starting, thinking, busy and trying again, or writing. A question sent from
@@ -209,7 +263,7 @@ SDKs). The prompt forbids inventing APIs or numbers.
   queue drains, a breaker trips (see [Moving pictures](#moving-pictures)). Otherwise it is a still: a flow of
   steps, bars comparing amounts, one number that matters, a row of tokens, points on a plane (embeddings), a new
   term with its definition, or a debugger-style watch window of variables.
-- The **metro line** at the bottom shows the slides; click a station to jump. Click a bullet, a caption sentence
+- The bar beside the player shows the slides; click a part of it to jump. Click a bullet, a caption sentence
   or a part of the diagram to start reading from there.
 - **Next:** the last slide offers three follow-up questions, which grow the tree when clicked.
 
@@ -217,8 +271,8 @@ SDKs). The prompt forbids inventing APIs or numbers.
 
 ## The look
 
-Collage is the main look, and everything in Lector is designed for it: slides, the tree, the Park, project maps, the
-gallery and the phone layout.
+Collage is the main look, and everything in Lector is designed for it: slides, the trees, project maps, the gallery
+and the phone layout.
 
 - **Diagrams are printed.** A slide uses two inks out of twelve, with a third one as a large shape behind the drawing.
   The next slide gets another pair.
@@ -228,14 +282,14 @@ gallery and the phone layout.
   the same slide can be printed in other inks.
 - **Reduced motion** is respected: every picture then shows its end state.
 
-The Look list has four side looks. They recolour the page and draw the pictures in one flat style:
+*Settings → Look* has two side looks. They recolour the page and draw the pictures in one flat style:
 
 | look | for |
 | --- | --- |
-| **Classic** | AR glasses: the background is pure black, which such glasses show as transparent. *Learning → Classic background* switches it to dark grey for reading code. |
-| **Porcelain** | a light, quiet page |
-| **Graphite** | a dark, low-contrast page |
-| **Two inks** | navy and coral on a pale page |
+| **Night** | a dark, low-contrast page |
+| **AR glasses** | the background is pure black, which such glasses show as transparent |
+
+Porcelain and Two inks are no longer offered. If you had chosen one of them, it stays until you pick another.
 
 The inks, the type, the rules and how to add a figure are in [docs/collage.md](../docs/collage.md).
 
@@ -267,8 +321,8 @@ own example (`user 42`, `Redis`, `429`) in the lesson's language. There are thre
    ```
 
 Every picture is drawn by Lector itself from that data; the model never writes animation code. Animations use
-SVG SMIL and stop for `prefers-reduced-motion`, which shows the end state instead. **Patterns → Moving
-pictures** plays every ready scene, with a button for a lesson on each.
+SVG SMIL and stop for `prefers-reduced-motion`, which shows the end state instead. *Settings → Gallery
+of drawings* plays every ready scene, with a button for a lesson on each.
 
 That data then goes through a small printing press. It picks one of 54 stagings for the 20 forms (a queue can be a
 belt, stairs or a waiting line), then a ground, tickets, a rhythm, a route, a frame and a pair of inks: more than
@@ -277,7 +331,7 @@ back to it, and **Print it another way** makes a new one.
 
 ![The gallery of moving pictures, each with a lesson and another print](../docs/images/lector-moving-pictures.jpg)
 
-## Going deeper: branches, the topic tree and quick answers
+## Going deeper in a lesson
 
 Select any phrase on a slide (title, bullets, captions, code) or click a label on the diagram. A bubble appears:
 - **Quick** (`S`): two or three spoken sentences about that fragment, right in the bubble;
@@ -287,24 +341,21 @@ Select any phrase on a slide (title, bullets, captions, code) or click a label o
   shows your last questions and answers, and Claude keeps them in mind. **Slides on this question** turns the last one
   into a 2–3 slide branch. In a code file the bubble answers too, without the branches.
 
-Questions typed in the bottom bar (or dictated) are about the topic as a whole: Claude picks the node of the tree
-they belong under and grows a branch there. **Simpler** and **Example** add one slide to the current branch.
+Questions typed at the bottom (or dictated) are about the lesson as a whole: Claude picks the node of the tree
+they belong under and grows a branch there. **Simpler** and **Give an example** add one slide to the current branch.
 
-Every branch is a node in the **topic tree** (`T`). Click a node to open it; breadcrumbs above the slide show the
+Every branch is a node in the lesson's **tree** (`T`). Click a node to open it; breadcrumbs above the slide show the
 path. When a branch ends, the lesson returns to where you left the parent and carries on. Branches get short
 titles that name what they explain, not the question that grew them.
 
-## Explaining code
+## Code and changes
 
-**Explain code** opens a panel: paste code (or a whole chat about code) or drop files, add an optional focus, and
-choose how to explain it:
+Code is usually explained from the conversation about it. For code that comes from somewhere else, paste it in **New** or drop files:
 
-| mode | what you get |
+| what you paste | what you get |
 | --- | --- |
-| **Line by line, as a story** (default) | One concrete input with real values (a request, a message, a file) is the main character. Slide 1 maps the parts; then the code follows the order the character meets it, 6 to 18 lines per slide. Each sentence covers 1 to 3 lines, which are highlighted with a margin note, and the watch window shows the values the character carries at that line. About one slide per 14 meaningful lines, 4 to 20 slides. |
-| **Overview** | One idea per slide in the order data flows, the patterns named with an A-vs-B slide for the most important one, bugs and risks on their own slides. |
-| **Skim (1 minute)** | Three slides: what it does, the main flow, what to watch out for. Ends with **▶ Line by line**. |
-| **Changes (git diff)** | Detected automatically from a diff. The first sentence says what is possible now. Then one slide per step in the order the change travels, with before and after, then work that does not fit the goal, risks tied to lines, and a review checklist. |
+| **Code** | A world first: what it does and why. **⋯ → Line by line** then goes through all of it: one concrete input with real values (a request, a message, a file) is the main character, and the code follows the order the character meets it, 6 to 18 lines per slide. Each sentence covers 1 to 3 lines, which are highlighted with a margin note, and the watch window shows the values at that line. 4 to 20 slides. |
+| **A change (git diff)** | A lesson. The first sentence says what is possible now. Then one slide per step in the order the change travels, with before and after, then work that does not fit the goal, risks tied to lines, and a review checklist. |
 
 Slides point at the material's own line numbers, so the code on screen is exactly yours, with its numbers and file
 name. Click a name in the code to **go to its definition** in the material; if it is not there, you get a quick
@@ -312,7 +363,8 @@ explanation instead.
 
 ## Projects: the atlas of a whole application
 
-**Projects** (`A`) takes a whole folder. Drop it or choose it; only code and configuration files are read (`bin`,
+**Trees → Add a folder** (in the artifact, or at `/#projects`) takes a whole folder. Conversations on the local server
+already have [the map of their repository](#the-code-on-the-map). Drop the folder or choose it; only code and configuration files are read (`bin`,
 `obj`, `node_modules`, `.git` and generated files are skipped; up to about 1,500 files and 6 MB). The code stays in
 the browser (IndexedDB). Claude only gets an outline: files, classes, methods with line numbers, endpoints,
 consumers, jobs, DI registrations and tables, found by Lector itself.
@@ -340,12 +392,12 @@ code with each file marked `// File: path`. Secrets are replaced with `<secret>`
 
 Lector then writes the lesson itself, with its own model: the chat's question and answer first, the reasons, the
 code as evidence. If Lector is open, or opened within 15 minutes, the lesson starts by itself; otherwise it waits
-on the "From chat" bar and in the Park under *From your chats*.
+in **New** under *Waiting for you*.
 
 To install the skill, add the `tolearn` folder as a Claude plugin (or upload `skills/tolearn/SKILL.md` as a skill in
 claude.ai settings) and change the artifact id and link in `SKILL.md` to your own copy. Where the database tool is
 not available (Claude Code without the artifacts connector), the skill prints the material to paste into
-**Explain code** instead.
+**New** instead.
 
 ## archlens
 
@@ -360,31 +412,26 @@ not available (Claude Code without the artifacts connector), the skill prints th
 - **Ask Lector.** Pick cards, members and connections on the archlens map, ask by text or voice, and send. The Lector
   opened from `python lector/serve.py` takes it within a second, also from a background tab, and starts the lesson; if
   Lector is closed, archlens starts it and opens the page. Something sent while a lesson is being written waits in the bar
-  *From the map* and in the Park. When Lector is **installed as a desktop app** (Claude desktop app → *Install as app*) and connected once (Projects →
-  *Connect archlens*, allow full access), it watches `~/.archlens/outbox`, moves each pack to `outbox/sent` and
+  *Waiting for you* in **New**. When Lector is **installed as a desktop app** (Claude desktop app → *Install as app*) and connected once (*Trees → Add a folder →
+  Connect archlens*, allow full access), it watches `~/.archlens/outbox`, moves each pack to `outbox/sent` and
   starts the lesson within two seconds. As an artifact in the browser, `/to-lector` in Claude Code puts the packs in the inbox,
   and an open Lector starts the newest one by itself.
 
 ![The project atlas from archlens, with the explained change and a lesson about it](../docs/images/lector-project-changes.jpg)
 
-## Park, patterns and notes
+## Trees, patterns and notes
 
-- **Park** (`P`) is the library: every lesson with a small picture of its tree, newest first (today, this week,
-  earlier), searchable, filtered by kind (*From chats*, *Code*, *Traces*, *Changes*, *Topics*), with due review
-  questions and a mastery bar. A *Trees* mode shows every lesson as a tree.
-- **Patterns** collects every design pattern found in your code lessons and project atlases: where it occurs in
-  *your* code and why, with **Explain this pattern** for a lesson on it. Its **Moving pictures** tab plays the
-  140 ready scenes and the 20 forms.
-- **Delete** is on every lesson in the Park, on chats not started yet, on projects (Projects → your projects) and,
-  as **Delete branch**, in the path above a branch's title. Every deletion can be taken back with **Undo** for
-  10 seconds.
-- **Export notes** turns a lesson tree or a project atlas into Markdown (plan, patterns, terms, slides with file
-  and line ranges, questions) to keep next to the repository.
+- **Trees** (`P`) is the library: conversations with explanations, grouped by project, and lessons. Search it, or show only what you
+  marked *Come back to*. Each project has a tile with the map of its code.
+- **Patterns** (*Settings → Gallery of drawings → Drawings from your code*) collects every design pattern found in your code lessons
+  and project atlases: where it occurs in *your* code and why, with **Explain this pattern** for a lesson on it.
+- **Delete** is under ⋯ in every explanation and lesson. Every deletion can be taken back with **Undo** for 10 seconds.
+- **Notes** (under ⋯, or above a tree) turns a tree or a project atlas into Markdown: what was explained, the real names, patterns,
+  terms, slides with file and line ranges.
 
-## Learning games (optional)
+## Check questions (optional)
 
-Lector is first of all a tool for understanding code, so these can be switched off together (**Learning →
-Learning games: Off**) or one by one. Each follows a well-studied effect:
+They are off. *Settings → Check questions* turns them on for lessons, all together. Each follows a well-studied effect:
 
 | game | what happens | based on |
 | --- | --- | --- |
@@ -392,52 +439,45 @@ Learning games: Off**) or one by one. Each follows a well-studied effect:
 | **Predictions** | On a slide or two, pick what the code will do, with how sure you are. The narration then reveals it. A confident wrong answer brings its question back soon. | hypercorrection effect: confident errors, once corrected, are remembered best |
 | **Questions** | Every few slides (or every slide) a short recall question, answered by text or voice and checked by Claude, then rated 1–4. | retrieval practice (testing effect) |
 | **At the end** | Explain the branch in your own words, or to a junior developer who asks a naive question (*Teach a junior*), and get feedback in their voice. | self-explanation, learning by teaching |
-| **Review** (`R`) | Due questions from every lesson, scheduled with FSRS-4.5 for 90% recall; missed ones come back in the same session. | spaced repetition |
+| **Review** (in *Trees*) | Due questions from every lesson, scheduled with FSRS-4.5 for 90% recall; missed ones come back in the same session. | spaced repetition |
 | **Adapt level** | After 8 answers, the level moves up when you are right about 90% of the time and down at 50% or less, to stay near 85%. | the "85% rule" for optimal difficulty |
 
 The slides themselves follow multimedia-learning principles: one idea per slide (segmenting), the spoken word
 and the part of the picture lit up together (signaling, temporal contiguity), narration instead of on-screen text
 (modality), and pictures that show the thing being said rather than decorate it (coherence).
 
-## Voice, captions and focus mode
+## Voice and full screen
 
 - **Voices**: Claude's narrator voices inside Claude; the browser's voices elsewhere (Edge's *Natural* voices sound
-  best). Speed from 0.7× to 1.5×. When Claude's voice reaches its usage limit, the browser's voice carries on from the
-  same sentence and reads for the next 3 minutes.
-- **Ask by voice**: the microphone in the bottom bar, `M`, or in a check question. `V` asks about the line being
+  best). Speeds 0.8×, 1×, 1.25× and 1.5×. When Claude's voice reaches its usage limit, the browser's voice carries on from the
+  same sentence and reads for the next 3 minutes. Without a voice the text lights up by itself.
+- **Ask by voice**: the microphone beside every field you can type into. In a lesson, `V` asks about the line being
   read right now ("why is there a CancellationToken here?"); the answer is spoken, then the lesson picks up the
-  sentence it stopped at. Every other field you can type into has a microphone too: the topic, what to focus on,
-  the quick question about a selected fragment, the Park search, *Where is…?* and the file filter. Questions go as
-  soon as you stop speaking; searches filter while you speak; the topic waits for Enter.
-- **Captions** (`C`): the narration under the slide, the current sentence highlighted. Auto: on for English
-  lessons, off for others.
-- **Focus mode** (`F`): the top menu disappears, text grows, the bottom bar hides and comes back only when the
-  mouse goes to the bottom of the screen. `H` hides the bar for good. On AR glasses: choose the Classic look, open
-  Lector in its own tab, press F11, then F.
-- **The opening bar** keeps Teach me, Explain code and Chats in front; Park, Projects, Patterns, Review and Learning
-  sit under More. If a lesson was left unfinished, Continue resumes that slide.
+  sentence it stopped at. Questions go as soon as you stop speaking; searches filter while you speak.
+- **The words of a lesson** show under the slide when nobody reads them aloud, or when the lesson is in another language than the page.
+- **Full screen** (`F`): only the explanation stays. In a lesson the text grows and the bar comes back when the mouse goes to
+  the bottom of the screen. On AR glasses: choose that look, open Lector in its own tab, press F11, then F.
 
 ## Keyboard
+
+Everywhere: `N` new, `P` trees, `,` settings, `/` search, `M` voice on or off, `Esc` one step back. The keys of a conversation are in
+[its own table](#the-tree). In a lesson:
 
 | key | action | key | action |
 | --- | --- | --- | --- |
 | `Space` | play / pause | `←` `→` | previous / next slide |
-| `Q` | type a question | `M` | dictate a question |
-| `V` | ask by voice about the current line | `E` / `S` | go deeper / quick answer (with a selection) |
-| `T` | topic tree | `B`, `Backspace` | up one branch |
-| `P` | Park | `/` | search the Park |
-| `A` | Projects | `R` | review |
-| `C` | captions | `F` | focus mode |
-| `H` | hide or show the bottom bar | `Esc` | close, cancel what is being written, leave focus mode |
+| `Q` | type a question | `V` | ask by voice about the current line |
+| `E` / `S` | go deeper / quick answer (with a selection) | `T` | the tree, and back |
+| `B`, `Backspace` | up one branch | `F` | full screen |
 
 During a question: `1`–`4` rate it (or pick a prediction), `Enter` checks or continues, `M` dictates, `Esc` skips.
 
 ## What it costs
 
 Lector starts Claude Code without your own hooks, plugins, skills and MCP servers and with little silent thinking, so an
-answer begins sooner. **Best** lets it think longer. An older Claude Code that does not know these options is asked without them.
+answer begins sooner. *More precise* quality lets it think longer. An older Claude Code that does not know these options is asked without them.
 
-**Usage** chooses the source. Inside Claude, **Claude** uses your Claude plan's limits like ordinary messages: nothing is billed separately (unless extra usage credits are turned on in your account). **Cursor** uses the Cursor plan, and only when Lector is opened from `python lector/serve.py` after **Sign in to Cursor**. Cursor lessons run on Grok 4.7, low effort, 256k context. As a rough guide, an 8-slide lesson is on the order of 10–15k tokens, and a quick answer or a short branch a few thousand. Code lessons with long material cost more. Each lesson shows its tokens next to its title, and the header shows today's usage for the chosen source.
+Inside Claude, **Claude** uses your Claude plan's limits like ordinary messages: nothing is billed separately (unless extra usage credits are turned on in your account). **Cursor** uses the Cursor plan, and only when Lector is opened from `python lector/serve.py` with Cursor connected. *Settings → Usage* shows the tokens of today and this month. As a rough guide, an 8-slide lesson is on the order of 10–15k tokens, and a quick answer or a short branch a few thousand. Code lessons with long material cost more.
 
 ## Where data lives
 
@@ -453,7 +493,8 @@ answer begins sooner. **Best** lets it think longer. An older Claude Code that d
 | settings | this browser's `localStorage` |
 
 Only an outline of a project and the parts you open are sent to Claude. When you ask for an explanation, the part of the
-conversation it needs goes to the source chosen in **Usage**, with recognisable keys and passwords replaced.
+conversation it needs, and the lines of code that it changed, go to the plan chosen in *Settings → Model and account*, with
+recognisable keys and passwords replaced.
 
 ## How a lesson is written
 

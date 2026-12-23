@@ -13,4 +13,4 @@ Lector (`python lector/serve.py`) and the installed app take them from the outbo
    createdAt: <now, ISO>, status: "new", source: "archlens"}`. One call at a time.
 3. Move the sent packs out of the outbox: `.venv\Scripts\archlens outbox --remove <id> <id> ...`.
 4. Reply with the titles and Lector's link. An open Lector starts the
-   newest lesson by itself; otherwise it is in Park → "From your chats".
+   newest lesson by itself; otherwise it is in New → "Waiting for you".

@@ -43,8 +43,8 @@ missing from your tools, go straight to step 5.
 
 ## 4. Reply
 Reply with one short line in the chat's language and the link `<LECTOR_LINK>`. Say that the lesson starts by
-itself if Lector is opened within 15 minutes; otherwise it waits on the "From chat" bar.
+itself if Lector is opened within 15 minutes; otherwise it waits in New, under "Waiting for you".
 
 ## 5. When the database tool is not available
 This happens in Claude Code, for example. Say so in one line. Then give the material from step 2 as one
-ready-to-copy block, so the user can paste it into Lector's "Explain code" panel.
+ready-to-copy block, so the user can paste it into Lector's "New" box.

@@ -27,13 +27,13 @@ slides rarely look alike.
 
 ![A slide: the title and bullets on the left, the printed diagram on the right, the narration under it](docs/images/lector-slide.jpg)
 
-- **Lessons** from a topic, pasted code, dropped files or a `git diff`, in English or Polish, 3 to 20 slides long.
+- **Lessons** from a topic, pasted code, dropped files or a `git diff`, in English or Polish.
 - **Word by word**: the part of the diagram, the bullet, the exact words and the code line light up as they are read.
 - **Go deeper**: select any phrase or label for a quick answer or a new branch. Every branch grows a topic tree.
 - **Projects**: an atlas of a whole application, with entry points you can trace through the code.
 - **Chats**: `/tolearn` sends a chat to Lector as a lesson.
 - **Your plan**: lessons run on your Claude plan or your Cursor plan.
-- **Learning games**, all optional: guess first, predictions, recall questions, spaced review.
+- **Check questions**, optional: guess first, predictions, recall questions, spaced review.
 
 ## Lector: your conversation with an agent, live
 
@@ -155,8 +155,8 @@ It opens at <http://127.0.0.1:7331>, with the map included: the first time it of
 
 ## The look
 
-Collage is the main look of both apps, and new screens are designed for it first. The Look list also has four side
-looks: Classic (black, for AR glasses, where black is see-through), Porcelain, Graphite and Two inks. The inks, the
+Collage is the main look of both apps, and new screens are designed for it first. There are side looks too:
+a dark one, a black one for AR glasses, where black is see-through, and in archlens Porcelain and Two inks. The inks, the
 type and the rules for new pictures are in [docs/collage.md](docs/collage.md).
 
 ## Repository layout
