@@ -45,6 +45,7 @@ search goes through every word said in them. When a reply is hard to follow, cho
 **Explain this** on it, on one paragraph or on a few words. You get what is missing in it, tied to the agent's exact words. [How it works](lector/README.md#conversations-with-agents-live).
 
 - **The answer first**: one sentence you could repeat to somebody, then what is done, what the agent only claims, what is open and what is yours to decide.
+- **Your choice beforehand**: let Lector choose the form, or ask for it simple, in hard data, or as a story in an imagined world.
 - **Straight**: the real things in the form the question needs: a run step by step, a comparison, a list, what to do, a figure, amounts, or the
   original with notes.
 - **One by one**: ask about all 15 consumers and you get all 15, found in the code, each with what it does, receives, sends and answers for.

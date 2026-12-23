@@ -107,9 +107,10 @@ const Stage = (() => {
     const flat = s => String(s).replace(/\s+/g, ' ').trim(), all = String(source).split('\n').map(l => flat(l.replace(/^[+-](?![+-])/, ''))), hay = all.join('\n');
     return String(code || '').split('\n').filter(l => { const f = flat(l.replace(/^[+-](?![+-])/, '')); return f.length > 2 && hay.includes(f); }).slice(0, 4).join('\n');
   }
-  /* finds a term in a text, also when it is inflected: "worker" in "workerowi", "refresh token" in "refresh tokenów" */
+  /* finds a term in a text, also when it is inflected: "worker" in "workerowi", "refresh token" in "refresh tokenów";
+     a term of one or two letters only as it stands, so that "n" is not found in "nieco" */
   function finder(words) {
-    const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), one = w => { const letters = /^\p{L}+$/u.test(w); return !letters ? esc(w) : w.length > 5 ? esc(w.slice(0, w.length - (w.length > 7 ? 2 : 1))) + '\\p{L}{0,5}' : esc(w) + '\\p{L}{0,4}'; };
+    const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), one = w => { const letters = /^\p{L}+$/u.test(w); return !letters || w.length < 3 ? esc(w) : w.length > 5 ? esc(w.slice(0, w.length - (w.length > 7 ? 2 : 1))) + '\\p{L}{0,5}' : esc(w) + '\\p{L}{0,4}'; };
     const list = A(words).filter(w => w && w.w && w.is).slice().sort((a, b) => b.w.length - a.w.length); if (!list.length) return () => [];
     const re = list.map(w => new RegExp('(?<![\\p{L}\\d_])' + w.w.split(/\s+/).map(one).join('[\\s\\u00a0-]+') + '(?![\\p{L}\\d_])', 'iu'));
     return (text, all) => { const out = []; list.forEach((w, i) => { let from = 0; for (;;) { const m = re[i].exec(text.slice(from)); if (!m) break; const a = from + m.index, b = a + m[0].length; if (!out.some(x => a < x.b && b > x.a)) { out.push({ a, b, w }); if (!all) break; } from = b; } }); return out.sort((x, y) => x.a - y.a); };
