@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import threading
 import urllib.request
 
 
@@ -17,12 +18,25 @@ def say(event: dict) -> None:
     print(json.dumps(event), flush=True)
 
 
+def read_question() -> str:
+    """What Claude Code does with -p: it waits a moment for its input, and without any it gives up."""
+    got: list[str] = []
+    reader = threading.Thread(target=lambda: got.append(sys.stdin.read()), daemon=True)
+    reader.start()
+    reader.join(float(os.environ.get("FAKE_ARTIST_WAITS") or 3))
+    if not got or not got[0].strip():
+        print("Warning: no stdin data received in 3s, proceeding without it.\nError: Input must be provided either through stdin or as a prompt argument when using --print",
+              file=sys.stderr, flush=True)
+        os._exit(1)  # the reader still holds stdin
+    return got[0]
+
+
 def main() -> None:
     args = sys.argv[1:]
     if args[:2] == ["auth", "status"]:
         print(json.dumps({"loggedIn": True, "authMethod": "claude.ai"}))
         return
-    prompt = sys.stdin.read()
+    prompt = read_question()
     with open(args[args.index("--mcp-config") + 1], encoding="utf-8") as fh:
         url = json.load(fh)["mcpServers"]["archlens"]["url"]
     if os.environ.get("FAKE_ARTIST_LOG"):

@@ -3,6 +3,7 @@ import io
 import json
 import sys
 import threading
+import time
 import urllib.error
 import urllib.request
 from http.server import ThreadingHTTPServer
@@ -141,6 +142,28 @@ def test_an_agent_reads_draws_and_corrects_itself(site, app, tmp_path_factory, m
     assert "What happened to cancelling?" in told["prompt"] and "the talk so far" in told["prompt"]
     assert told["args"][told["args"].index("--tools") + 1] == "" and "--strict-mcp-config" in told["args"]
     assert open_url(told["url"], {"jsonrpc": "2.0", "id": 1, "method": "tools/list"})[0] == 404  # the run is over
+
+
+def test_a_big_repository_does_not_keep_the_agent_waiting(app, site, monkeypatch):
+    """Claude Code gives up when its input does not come in 3 seconds, and reading a big repository takes longer than that."""
+    monkeypatch.setenv("ARCHLENS_CLAUDE", str(Path(__file__).with_name("fake_artist.py")))
+    monkeypatch.setenv("FAKE_ARTIST_WAITS", "1")
+    write = artist.prompt
+    monkeypatch.setattr(artist, "prompt", lambda *a: time.sleep(2.5) or write(*a))
+    events = [json.loads(line) for line in open_url(site + "/api/draw", {"question": "Explain it", "scope": WORK, "provider": "claude"})[1].splitlines()]
+    assert not [e for e in events if e.get("error")] and events[-1]["done"], events
+
+
+def test_a_question_that_cannot_be_written_says_why(app, site, monkeypatch):
+    monkeypatch.setenv("ARCHLENS_CLAUDE", str(Path(__file__).with_name("fake_artist.py")))
+    monkeypatch.setenv("FAKE_ARTIST_WAITS", "1")
+
+    def broken(*_):
+        raise KeyError("line")
+
+    monkeypatch.setattr(artist, "prompt", broken)
+    events = [json.loads(line) for line in open_url(site + "/api/draw", {"question": "Explain it", "scope": WORK, "provider": "claude"})[1].splitlines()]
+    assert events == [{"error": "KeyError: 'line'"}] and app.runs == {}
 
 
 def test_a_model_without_tools_gets_one_chance_to_correct(app, monkeypatch):
