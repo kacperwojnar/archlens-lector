@@ -1,6 +1,6 @@
 """Answer an archlens question with Claude or Cursor.
 
-Cursor always runs Grok 4.7, effort low, context 256k, through the signed-in
+Cursor runs Grok 4.7, effort low, context 256k, or the nearest model that it offers, through the signed-in
 Cursor CLI. Claude uses the signed-in Claude Code CLI, or ANTHROPIC_API_KEY
 when that key is set and Claude Code is not signed in.
 """
@@ -18,7 +18,7 @@ import urllib.request
 from datetime import date
 from pathlib import Path
 
-from .signin import CURSOR_LABEL, CURSOR_MODEL, agent_argv, cause, claude_status, cursor_status, find_agent, find_claude, lean, login_view, providers, refused
+from .signin import agent_argv, cause, claude_status, cursor_label, cursor_model, cursor_status, find_agent, find_claude, lean, login_view, other_model, providers, refused
 
 CLAUDE_MODEL = os.environ.get("ARCHLENS_CLAUDE_MODEL") or "claude-sonnet-5-6"
 USAGE_PATH = Path(os.environ.get("ARCHLENS_USAGE") or (Path.home() / ".archlens" / "usage.json"))
@@ -31,6 +31,7 @@ class UsageError(Exception):
 
     def __init__(self, said: object, name: str = "Claude"):
         text, self.passing = cause(said, name)
+        self.said = said
         super().__init__(text)
 
 
@@ -74,7 +75,7 @@ def usage_view(provider: str) -> dict:
         "provider": provider,
         "today": data.get(day) or empty,
         "month": data.get(month) or empty,
-        "model": CURSOR_LABEL if provider == "cursor" else CLAUDE_MODEL,
+        "model": cursor_label() if provider == "cursor" else CLAUDE_MODEL,
     }
 
 
@@ -89,6 +90,16 @@ def _text_of(message: object) -> str:
 
 
 def run_cursor(prompt: str) -> tuple[str, dict]:
+    model = cursor_model()
+    try:
+        return _run_cursor(model, prompt)
+    except UsageError as exc:
+        if not other_model(exc.said, model):
+            raise
+    return _run_cursor(cursor_model(), prompt)
+
+
+def _run_cursor(model: str, prompt: str) -> tuple[str, dict]:
     status = cursor_status()
     if not status["available"]:
         raise UsageError(status["reason"])
@@ -103,7 +114,7 @@ def run_cursor(prompt: str) -> tuple[str, dict]:
     work = tempfile.mkdtemp(prefix="archlens-cursor-")
     args = [
         "-p", "--mode", "ask", "--trust",
-        "--model", CURSOR_MODEL,
+        "--model", model,
         "--output-format", "stream-json",
         "--stream-partial-output",
         "--workspace", work,

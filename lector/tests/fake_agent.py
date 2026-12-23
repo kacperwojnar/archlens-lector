@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -17,6 +18,14 @@ def main() -> None:
     if args[:1] == ["login"]:
         print("Open https://cursor.com/login-test", flush=True)
         return
+    models = os.environ.get("FAKE_CURSOR_MODELS")
+    if models is not None:  # like the real one: it knows its models by names of its own, and names them when it refuses
+        asked = args[args.index("--model") + 1]
+        with open(os.environ["FAKE_CURSOR_ASKED"], "a", encoding="utf-8") as log:
+            log.write(asked + "\n")
+        if asked not in models.split(", "):
+            print(f"Cannot use this model: {asked}. Available models: {models}", file=sys.stderr)
+            raise SystemExit(1)
     prompt = sys.stdin.read()
     if "LECTOR" not in prompt:
         print("missing prompt", file=sys.stderr)
