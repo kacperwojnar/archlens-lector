@@ -262,6 +262,7 @@ class Run:
         cli = usage.find_claude()
         if not cli:
             raise usage.UsageError("Claude Code is not installed. Use Sign in to Claude.")
+        question = prompt(self.ws, self.scope, self.ask, True)  # before the start: Claude Code waits 3 seconds for its input, a big repository takes longer
         work = tempfile.mkdtemp(prefix="archlens-draw-")
         config = os.path.join(work, "mcp.json")
         with open(config, "w", encoding="utf-8") as fh:
@@ -281,7 +282,7 @@ class Run:
 
         def feed() -> None:
             try:
-                proc.stdin.write(prompt(self.ws, self.scope, self.ask, True))
+                proc.stdin.write(question)
                 proc.stdin.close()
             except OSError:
                 pass

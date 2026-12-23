@@ -205,6 +205,14 @@ class App:
                 run.send({"error": str(exc)})
             except Cancelled:
                 return
+        except Exception as exc:  # a bug in reading the code: the page would otherwise wait and then say nothing
+            import traceback
+
+            traceback.print_exc()
+            try:
+                run.send({"error": f"{type(exc).__name__}: {exc}"})
+            except Cancelled:
+                return
         finally:
             run.cancelled.set()
             self.runs.pop(run.token, None)
