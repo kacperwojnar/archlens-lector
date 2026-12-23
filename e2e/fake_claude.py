@@ -31,10 +31,10 @@ MODEL = lines(
     {"rule": "Powtórka jest nieszkodliwa tylko wtedy, gdy ktoś pamięta pierwszą.", "not": "Sam zapis po wysłaniu nie wystarczy.", "next": ["Co po restarcie?", "Kto czyści numery?", "A dwa serwery?"]})
 
 
-def page(*blocks: dict) -> str:
+def page(*blocks: dict, came: tuple = ({"k": "open", "t": "Nikt nie mierzył czasu zapisu", "q": ""},)) -> str:
     """What does not run in time is one page. The kinds of blocks are spread over two questions, because a page holds a few."""
     return lines({"kick": "Numer zapisuj w bazie, bo pamięć znika po restarcie."},
-                 {"title": "Gdzie trzymać numery", "gist": "Zbiór w pamięci działa tylko do restartu.", "came": [{"k": "open", "t": "Nikt nie mierzył czasu zapisu", "q": ""}], "words": [], "links": [], "goal": "Zwrot ma iść raz.", "now": "Kod jest poprawiony."},
+                 {"title": "Gdzie trzymać numery", "gist": "Zbiór w pamięci działa tylko do restartu.", "came": list(came), "words": [{"w": "n", "is": "liczba elementów"}], "links": [], "goal": "Zwrot ma iść raz.", "now": "Kod jest poprawiony."},
                  *blocks, {"rule": "Co ma przetrwać restart, musi leżeć na dysku.", "not": "Restart nie jest rzadkością.", "next": ["Jak to wdrożyć?"]})
 
 
@@ -48,6 +48,18 @@ PARTS = page(
     {"block": "source", "h": "Co mówi ta linia", "at": "shop/payments.py", "text": "if key in self.done:\n    return", "marks": [{"q": "self.done", "t": "Zbiór numerów już obsłużonych."}, {"q": "tego tu nie ma", "t": "Dopisek do niczego."}]},
     {"block": "list", "h": "Każdy przypadek osobno", "items": [{"n": "pierwszy zwrot", "in": "", "t": "Idzie do banku.", "at": "shop/payments.py", "k": "good"}, {"n": "powtórka", "in": "", "t": "Kończy się od razu.", "at": "", "k": ""}]},
     {"block": "wymyślony", "h": "Nie ma takiej formy"})
+
+GAIN = page(
+    {"block": "text", "h": "Czego nie musisz już robić", "t": "Regułę zmieniasz raz, nieco wcześniej."},
+    {"block": "pair", "h": "Ta sama wypłata", "task": "Wypłać 200 zł z konta, na którym jest 100 zł", "sides": [
+        {"n": "bez klasy", "text": "konto[\"saldo\"] -= 200", "marks": ["-= 200", "tego tu nie ma"], "end": "Saldo -100, nikt nie sprawdził", "k": "bad"},
+        {"n": "z klasą", "text": "konto.wyplac(200)", "marks": ["wyplac"], "end": "Odmowa, reguła stoi w 1 miejscu", "k": "good"}]},
+    {"block": "pair", "h": "Jedna strona to za mało", "sides": [{"n": "sama", "text": "x"}]}, came=())
+HARD = page(
+    {"block": "line", "h": "Od 10. roku malejąca jest niższa", "x": "rok", "u": "zł", "from": "sum", "at": {"x": 10, "t": "tu się zrównują"},
+     "s": [{"n": "równa", "p": [[1, 2827], [10, 2827], [25, 2827]]}, {"n": "malejąca", "p": [[25, 1427], [1, 3667], [10, 2827], ["x", 5]]}]},
+    {"block": "line", "h": "Jeden punkt to nie linia", "s": [{"n": "sam", "p": [[1, 1]]}]},
+    {"block": "table", "h": "Granice", "cols": ["TCP", "UDP"], "rows": [{"l": "Nagłówek", "c": [{"t": "20 B"}, {"t": "8 B"}]}], "pick": -1, "why": "", "from": "memory"}, came=())
 
 
 def each(asked: str) -> str:
@@ -68,7 +80,7 @@ def main() -> None:
     if hasattr(sys.stdin, "reconfigure"):
         sys.stdin.reconfigure(encoding="utf-8")
     asked = sys.stdin.read()
-    text = each(asked) if "what it does not say" in asked else (CHOICE if "ASKS: Gdzie trzymać" in asked else PARTS if "ASKS: Z czego" in asked else MODEL) if "What is this person missing? That decides the form" in asked else WORLD if "taken to an imagined place" in asked else "Invented answer."
+    text = each(asked) if "what it does not say" in asked else (CHOICE if "ASKS: Gdzie trzymać" in asked else PARTS if "ASKS: Z czego" in asked else HARD if "has chosen HARD DATA" in asked else GAIN if "There is no reply" in asked or "has chosen SIMPLE" in asked else MODEL) if "What is this person missing? That decides the form" in asked else WORLD if "taken to an imagined place" in asked else "Invented answer."
     print(json.dumps({"type": "stream_event", "event": {"type": "content_block_delta", "delta": {"type": "text_delta", "text": text}}}))
     print(json.dumps({"type": "result", "is_error": False, "result": text, "usage": {"input_tokens": 5, "output_tokens": 3}}))
 

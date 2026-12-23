@@ -113,7 +113,7 @@ There are no bars of settings around the content. The left side has your convers
 
 | place | what is there |
 | --- | --- |
-| **New** (`N`) | one box for everything that is not in a live conversation: paste a chat, code or a diff, drop files, or type a topic. Lector recognises what it is and says what you will get. |
+| **New** (`N`) | one box for everything that is not in a live conversation: paste a chat, code or a diff, drop files, or type a topic ("what do I get from OOP"). Lector recognises what it is, says what you will get and asks [how to explain it](#how-to-explain). A topic can also become a [lesson](#lessons). |
 | **Trees** (`P`) | everything explained so far, by project: conversations, lessons, places to come back to |
 | **Settings** (`,`) | every setting, on one page |
 
@@ -188,6 +188,20 @@ it are in the project: where they are defined and who uses them. Then it tells t
 | **One by one** | every single thing of a kind, none left out | "explain all 15 consumers", "what does each endpoint do" |
 | **World** | the same events in an imagined place | remembering |
 
+#### How to explain
+
+Choose it before you ask: under the box in **New**, beside the question field of a conversation, or in **Settings**. It is one choice, shown in three places.
+
+| choice | what you get |
+| --- | --- |
+| **Choose for me** (default) | **Straight**, in the form that the question needs |
+| **Simple** | **Straight** in plain words: the trouble that the thing takes away, and one small real example without it and with it. No story, no jargon |
+| **Hard data** | **Straight** in amounts, limits and conditions, shown as charts and tables. Every number says where it comes from: the conversation, the code, a calculation, or the memory of the model. When there are no honest numbers it says so, and tells you how to measure it |
+| **World** | the imagined place |
+
+A question about every thing of a kind always gets **One by one**. Explaining the same message in another way adds a second explanation and keeps the first. Under
+each page, **Simpler** and **Hard data** tell the same once more that way.
+
 **Straight.** What somebody lacks decides the form, not the subject, so it works for a contract or a recipe as well as for code:
 
 ![The reply on the left; on the right the answer in one sentence, what is known and what is open, and the amounts as bars](../docs/images/lector-straight.jpg)
@@ -196,10 +210,12 @@ it are in the project: where they are defined and who uses them. Then it tells t
 | --- | --- |
 | how it comes about | a **run**: a few real parts on a stage, one case step by step, then once more with one thing changed. Where a number decides, you can turn it yourself |
 | the answer itself | a short text |
+| what a thing gives you, or what a change does | the same small task twice, side by side: without it and with it |
 | the difference, or a choice | a table with the same questions for each |
 | what to do | steps, with the commands to copy and how you know that each one worked |
 | what is joined with what | a figure of the parts |
 | how much | bars |
+| how it grows, falls, or where two things cross | a line chart, with the exact numbers under the pointer and in a table |
 | the thing itself is hard to read (an error, a setting, a clause) | the original with notes at its words |
 
 - On the left stand the answer in one sentence and what the reply brings, sorted into *done and checked*, *the agent says so*, *still open* and
@@ -307,7 +323,7 @@ conversation.
 
 | section | what you choose |
 | --- | --- |
-| **Explanations** | whether an explanation starts **Straight** or in the **World**; the other one is a click away |
+| **Explanations** | [how to explain](#how-to-explain): **Choose for me**, **Simple**, **Hard data** or **World** |
 | **Imagination** | one place per conversation, per project, or always a new one; worlds you know (theatre, railway, your own…), which Lector then prefers; how many real names you see beside the scene. A preview shows the result. |
 | **Narrator** | voice, speed, captions in lessons and their size, whether scenes change by themselves |
 | **Conversations** | follow me, a notification when the agent waits for your decision, where conversations come from, [check questions](#check-questions-optional) in lessons |
@@ -328,7 +344,7 @@ drawings on the map, with `ARCHLENS_CLAUDE_MODEL` and `ARCHLENS_CLAUDE_BEST`.
 
 ## Lessons
 
-Type a topic in **New** and press **Explain**. You get about 8 slides, in the language of the page.
+Type a topic in **New** and press **Make it a lesson**. (**Explain** gives you one page instead.) You get about 8 slides, in the language of the page.
 
 The first slide appears after about 10 to 20 seconds and the rest stream in while you watch. Until then the page says what
 is going on, with a running clock: Claude is starting, thinking, busy and trying again, or writing. A question sent from

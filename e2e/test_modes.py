@@ -150,6 +150,90 @@ def test_parts_joined_and_an_original_with_notes_and_what_does_not_fit_is_left_o
     expect(page.locator("#exText")).to_have_value(re.compile(r"sklep → PaymentGateway: zwrot 1042[\s\S]*`self\.done`: Zbiór numerów"))
 
 
+def told(page) -> list:
+    """What the model was asked, one text for each explanation."""
+    asked = []
+    page.on("request", lambda r: asked.append(json.loads(r.post_data)["prompt"]) if r.url.endswith("/api/generate") else None)
+    return asked
+
+
+@pytest.mark.parametrize("wide, high", [(1440, 900), (390, 844)])
+def test_a_typed_topic_is_explained_in_the_way_picked_beforehand(apps, visit, wide, high):
+    """No slides and no story: the same small task without the thing and with it. The lesson is one button further."""
+    page = visit(apps.lector + "/", wide, high, storage=cfg())
+    asked = told(page)
+    page.keyboard.press("n")
+    ways = page.locator("#nwWay")
+    expect(ways.locator("[aria-pressed=true]")).to_have_text("Sam dobierz")
+    ways.get_by_role("button", name="Prosto").click()
+    expect(ways).to_contain_text("Bez historyjek")
+    page.locator("#nwIn").fill("co mi daje oop")
+    expect(page.locator("#nwLesson")).to_be_visible()
+    page.locator("#nwGo").click()
+    sheet = page.locator("#woStage .page")
+    expect(sheet.locator(".bk")).to_have_count(2)  # a comparison with one side is not drawn
+    expect(sheet.locator(".bk-pair figure")).to_have_count(2)
+    expect(sheet.locator(".bk-pair mark")).to_have_text(["-= 200", "wyplac"])
+    expect(sheet.locator(".bk-end").last).to_contain_text("✓")
+    expect(sheet.locator("dfn")).to_have_count(0)  # "n" is a term, "nieco" is not
+    expect(sheet.locator(".sh-came")).to_have_count(0)  # nobody replied, so there is nothing to sort
+    assert len(asked) == 1 and "has chosen SIMPLE" in asked[0] and "There is no reply" in asked[0] and "ASKS: co mi daje oop" in asked[0]
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    expect(page.locator("#woNext")).to_contain_text("Twarde dane")
+    page.locator("#woNext").get_by_role("button", name="Twarde dane").click()  # the other way grows as a further thought
+    expect(sheet.locator(".bk.line")).to_have_count(1)
+    assert len(asked) == 2 and "has chosen HARD DATA" in asked[1]
+
+
+def test_a_topic_can_still_be_a_lesson(apps, visit):
+    page = visit(apps.lector + "/", 1440, 900, storage=cfg())
+    asked = told(page)
+    page.keyboard.press("n")
+    page.locator("#nwIn").fill("Czym jest idempotencja?")
+    with page.expect_request("**/api/generate"):
+        page.locator("#nwLesson").click()
+    expect(page.locator("#newView")).to_be_hidden()
+    assert len(asked) == 1 and "What is this person missing?" not in asked[0] and "Czym jest idempotencja?" in asked[0]
+
+
+def test_hard_data_is_a_chart_with_its_numbers_and_says_where_they_come_from(apps, visit):
+    page = visit(apps.lector + "/", 1440, 900, storage=cfg())
+    page.locator("#tkList .tk-row").filter(has_text="Dlaczego zwrot").first.click()
+    expect(page.locator("#tkTurns")).to_contain_text(LAST)
+    page.locator("#tkWay").click()  # picked beside the conversation
+    page.locator("#tkWayMenu").get_by_role("button", name="Twarde dane").click()
+    expect(page.locator("#tkWay")).to_contain_text("Twarde dane")
+    page.locator("#tkTurns .tk-a").last.get_by_role("button", name="Wytłumacz to").click()
+    sheet = page.locator("#woStage .page")
+    expect(sheet.locator(".bk")).to_have_count(2)  # one point is not a line
+    chart = sheet.locator(".bk-line svg")
+    expect(chart.locator("path.ln")).to_have_count(2)
+    expect(chart.locator("text.nm")).to_have_text(["tu się zrównują", "równa", "malejąca"])
+    box = chart.bounding_box()
+    page.mouse.move(box["x"] + box["width"] * .4, box["y"] + box["height"] / 2)
+    expect(sheet.locator(".bk-tip")).to_contain_text("malejąca: 2827")
+    sheet.locator(".bk-nums summary").click()
+    expect(sheet.locator(".bk-nums tr")).to_have_count(4)
+    expect(sheet.locator(".bk-from")).to_have_text(["Policzone z podanych liczb", re.compile("^Z pamięci modelu")])
+    page.locator("#woMore").click()
+    page.locator("#woMenu").get_by_text("Notatki").first.click()
+    expect(page.locator("#exText")).to_have_value(re.compile(r"\| 10 \| 2827 \| 2827 \|"))
+
+
+def test_another_way_for_the_same_message_adds_and_takes_nothing_away(apps, visit):
+    page = explained(apps, visit)
+    expect(page.locator("#woNext")).to_contain_text("Co po restarcie?")
+    page.keyboard.press("Escape")
+    last = page.locator("#tkTurns .tk-a").last
+    page.locator("#tkWay").click()
+    page.locator("#tkWayMenu").get_by_role("button", name="Prosto").click()
+    last.get_by_role("button", name="Wytłumacz to").click()
+    expect(page.locator("#woStage .bk-pair figure")).to_have_count(2)
+    expect(page.locator("#woNext")).to_contain_text("Jak to wdrożyć?")
+    page.keyboard.press("Escape")
+    expect(last.locator(".tk-stamp, .tk-node, [data-node]").or_(last.locator(".tk-do button")).filter(has_text=re.compile("Wprost"))).to_have_count(2)
+
+
 FOUND = {"kind": "consumer", "count": 10, "total": 10, "where": "", "services": ["Parcels", "Payments"], "items": [
     {"n": f"Step{n}Consumer", "path": f"src/{s}/Step{n}Consumer.cs", "line": 6, "s": s, "of": "", "ep": [], "code": f"class Step{n}Consumer {{}}", "help": [],
      "from": [{"m": "ParcelSent", "by": [{"n": "ParcelsController.Send", "s": "Parcels"}]}], "to": [{"m": "MoneyMoved", "via": "", "by": [{"n": "Step2Consumer", "s": "Payments"}] if n == 1 else []}]}
