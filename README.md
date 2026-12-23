@@ -151,7 +151,8 @@ py -m venv .venv
 .venv\Scripts\archlens serve C:\path\to\repo
 ```
 
-It opens <http://127.0.0.1:7317>, where you pick a scope. More in [archlens/README.md](archlens/README.md).
+It opens <http://127.0.0.1:7317>, where you choose the project and what to compare. The project marked as **Default project** opens
+first, also when `archlens serve` gets no path. More in [archlens/README.md](archlens/README.md).
 
 **Lector** is one HTML page that runs as a Claude artifact, within your Claude plan. To run it locally, and to use a
 Cursor plan or live conversations with agents:
@@ -177,6 +178,7 @@ archlens/                 the map: Python backend (tree-sitter, git) + vanilla J
     lenses.py             ready ways to look: states, events, roles, one object, the change
     drawings.py, look.py  drawings on the map, each node and arrow checked against the code
     agent_tools.py        21 tools for an agent (MCP), artist.py: the agent that archlens starts to draw
+    projects.py           the projects the page can switch between, and the default one
     signin.py, shared.py  signing in from the page and the common settings, both shared with Lector
   archlens/web/           the viewer: index.html, app.js, app.css, vendored ELK
     words.js              every text of the page in Polish and English

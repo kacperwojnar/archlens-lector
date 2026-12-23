@@ -41,6 +41,12 @@
   <div id="scrim" hidden></div>
   <nav id="left" data-tip="Changes and code">
     <div class="brand"><span class="logo" aria-hidden="true"></span>archlens <span id="repoName" class="repo"></span></div>
+    <div id="projectBar" class="scope-bar" hidden>
+      <label class="cap" for="project" data-t="Project"></label>
+      <span class="sel"><select id="project" autocomplete="off"></select><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></span>
+      <input id="projectPath" class="line" data-ph="Path to the folder, then Enter" autocomplete="off" spellcheck="false" hidden>
+      <div class="first"><span id="projectFirstText" data-t="Default project"></span><button type="button" id="projectFirst" class="switch" role="switch" aria-checked="false" aria-labelledby="projectFirstText"></button></div>
+    </div>
     <div id="scopeBar" class="scope-bar">
       <label class="cap" for="scopeKind" data-t="Comparing"></label>
       <span class="sel"><select id="scopeKind">

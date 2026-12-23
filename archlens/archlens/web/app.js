@@ -2572,7 +2572,7 @@ function wire() {
 async function relang() {
   document.documentElement.lang = Words.lang;
   Words.fill(document.documentElement);
-  syncScopeInputs(); showWhen();
+  syncScopeInputs(); showWhen(); renderProjects();
   if ($('#sets').open) renderSets();
   if (!S.model) return;
   scopeStatic(); renderChanges(); renderCode(); renderAsk();
@@ -2721,6 +2721,38 @@ function mountBoard() {
     speak: (text, lang) => speak(text, lang, Play.run), hush: () => { if (window.speechSynthesis) speechSynthesis.cancel(); },
   });
 }
+// which project the map shows: one opened before, one that lies beside this one, or any folder of this computer.
+// Every project has its own address, so choosing one goes to another page and never changes the map under an open tab
+let projects = null;
+function renderProjects() {
+  if (!projects) return;
+  const box = $('#project'), option = p => `<option value="${esc(p.root)}" title="${esc(p.root)}">${esc(p.name)}</option>`;
+  box.innerHTML = projects.projects.map(option).join('') + (projects.beside.length ? `<optgroup label="${esc(tr('Beside this one'))}">${projects.beside.map(option).join('')}</optgroup>` : '') + `<option value="">${esc(tr('Another folder…'))}</option>`;
+  box.value = projects.here; box.title = projects.here;
+  $('#projectPath').hidden = true;
+  $('#projectFirst').setAttribute('aria-checked', String(projects.isDefault));
+  $('#projectBar').hidden = false; $('#repoName').hidden = true;
+}
+async function openProject(folder) {
+  try { location.assign('../' + (await postJson('api/projects', { open: folder })).key + '/'); }
+  catch (err) { toast(tr('The project could not be opened: {0}', said(err.message)), 'error', 9000); if ($('#projectPath').hidden) renderProjects(); }
+}
+async function wireProjects() {
+  if (Board.embed) return; // inside Lector the conversation says which project it is
+  try { const r = await fetch('api/projects', { cache: 'no-store' }); if (!r.ok) return; projects = await r.json(); } catch (_) { return; }
+  renderProjects();
+  $('#project').addEventListener('change', ev => {
+    const folder = ev.target.value, path = $('#projectPath');
+    path.hidden = !!folder;
+    if (folder) openProject(folder); else path.focus();
+  });
+  $('#projectPath').addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.value.trim()) openProject(ev.target.value); else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); renderProjects(); $('#project').focus(); } });
+  $('#projectFirst').addEventListener('click', async () => {
+    try { projects = await postJson('api/projects', { default: !projects.isDefault }); renderProjects(); toast(tr(projects.isDefault ? 'archlens opens this project first.' : 'No project is the default one now.'), '', 4000); }
+    catch (err) { toast(tr('The setting could not be saved: {0}', err.message), 'error', 9000); }
+  });
+  window.addEventListener('pagehide', renderProjects); // the Back button may show this page as it was left
+}
 let mapReady; const ready = new Promise(done => { mapReady = done; });
 // what a page that carries this one (Lector) may ask of the map
 window.Archlens = { board: Board, ready, look: chooseLook, load: params => (sameScope(params, S.scope) ? null : loadScope(params)), select: id => (S.ix.members.has(id) ? selectMember(id) : selectType(id)),
@@ -2744,6 +2776,7 @@ async function start() {
     await readSets();
     refreshCfg();
   }
+  wireProjects();
   if (collage()) await printFonts();
   syncScopeInputs();
   $('#scopeKind').addEventListener('change', () => { syncScopeInputs(); scopeChosen(); });
