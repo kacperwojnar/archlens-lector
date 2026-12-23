@@ -1,4 +1,5 @@
 """Search in what was said: every conversation, folded letters, only what changed is read again."""
+import itertools
 import json
 import threading
 from datetime import datetime, timedelta, timezone
@@ -7,6 +8,8 @@ import pytest
 
 import chats
 import find
+
+LATER = itertools.count(1, 10)
 
 
 @pytest.fixture
@@ -20,7 +23,9 @@ def computer(tmp_path, monkeypatch):
 
 
 def talk(computer, name, *turns, hours=1):
-    at = datetime.now(timezone.utc) - timedelta(hours=hours)
+    # each conversation gets a time of its own: the clock of Windows can stand still between two calls, and two conversations
+    # with the same words at the same time are taken for a session and its copy
+    at = datetime.now(timezone.utc) - timedelta(hours=hours) + timedelta(seconds=next(LATER))
     path = computer / "claude" / "-code-shop" / (name + ".jsonl")
     path.parent.mkdir(exist_ok=True)
     lines = []
