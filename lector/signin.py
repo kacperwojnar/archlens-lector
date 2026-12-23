@@ -75,6 +75,55 @@ def agent_argv(agent: str, args: list[str]) -> list[str]:
 _refused: set[str] = set()
 
 
+# The Cursor CLI knows its models by names of its own, and the names change with its version and with the plan. When it does not
+# know the one asked for, it says which it has: the nearest one of these is taken, and kept until this program ends.
+_cursor_now = {"model": CURSOR_MODEL}
+EFFORTS = ("none", "minimal", "low", "medium", "high", "xhigh", "max")
+
+
+def cursor_model() -> str:
+    return _cursor_now["model"]
+
+
+def cursor_label() -> str:
+    """The model that really answers, in words for the page."""
+    name = cursor_model()
+    if name == CURSOR_MODEL:
+        return CURSOR_LABEL
+    words = re.split(r"[-\[\],=]+", name.strip("]"))
+    at = next((i for i, word in enumerate(words) if word in (*EFFORTS, "fast", "context", "effort")), len(words))
+    return " · ".join([" ".join(word.capitalize() for word in words[:at]), *(word.capitalize() for word in words[at:] if word in EFFORTS or word == "fast")])
+
+
+def _nearest(names: list[str]) -> str | None:
+    """Grok with little thinking, the pinned version first and then the newest; without any Grok the choice of Cursor itself."""
+    def rank(name: str) -> tuple | None:
+        version = re.match(r"grok-(\d+)(?:\.(\d+))?(?![\w.])", name)
+        if not version:
+            return None
+        effort = re.search(r"[-=](" + "|".join(EFFORTS) + r")(?![a-z])", name)
+        number = (int(version[1]), int(version[2] or 0))
+        far = abs(EFFORTS.index(effort[1]) - EFFORTS.index("low")) if effort else 1
+        return (not CURSOR_MODEL.startswith(version[0]), -number[0], -number[1], far, bool(re.search(r"-fast\b|fast=true", name)), len(name))
+    groks = sorted((place, name) for name in names if (place := rank(name)))
+    return groks[0][1] if groks else "auto" if "auto" in names else None
+
+
+def other_model(said: object, asked: str) -> bool:
+    """True when the program refused the model and named one that can take its place, so asking again makes sense."""
+    text = ANSI_RE.sub("", str(said or ""))
+    if not re.search(r"cannot use this model", text, re.I):
+        return False
+    offered = re.split(r"available models:", text, maxsplit=1, flags=re.I)
+    names = [name.rstrip(".") for name in re.findall(r"[A-Za-z][\w.-]*(?:\[[^\]]*\])?", offered[1])] if len(offered) > 1 else []
+    found = _nearest([name for name in names if name != asked])
+    if not found:
+        return False
+    _cursor_now["model"] = found
+    _known.pop("cursor", None)
+    return True
+
+
 def lean(effort: str = "low") -> list[str]:
     options = [["--safe-mode"], ["--strict-mcp-config"], ["--no-session-persistence"], ["--effort", effort]]
     return [word for option in options if option[0] not in _refused for word in option]
@@ -101,6 +150,8 @@ def cause(said: object, name: str = "Claude") -> tuple[str, bool]:
     """Why an answer did not come, in one sentence a person can act on, and whether the same question may work a moment later.
     A sentence that is not known stays as the program said it, without its warnings."""
     text = ANSI_RE.sub("", str(said or "")).strip()
+    if model := re.search(r"cannot use this model: ([\w.-]+)", text, re.I):
+        return f"{name} does not offer the model {model[1].rstrip('.')}, nor one that could take its place. Update {name}'s program, or choose the other plan in the settings.", False
     if LIMIT.search(text):
         at = re.search(r"\|(\d{10})\b", text)
         when = time.strftime("%H:%M", time.localtime(int(at.group(1)))) if at else (AGAIN_AT.search(text) or ["", ""])[1].strip(" ·∙")
@@ -145,7 +196,7 @@ _known: dict[str, tuple[float, dict]] = {}
 
 def _cursor() -> dict:
     agent = find_agent()
-    info = {"available": False, "signedIn": False, "installed": bool(agent), "model": CURSOR_MODEL, "label": CURSOR_LABEL,
+    info = {"available": False, "signedIn": False, "installed": bool(agent), "model": cursor_model(), "label": cursor_label(),
             "reason": "Cursor is not installed. Use Sign in to Cursor."}
     if not agent:
         return info
@@ -191,10 +242,10 @@ def status(provider: str, fresh: bool = False) -> dict:
                 got = info  # it was signed in a moment ago; a busy computer does not change that
             else:
                 key = provider == "claude" and bool(os.environ.get("ANTHROPIC_API_KEY"))
-                got = {"available": key, "signedIn": False, "installed": True, "via": "api" if key else "", "label": CURSOR_LABEL if provider == "cursor" else "Claude",
+                got = {"available": key, "signedIn": False, "installed": True, "via": "api" if key else "", "label": cursor_label() if provider == "cursor" else "Claude",
                        "reason": "" if key else f"{NAMES[provider]}'s program did not answer in time." if slow else f"Could not start {NAMES[provider]}'s program: {exc}"}
                 if provider == "cursor":
-                    got["model"] = CURSOR_MODEL
+                    got["model"] = cursor_model()
         _known[provider] = (now, got)
         return got
 

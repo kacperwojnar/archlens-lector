@@ -1,7 +1,7 @@
 """Local Lector server: choose whether lessons use the Claude plan or the Cursor plan.
 
 Open the address this prints. In the page, Usage chooses the source.
-Cursor always runs Grok 4.7, effort low, context 256k, through the signed-in
+Cursor runs Grok 4.7, effort low, context 256k, or the nearest model that it offers, through the signed-in
 Cursor CLI. Claude uses the signed-in Claude Code CLI, or ANTHROPIC_API_KEY
 when that key is set and Claude Code is not signed in. Sign-in starts from the page.
 """
@@ -32,8 +32,8 @@ import packs
 import shared
 import version
 from hosts import OwnNames, Server
-from signin import (CURSOR_LABEL, CURSOR_MODEL, NAMES, agent_argv, cause, claude_status, cursor_status, find_agent, find_claude, lean, login_view, providers,
-                    refused, sign_in_state, start_login, stop, submit_login_code)
+from signin import (NAMES, agent_argv, cause, claude_status, cursor_label, cursor_model, cursor_status, find_agent, find_claude, lean,
+                    login_view, other_model, providers, refused, sign_in_state, start_login, stop, submit_login_code)
 
 ROOT = Path(__file__).resolve().parent
 INDEX = ROOT / "index.html"
@@ -92,7 +92,7 @@ def usage_view(provider: str) -> dict:
         "provider": provider,
         "today": data.get(day) or empty,
         "month": data.get(month) or empty,
-        "model": CURSOR_LABEL if provider == "cursor" else "Claude API",
+        "model": cursor_label() if provider == "cursor" else "Claude API",
     }
 
 
@@ -139,6 +139,7 @@ class GenerateError(Exception):
         text, self.passing = cause(said, name)
         super().__init__(text)
 
+        self.said = said
 
 # How long a program may say nothing at all. While it thinks it reports about once a second, so a longer silence is a hang.
 RETRY_AFTER = float(os.environ.get("LECTOR_RETRY_AFTER") or 1.5)  # seconds before the one more try after a passing failure
@@ -173,6 +174,16 @@ def no_tell(stage: str, **more: object) -> None:
 
 def run_cursor(prompt: str, write, cancelled: threading.Event, tell=no_tell) -> dict:
     status = cursor_status()
+    model = cursor_model()
+    try:
+        return _run_cursor(model, prompt, write, cancelled, tell)
+    except GenerateError as exc:
+        if not other_model(exc.said, model):
+            raise
+    return _run_cursor(cursor_model(), prompt, write, cancelled, tell)
+
+
+def _run_cursor(model: str, prompt: str, write, cancelled: threading.Event, tell) -> dict:
     if not status["available"]:
         raise GenerateError(status["reason"])
     agent = find_agent()
@@ -188,7 +199,7 @@ def run_cursor(prompt: str, write, cancelled: threading.Event, tell=no_tell) -> 
         "-p",
         "--mode", "ask",
         "--trust",
-        "--model", CURSOR_MODEL,
+        "--model", model,
         "--output-format", "stream-json",
         "--stream-partial-output",
         "--workspace", work,
@@ -215,7 +226,8 @@ def run_cursor(prompt: str, write, cancelled: threading.Event, tell=no_tell) -> 
         if proc.stderr:
             err_chunks.append(proc.stderr.read())
 
-    threading.Thread(target=drain_err, daemon=True).start()
+    drain = threading.Thread(target=drain_err, daemon=True)
+    drain.start()
 
     def feed() -> None:
         try:
@@ -279,6 +291,7 @@ def run_cursor(prompt: str, write, cancelled: threading.Event, tell=no_tell) -> 
                     usage.update(got)
         code = proc.wait(timeout=30)
     finally:
+        drain.join(timeout=5)  # the program may end before its last words, which say why, have been read
         stop(proc)
         shutil.rmtree(work, ignore_errors=True)
 
@@ -759,7 +772,7 @@ class Handler(OwnNames, BaseHTTPRequestHandler):
                 usage = ask()
             usage["provider"] = provider
             if provider == "cursor":
-                usage["model"] = CURSOR_LABEL
+                usage["model"] = cursor_label()
             add_usage(provider, usage)
             begin()
             tail = "\n@@USAGE " + json.dumps(usage) + "\n"
@@ -810,7 +823,7 @@ def main() -> None:
                          f"An older Lector may still run there: close it, or run start.py, which replaces it. To use another port, set LECTOR_PORT to {PORT + 1}.") from None
     print(f"Lector: http://{HOST}:{PORT}", flush=True)
     print("Usage source is chosen in the page: Claude or Cursor.", flush=True)
-    print("Cursor model: " + CURSOR_LABEL, flush=True)
+    print("Cursor model: " + cursor_label(), flush=True)
 
     def tell() -> None:  # the page is served meanwhile: these programs can take seconds to start
         for name, ready in providers().items():

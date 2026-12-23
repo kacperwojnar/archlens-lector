@@ -30,6 +30,7 @@ def server(tmp_path, monkeypatch):
     monkeypatch.setattr(serve, "USAGE_PATH", tmp_path / "usage.json")
     use_claude(monkeypatch, None)
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setitem(signin._cursor_now, "model", signin.CURSOR_MODEL)
     signin.clear_status()
     signin._logins.clear()
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), serve.Handler)
@@ -199,6 +200,36 @@ def test_cursor_generate_streams_text_and_records_usage(server):
     _, claude_body = get(server, "/api/usage?provider=claude")
     claude = json.loads(claude_body)
     assert claude["today"]["calls"] == 0
+
+
+OFFERED = "auto, gpt-5.3-codex-low, gpt-5.3-codex-low-fast, gpt-5.2, composer-2.5, claude-opus-5-thinking-high, gpt-5.6-sol-high"
+
+
+@pytest.mark.parametrize("groks, taken, label", [
+    ("grok-4.7-high, grok-4.7-low-fast, grok-4.7-low, grok-5-low", "grok-4.7-low", "Grok 4.7 · Low"),
+    ("grok-4.7", "grok-4.7", "Grok 4.7"),
+    ("grok-4.6-low, grok-4.10-medium, grok-code-fast-1", "grok-4.10-medium", "Grok 4.10 · Medium"),
+    ("", "auto", "Auto"),
+])
+def test_a_model_that_cursor_does_not_know_gives_way_to_one_that_it_offers(server, tmp_path, monkeypatch, groks, taken, label):
+    asked = tmp_path / "asked"
+    monkeypatch.setenv("FAKE_CURSOR_MODELS", OFFERED + (", " + groks if groks else ""))
+    monkeypatch.setenv("FAKE_CURSOR_ASKED", str(asked))
+    for _ in range(2):
+        status, body = post(server, "/api/generate", HELLO)
+        assert status == 200 and "Hello from Cursor" in body and "Cannot use" not in body
+        assert json.loads(body.split("@@USAGE ")[1])["model"] == label
+    assert asked.read_text(encoding="utf-8").split("\n")[:-1] == [signin.CURSOR_MODEL, taken, taken]  # refused once, then remembered
+    cursor = json.loads(get(server, "/api/config")[1])["providers"]["cursor"]
+    assert (cursor["model"], cursor["label"]) == (taken, label)
+    assert json.loads(get(server, "/api/usage?provider=cursor")[1])["model"] == label
+
+
+def test_a_refused_model_without_another_one_is_said_in_one_sentence(server, tmp_path, monkeypatch):
+    monkeypatch.setenv("FAKE_CURSOR_MODELS", "gpt-5.2, composer-2.5")
+    monkeypatch.setenv("FAKE_CURSOR_ASKED", str(tmp_path / "asked"))
+    _, body = post(server, "/api/generate", HELLO)
+    assert "Cursor does not offer the model grok-4.7," in json.loads(body.split("@@ERROR ")[1])["error"] and "composer" not in body
 
 
 def test_claude_without_sign_in_does_not_call_cursor(server, monkeypatch):

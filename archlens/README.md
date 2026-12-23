@@ -166,7 +166,7 @@ quote a conversation.
 
 | setting | what it does |
 | --- | --- |
-| Whose plan | Claude (through the signed-in Claude Code) or Cursor (Grok 4.7, effort low, context 256k). *Same as the conversation* means Claude here, or Cursor when only Cursor is connected |
+| Whose plan | Claude (through the signed-in Claude Code) or Cursor (Grok 4.7, effort low, context 256k, or the nearest model that your Cursor CLI offers). *Same as the conversation* means Claude here, or Cursor when only Cursor is connected |
 | Quality | *Choose for me* and *More precise* draw with the stronger model, *Faster* with the standard one |
 | Accounts | shows who is signed in; **Connect** installs the program if needed and opens its sign-in in the browser |
 | Version | which version runs; **Update** fetches a newer one and starts both apps again |
