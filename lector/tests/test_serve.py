@@ -312,7 +312,7 @@ def test_chat_list_hides_ids_and_wake_tags(server, tmp_path, monkeypatch):
     claude.mkdir(parents=True)
     wake = (
         '<wake reason="mention" current-time="2026-11-29T17:08:17Z">'
-        '<project id="chan_01UiHBYtJchR">Popraw liste czatow</project></wake>'
+        '<project id="chan_example">Popraw liste czatow</project></wake>'
     )
     (claude / "sess-wake.jsonl").write_text(
         "\n".join([
@@ -324,7 +324,7 @@ def test_chat_list_hides_ids_and_wake_tags(server, tmp_path, monkeypatch):
     db = tmp_path / "state.vscdb"
     con = sqlite3.connect(db)
     con.execute("CREATE TABLE cursorDiskKV (key TEXT PRIMARY KEY, value TEXT)")
-    empty_id = "896f06f7-ab7a-45a8-886b-f92f9b67f55b"
+    empty_id = "44444444-4444-4444-8444-444444444444"
     con.execute(
         "INSERT INTO cursorDiskKV VALUES (?, ?)",
         ("composerData:" + empty_id, json.dumps({
@@ -415,7 +415,7 @@ def test_agent_sessions_and_claude_web_chats_are_listed(server, tmp_path, monkey
                     "queryKey": ["chat_conversation_list", "org", "infinite", {"starred": None, "archived": False}],
                     "state": {"data": {"pages": [{"data": [
                         {"uuid": "11111111-1111-4111-8111-111111111111", "name": "Scope vs transient", "updated_at": "2026-12-22T10:00:00Z"},
-                        {"uuid": "22222222-2222-4222-8222-222222222222", "name": "Miasto Worklo", "updated_at": "2026-12-21T10:00:00Z"},
+                        {"uuid": "22222222-2222-4222-8222-222222222222", "name": "Plan the release", "updated_at": "2026-12-21T10:00:00Z"},
                     ]}]}},
                 },
                 {
@@ -444,7 +444,7 @@ def test_agent_sessions_and_claude_web_chats_are_listed(server, tmp_path, monkey
     titles = {item["title"] for item in data["chats"]}
     assert "Agent UI aesthetic and graphics" in titles
     assert "Scope vs transient" in titles
-    assert "Miasto Worklo" in titles
+    assert "Plan the release" in titles
     _, opened = get(server, "/api/chats/cursor/agent-scope-1")
     chat = json.loads(opened)["chat"]
     assert chat["turns"][0]["text"] == "Agent UI aesthetic and graphics"
@@ -512,11 +512,11 @@ def test_molten_cursor_sessions_are_listed(server, tmp_path, monkeypatch):
     )
     con.execute(
         "INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?)",
-        (208, "bc-44ce194a-f2c3-4eca-9a66-ef655d38e8ce", "Woda czy alkohol", 1_797_792_632_102, "kacper-wojnar/tmp-demo", 0),
+        (208, "bc-55555555-5555-4555-8555-555555555555", "Kolejka czy cron", 1_700_000_300_000, "example/shop-demo", 0),
     )
     con.execute(
         "INSERT INTO turns VALUES (?, ?, ?, ?)",
-        (208, 1, "Woda czy alkohol", '[{"text":"Woda jest lepszym wyborem na co dzien."}]'),
+        (208, 1, "Kolejka czy cron", '[{"text":"Kolejka jest lepszym wyborem na co dzien."}]'),
     )
     con.commit()
     con.close()
@@ -529,12 +529,12 @@ def test_molten_cursor_sessions_are_listed(server, tmp_path, monkeypatch):
     data = json.loads(body)
     assert status == 200
     titles = {item["title"] for item in data["chats"]}
-    assert "Woda czy alkohol" in titles
-    _, opened = get(server, "/api/chats/cursor/bc-44ce194a-f2c3-4eca-9a66-ef655d38e8ce")
+    assert "Kolejka czy cron" in titles
+    _, opened = get(server, "/api/chats/cursor/bc-55555555-5555-4555-8555-555555555555")
     chat = json.loads(opened)["chat"]
-    assert chat["title"] == "Woda czy alkohol"
-    assert chat["turns"][0]["text"] == "Woda czy alkohol"
-    assert "Woda jest lepszym" in chat["turns"][1]["text"]
+    assert chat["title"] == "Kolejka czy cron"
+    assert chat["turns"][0]["text"] == "Kolejka czy cron"
+    assert "Kolejka jest lepszym" in chat["turns"][1]["text"]
 
 
 def test_molten_chat_reads_prompt_and_reply_text(server, tmp_path, monkeypatch):
@@ -542,10 +542,10 @@ def test_molten_chat_reads_prompt_and_reply_text(server, tmp_path, monkeypatch):
 
     index = tmp_path / "molten" / "molten-search-index.sqlite"
     index.parent.mkdir()
-    digest = "deedc0f32352d83a3682846a94ca9e25a5986068297451e802cae7911c9b6cb2"
+    digest = "ab" * 32
     blob = index.parent / "cloud-blobs" / "account" / digest[:2]
     blob.mkdir(parents=True)
-    prompt = "poszukaj opinii"
+    prompt = "poszukaj faktur"
     payload = prompt.encode("utf-8")
     (blob / digest).write_bytes(bytes([0x0A, len(payload)]) + payload)
     con = sqlite3.connect(index)
@@ -557,7 +557,7 @@ def test_molten_chat_reads_prompt_and_reply_text(server, tmp_path, monkeypatch):
     con.execute("CREATE TABLE bodies_content (id INTEGER PRIMARY KEY, c0 TEXT)")
     con.execute(
         "INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?)",
-        (214, "bc-70bccf8c-f5fa-4160-8110-9e3aeec9666a", "Ai job search", 1_797_792_632_102, "tmp-demo", 0),
+        (214, "bc-66666666-6666-4666-8666-666666666666", "Invoice search", 1_700_000_300_000, "shop-demo", 0),
     )
     con.execute(
         "INSERT INTO turns VALUES (?, ?, ?, ?, ?)",
@@ -566,7 +566,7 @@ def test_molten_chat_reads_prompt_and_reply_text(server, tmp_path, monkeypatch):
     con.execute("INSERT INTO messages VALUES (?, ?, ?, ?)", (6863, 214, 0, 0))
     con.execute("INSERT INTO messages VALUES (?, ?, ?, ?)", (6864, 214, 0, 2))
     con.execute("INSERT INTO bodies_content VALUES (?, ?)", (6863, prompt))
-    con.execute("INSERT INTO bodies_content VALUES (?, ?)", (6864, "Znalazlem kilka ofert."))
+    con.execute("INSERT INTO bodies_content VALUES (?, ?)", (6864, "Znalazlem kilka faktur."))
     con.commit()
     con.close()
     monkeypatch.setenv("LECTOR_CURSOR_PROJECTS", str(tmp_path / "no-cursor"))
@@ -574,10 +574,10 @@ def test_molten_chat_reads_prompt_and_reply_text(server, tmp_path, monkeypatch):
     monkeypatch.setenv("LECTOR_CURSOR_CHATS", str(tmp_path / "no-cli"))
     monkeypatch.setenv("LECTOR_CLAUDE_PROJECTS", str(tmp_path / "no-claude"))
     monkeypatch.setenv("LECTOR_MOLTEN_INDEX", str(index))
-    _, opened = get(server, "/api/chats/cursor/bc-70bccf8c-f5fa-4160-8110-9e3aeec9666a")
+    _, opened = get(server, "/api/chats/cursor/bc-66666666-6666-4666-8666-666666666666")
     chat = json.loads(opened)["chat"]
     assert chat["turns"][0]["text"] == prompt
-    assert chat["turns"][1]["text"] == "Znalazlem kilka ofert."
+    assert chat["turns"][1]["text"] == "Znalazlem kilka faktur."
     assert digest not in json.dumps(chat)
 
 

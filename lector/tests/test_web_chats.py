@@ -40,7 +40,7 @@ def stores(tmp_path, monkeypatch):
     return put
 
 
-ROWS = [(A, "Scope vs transient", "2026-12-21T10:00:00Z"), (B, "Miasto Worklo", "2026-12-22T10:00:00Z")]
+ROWS = [(A, "Scope vs transient", "2026-12-21T10:00:00Z"), (B, "Plan the release", "2026-12-22T10:00:00Z")]
 
 
 def test_a_title_without_text_says_so_and_where_the_text_is(stores):
