@@ -41,6 +41,7 @@ def stream(source: str, chat_id: str, send, sleep=time.sleep) -> None:
     state = ""
     listed = ""
     whole = False
+    told: bool | None = None
     list_at = 0.0
     ping_at = time.monotonic()
 
@@ -87,8 +88,8 @@ def stream(source: str, chat_id: str, send, sleep=time.sleep) -> None:
             # The first list leaves out slow sources, so the page has something to show at once.
             rows = chats.list_chats(watching=True, quick=not whole)
             text = json.dumps(rows, sort_keys=True)
-            if text != listed or not whole:
-                listed = text
+            if text != listed or whole != told:  # the page also has to know that nothing more is coming
+                listed, told = text, whole
                 send("chats", {"chats": rows, "whole": whole})
             list_at = 0.0 if not whole else time.monotonic()
             whole = True

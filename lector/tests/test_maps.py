@@ -123,6 +123,60 @@ def test_an_old_conversation_ends_with_its_own_commit(talk, repo):
     assert maps.scope_of_talk(str(repo), chats.place_of("claude", chat)) == {"scope": "range", "base": base[:12], "head": own[:12]}
 
 
+def test_the_code_a_message_changed_goes_with_its_explanation(talk, repo, tmp_path):
+    (repo / "fresh.py").write_text("def fresh():\n    return 1\n")
+    chat = talk((repo / "order.py", CANCEL), (repo / "fresh.py", "def fresh():\n    return 1\n"), (tmp_path / "elsewhere.py", "x = 1"))
+    (repo / "untouched.py").write_text("nobody = 'asked'\n")  # changed in the repository, but not by this conversation
+    got = maps.changed("claude", chat, [])
+    assert [file["path"] for file in got["files"]] == ["fresh.py", "order.py"] and got["more"] == 0
+    fresh, order = (file["diff"] for file in got["files"])
+    assert fresh.startswith("@@ new file @@") and "+    return 1" in fresh
+    assert "+    def cancel(self):" in order and not order.startswith("diff ")
+    asked, said = (turn["id"] for turn in chats.read_chat("claude", chat)["turns"])
+    assert maps.changed("claude", chat, [asked])["files"] == []  # a message that wrote nothing
+    assert len(maps.changed("claude", chat, [said])["files"]) == 2
+    assert maps.changed("claude", "nobody", []) == {"files": [], "more": 0}
+
+
+def test_only_the_places_the_agent_wrote_are_shown(talk, repo):
+    lines = [f"line {n}" for n in range(60)]
+    (repo / "long.txt").write_text("\n".join(lines) + "\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "long", when=at(1400))
+    lines[5], lines[50] = "by the person", "by the agent"
+    (repo / "long.txt").write_text("\n".join(lines) + "\n")
+    (file,) = maps.changed("claude", talk((repo / "long.txt", "by the agent")), [])["files"]
+    assert "by the agent" in file["diff"] and "by the person" not in file["diff"]
+
+
+@pytest.mark.parametrize("name", [".env", ".env.local", "deploy/server.pem", "id_ed25519", "config/secrets.json", "aws_credentials"])
+def test_files_with_secrets_stay_here(talk, repo, name):
+    path = repo / name
+    path.parent.mkdir(exist_ok=True)
+    path.write_text("TOKEN=abc\n")
+    chat = talk((path, "TOKEN=abc"), (repo / "order.py", CANCEL))
+    got = maps.changed("claude", chat, [])
+    assert [file["path"] for file in got["files"]] == ["order.py"] and "TOKEN" not in json.dumps(got)
+
+
+def test_a_link_does_not_lead_to_a_secret_or_out_of_the_repository(talk, repo, tmp_path):
+    (repo / ".env").write_text("TOKEN=abc\n")
+    (tmp_path / "outside.txt").write_text("TOKEN=abc\n")
+    (repo / "plain.txt").symlink_to(repo / ".env")
+    (repo / "away.txt").symlink_to(tmp_path / "outside.txt")
+    assert maps.changed("claude", talk((repo / "plain.txt", "TOKEN=abc"), (repo / "away.txt", "TOKEN=abc")), [])["files"] == []
+
+
+def test_a_large_change_is_cut_and_says_so(talk, repo):
+    names = [f"part{n}.py" for n in range(maps.FILES + 2)]
+    for name in names:
+        (repo / name).write_text("".join(f"value_{n} = {n}\n" for n in range(900)))
+    got = maps.changed("claude", talk(*[(repo / name, "value_1 = 1") for name in names]), [])
+    assert sum(len(file["diff"]) for file in got["files"]) <= maps.SHOWN + 200 and got["files"][0]["path"] == names[-1]
+    assert got["files"][0]["diff"].endswith("[the rest of this file is left out]")
+    assert got["more"] + len(got["files"]) == len(names)
+
+
 @parsers
 def test_edits_and_words_find_their_place(talk, repo, tmp_path):
     chat = talk((repo / "order.py", CANCEL), (repo / "notes.txt", "remember"), (tmp_path / "elsewhere.md", "x"))
@@ -165,6 +219,7 @@ def test_the_map_is_served_beside_the_conversation(talk, repo):
         assert ask("/api/map/setup", {}, Origin="https://somewhere.example")[0] == 403
         assert ask("/map/nothing/api/model")[0] == 404
         assert ask(f"/api/chats/claude/{chat}")[1].count("self.state") == 0
+        assert [file["path"] for file in json.loads(ask(f"/api/changed?source=claude&id={chat}")[1])["files"]] == ["order.py"]
     finally:
         server.shutdown()
         server.server_close()

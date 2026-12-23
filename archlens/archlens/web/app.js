@@ -2167,7 +2167,7 @@ async function sendPack(copyOnly) {
   const material = buildPack(q), title = 'Ask: ' + packTitle();
   const lang = askLang();
   try { await navigator.clipboard.writeText(material); } catch (_) { /* clipboard may be blocked */ }
-  if (copyOnly || !SERVER) { toast('Copied. Paste it into Lector → Explain code.', '', 5000); return; }
+  if (copyOnly || !SERVER) { toast('Copied. Paste it into Lector → New.', '', 5000); return; }
   let id;
   try {
     const r = await fetch('api/outbox', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title, focus: q, lang, material, provider: $('#usageProvider').value }) });
@@ -2200,7 +2200,7 @@ async function handOver(id) {
     }
   }
   if (await taken(5)) { toast('Lector has it. The explanation is starting there.', '', 7000); return; } // the installed app
-  toast((lector.why ? lector.why + '. ' : '') + 'It waits for Lector: open the Lector app installed from Claude, or run /to-lector in Claude Code. It is also copied: paste it into Lector → Explain code.', 'error', 15000);
+  toast((lector.why ? lector.why + '. ' : '') + 'It waits for Lector: open the Lector app installed from Claude, or run /to-lector in Claude Code. It is also copied: paste it into Lector → New.', 'error', 15000);
 }
 // ---------------------------------------------------------------------------------------------------------
 // speak instead of typing: every field you can type a question or a search into has a microphone

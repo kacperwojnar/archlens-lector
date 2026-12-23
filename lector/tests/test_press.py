@@ -18,9 +18,10 @@ def test_both_apps_sign_in_the_same_way():
 def test_collage_is_the_main_look():
     page = sync_press.PAGE.read_text(encoding="utf-8")
     assert '<html lang="en" data-look="kolaz">' in page
-    looks = page[page.index('<select id="look"'):]
-    looks = looks[:looks.index("</select>")]
-    assert looks.index('value="kolaz" selected') < looks.index("Other looks") < looks.index('value="current"')
+    looks = page[page.index("const looks=["):]
+    looks = looks[:looks.index("]]")]
+    assert looks.index("'kolaz'") < looks.index("'grafit'") < looks.index("'current'")
+    assert "const look=id==='current'||LOOKS[id]?id:'kolaz'" in page  # nothing chosen, or a look that is gone
 
 
 def test_the_model_is_asked_for_drawings_the_press_can_print():

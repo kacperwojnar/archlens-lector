@@ -182,7 +182,7 @@ as notes.
 
   Prose that Lector's model wrote earlier (summary, area roles, glossary, patterns) is kept.
 - **The change.** The same document carries a CHANGES card: the explanations, the changed lines, and a
-  **Lesson about this change ▶** button. A copy also goes to Lector's inbox, so the lesson waits in the Park.
+  **Lesson about this change ▶** button. A copy also goes to Lector's inbox, so the lesson waits in **New**.
 
 ```powershell
 archlens lector C:\path\to\repo --scope worktree --existing existing.json -o project.json --inbox inbox.json
@@ -220,10 +220,10 @@ that touch your other picks, not every private helper.
   lesson. When Lector is not running, archlens starts it from the `lector` folder beside it (or `$ARCHLENS_LECTOR`), opens
   it in a new tab and stops it when archlens stops. `LECTOR_PORT` changes the port, 7331.
 - **Lector installed as an app** (open Lector in the Claude desktop app, *Install as app*, then in the app's
-  Projects press *Connect archlens* once and allow full access): it watches that folder, takes the pack within two seconds and starts the lesson. archlens says "Lector took it".
+  Trees → Add a folder press *Connect archlens* once and allow full access): it watches that folder, takes the pack within two seconds and starts the lesson. archlens says "Lector took it".
 - **Lector as an artifact in the browser**: run `/to-lector` in Claude Code. The pack goes to Lector's inbox, and an open Lector
-  starts the lesson by itself; otherwise it waits in Park → "From your chats".
-- **Neither**: paste the copied pack into Lector → Explain code.
+  starts the lesson by itself; otherwise it waits in New → "Waiting for you".
+- **Neither**: paste the copied pack into Lector → New.
 
 ## In the app
 

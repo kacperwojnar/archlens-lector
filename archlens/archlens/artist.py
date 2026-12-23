@@ -25,7 +25,7 @@ from .workspace import Workspace, scope_of
 
 LANGUAGES = {"pl": "Polish", "en": "English", "de": "German", "es": "Spanish", "fr": "French", "it": "Italian", "cs": "Czech", "uk": "Ukrainian", "pt": "Portuguese"}
 MODELS = {"standard": os.environ.get("ARCHLENS_CLAUDE_MODEL") or usage.CLAUDE_MODEL,
-          "best": os.environ.get("ARCHLENS_CLAUDE_BEST") or "claude-opus-5-5"}
+          "best": os.environ.get("ARCHLENS_CLAUDE_BEST") or "claude-opus-5-6"}
 
 
 class Cancelled(Exception):

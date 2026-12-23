@@ -203,6 +203,15 @@ def test_the_stream_sends_the_conversation_and_then_only_its_growth(home):
     assert page.of("chats")[0]["chats"][0]["title"] == "Fix the login"
 
 
+def test_the_page_learns_when_the_whole_list_is_there(home, monkeypatch):
+    """also when the slow sources added nothing to the first list"""
+    monkeypatch.setattr(live, "LIST_EVERY", 0.0)
+    page = Page(*[lambda: None] * 4)
+    with pytest.raises(OSError):
+        live.stream("", "", page.send, page.sleep)
+    assert [sent["whole"] for sent in page.of("chats")] == [False, True]
+
+
 def test_a_cursor_agent_is_followed_while_it_writes(home, tmp_path):
     folder = tmp_path / "cursor" / "demo" / "agent-transcripts" / "chat-1"
     folder.mkdir(parents=True)
