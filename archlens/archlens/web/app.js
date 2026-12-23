@@ -40,7 +40,9 @@ function toast(msg, kind = '', ms = 3500, link = null) {
   t.className = 'toast ' + kind; t.hidden = false;
   clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, ms);
 }
-function busy(on, text = 'Laying out…') { $('#busy').hidden = !on; $('#busyText').textContent = text; }
+function busy(on, text = tr('Arranging the map…')) { $('#busy').hidden = !on; $('#busyText').textContent = text; }
+const { tr, said, count } = Words;
+const icon = name => `<svg class="i" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
 
 // ---------------------------------------------------------------------------------------------------------
@@ -48,9 +50,9 @@ const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(
 const S = {
   model: null, ix: null,
   collapsed: new Set(),
-  opts: { notes: false, findings: false, focus: false, impact: true, tests: false, small: true, members: 'all', dir: 'RIGHT',
+  opts: { rev: 3, view: 'change', notes: false, impact: true, tests: false, small: true, dir: 'RIGHT',
           edges: { inherits: true, implements: true, calls: true, message: true, uses: false } },
-  groupFocus: null, storyStep: null,
+  extra: new Set(), groupFocus: null, storyStep: null, list: 'changes',
   sel: { type: null, member: null, module: null },
   view: 'map',
   boxes: new Map(), bounds: null, dom: { cards: new Map(), rows: new Map(), edges: [], labels: [] },
@@ -58,14 +60,26 @@ const S = {
   flow: { roots: [], depth: 3, callers: true, messages: true, external: false, tf: { x: 40, y: 40, k: 1 }, boxes: new Map() },
   layoutSeq: 0, scope: null, stamp: null, expanded: new Set(), codeMode: new Map(),
 };
-try { Object.assign(S.opts, JSON.parse(localStorage.getItem('archlens.opts') || '{}')); } catch (_) { /* no storage */ }
-const saveOpts = () => { try { localStorage.setItem('archlens.opts', JSON.stringify(S.opts)); } catch (_) { /* ignore */ } };
-if (S.opts.notesRev !== 2) {
-  S.opts.notes = false;
-  S.opts.findings = false;
-  S.opts.notesRev = 2;
-  saveOpts();
-}
+// inside another page the map keeps its own plain way of showing itself, whatever was chosen here
+const saveOpts = () => { if (!Board.embed) try { localStorage.setItem('archlens.opts', JSON.stringify(S.opts)); } catch (_) { /* no storage */ } };
+if (!Board.embed) try {
+  const kept = JSON.parse(localStorage.getItem('archlens.opts') || '{}');
+  if (kept.rev !== 3) { // the separate switches of the old panel became three views
+    kept.view = kept.members === 'none' ? 'all' : localStorage.getItem('archlens.theme') === 'review' ? 'read' : 'change';
+    kept.notes = kept.notesRev === 2 && !!kept.notes;
+  }
+  for (const k of ['view', 'notes', 'impact', 'tests', 'small', 'dir']) if (typeof kept[k] === typeof S.opts[k]) S.opts[k] = kept[k];
+  Object.assign(S.opts.edges, kept.edges);
+} catch (_) { /* no storage */ }
+/* what a view shows. near: only what changed and what touches it; quiet: unchanged cards step back */
+const VIEWS = {
+  change: { near: true, members: 'all', quiet: true },
+  read: { near: false, members: 'all', quiet: false },
+  all: { near: false, members: 'none', quiet: true },
+  whole: { near: false, members: 'all', quiet: true },
+};
+const viewName = () => (Board.embed ? 'whole' : !VIEWS[S.opts.view] || (S.opts.view === 'change' && S.ix && !S.ix.hasChanges) ? 'read' : S.opts.view);
+const shown = () => VIEWS[viewName()];
 
 // ---------------------------------------------------------------------------------------------------------
 // index
@@ -141,46 +155,37 @@ function isSmall(t) {
 // ---------------------------------------------------------------------------------------------------------
 // visibility and grouping
 function visibleTypes() {
-  const ix = S.ix, out = new Set();
+  const ix = S.ix, out = new Set(), near = shown().near && ix.hasChanges;
   const changedModules = new Set([...ix.changedTypes].map(id => ix.types.get(id).module));
   for (const t of S.model.types) {
     const mod = ix.modules.get(t.module);
     if (!mod) continue;
-    if (isTestType(t) && !S.opts.tests && !(t.status && mod.test)) {
-      if (!(mod.test && changedModules.has(mod.id) && S.opts.focus)) continue;
-    }
+    if (isTestType(t) && !S.opts.tests && !(t.status && mod.test) && !(near && mod.test && changedModules.has(mod.id))) continue;
     if (!S.opts.small && isSmall(t) && !t.status) continue;
     out.add(t.id);
   }
+  const keep = new Set();
+  const around = (id, kinds) => {
+    for (const e of [...(ix.out.get(id) || []), ...(ix.in.get(id) || [])]) {
+      const other = e.s === id ? e.t : e.s;
+      if (out.has(other) && (!kinds || e.k.some(k => S.opts.edges[k]))) keep.add(other);
+    }
+  };
   if (S.groupFocus && ix.hasChanges) {
-    const keep = new Set();
-    for (const id of groupTypeIds(S.groupFocus)) if (out.has(id) || ix.types.has(id)) keep.add(id);
-    for (const id of [...keep]) {
-      for (const e of [...(ix.out.get(id) || []), ...(ix.in.get(id) || [])]) {
-        const other = e.s === id ? e.t : e.s;
-        if (out.has(other)) keep.add(other);
-      }
-    }
-    return keep.size ? keep : out;
+    for (const id of groupTypeIds(S.groupFocus)) if (ix.types.has(id)) keep.add(id);
+    [...keep].forEach(id => around(id, false));
+  } else if (near) {
+    for (const id of out) if (ix.types.get(id).status || ix.impacted.has(id)) keep.add(id);
+    [...keep].filter(id => ix.types.get(id).status).forEach(id => around(id, true));
   }
-  if (S.opts.focus && ix.hasChanges) {
-    const keep = new Set();
-    for (const id of out) {
-      const t = ix.types.get(id);
-      if (t.status || ix.impacted.has(id)) keep.add(id);
-    }
-    for (const id of [...keep]) {
-      const t = ix.types.get(id);
-      if (!t.status) continue;
-      for (const e of [...ix.out.get(id), ...ix.in.get(id)]) {
-        if (!e.k.some(k => S.opts.edges[k])) continue;
-        const other = e.s === id ? e.t : e.s;
-        if (out.has(other)) keep.add(other);
-      }
-    }
-    return keep;
-  }
-  return out;
+  const all = keep.size ? keep : out;
+  for (const id of S.extra) if (ix.types.has(id)) all.add(id); // what somebody asked to see although the view leaves it out
+  return all;
+}
+/* a very large project opens with its unchanged modules closed */
+function closedModules() {
+  S.collapsed = new Set();
+  return visibleTypes().size > 450 ? new Set(S.model.modules.filter(mod => !S.model.types.some(t => t.module === mod.id && t.status)).map(mod => mod.id)) : new Set();
 }
 function groupKey(t) {
   const mod = S.ix.modules.get(t.module);
@@ -203,8 +208,8 @@ function groupLabel(key, mod) {
 const MAX_ROWS = 18;
 function cardRows(t) {
   const all = S.ix.typeMembers.get(t.id) || [];
-  if (S.opts.members === 'none') return { rows: [], more: 0 };
-  let list = S.opts.members === 'changed' ? all.filter(m => m.status) : all;
+  if (shown().members === 'none') return { rows: [], more: 0 };
+  const list = all;
   if (list.length > MAX_ROWS) {
     const keep = list.filter(m => m.status || m.kind === 'endpoint');
     const rest = list.filter(m => !keep.includes(m));
@@ -226,22 +231,29 @@ function rowLabel(m) {
   if (m.vtype) return { name: m.name, detail: ': ' + short(m.vtype, 28) };
   return { name: m.name, detail: '' };
 }
+const statusWord = t => { const st = typeStatus(t); return st ? tr(t.movedFrom && st === 'modified' ? 'moved' : st) : ''; };
 function cardSub(t) {
   const parts = (t.stereo || []).filter(s => s !== 'test' || true).map(s => STEREO_LABEL[s] || s);
   return parts;
 }
 function cardSize(t) {
   const { rows, more } = cardRows(t);
-  const sub = cardSub(t).length > 0 || t.kind !== 'class';
-  const G = geo(), fig = collage() ? cardFigure(t) : null;
-  let w = textWidth(t.synthetic ? t.name : simple(t.name) + (t.outer ? '' : ''), G.name()) + G.nameRoom + (fig ? 40 : 0);
+  const sub = shown().members !== 'none' && (cardSub(t).length > 0 || t.kind !== 'class');
+  const G = geo(), name = textWidth(t.synthetic || t.outer ? t.name : simple(t.name), G.name()), st = statusWord(t);
+  // the head holds the name first; the word of the status and the figure stand there only when the whole name fits beside them
+  let word = st ? (collage() ? textWidth(st, G.stat()) : textWidth(st.toUpperCase(), G.stat()) + st.length * .5) + G.gap : 0, fig = collage() ? cardFigure(t) : null;
+  const head = () => Math.max(name + word, name * G.far) + (fig ? 46 : 0) + G.headRoom;
+  if (head() > G.maxCard) fig = null;
+  if (head() > G.maxCard) word = 0;
+  let w = 0;
   for (const m of rows) {
     const r = rowLabel(m);
     w = Math.max(w, textWidth(r.name, G.member()) + textWidth(r.detail, G.detail()) + (r.verb ? 44 : 0) + G.rowRoom);
   }
-  w = clamp(Math.ceil(w), 170, G.maxCard);
+  w = Math.max(Math.min(w, G.maxCard), Math.min(head(), 640));
+  w = Math.max(Math.ceil(w), 170);
   const h = G.head + (sub ? G.sub : 0) + (rows.length + (more ? 1 : 0)) * G.row + (rows.length ? 6 : 0);
-  return { w, h, rows, more, sub, fig };
+  return { w, h, rows, more, sub, fig, word: word ? st : '' };
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -249,13 +261,13 @@ function cardSize(t) {
 const collage = () => document.documentElement.dataset.look === 'kolaz' && typeof Press !== 'undefined';
 const stillLook = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const GEO = {
-  plain: { head: 30, sub: 18, row: 18, nameRoom: 88, rowRoom: 44, maxCard: 380, closed: 64, maxClosed: 420, moduleRoom: 260, groupGap: 28, moduleGap: 70,
+  plain: { head: 30, sub: 18, row: 18, headRoom: 50, gap: 9, far: 1.24, rowRoom: 44, maxCard: 380, closed: 64, maxClosed: 420, moduleRoom: 260, groupGap: 28, moduleGap: 70,
     mod: { top: 46, left: 16, right: 16, bottom: 16 }, grp: { top: 28, left: 12, right: 12, bottom: 12 }, stepH: 44, stepRoom: 0,
-    name: () => `650 13px ${FONT}`, member: () => `12px ${FONT}`, detail: () => `11px ${MONO}`, module: () => `650 14px ${FONT}`, label: () => `650 14px ${FONT}`,
+    name: () => `650 13px ${FONT}`, stat: () => `600 10.5px ${FONT}`, member: () => `12px ${FONT}`, detail: () => `11px ${MONO}`, module: () => `650 14px ${FONT}`, label: () => `650 14px ${FONT}`,
     step: () => `600 13px ${FONT}`, stepTop: () => `10.5px ${FONT}` },
-  kolaz: { head: 38, sub: 20, row: 21, nameRoom: 100, rowRoom: 48, maxCard: 430, closed: 104, maxClosed: 560, moduleRoom: 400, groupGap: 34, moduleGap: 120,
+  kolaz: { head: 38, sub: 20, row: 21, headRoom: 58, gap: 10, far: 1.12, rowRoom: 48, maxCard: 430, closed: 104, maxClosed: 560, moduleRoom: 400, groupGap: 34, moduleGap: 120,
     mod: { top: 104, left: 30, right: 30, bottom: 30 }, grp: { top: 36, left: 16, right: 16, bottom: 16 }, stepH: 58, stepRoom: 54,
-    name: () => '400 19px Gloock, Georgia, serif', member: () => `500 13px ${FONT}`, detail: () => `11.5px ${MONO}`, module: () => '400 36px Gloock, Georgia, serif', label: () => '400 17px Gloock, Georgia, serif',
+    name: () => '400 19px Gloock, Georgia, serif', stat: () => 'italic 400 13px "Libre Caslon Text", Georgia, serif', member: () => `500 13px ${FONT}`, detail: () => `11.5px ${MONO}`, module: () => '400 36px Gloock, Georgia, serif', label: () => '400 17px Gloock, Georgia, serif',
     step: () => `700 14px ${FONT}`, stepTop: () => 'italic 400 12px "Libre Caslon Text", Georgia, serif' },
 };
 const geo = () => (collage() ? GEO.kolaz : GEO.plain);
@@ -363,7 +375,7 @@ function printPlate(name, id) {
   const seed = Press.hash(id), words = name.replace(/([a-z])([A-Z])/g, '$1 $2'), [A, B] = Press.SETS[seed % Press.SETS.length], W = 460, H = 150;
   const fig = Press.named(words) || Press.pick(words, null, seed), left = seed % 2, x = left ? 118 : 342, far = left ? 1 : -1;
   const lines = Array.from({ length: 9 }, (_, i) => `M${x + far * (108 + i * 4)} ${22 + i * 13}H${left ? W + 10 : -10}`).join('');
-  return ownDefs(`<svg class="plate px" viewBox="0 0 ${W} ${H}" role="img" aria-label="Engraving for ${esc(name)}">${Press.defs(1, A, B)}<path d="${Press.cut(Press.box(2, 6, W - 4, H - 10), seed, 1.2, 14)}" fill="url(#pxg)"/>
+  return ownDefs(`<svg class="plate px" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(tr('Engraving: {0}', name))}">${Press.defs(1, A, B)}<path d="${Press.cut(Press.box(2, 6, W - 4, H - 10), seed, 1.2, 14)}" fill="url(#pxg)"/>
     <path d="${lines}" stroke="${Press.C.ink}" stroke-width="1.5" fill="none"/><circle cx="${x}" cy="${H / 2}" r="68" fill="${Press.C.paper}"/><circle cx="${x}" cy="${H / 2}" r="76" fill="none" stroke="${Press.C.ink}" stroke-width="2.4" stroke-dasharray=".1 7" stroke-linecap="round"/>
     ${Press.figure(fig, x, H / 2, 150, { color: B, res: 1.5, frames: stillLook() ? 1 : 8, dur: 2.4 })}</svg>`, `plate${seed}-`);
 }
@@ -515,7 +527,7 @@ async function layoutMap() {
     renderMap(edges);
   } catch (err) {
     console.error(err);
-    toast('Layout failed: ' + err.message, 'error', 8000);
+    toast(tr('The map could not be arranged: {0}', err.message), 'error', 8000);
   } finally {
     if (seq === S.layoutSeq) busy(false);
   }
@@ -547,10 +559,10 @@ function renderMap(edges) {
       const d = el('div', 'module' + (b.collapsed ? ' collapsed' : '') + (changed ? ' changed' : ''));
       Object.assign(d.style, { left: b.x + 'px', top: b.y + 'px', width: b.w + 'px', height: b.h + 'px' });
       d.innerHTML = `<div class="mstripe" style="background:${MODULE_COLOR[mod.kind] || '#6e7681'}"></div>
-        <div class="module-head" title="${esc(mod.path || '.')} — click to select, double-click to ${b.collapsed ? 'expand' : 'collapse'}">
+        <div class="module-head" title="${esc(mod.path || '.')}: ${esc(tr(b.collapsed ? 'double-click opens the module' : 'double-click closes the module'))}">
           <span class="mname">${esc(mod.name)}</span><span class="mkind">${esc(mod.kind)}${mod.langs && mod.langs.length ? ' · ' + esc(mod.langs.join(', ')) : ''}</span>
-          <span class="mstats">${counts.added ? `<span class="chip st-added">+${counts.added}</span>` : ''}${counts.modified ? `<span class="chip st-modified">~${counts.modified}</span>` : ''}${counts.removed ? `<span class="chip st-removed">−${counts.removed}</span>` : ''}<span>${types.length} types</span><span>${b.collapsed ? '▸' : '▾'}</span></span>
-        </div>${b.collapsed ? `<div class="module-sum">${esc(mod.path || '(repository root)')}</div>` : ''}`;
+          <span class="mstats">${counts.added ? `<span class="chip st-added">+${counts.added}</span>` : ''}${counts.modified ? `<span class="chip st-modified">~${counts.modified}</span>` : ''}${counts.removed ? `<span class="chip st-removed">−${counts.removed}</span>` : ''}<span>${count(types.length, 'type')}</span><span>${b.collapsed ? '▸' : '▾'}</span></span>
+        </div>${b.collapsed ? `<div class="module-sum">${esc(mod.path || tr('(root of the repository)'))}</div>` : ''}`;
       const head = d.querySelector('.module-head');
       head.addEventListener('click', ev => { ev.stopPropagation(); selectModule(id); });
       head.addEventListener('dblclick', ev => { ev.stopPropagation(); toggleModule(id); });
@@ -558,10 +570,10 @@ function renderMap(edges) {
       frag.appendChild(d);
       S.dom.modules.set(id, d);
       // a label that keeps its screen size when zoomed far out, so the overview stays readable
-      const lab = el('div', 'mlabel', `${esc(mod.name)}${changed ? ` <span class="ml-ch">${changed} changed</span>` : ''}`);
+      const lab = el('div', 'mlabel', `${esc(mod.name)}${changed ? ` <span class="ml-ch">${count(changed, 'change')}</span>` : ''}`);
       lab.style.left = b.x + 'px'; lab.style.top = b.y + 'px';
       frag.appendChild(lab);
-      S.dom.labels.push({ el: lab, room: b.w * 0.96, natural: textWidth(mod.name + (changed ? ` ${changed} changed` : ''), geo().label()) + 8 });
+      S.dom.labels.push({ el: lab, room: b.w * 0.96, natural: textWidth(mod.name + (changed ? ' ' + count(changed, 'change') : ''), geo().label()) + 8 });
     } else if (b.kind === 'group') {
       const d = el('div', 'group');
       Object.assign(d.style, { left: b.x + 'px', top: b.y + 'px', width: b.w + 'px', height: b.h + 'px' });
@@ -586,7 +598,7 @@ function renderMap(edges) {
     p.setAttribute('class', `edge ${main}${e.agg ? ' agg' : ''}`);
     p.setAttribute('marker-end', `url(#mk-${main})`);
     const title = document.createElementNS(SVGNS, 'title');
-    title.textContent = `${nameOf(e.s)} → ${nameOf(e.t)}: ${kinds.join(', ')}${e.labels.size ? ' (' + [...e.labels].join(', ') + ')' : ''}`;
+    title.textContent = `${nameOf(e.s)} → ${nameOf(e.t)}: ${kinds.map(k => tr(k)).join(', ')}${e.labels.size ? ' (' + [...e.labels].join(', ') + ')' : ''}`;
     p.appendChild(title);
     svg.appendChild(p);
     const rec = { el: p, s: e.s, t: e.t, kinds, src: e.src };
@@ -595,7 +607,7 @@ function renderMap(edges) {
       hit.setAttribute('d', d); hit.setAttribute('class', 'ehit');
       hit.dataset.s = e.s; hit.dataset.t = e.t; hit._edge = p;
       const ht = document.createElementNS(SVGNS, 'title');
-      ht.textContent = title.textContent + ' — click to pick this connection for Lector';
+      ht.textContent = title.textContent + '. ' + tr('Click to ask about this connection');
       hit.appendChild(ht);
       svg.appendChild(hit);
     }
@@ -645,9 +657,8 @@ function renderCard(t, b) {
   Object.assign(d.style, { left: b.x + 'px', top: b.y + 'px', width: b.w + 'px', height: b.h + 'px' });
   d.dataset.id = t.id;
   const name = t.synthetic ? t.name : simple(t.name);
-  const stLabel = st ? (t.movedFrom && st === 'modified' ? 'moved' : st) : '';
   let html = `<div class="card-head" title="${esc(t.id)}"><span class="ki ${esc(t.kind)}">${KIND_LETTER[t.kind] || '?'}</span>
-    <span class="cname">${esc(t.outer ? t.name : name)}</span>${stLabel ? `<span class="cstat ${st}">${stLabel}</span>` : ''}${b.size.fig ? cardPicture(b.size.fig, st) : ''}</div>`;
+    <span class="cname">${esc(t.outer ? t.name : name)}</span>${b.size.word ? `<span class="cstat ${st}">${esc(b.size.word)}</span>` : ''}${b.size.fig ? cardPicture(b.size.fig, st) : ''}</div>`;
   if (b.size.sub) {
     const tags = cardSub(t);
     html += `<div class="card-sub"><span>${esc(t.kind)}</span>${tags.map(s => `<span class="stereo">${esc(s)}</span>`).join('')}</div>`;
@@ -665,7 +676,7 @@ function renderCard(t, b) {
     d.appendChild(row);
     S.dom.rows.set(m.id, row);
   }
-  if (b.size.more) d.appendChild(el('div', 'mrow more', `+${b.size.more} more…`));
+  if (b.size.more) d.appendChild(el('div', 'mrow more', esc(tr('and {0} more', b.size.more))));
   d.addEventListener('click', ev => { ev.stopPropagation(); if (ev.shiftKey || ev.ctrlKey || ev.metaKey) togglePick('t', t.id); else selectType(t.id); });
   d.addEventListener('dblclick', ev => { ev.stopPropagation(); const ms = (S.ix.typeMembers.get(t.id) || []).filter(m => m.calls && m.calls.length); if (ms.length) openFlow(ms.slice(0, 12).map(m => m.id)); });
   S.dom.cards.set(t.id, d);
@@ -765,10 +776,12 @@ function applySelection() {
     if (e.label) e.label.classList.toggle('hl', on);
   }
   for (const [id, r] of S.dom.rows) r.classList.toggle('selected', id === S.sel.member);
-  markPicks();
+  $$('#left [data-goto]').forEach(b => b.classList.toggle('on', b.dataset.goto === S.sel.type));
+  markPicks(); renderAsk();
 }
 const moduleOf = id => (S.ix.types.has(id) ? S.ix.types.get(id).module : id);
 function selectType(id, { center = false, member = null, inspect = true } = {}) {
+  if (Pick.items.size) { Pick.items.clear(); markPicks(); }
   S.sel = { type: id, member, module: null };
   applySelection();
   if (inspect) renderInspector();
@@ -788,21 +801,20 @@ function selectMember(id, opts = {}) {
   if (S.view === 'flow') markFlowSelection();
 }
 function selectModule(id) {
+  if (Pick.items.size) { Pick.items.clear(); markPicks(); }
   S.sel = { type: null, member: null, module: id };
   applySelection();
   renderInspector();
 }
-function clearSelection() { S.sel = { type: null, member: null, module: null }; applySelection(); $('#right').hidden = true; }
-async function ensureVisible(id) {
-  const t = S.ix.types.get(id);
-  if (!t) return;
+function clearSelection() { Pick.items.clear(); markPicks(); S.sel = { type: null, member: null, module: null }; applySelection(); $('#right').hidden = true; }
+async function ensureVisible(ids) {
+  // the view stays as it is; only the places that are asked for join it
   let relayout = false;
-  if (S.collapsed.has(t.module)) { S.collapsed.delete(t.module); relayout = true; }
-  if (!S.boxes.has(id)) {
-    if (isTestType(t) && !S.opts.tests) { S.opts.tests = true; $('#optTests').checked = true; }
-    if (!S.opts.small && isSmall(t)) { S.opts.small = true; $('#optSmall').checked = true; }
-    if (S.opts.focus) { S.opts.focus = false; $('#optFocus').checked = false; renderChanges(); }
-    relayout = true;
+  for (const id of [ids].flat()) {
+    const t = S.ix.types.get(id);
+    if (!t) continue;
+    if (S.collapsed.delete(t.module)) relayout = true;
+    if (!S.boxes.has(id) && !S.extra.has(id)) { S.extra.add(id); relayout = true; }
   }
   if (relayout) await layoutMap();
 }
@@ -874,7 +886,7 @@ function langOf(file) {
 }
 function codeView(file, start, end, base = false, marks = null) {
   const lines = linesOf(file, base);
-  if (!lines) return '<div class="muted">source not available</div>';
+  if (!lines) return `<div class="muted">${esc(tr('The source is not here.'))}</div>`;
   const lang = langOf(file), state = {};
   let html = '';
   for (let i = start; i <= Math.min(end, lines.length); i++) {
@@ -894,7 +906,7 @@ function diffView(baseFile, bStart, bEnd, headFile, hStart, hEnd, ops) {
   let html = '', run = [];
   const flush = () => {
     if (run.length > 8) {
-      html += run.slice(0, 3).join('') + `<div class="l skip" data-hidden="${esc(encodeURIComponent(run.slice(3, -3).join('')))}"><span class="n"></span><span class="n n2"></span><span class="s">⋯ ${run.length - 6} unchanged lines</span></div>` + run.slice(-3).join('');
+      html += run.slice(0, 3).join('') + `<div class="l skip" data-hidden="${esc(encodeURIComponent(run.slice(3, -3).join('')))}"><span class="n"></span><span class="n n2"></span><span class="s">⋯ ${esc(tr('unchanged lines: {0}', run.length - 6))}</span></div>` + run.slice(-3).join('');
     } else html += run.join('');
     run = [];
   };
@@ -925,8 +937,8 @@ function memberLink(id) {
   const st = memberStatus(m);
   return `<span class="chip link ${st ? 'st-' + st : ''}" data-member="${esc(id)}" title="${esc(m.sig || '')}">${esc(nameOf(m.t))}.${esc(short(m.name, 40))}</span>`;
 }
-function statusChip(st, extra = '') { return st ? `<span class="chip st-${st}">${st}${extra}</span>` : ''; }
-function locLine(file, line, end) { return `<div class="ins-loc">${esc(file)}:${line}${end && end !== line ? '–' + end : ''}<span class="copy" title="Copy path" data-copy="${esc(file + ':' + line)}">⧉</span></div>`; }
+function statusChip(st) { return st ? `<span class="chip st-${st}">${esc(tr(st))}</span>` : ''; }
+function locLine(file, line, end) { return `<div class="ins-loc">${esc(file)}:${line}${end && end !== line ? '–' + end : ''}<span class="copy" title="${esc(tr('Copy the path'))}" data-copy="${esc(file + ':' + line)}">⧉</span></div>`; }
 function renderInspector() {
   const ins = $('#inspector');
   $('#right').hidden = false;
@@ -937,27 +949,27 @@ function renderInspector() {
   const mod = ix.modules.get(t.module);
   let h = (collage() ? printPlate(simple(t.name), t.id) : '') + `<div class="ins-head"><span class="ki ${esc(t.kind)}">${KIND_LETTER[t.kind] || '?'}</span><h2>${esc(t.synthetic ? t.name : t.name)}</h2>${statusChip(st)}</div>`;
   h += locLine(t.side === 'base' ? t.baseFile : t.file, t.side === 'base' ? t.baseLine : t.line, t.side === 'base' ? t.baseEnd : t.end);
-  h += `<div class="chips"><span class="chip">${esc(t.kind)}</span>${t.ns ? `<span class="chip" title="namespace">${esc(t.ns)}</span>` : ''}<span class="chip link" data-module="${esc(t.module)}">${esc(mod ? mod.name : t.module)}</span>${(t.stereo || []).map(s => `<span class="chip" style="color:var(--stereo)">${esc(STEREO_LABEL[s] || s)}</span>`).join('')}${(t.mods || []).map(s => `<span class="chip muted">${esc(s)}</span>`).join('')}</div>`;
-  if (t.movedFrom) h += `<div class="ins-sec"><span class="chip st-modified">moved from ${esc(t.movedFrom.replace(/^\w+:/, ''))}</span></div>`;
-  if (t.headerChanged) h += `<div class="ins-sec"><span class="chip st-modified">declaration changed</span></div>`;
+  h += `<div class="chips"><span class="chip">${esc(t.kind)}</span>${t.ns && t.ns !== (mod ? mod.name : t.module) ? `<span class="chip" title="${esc(tr('namespace'))}">${esc(t.ns)}</span>` : ''}<span class="chip link" data-module="${esc(t.module)}">${esc(mod ? mod.name : t.module)}</span>${(t.stereo || []).map(s => `<span class="chip" style="color:var(--stereo)">${esc(STEREO_LABEL[s] || s)}</span>`).join('')}${(t.mods || []).map(s => `<span class="chip muted">${esc(s)}</span>`).join('')}</div>`;
+  if (t.movedFrom) h += `<div class="ins-sec"><span class="chip st-modified">${esc(tr('moved from {0}', t.movedFrom.replace(/^\w+:/, '')))}</span></div>`;
+  if (t.headerChanged) h += `<div class="ins-sec"><span class="chip st-modified">${esc(tr('the declaration changed'))}</span></div>`;
   if (t.doc) h += `<div class="ins-doc">${esc(t.doc)}</div>`;
   else h += `<div class="ins-doc muted">${esc(describeType(t))}</div>`;
   const bases = (t.bases || []);
-  if (bases.length) h += sec('Bases', bases.map(([text, id, rel]) => id ? chip(id, text) : `<span class="chip" title="${esc(rel)}">${esc(text)}</span>`).join(''));
+  if (bases.length) h += sec(tr('Based on'), bases.map(([text, id, rel]) => id ? chip(id, text) : `<span class="chip" title="${esc(rel)}">${esc(text)}</span>`).join(''));
   const derived = ix.derived.get(t.id) || [];
-  if (derived.length) h += sec(t.kind === 'interface' ? 'Implemented by' : 'Derived types', derived.map(id => chip(id)).join(''));
+  if (derived.length) h += sec(tr(t.kind === 'interface' ? 'Implemented by' : 'Extended by'), derived.map(id => chip(id)).join(''));
   const eps = (ix.typeMembers.get(t.id) || []).flatMap(m => (m.ep || []).map(e => ({ e, m })));
-  if (eps.length) h += sec(`Endpoints (${eps.length})`, eps.map(({ e, m }) => `<div class="call res" data-member="${esc(m.id)}"><span class="verb ${esc(e[0])}">${esc(e[0])}</span>${esc(e[1])}${memberStatus(m) ? ' <span class="dot ' + memberStatus(m) + '"></span>' : ''}</div>`).join(''), 'calls-list');
+  if (eps.length) h += sec(tr('Addresses ({0})', eps.length), eps.map(({ e, m }) => `<div class="call res" data-member="${esc(m.id)}"><span class="verb ${esc(e[0])}">${esc(e[0])}</span>${esc(e[1])}${memberStatus(m) ? ' <span class="dot ' + memberStatus(m) + '"></span>' : ''}</div>`).join(''), 'calls-list');
   const cons = t.consumes || [];
-  if (cons.length) h += sec('Consumes messages', cons.map(([name, id]) => msgChip(name, id)).join(''));
+  if (cons.length) h += sec(tr('Listens to messages'), cons.map(([name, id]) => msgChip(name, id)).join(''));
   const pubs = [...new Map((ix.typeMembers.get(t.id) || []).flatMap(m => m.pub || []).map(p => [p[0], p])).values()];
-  if (pubs.length) h += sec('Publishes messages', pubs.map(([name, id]) => msgChip(name, id)).join(''));
+  if (pubs.length) h += sec(tr('Sends messages'), pubs.map(([name, id]) => msgChip(name, id)).join(''));
   const outT = groupEdges(ix.out.get(t.id) || [], 't'), inT = groupEdges(ix.in.get(t.id) || [], 's');
-  if (outT.length) h += sec(`Depends on (${outT.length})`, outT.map(([id, k]) => chip(id, nameOf(id), '', k)).join(''));
-  if (inT.length) h += sec(`Used by (${inT.length})`, inT.map(([id, k]) => chip(id, nameOf(id), '', k)).join(''));
+  if (outT.length) h += sec(tr('Uses ({0})', outT.length), outT.map(([id, k]) => chip(id, nameOf(id), '', k)).join(''));
+  if (inT.length) h += sec(tr('Used by ({0})', inT.length), inT.map(([id, k]) => chip(id, nameOf(id), '', k)).join(''));
   const members = ix.typeMembers.get(t.id) || [];
-  h += `<div class="ins-sec"><h4>Members (${members.length})<span class="seg-toggle" style="margin-left:auto"><button data-act="expand-all">expand all</button><button data-act="collapse-all">collapse</button></span></h4>${members.map(memberBlock).join('')}</div>`;
-  h += `<div class="ins-actions"><button class="btn small" data-act="type-source">${S.expanded.has('src:' + t.id) ? 'Hide' : 'Show'} whole ${t.status === 'modified' && t.diff ? 'diff' : 'source'}</button>${members.some(m => m.calls && m.calls.length) ? '<button class="btn small" data-act="type-flow">Flow of this type</button>' : ''}<button class="btn small" data-act="center">Show on map</button><button class="btn small askbtn" data-act="ask">Ask Lector about this ↗</button></div>`;
+  h += `<div class="ins-sec"><h4>${esc(tr('Contents ({0})', members.length))}<span class="seg-toggle" style="margin-left:auto"><button data-act="expand-all">${esc(tr('open all'))}</button><button data-act="collapse-all">${esc(tr('close all'))}</button></span></h4>${members.map(memberBlock).join('')}</div>`;
+  h += `<div class="ins-actions"><button class="btn small" data-act="type-source">${esc(tr(S.expanded.has('src:' + t.id) ? 'Hide the code' : t.status === 'modified' && t.diff ? 'Whole change' : 'Whole code'))}</button>${members.some(m => m.calls && m.calls.length) ? '<button class="btn small" data-act="type-flow">' + esc(tr('Flow from here')) + '</button>' : ''}<button class="btn small" data-act="center">${esc(tr('Show on the map'))}</button></div>`;
   if (S.expanded.has('src:' + t.id)) {
     if (t.status === 'modified' && t.diff) h += diffView(t.baseFile, t.baseLine, t.baseEnd, t.diffFile, (t.parts.find(p => p[0] === t.diffFile) || [0, t.line])[1], 0, t.diff);
     else if (t.side === 'base') h += codeView(t.baseFile, t.baseLine, t.baseEnd, true);
@@ -969,7 +981,7 @@ function renderInspector() {
 function sec(title, body, cls = 'chips') { return `<div class="ins-sec"><h4>${esc(title)}</h4><div class="${cls}">${body}</div></div>`; }
 function msgChip(name, id) {
   const cons = S.ix.msgCons.get(name) || [], pubs = S.ix.msgPub.get(name) || [];
-  const tip = `published by ${pubs.length} member(s), consumed by ${cons.length} type(s)`;
+  const tip = tr('sent by: {0}, received by: {1}', pubs.length, cons.length);
   return id ? chip(id, '✉ ' + name).replace('title="', `title="${esc(tip)} — `) : `<span class="chip" title="${esc(tip)}">✉ ${esc(name)}</span>`;
 }
 function groupEdges(edges, side) {
@@ -980,17 +992,17 @@ function groupEdges(edges, side) {
     e.k.forEach(k => m.get(id).add(k));
   }
   const rank = id => (S.ix.types.get(id).status ? 0 : 1);
-  return [...m.entries()].map(([id, ks]) => [id, [...ks].join(', ')]).sort((a, b) => rank(a[0]) - rank(b[0]) || nameOf(a[0]).localeCompare(nameOf(b[0])));
+  return [...m.entries()].map(([id, ks]) => [id, [...ks].map(k => tr(k)).join(', ')]).sort((a, b) => rank(a[0]) - rank(b[0]) || nameOf(a[0]).localeCompare(nameOf(b[0])));
 }
 function describeType(t) {
   const ix = S.ix, ms = ix.typeMembers.get(t.id) || [];
   const parts = [];
   const counts = {};
   ms.forEach(m => { counts[m.kind] = (counts[m.kind] || 0) + 1; });
-  parts.push(Object.entries(counts).map(([k, n]) => `${n} ${k}${n > 1 ? (k.endsWith('s') ? 'es' : 's') : ''}`).join(', ') || 'no members');
-  if (t.consumes && t.consumes.length) parts.push('consumes ' + t.consumes.map(c => c[0]).join(', '));
+  parts.push(Object.entries(counts).map(([k, n]) => count(n, k)).join(', ') || tr('nothing inside'));
+  if (t.consumes && t.consumes.length) parts.push(tr('listens to {0}', t.consumes.map(c => c[0]).join(', ')));
   const deps = groupEdges(ix.out.get(t.id) || [], 't').slice(0, 5).map(([id]) => nameOf(id));
-  if (deps.length) parts.push('depends on ' + deps.join(', '));
+  if (deps.length) parts.push(tr('uses {0}', deps.join(', ')));
   return parts.join(' · ');
 }
 function memberBlock(m) {
@@ -998,7 +1010,7 @@ function memberBlock(m) {
   const r = rowLabel(m);
   let h = `<div class="mem ${m.status || ''}${sel ? ' sel' : ''}" data-id="${esc(m.id)}"><div class="mem-head" data-toggle="${esc(m.id)}">
     ${r.verb ? `<span class="verb ${esc(r.verb)}">${esc(r.verb)}</span>` : `<span class="mi ${esc(m.kind)}" style="font:600 11px var(--mono);width:14px;text-align:center">${MEMBER_ICON[m.kind] ?? '·'}</span>`}
-    <span class="nm">${esc(m.kind === 'endpoint' ? r.name : m.name)}</span><span class="sig">${esc(m.kind === 'endpoint' ? '' : m.sig)}</span>${st ? `<span class="dot ${st}" title="${st}"></span>` : ''}<span class="muted">${open ? '▾' : '▸'}</span></div>`;
+    <span class="nm">${esc(m.kind === 'endpoint' ? r.name : m.name)}</span><span class="sig">${esc(m.kind === 'endpoint' ? '' : m.sig)}</span>${st ? `<span class="dot ${st}" title="${esc(tr(st))}"></span>` : ''}<span class="muted">${open ? '▾' : '▸'}</span></div>`;
   if (open) h += `<div class="mem-body">${memberBody(m)}</div>`;
   return h + '</div>';
 }
@@ -1006,13 +1018,13 @@ function memberBody(m) {
   const ix = S.ix;
   let h = '';
   if (m.status === 'modified' || m.status === 'removed' || m.status === 'added' || m.renamedFrom) {
-    h += `<div class="row">${statusChip(m.status)}${m.renamedFrom ? `<span class="chip st-modified">signature changed</span>` : ''}${ix.impactedMembers.has(m.id) ? '<span class="chip st-impacted">calls changed code</span>' : ''}</div>`;
-  } else if (ix.impactedMembers.has(m.id)) h += `<div class="row"><span class="chip st-impacted">calls changed code</span></div>`;
+    h += `<div class="row">${statusChip(m.status)}${m.renamedFrom ? `<span class="chip st-modified">${esc(tr('the signature changed'))}</span>` : ''}${ix.impactedMembers.has(m.id) ? `<span class="chip st-impacted">${esc(tr('calls changed code'))}</span>` : ''}</div>`;
+  } else if (ix.impactedMembers.has(m.id)) h += `<div class="row"><span class="chip st-impacted">${esc(tr('calls changed code'))}</span></div>`;
   if (m.doc) h += `<div class="ins-doc">${esc(m.doc)}</div>`;
   h += locLine(m.side === 'base' ? m.baseFile : m.file, m.side === 'base' ? m.baseLine : m.line, m.side === 'base' ? m.baseEnd : m.end);
   const mode = S.codeMode.get(m.id) || (m.status === 'modified' ? 'diff' : 'code');
   if (m.status === 'modified' && m.diff) {
-    h += `<div class="row"><span class="lbl">source</span><span class="seg-toggle"><button data-mode="diff" data-mid="${esc(m.id)}" class="${mode === 'diff' ? 'on' : ''}">diff</button><button data-mode="code" data-mid="${esc(m.id)}" class="${mode === 'code' ? 'on' : ''}">new</button><button data-mode="old" data-mid="${esc(m.id)}" class="${mode === 'old' ? 'on' : ''}">old</button></span></div>`;
+    h += `<div class="row"><span class="lbl">${esc(tr('code'))}</span><span class="seg-toggle"><button data-mode="diff" data-mid="${esc(m.id)}" class="${mode === 'diff' ? 'on' : ''}">${esc(tr('change'))}</button><button data-mode="code" data-mid="${esc(m.id)}" class="${mode === 'code' ? 'on' : ''}">${esc(tr('after'))}</button><button data-mode="old" data-mid="${esc(m.id)}" class="${mode === 'old' ? 'on' : ''}">${esc(tr('before'))}</button></span></div>`;
     if (mode === 'diff') h += diffView(m.baseFile, m.baseLine, m.baseEnd, m.file, m.line, m.end, m.diff);
     else if (mode === 'old') h += codeView(m.baseFile, m.baseLine, m.baseEnd, true);
     else h += codeView(m.file, m.line, m.end);
@@ -1023,12 +1035,12 @@ function memberBody(m) {
   } else {
     h += codeView(m.file, m.line, m.end);
   }
-  if (m.ep && m.ep.length) h += `<div class="row"><span class="lbl">endpoint</span>${m.ep.map(e => `<span class="verb ${esc(e[0])}">${esc(e[0])}</span> <span style="font-family:var(--mono)">${esc(e[1])}</span>`).join(' ')}</div>`;
-  if (m.pub && m.pub.length) h += `<div class="row"><span class="lbl">publishes</span>${m.pub.map(([n, id]) => msgChip(n, id)).join('')}</div>`;
+  if (m.ep && m.ep.length) h += `<div class="row"><span class="lbl">${esc(tr('address'))}</span>${m.ep.map(e => `<span class="verb ${esc(e[0])}">${esc(e[0])}</span> <span style="font-family:var(--mono)">${esc(e[1])}</span>`).join(' ')}</div>`;
+  if (m.pub && m.pub.length) h += `<div class="row"><span class="lbl">${esc(tr('sends'))}</span>${m.pub.map(([n, id]) => msgChip(n, id)).join('')}</div>`;
   const calls = m.calls || [];
   const resolved = calls.filter(c => c[4] || c[5]), ext = calls.filter(c => !c[4] && !c[5]);
   if (resolved.length) {
-    h += `<div class="row"><span class="lbl">calls</span></div><div class="calls-list">${resolved.map(c => {
+    h += `<div class="row"><span class="lbl">${esc(tr('calls'))}</span></div><div class="calls-list">${resolved.map(c => {
       const target = c[4] ? ix.members.get(c[4]) : null;
       const st = target ? memberStatus(target) : (c[5] && ix.types.get(c[5]) ? typeStatus(ix.types.get(c[5])) : null);
       const label = target ? `${nameOf(target.t)}.${target.kind === 'endpoint' ? target.name : target.name}` : `${nameOf(c[5])}.${c[0]}`;
@@ -1036,9 +1048,9 @@ function memberBody(m) {
     }).join('')}</div>`;
   }
   const callers = ix.callers.get(m.id) || [];
-  if (callers.length) h += `<div class="row"><span class="lbl">called by</span>${[...new Set(callers.map(c => c.from))].map(memberLink).join('')}</div>`;
-  if (ext.length) h += `<details class="row"><summary class="muted" style="cursor:pointer">${ext.length} external / unresolved calls</summary><div class="calls-list">${ext.slice(0, 120).map(c => `<div class="call ext"><span class="ln">${c[2]}</span>${esc(c[1] && c[1] !== '…' ? c[1] + '.' : '')}${esc(c[0])}</div>`).join('')}</div></details>`;
-  h += `<div class="ins-actions">${calls.length || callers.length || (m.pub && m.pub.length) ? `<button class="btn small" data-flow="${esc(m.id)}">Open flow from here</button>` : ''}<button class="btn small askbtn" data-askm="${esc(m.id)}">Ask Lector about this ↗</button></div>`;
+  if (callers.length) h += `<div class="row"><span class="lbl">${esc(tr('called by'))}</span>${[...new Set(callers.map(c => c.from))].map(memberLink).join('')}</div>`;
+  if (ext.length) h += `<details class="row"><summary class="muted" style="cursor:pointer">${esc(tr('calls outside this project: {0}', ext.length))}</summary><div class="calls-list">${ext.slice(0, 120).map(c => `<div class="call ext"><span class="ln">${c[2]}</span>${esc(c[1] && c[1] !== '…' ? c[1] + '.' : '')}${esc(c[0])}</div>`).join('')}</div></details>`;
+  h += `<div class="ins-actions">${calls.length || callers.length || (m.pub && m.pub.length) ? `<button class="btn small" data-flow="${esc(m.id)}">${esc(tr('Flow from here'))}</button>` : ''}</div>`;
   return h;
 }
 function moduleInspector(id) {
@@ -1047,14 +1059,14 @@ function moduleInspector(id) {
   const changed = types.filter(t => t.status);
   const dependents = S.model.modules.filter(m => (m.deps || []).includes(id));
   let h = `<div class="ins-head"><span class="ki module">M</span><h2>${esc(mod.name)}</h2></div>`;
-  h += `<div class="ins-loc">${esc(mod.manifest || mod.path || '(repository root)')}</div>`;
-  h += `<div class="chips"><span class="chip">${esc(mod.kind)}</span>${(mod.langs || []).map(l => `<span class="chip">${esc(l)}</span>`).join('')}${mod.test ? '<span class="chip">tests</span>' : ''}<span class="chip">${types.length} types</span></div>`;
-  if ((mod.deps || []).length) h += sec('Depends on', mod.deps.map(d => `<span class="chip link" data-module="${esc(d)}">${esc((ix.modules.get(d) || {}).name || d)}</span>`).join(''));
-  if (dependents.length) h += sec('Used by', dependents.map(d => `<span class="chip link" data-module="${esc(d.id)}">${esc(d.name)}</span>`).join(''));
-  if (changed.length) h += sec(`Changed types (${changed.length})`, changed.map(t => chip(t.id)).join(''));
+  h += `<div class="ins-loc">${esc(mod.manifest || mod.path || tr('(root of the repository)'))}</div>`;
+  h += `<div class="chips"><span class="chip">${esc(mod.kind)}</span>${(mod.langs || []).map(l => `<span class="chip">${esc(l)}</span>`).join('')}${mod.test ? `<span class="chip">${esc(tr('tests'))}</span>` : ''}<span class="chip">${count(types.length, 'type')}</span></div>`;
+  if ((mod.deps || []).length) h += sec(tr('Uses'), mod.deps.map(d => `<span class="chip link" data-module="${esc(d)}">${esc((ix.modules.get(d) || {}).name || d)}</span>`).join(''));
+  if (dependents.length) h += sec(tr('Used by'), dependents.map(d => `<span class="chip link" data-module="${esc(d.id)}">${esc(d.name)}</span>`).join(''));
+  if (changed.length) h += sec(tr('Changed ({0})', changed.length), changed.map(t => chip(t.id)).join(''));
   const eps = types.flatMap(t => (ix.typeMembers.get(t.id) || []).flatMap(m => (m.ep || []).map(e => ({ e, m }))));
-  if (eps.length) h += sec(`Endpoints (${eps.length})`, eps.map(({ e, m }) => `<div class="call res" data-member="${esc(m.id)}"><span class="verb ${esc(e[0])}">${esc(e[0])}</span>${esc(e[1])}</div>`).join(''), 'calls-list');
-  h += `<div class="ins-actions"><button class="btn small" data-act="toggle-module" data-id="${esc(id)}">${S.collapsed.has(id) ? 'Expand' : 'Collapse'} module</button></div>`;
+  if (eps.length) h += sec(tr('Addresses ({0})', eps.length), eps.map(({ e, m }) => `<div class="call res" data-member="${esc(m.id)}"><span class="verb ${esc(e[0])}">${esc(e[0])}</span>${esc(e[1])}</div>`).join(''), 'calls-list');
+  h += `<div class="ins-actions"><button class="btn small" data-act="toggle-module" data-id="${esc(id)}">${esc(tr(S.collapsed.has(id) ? 'Open the module' : 'Close the module'))}</button></div>`;
   return h;
 }
 function wireInspector() {
@@ -1064,10 +1076,9 @@ function wireInspector() {
     const go = t.closest('[data-goto]'); if (go) { const id = go.dataset.goto; if (S.ix.types.has(id)) selectType(id, { center: S.view === 'map' }); return; }
     const mem = t.closest('[data-member]'); if (mem) { selectMember(mem.dataset.member, { center: S.view === 'map' }); return; }
     const mod = t.closest('[data-module]'); if (mod) { selectModule(mod.dataset.module); return; }
-    const copy = t.closest('[data-copy]'); if (copy) { navigator.clipboard && navigator.clipboard.writeText(copy.dataset.copy); toast('Copied ' + copy.dataset.copy, '', 1500); return; }
+    const copy = t.closest('[data-copy]'); if (copy) { navigator.clipboard && navigator.clipboard.writeText(copy.dataset.copy); toast(tr('Copied: {0}', copy.dataset.copy), '', 1500); return; }
     const mode = t.closest('[data-mode]'); if (mode) { S.codeMode.set(mode.dataset.mid, mode.dataset.mode); rerenderMember(mode.dataset.mid); return; }
     const fl = t.closest('[data-flow]'); if (fl) { openFlow([fl.dataset.flow]); return; }
-    const am = t.closest('[data-askm]'); if (am) { askAbout('m', am.dataset.askm); return; }
     const tog = t.closest('[data-toggle]');
     if (tog) {
       const id = tog.dataset.toggle;
@@ -1083,7 +1094,6 @@ function wireInspector() {
     if (a === 'type-source' && type) { const k = 'src:' + type.id; if (S.expanded.has(k)) S.expanded.delete(k); else S.expanded.add(k); const top = ins.scrollTop; renderInspector(); ins.scrollTop = top; }
     if (a === 'type-flow' && type) openFlow((S.ix.typeMembers.get(type.id) || []).filter(m => m.calls && m.calls.length).slice(0, 12).map(m => m.id));
     if (a === 'center' && type) { setView('map'); ensureVisible(type.id).then(() => centerOn(type.id)); }
-    if (a === 'ask' && type) askAbout('t', type.id);
     if (a === 'toggle-module') toggleModule(act.dataset.id);
   });
 }
@@ -1107,7 +1117,7 @@ function groupList() {
   return clusterList().map((c, i) => ({
     id: c.id, title: (c.tags && c.tags[0] ? c.tags[0] + ' · ' : '') + (c.files[0] ? c.files[0].path : c.id),
     kind: (c.tags || []).includes('tests') ? 'tests' : (c.tags || []).includes('infra') ? 'infra' : 'supporting',
-    fitsGoal: true, summary: `${c.nodes.length} change(s), +${c.adds} −${c.dels}`,
+    fitsGoal: true, summary: `${count(c.nodes.length, 'change')}, +${c.adds} −${c.dels}`,
     clusters: [c.id], targets: c.nodes.map(n => n.id), suggestSplit: false, color: GROUP_COLORS[i % GROUP_COLORS.length],
   }));
 }
@@ -1139,141 +1149,113 @@ function groupTypeIds(gid) {
 }
 function setGroupFocus(id) {
   S.groupFocus = S.groupFocus === id ? null : id;
-  if (S.groupFocus) { S.opts.focus = false; $('#optFocus').checked = false; }
+  S.extra.clear(); S._fitted = false;
   renderChanges();
-  S._fitted = false;
   layoutMap();
 }
 
 // ---------------------------------------------------------------------------------------------------------
-// changes panel
+// the list at the left: what changed, module by module, or all of the code
+const SIGN = { added: '+', modified: '±', removed: '−', impacted: '' };
+const head3 = (text, n) => `<h3>${esc(text)}${n == null ? '' : ` <span class="n">${n}</span>`}</h3>`;
+const place = (t, sub, cls = '') => `<button type="button" class="pl ${cls}${S.sel.type === t.id ? ' on' : ''}" data-goto="${esc(t.id)}" title="${esc(t.id)}"><b>${esc(t.name)}</b>${sub}</button>`;
+function memberLine(m) {
+  const calls = ['method', 'function', 'ctor', 'component', 'operator', 'indexer'].includes(m.kind), args = calls ? '(' + short((m.params || []).map(p => p[1]).filter(Boolean).join(', '), 30) + ')' : '';
+  return `<button type="button" class="pm ${m.status}" data-member="${esc(m.id)}" title="${esc(m.sig || m.name)}"><span aria-label="${esc(tr(m.status))}">${SIGN[m.status]}</span> ${esc(m.name + args)}</button>`;
+}
 function renderChanges() {
-  const box = $('#tab-changes'), M = S.model, ix = S.ix, meta = M.meta;
-  const si = meta.scopeInfo || {};
-  let h = `<div class="scope-title">${esc(meta.label || meta.scope)}</div><div class="scope-sub">${esc(meta.repo)} · ${esc(meta.branch || '')} ${meta.head ? '@ ' + esc(meta.head) : ''}${si.url ? ` · <a href="${esc(si.url)}" target="_blank" rel="noreferrer">open PR</a>` : ''}${si.author ? ' · ' + esc(si.author) : ''}<br>${meta.baseLabel ? `${esc(meta.baseLabel)} → ${esc(meta.headLabel)}` : esc(meta.headLabel || '')} · ${esc(meta.generatedAt)}</div>`;
-  if (!M.summary) {
-    if (collage()) h += printPlate(meta.repo || 'archlens', 'left');
-    h += `<div class="empty">No change overlay in this view.${SERVER ? ' Pick “Uncommitted changes”, a branch or a pull request in the top bar.' : ''}</div>`;
-    box.innerHTML = h;
+  const box = $('#tab-changes'), M = S.model, ix = S.ix, si = M.meta.scopeInfo || {}, keep = box.scrollTop;
+  $('#listChanges').textContent = tr('Changes') + (ix.changedTypes.size ? ' ' + ix.changedTypes.size : '');
+  let h = si.url || si.author ? `<p class="about">${esc(M.meta.label || '')}${si.author ? ' · ' + esc(si.author) : ''}${si.url ? ` <a href="${esc(si.url)}" target="_blank" rel="noreferrer">${esc(tr('Open on GitHub'))}</a>` : ''}</p>` : '';
+  const goal = M.notes && M.notes.goal, srcFiles = M.files.filter(f => f.status), files = [...srcFiles, ...(M.otherChanges || [])], groups = groupList(), findings = M.findings || [];
+  if (goal) h += `<p class="about">${esc(goal)}</p>`;
+  if (!M.summary || (!ix.hasChanges && !files.length)) {
+    box.innerHTML = h + `<p class="empty">${esc(tr(M.summary ? 'Nothing changed here.' : SERVER ? 'The map shows the project as it is. To see a change, choose above what to compare.' : 'This file shows the project as it is, without a change.'))}</p>`;
     return;
-  }
-  const s = M.summary;
-  h += `<div class="summary">
-    <div class="box"><div class="k">files</div><div class="v">${s.files} <span class="nums"><span class="a">+${s.adds}</span> <span class="r">−${s.dels}</span></span></div></div>
-    <div class="box"><div class="k">types</div><div class="v"><span class="a">+${s.types.added}</span><span class="m">~${s.types.modified}</span><span class="r">−${s.types.removed}</span></div></div>
-    <div class="box"><div class="k">members</div><div class="v"><span class="a">+${s.members.added}</span><span class="m">~${s.members.modified}</span><span class="r">−${s.members.removed}</span></div></div></div>`;
-  if (!ix.hasChanges && !(M.otherChanges || []).length && !s.files) {
-    if (collage()) h += printPlate(meta.repo || 'archlens', 'left');
-    h += `<div class="empty">Nothing changed in this scope.</div>`;
-    box.innerHTML = h;
-    return;
-  }
-  h += `<button class="btn focus-btn ${S.opts.focus ? 'on' : ''}" data-act="focus">${S.opts.focus ? '◉ Showing only changes — show everything' : '◎ Focus the map on changes'}</button>`;
-  if (ix.impacted.size) h += `<div class="muted" style="margin:-6px 0 10px;font-size:12px"><span class="dot impacted"></span> ${ix.impacted.size} unchanged types depend on changed code</div>`;
-  const groups = groupList();
-  if (groups.length) {
-    const goal = (M.notes && M.notes.goal) || (M.goal && (M.goal.title || M.goal.text)) || '';
-    h += `<div class="ch-mod"><span>groups</span><span>${groups.length}</span></div>`;
-    if (goal) h += `<div class="muted" style="margin:0 0 8px;font-size:12px">${esc(goal)}</div>`;
-    h += `<div class="group-list">`;
-    groups.forEach((g, i) => {
-      const color = g.color || GROUP_COLORS[i % GROUP_COLORS.length];
-      const n = (g.targets || []).length || ((clusterList().find(c => (g.clusters || []).includes(c.id)) || {}).nodes || []).length;
-      h += `<div class="group-chip ${S.groupFocus === g.id ? 'on' : ''}" data-group="${esc(g.id)}" style="--g:${color}">
-        <span class="swatch"></span><div><div class="gt">${esc(g.title || g.id)}</div>
-        <div class="gs">${n} change${n === 1 ? '' : 's'}${g.fitsGoal === false ? ' · does not fit the goal' : ''}</div></div>
-        ${g.suggestSplit ? '<span class="badge">suggest split</span>' : ''}</div>`;
-    });
-    h += `</div>`;
-  }
-  const findings = M.findings || [];
-  if (findings.length) {
-    h += `<div class="ch-mod"><span>rule findings</span><span>${findings.length}</span></div>`;
-    for (const f of findings) {
-      const tgt = (f.targets || [])[0] || '';
-      h += `<div class="finding-row" data-finding="${esc(tgt)}" title="${esc((f.evidence || [])[0] || f.rule)}"><span class="sev">${esc(f.severity)}</span><span>${esc(f.message)}</span></div>`;
-    }
   }
   for (const mod of M.modules) {
     const types = M.types.filter(t => t.module === mod.id && t.status);
     if (!types.length) continue;
-    h += `<div class="ch-mod"><span>${esc(mod.name)}</span><span>${types.length}</span></div>`;
     types.sort((a, b) => STATUS.indexOf(a.status) - STATUS.indexOf(b.status) || nameOf(a.id).localeCompare(nameOf(b.id)));
-    for (const t of types) {
-      h += `<div class="ch-type" data-goto="${esc(t.id)}" title="${esc(t.id)}"><span class="dot ${t.status}"></span><span class="ki ${esc(t.kind)}" style="width:15px;height:15px;font-size:9px">${KIND_LETTER[t.kind] || '?'}</span><span class="nm">${esc(t.synthetic ? t.name : t.name)}</span>${t.movedFrom ? '<span class="muted">moved</span>' : ''}</div>`;
-      const ms = (ix.typeMembers.get(t.id) || []).filter(m => m.status);
-      if (t.status !== 'added' && t.status !== 'removed') {
-        for (const m of ms.slice(0, 30)) h += `<div class="ch-mem" data-member="${esc(m.id)}"><span class="dot ${m.status}"></span><span class="nm">${esc(m.kind === 'endpoint' ? m.name : m.name + (['method', 'function', 'ctor', 'component'].includes(m.kind) ? '()' : ''))}</span></div>`;
-        if (ms.length > 30) h += `<div class="ch-mem muted">+${ms.length - 30} more</div>`;
-      }
-    }
+    h += head3(mod.name) + types.map(t => {
+      const ms = t.status === 'modified' ? (ix.typeMembers.get(t.id) || []).filter(m => m.status) : [];
+      const word = t.status === 'modified' && !t.movedFrom ? '' : `<span class="st ${t.status}">${esc(statusWord(t))}</span>`;
+      return `<div class="pg">${place(t, word)}${ms.slice(0, 30).map(memberLine).join('')}${ms.length > 30 ? `<span class="pm">${esc(tr('and {0} more', ms.length - 30))}</span>` : ''}</div>`;
+    }).join('');
   }
-  const srcFiles = M.files.filter(f => f.status);
-  const files = [...srcFiles, ...(M.otherChanges || [])];
+  const hit = S.opts.impact ? [...ix.impacted].map(id => ix.types.get(id)) : [];
+  if (hit.length) {
+    const row = t => place(t, `<span class="sub">${esc((ix.modules.get(t.module) || {}).name || '')}</span>`);
+    h += head3(tr('Affected by the change')) + hit.slice(0, 8).map(row).join('') + (hit.length > 8 ? `<details><summary>${esc(tr('and {0} more', hit.length - 8))}</summary>${hit.slice(8).map(row).join('')}</details>` : '');
+  }
+  if (findings.length) {
+    h += head3(tr('Worth checking')) + findings.map(f => `<button type="button" class="pf" data-finding="${esc((f.targets || [])[0] || '')}" title="${esc((f.evidence || [])[0] || f.rule)}">${esc(said(f.message))}</button>`).join('');
+  }
+  if (groups.length > 1) {
+    h += head3(tr('Parts of the change')) + groups.map((g, i) => {
+      const n = (g.targets || []).length || ((clusterList().find(c => (g.clusters || []).includes(c.id)) || {}).nodes || []).length;
+      return `<button type="button" class="pl group-chip${S.groupFocus === g.id ? ' on' : ''}" aria-pressed="${S.groupFocus === g.id}" data-group="${esc(g.id)}" style="--g:${g.color || GROUP_COLORS[i % GROUP_COLORS.length]}"><i class="swatch" aria-hidden="true"></i><b>${esc(g.title || g.id)}</b>
+        <span class="sub">${count(n, 'change')}${g.suggestSplit ? ' · ' + esc(tr('better on its own')) : g.fitsGoal === false ? ' · ' + esc(tr('does not fit the goal')) : ''}</span></button>`;
+    }).join('');
+  }
   if (files.length) {
-    h += `<div class="ch-mod"><span>files</span><span>${files.length}</span></div>`;
-    for (const f of files.sort((a, b) => a.path.localeCompare(b.path))) {
-      h += `<div class="ch-file" title="${esc(f.oldPath ? f.oldPath + ' → ' + f.path : f.path)}"><span class="stl ${esc(f.status)}">${esc(f.status)}</span><span class="nm">${esc(f.path)}</span><span class="nums"><span class="a">+${f.adds || 0}</span> <span class="r">−${f.dels || 0}</span></span></div>`;
-    }
+    h += `<details class="files"${S.filesOpen ? ' open' : ''}><summary>${head3(tr('Files'), files.length)}${icon('down')}${M.summary ? `<span class="nums"><span class="a">+${M.summary.adds}</span> <span class="r">−${M.summary.dels}</span></span>` : ''}</summary>` + files.sort((a, b) => a.path.localeCompare(b.path)).map(f => {
+      const t = M.types.find(x => x.status && x.file === f.path);
+      return `<button type="button" class="ch-file"${t ? ` data-goto="${esc(t.id)}"` : ' disabled'} title="${esc(f.oldPath ? f.oldPath + ' → ' + f.path : f.path)}"><span class="nm">${esc(f.path)}</span><span class="nums"><span class="a">+${f.adds || 0}</span> <span class="r">−${f.dels || 0}</span></span></button>`;
+    }).join('') + '</details>';
   }
   box.innerHTML = h;
+  const det = box.querySelector('.files');
+  if (det) det.addEventListener('toggle', () => { S.filesOpen = det.open; });
+  box.scrollTop = keep;
 }
+function showList(name) {
+  S.list = name;
+  $$('[data-list]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.list === name)));
+  $('#tab-changes').hidden = name !== 'changes'; $('#tab-code').hidden = name !== 'code';
+}
+function openRail(on) { $('#left').classList.toggle('open', on); $('#scrim').hidden = !on; if (on) $('#listChanges').focus({ preventScroll: true }); }
 function wireLeft() {
-  $('#tab-changes').addEventListener('click', ev => {
-    const t = ev.target;
-    if (t.closest('[data-act="focus"]')) { setFocus(!S.opts.focus); return; }
-    const grp = t.closest('[data-group]'); if (grp) { setGroupFocus(grp.dataset.group); return; }
-    const finding = t.closest('[data-finding]'); if (finding && finding.dataset.finding) {
-      const ref = resolveRef(finding.dataset.finding);
-      if (ref) { if (ref.member) selectMember(ref.member, { center: true }); else selectType(ref.type, { center: true }); }
-      return;
-    }
-    const mem = t.closest('[data-member]'); if (mem) { selectMember(mem.dataset.member, { center: true }); return; }
-    const go = t.closest('[data-goto]'); if (go) selectType(go.dataset.goto, { center: true });
+  const goto = (id, member) => { openRail(false); if (S.view === 'flow') setView('map'); if (member) selectMember(member, { center: true }); else selectType(id, { center: true }); };
+  $('#left').addEventListener('click', ev => {
+    const grp = ev.target.closest('[data-group]'), finding = ev.target.closest('[data-finding]'), mem = ev.target.closest('[data-member]'), go = ev.target.closest('[data-goto]'), mod = ev.target.closest('[data-module]'), list = ev.target.closest('[data-list]');
+    if (list) showList(list.dataset.list);
+    else if (grp) setGroupFocus(grp.dataset.group);
+    else if (finding) { const ref = resolveRef(finding.dataset.finding); if (ref) goto(ref.type, ref.member); }
+    else if (mem) goto(null, mem.dataset.member);
+    else if (go) goto(go.dataset.goto);
+    else if (mod) { ev.preventDefault(); openRail(false); selectModule(mod.dataset.module); }
   });
-  $('#tab-explorer').addEventListener('click', ev => {
-    const go = ev.target.closest('[data-goto]'); if (go) selectType(go.dataset.goto, { center: true });
-    const mod = ev.target.closest('[data-module]'); if (mod) { ev.preventDefault(); selectModule(mod.dataset.module); }
-  });
-  $('#tab-explorer').addEventListener('input', ev => { if (ev.target.classList.contains('filter')) filterExplorer(ev.target.value); });
-  $$('.tab').forEach(b => b.addEventListener('click', () => {
-    $$('.tab').forEach(x => x.classList.toggle('active', x === b));
-    $$('.tab-body').forEach(x => { x.hidden = x.id !== 'tab-' + b.dataset.tab; });
-  }));
+  $('#tab-code').addEventListener('input', ev => { if (ev.target.classList.contains('filter')) filterCode(ev.target.value); });
+  $('#openLeft').addEventListener('click', () => openRail(true));
+  $('#scrim').addEventListener('click', () => openRail(false));
 }
-function renderExplorer() {
-  const ix = S.ix;
-  let h = '<input class="filter" placeholder="Filter types…">';
+function renderCode() {
+  const typed = ($('#tab-code .filter') || {}).value || '';
+  let h = `<input class="filter line" placeholder="${esc(tr('Filter the list'))}" aria-label="${esc(tr('Filter the list'))}" value="${esc(typed)}" autocomplete="off" spellcheck="false">`;
   for (const mod of S.model.modules) {
     const types = S.model.types.filter(t => t.module === mod.id);
     if (!types.length) continue;
     const groups = new Map();
     types.forEach(t => { const k = groupKey(t); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(t); });
-    h += `<details class="tree" open><summary><b>${esc(mod.name)}</b> <span class="muted">${types.length}</span> <a data-module="${esc(mod.id)}" class="muted">ⓘ</a></summary>`;
+    h += `<details class="tree"${S.model.modules.length < 12 ? ' open' : ''}><summary>${head3(mod.name, types.length)}<button type="button" class="ib small" data-module="${esc(mod.id)}" title="${esc(tr('About the module'))}" aria-label="${esc(tr('About the module'))}">${icon('back')}</button></summary>`;
     for (const [k, ts] of [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
-      h += `<details ${groups.size < 4 ? 'open' : ''}><summary class="muted">${esc(groupLabel(k, mod))} (${ts.length})</summary>`;
-      for (const t of ts.sort((a, b) => a.name.localeCompare(b.name))) {
+      const rows = ts.sort((a, b) => a.name.localeCompare(b.name)).map(t => {
         const st = typeStatus(t);
-        h += `<div class="leaf" data-goto="${esc(t.id)}" data-name="${esc(t.name.toLowerCase())}"><span class="ki ${esc(t.kind)}" style="width:15px;height:15px;font-size:9px">${KIND_LETTER[t.kind] || '?'}</span>${esc(t.name)}${st ? ` <span class="dot ${st}"></span>` : ''}</div>`;
-      }
-      h += '</details>';
+        return `<button type="button" class="leaf${S.sel.type === t.id ? ' on' : ''}" data-goto="${esc(t.id)}" data-name="${esc(t.name.toLowerCase())}"><span class="ki ${esc(t.kind)}">${KIND_LETTER[t.kind] || '?'}</span><span class="nm">${esc(t.name)}</span>${st ? ` <span class="dot ${st}" title="${esc(tr(st))}"></span>` : ''}</button>`;
+      }).join('');
+      h += groups.size === 1 ? rows : `<details${groups.size < 4 ? ' open' : ''}><summary class="sub">${esc(groupLabel(k, mod))} (${ts.length})</summary>${rows}</details>`;
     }
     h += '</details>';
   }
-  $('#tab-explorer').innerHTML = h;
-  micFor($('#tab-explorer .filter'), { squash: true, title: 'Say a type name' });
-  void ix;
+  $('#tab-code').innerHTML = h;
+  if (typed) filterCode(typed);
 }
-function filterExplorer(q) {
-  q = q.toLowerCase();
-  $$('#tab-explorer .leaf').forEach(l => { l.hidden = q && !l.dataset.name.includes(q); });
-  if (q) $$('#tab-explorer details').forEach(d => { d.open = true; });
-}
-function setFocus(on) {
-  S.opts.focus = on; $('#optFocus').checked = on; saveOpts();
-  renderChanges();
-  S._fitted = false;
-  layoutMap();
+function filterCode(q) {
+  q = q.trim().toLowerCase();
+  $$('#tab-code .leaf').forEach(l => { l.hidden = q && !l.dataset.name.includes(q); });
+  $$('#tab-code .tree').forEach(d => { d.hidden = q && ![...d.querySelectorAll('.leaf')].some(l => !l.hidden); });
+  if (q) $$('#tab-code details').forEach(d => { d.open = true; });
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -1282,21 +1264,28 @@ function wireSearch() {
   const input = $('#search'), box = $('#searchResults');
   let results = [], active = 0;
   const render = () => {
-    box.hidden = !results.length;
-    box.innerHTML = results.map((r, i) => `<div class="sr ${i === active ? 'active' : ''}" data-i="${i}">${r.html}<span class="where">${esc(r.where)}</span></div>`).join('');
+    const none = !results.length && input.value.trim().length > 1;
+    box.hidden = !results.length && !none;
+    box.innerHTML = none ? `<p class="empty">${esc(tr('Nothing has that name.'))}</p>` : results.map((r, i) => `<div class="sr ${i === active ? 'active' : ''}" data-i="${i}">${r.html}<span class="where">${esc(r.where)}</span></div>`).join('');
+    const on = box.querySelector('.active'); if (on) on.scrollIntoView({ block: 'nearest' });
   };
+  const dot = st => (st ? `<span class="dot ${st}" title="${esc(tr(st))}"></span>` : '');
   input.addEventListener('input', () => {
     const q = input.value.trim().toLowerCase();
     results = []; active = 0;
     if (q.length < 2) { render(); return; }
     const score = n => { const s = n.toLowerCase(); return s === q ? 0 : s.startsWith(q) ? 1 : s.includes(q) ? 2 : 9; };
     for (const t of S.model.types) {
-      const sc = score(simple(t.name)) <= 2 ? score(simple(t.name)) : score(t.name);
-      if (sc < 9) results.push({ sc, kind: 0, id: t.id, html: `<span class="ki ${esc(t.kind)}" style="width:15px;height:15px;font-size:9px">${KIND_LETTER[t.kind] || '?'}</span><b>${esc(t.name)}</b>${t.status ? `<span class="dot ${t.status}"></span>` : ''}`, where: (S.ix.modules.get(t.module) || {}).name || '' });
+      const sc = Math.min(score(simple(t.name)), score(t.name));
+      if (sc < 9) results.push({ sc, kind: 0, id: t.id, html: `<span class="ki ${esc(t.kind)}">${KIND_LETTER[t.kind] || '?'}</span><b>${esc(t.name)}</b>${dot(t.status)}`, where: (S.ix.modules.get(t.module) || {}).name || '' });
     }
     for (const m of S.model.members) {
       const sc = score(m.name);
-      if (sc < 9) results.push({ sc, kind: 1, member: m.id, html: `<span class="mi ${esc(m.kind)}" style="width:15px;text-align:center;font:600 11px var(--mono)">${MEMBER_ICON[m.kind] ?? '·'}</span>${esc(short(m.name, 50))}${m.status ? `<span class="dot ${m.status}"></span>` : ''}`, where: nameOf(m.t) });
+      if (sc < 9) results.push({ sc, kind: 1, member: m.id, html: `<span class="mi ${esc(m.kind)}">${MEMBER_ICON[m.kind] ?? '·'}</span>${esc(short(m.name, 50))}${dot(m.status)}`, where: nameOf(m.t) });
+    }
+    for (const f of S.model.files) {
+      const sc = Math.min(score(f.path.split('/').pop()), score(f.path)), t = sc < 9 && S.model.types.find(x => x.file === f.path);
+      if (t) results.push({ sc, kind: 2, id: t.id, html: `<span class="mi">▤</span>${esc(f.path)}${dot(t.status)}`, where: tr('file') });
     }
     results.sort((a, b) => a.sc - b.sc || a.kind - b.kind);
     results = results.slice(0, 40);
@@ -1305,30 +1294,42 @@ function wireSearch() {
   const choose = i => {
     const r = results[i];
     if (!r) return;
-    box.hidden = true; input.blur();
+    popup(null);
     if (r.member) selectMember(r.member, { center: S.view === 'map' }); else selectType(r.id, { center: S.view === 'map' });
   };
   // say a name: results show as you speak; Enter or a click picks one
-  micFor(input, { squash: true, title: 'Say a type or member name', onFinal: () => { input.focus(); render(); } });
+  micFor(input, { squash: true, title: 'Say the name', onFinal: () => { input.focus(); render(); } });
   input.addEventListener('keydown', ev => {
     if (ev.key === 'ArrowDown') { active = Math.min(results.length - 1, active + 1); render(); ev.preventDefault(); }
     if (ev.key === 'ArrowUp') { active = Math.max(0, active - 1); render(); ev.preventDefault(); }
     if (ev.key === 'Enter') choose(active);
-    if (ev.key === 'Escape') { box.hidden = true; input.blur(); }
   });
   box.addEventListener('mousedown', ev => { const r = ev.target.closest('.sr'); if (r) { ev.preventDefault(); choose(+r.dataset.i); } });
-  input.addEventListener('blur', () => setTimeout(() => { box.hidden = true; }, 150));
-  input.addEventListener('focus', () => { if (results.length) box.hidden = false; });
 }
+/* one panel under the header at a time: the search or the view. A click elsewhere and Esc close it */
+const POPS = { search: ['#openSearch', '#searchPop'], view: ['#openView', '#viewPop'] };
+function popup(name) {
+  let was = null;
+  for (const [k, [button, box]] of Object.entries(POPS)) {
+    if (!$(box).hidden) was = k;
+    $(box).hidden = k !== name; $(button).setAttribute('aria-expanded', String(k === name));
+  }
+  if (name === 'search') { $('#search').focus(); $('#search').select(); }
+  if (name === 'view') { S.viewMore = false; renderView(); }
+  if (!name && was && $(POPS[was][1]).contains(document.activeElement)) $(POPS[was][0]).focus();
+  return was;
+}
+const popped = () => Object.keys(POPS).find(k => !$(POPS[k][1]).hidden);
 
 // ---------------------------------------------------------------------------------------------------------
 // flow view: call graph from one or more members, through messages to their consumers
 function setView(v) {
   S.view = v;
-  $('#viewMap').classList.toggle('active', v === 'map');
-  $('#viewFlow').classList.toggle('active', v === 'flow');
+  $('#viewMap').setAttribute('aria-pressed', String(v === 'map'));
+  $('#viewFlow').setAttribute('aria-pressed', String(v === 'flow'));
   $('#viewport').hidden = v !== 'map';
   $('#flowport').hidden = v !== 'flow';
+  if (popped() === 'view') renderView();
   scheduleNotes();
   if (v === 'flow') {
     if (!S.flow.roots.length) {
@@ -1410,24 +1411,24 @@ function flowLabel(n) {
     const r = rowLabel(m);
     return { top: (t.synthetic ? t.name : simple(t.name)), main: m.kind === 'endpoint' ? r.name : m.name + (['method', 'function', 'ctor', 'component'].includes(m.kind) ? '()' : ''), verb: r.verb, status: memberStatus(m), kind: t.kind };
   }
-  if (n.kind === 'msg') return { top: 'message', main: '✉ ' + n.name, status: null };
+  if (n.kind === 'msg') return { top: tr('message'), main: '✉ ' + n.name, status: null };
   if (n.kind === 'type') { const t = ix.types.get(n.id); return { top: t.kind, main: simple(t.name), status: typeStatus(t), kind: t.kind }; }
-  return { top: 'external', main: n.label, status: null };
+  return { top: tr('outside'), main: n.label, status: null };
 }
 async function layoutFlow() {
   const world = $('#flowworld');
   const F = S.flow;
   if (!F.roots.length) {
     world.innerHTML = '';
-    $('#flowview').querySelector('.fempty') || $('#flowview').appendChild(el('div', 'fempty', 'Select a member (or double-click one on the map) to see what it calls, which messages it sends and who handles them.'));
-    $('#flowTitle').textContent = 'Flow';
+    ($('#flowview .fempty') || $('#flowview').appendChild(el('div', 'fempty'))).textContent = tr('Pick a function on the map or in the list, or double-click it. You will see here what it calls, which messages it sends and who receives them.');
+    $('#flowTitle').textContent = tr('Flow');
     return;
   }
   const fe = $('#flowview .fempty'); if (fe) fe.remove();
   const { nodes, edges } = buildFlow();
   const r0 = S.ix.members.get(F.roots[0]);
-  $('#flowTitle').textContent = 'Flow from ' + (F.roots.length > 1 ? nameOf(r0.t) + ` (${F.roots.length} members)` : nameOf(r0.t) + '.' + r0.name) + ` — ${nodes.size} steps`;
-  busy(true, 'Laying out flow…');
+  $('#flowTitle').textContent = tr('From {0}', nameOf(r0.t) + (F.roots.length > 1 ? '' : '.' + r0.name)) + ', ' + count(nodes.size, 'step');
+  busy(true);
   await nextFrame();
   const sizes = new Map(), G = geo();
   for (const [id, n] of nodes) {
@@ -1440,7 +1441,7 @@ async function layoutFlow() {
     children: [...nodes.keys()].map(id => ({ id, width: sizes.get(id).w, height: G.stepH })),
     edges: edges.map((e, i) => ({ id: 'f' + i, sources: [e.s], targets: [e.t] })) };
   let res;
-  try { res = await elk.layout(graph); } catch (err) { busy(false); toast('Flow layout failed: ' + err.message, 'error'); return; }
+  try { res = await elk.layout(graph); } catch (err) { busy(false); toast(tr('The map could not be arranged: {0}', err.message), 'error'); return; }
   busy(false);
   world.innerHTML = '';
   S.flow.boxes = new Map();
@@ -1498,12 +1499,9 @@ const PEN = { feature: 'var(--pen-feature)', flow: 'var(--pen-flow)', refactor: 
 const STORY = 'var(--story)';
 const N = { data: null, items: [], raf: 0, links: [] };
 const COL_W = 340, COL_GAP = 12;
-const WORDS = { why: 'Why', notes: 'notes', play: '▶ Play with narration', stop: '■ Stop', auto: 'automatic, from the diff', ai: 'reviewer notes', hide: 'N hides them',
-  stale: 'The code changed after these notes were written — they may be out of date.',
-  kinds: { feature: 'new behaviour', flow: 'flow', refactor: 'clean-up', risk: 'watch out', info: 'info' } };
-const words = () => WORDS;
+const KINDS = { feature: 'new behaviour', flow: 'flow', refactor: 'clean-up', risk: 'watch out', info: 'info' };
 // the notes' own language (a BCP 47 code such as en), used for the narrator's voice
-const notesLang = () => (N.data && N.data.lang) || 'en';
+const notesLang = () => (N.data && !N.data.auto && (N.data.lang || 'en')) || Words.lang;
 
 function resolveRef(ref) {
   const ix = S.ix;
@@ -1568,11 +1566,11 @@ function autoNotes() {
   if (walk.length) {
     const notes = walk.map((step, i) => ({
       id: 'w' + i, targets: step.targets || [], kind: 'flow',
-      title: step.title, text: step.text, before: step.before, after: step.after,
+      title: said(step.title), text: said(step.text), before: said(step.before), after: said(step.after),
       code: step.code ? [step.code] : [], why: step.why || '',
     }));
-    const links = notes.slice(1).map((note, i) => ({ from: notes[i].id, to: note.id, label: 'then' }));
-    return { title: S.model.meta.label, summary: walk.slice(0, 3).map(step => step.text).join(' '), notes, links, auto: true };
+    const links = notes.slice(1).map((note, i) => ({ from: notes[i].id, to: note.id, label: tr('then') }));
+    return { title: said(S.model.meta.label), summary: tr('Read the notes in the order of their numbers. They follow the calls in the code.'), notes, links, auto: true };
   }
   const rank = t => (t.status === 'added' ? 0 : t.status === 'modified' ? 1 : 2);
   const types = S.model.types.filter(t => t.status && !isTestType(t))
@@ -1582,10 +1580,10 @@ function autoNotes() {
   const notes = types.map(({ t }, i) => {
     const ms = (S.ix.typeMembers.get(t.id) || []).filter(m => m.status);
     return { id: 'a' + i, targets: [t.id], kind: t.status === 'removed' ? 'risk' : t.status === 'added' ? 'feature' : 'refactor',
-      title: `${nameOf(t.id)}: ${t.status}`,
+      title: `${nameOf(t.id)}: ${statusWord(t)}`,
       text: ms.slice(0, 5).map(m => `${sign[m.status]} ${m.name}`).join(', ') + (ms.length > 5 ? ` … +${ms.length - 5}` : '') };
   });
-  return { title: S.model.meta.label, summary: 'These callouts only list what changed. They are not an explanation yet. Run archlens explain for the short version, or write notes from the digest.', notes, links: [], auto: true };
+  return { title: said(S.model.meta.label), summary: tr('This is a list of what changed, not an explanation yet. Ask below, or run /explain-changes in Claude Code.'), notes, links: [], auto: true };
 }
 function prepareNotes() {
   const layer = $('#notes');
@@ -1594,16 +1592,15 @@ function prepareNotes() {
   const reviewer = S.opts.notes
     ? (S.model && S.model.notes && Array.isArray(S.model.notes.notes) && S.model.notes.notes.length ? S.model.notes : autoNotes())
     : null;
-  const findings = S.opts.findings && S.model && S.model.ruleNotes && S.model.ruleNotes.notes || [];
+  const findings = S.opts.notes && S.model && S.model.ruleNotes && S.model.ruleNotes.notes || [];
   let data = reviewer;
   if (findings.length) {
-    const base = data || { title: S.model.meta.label, summary: '', notes: [], links: [] };
-    data = { ...base, notes: [...(base.notes || []), ...findings.map(n => ({ ...n, finding: true }))] };
+    const base = data || { title: said(S.model.meta.label), summary: '', notes: [], links: [], auto: true };
+    data = { ...base, notes: [...(base.notes || []), ...findings.map(n => ({ ...n, title: said(n.text || n.title).replace(/\.$/, ''), text: '', why: said(n.why), finding: true }))] };
   }
   N.data = data;
   for (const c of S.dom.cards.values()) c.classList.remove('noted');
   if (!data) { scheduleNotes(); return; }
-  const W = words();
   data.notes.forEach((n, i) => {
     const targets = (n.targets || []).map(resolveRef).filter(Boolean);
     const kind = PEN[n.kind] ? n.kind : 'info';
@@ -1611,13 +1608,13 @@ function prepareNotes() {
     const d = el('div', `note k-${kind}${n.finding ? ' finding' : ''}`);
     const gcol = n.group ? groupColor(n.group) : (n.finding ? 'var(--pen-risk)' : PEN[kind]);
     d.style.setProperty('--pen', gcol);
-    d.innerHTML = `<div class="nh"><span class="nn">${i + 1}</span><span class="nt">${esc(n.title || '')}</span><span class="nk">${esc(W.kinds[kind])}</span></div>
+    d.innerHTML = `<div class="nh"><span class="nn">${i + 1}</span><span class="nt">${esc(n.title || '')}</span><span class="nk">${esc(tr(KINDS[kind]))}</span></div>
       ${targets.length ? `<div class="nwhere">${esc(whereLabel(targets))}</div>` : ''}
       ${n.text ? `<div class="nx">${esc(n.text)}</div>` : ''}
-      ${n.before || n.after ? `<div class="nba">${n.before ? `<div><b>Before:</b> ${esc(n.before)}</div>` : ''}${n.after ? `<div><b>After:</b> ${esc(n.after)}</div>` : ''}</div>` : ''}
+      ${n.before || n.after ? `<div class="nba">${n.before ? `<div><b>${esc(tr('Before'))}:</b> ${esc(n.before)}</div>` : ''}${n.after ? `<div><b>${esc(tr('After'))}:</b> ${esc(n.after)}</div>` : ''}</div>` : ''}
       ${code.length ? `<div class="ncode">${code.slice(0, 1).map(([c, s]) => `<div class="${c}">${c === 'add' ? '+' : c === 'del' ? '−' : ' '} ${esc(s)}</div>`).join('')}</div>` : ''}
-      ${n.why ? `<div class="nw"><b>${W.why}:</b> ${esc(n.why)}</div>` : ''}`;
-    d.title = 'Open the code and the full diff';
+      ${n.why ? `<div class="nw"><b>${esc(tr('Why'))}:</b> ${esc(n.why)}</div>` : ''}`;
+    d.title = tr('Opens the code');
     d.addEventListener('click', ev => { ev.stopPropagation(); const t = targets[0]; if (t) { if (t.member) selectMember(t.member); else selectType(t.type); } });
     d.addEventListener('pointerenter', () => { N.hover = i; scheduleNotes(); });
     d.addEventListener('pointerleave', () => { N.hover = null; scheduleNotes(); });
@@ -1629,17 +1626,13 @@ function prepareNotes() {
   story.style.width = COL_W + 'px';
   const kindsUsed = [...new Set(N.items.map(it => it.kind))];
   const groups = groupList();
-  const goal = (data.goal || (S.model.goal && (S.model.goal.title || S.model.goal.text)) || '');
-  story.innerHTML = `<div class="st">${esc(data.title || 'Change')}</div>${goal ? `<div class="ss">${esc(goal)}</div>` : ''}${data.summary ? `<div class="ss">${esc(data.summary)}</div>` : ''}
-    ${data.stale ? `<div class="stale">${esc(W.stale)}</div>` : ''}
-    ${groups.length ? `<div class="legend">${groups.map((g, i) => `<span><i style="background:${g.color || GROUP_COLORS[i % GROUP_COLORS.length]}"></i>${esc(g.title || g.id)}</span>`).join('')}</div>` : ''}
-    <div class="legend">${kindsUsed.map(k => `<span><i style="background:${PEN[k]}"></i>${esc(W.kinds[k])}</span>`).join('')}${N.links || (data.links || []).length ? `<span><i class="story-line"></i>order of steps</span>` : ''}</div>
-    <div class="sh">${data.auto ? W.auto : W.ai} · ${data.notes.length} ${W.notes} · ${W.hide}</div>
-    <button class="btn small play" type="button">${W.play}</button>
+  const aim = data.goal || (S.model.goal && (S.model.goal.title || S.model.goal.text)) || '', goal = aim === S.model.meta.label ? '' : aim;
+  story.innerHTML = `<div class="st">${esc(data.title || tr('Change'))}</div>${goal ? `<div class="ss">${esc(goal)}</div>` : ''}${data.summary ? `<div class="ss">${esc(data.summary)}</div>` : ''}
+    ${data.stale ? `<div class="stale">${esc(tr('The code changed after these notes were written, so they may be out of date.'))}</div>` : ''}
+    ${groups.length > 1 ? `<div class="legend">${groups.map((g, i) => `<span><i style="background:${g.color || GROUP_COLORS[i % GROUP_COLORS.length]}"></i>${esc(g.title || g.id)}</span>`).join('')}</div>` : ''}
+    <div class="legend">${kindsUsed.map(k => `<span><i style="background:${PEN[k]}"></i>${esc(tr(KINDS[k]))}</span>`).join('')}${(data.links || []).length ? `<span><i class="story-line"></i>${esc(tr('order of steps'))}</span>` : ''}</div>
+    <div class="sb"><button class="btn small prev" type="button">${esc(tr('Back'))}</button><button class="btn small play" type="button">${esc(tr('Tell it'))}</button><button class="btn small next" type="button">${esc(tr('Next'))}</button><button class="btn small allsteps" type="button" hidden>${esc(tr('All at once'))}</button></div>
     <div class="sh stepnow"></div>
-    <button class="btn small prev" type="button">Previous step</button>
-    <button class="btn small next" type="button">Next step</button>
-    <button class="btn small allsteps" type="button">Show all steps</button>
     <div class="note-list" hidden></div>`;
   story.addEventListener('pointerdown', ev => ev.stopPropagation());
   story.querySelector('.play').addEventListener('click', () => (Play.on ? stopPlay() : startPlay()));
@@ -1653,9 +1646,8 @@ function prepareNotes() {
     N.hover = it.i;
     const following = items[S.storyStep + 1];
     const line = story.querySelector('.stepnow');
-    if (line) line.textContent = following
-      ? `Step ${S.storyStep + 1} of ${items.length}. Next: ${following.n.title || 'the next step'}.`
-      : `Step ${S.storyStep + 1} of ${items.length}. This is the last step.`;
+    if (line) line.textContent = tr('Step {0} of {1}.', S.storyStep + 1, items.length) + (following && following.n.title ? ' ' + tr('Next: {0}', following.n.title) : '');
+    story.querySelector('.allsteps').hidden = false;
     try { localStorage.setItem('archlens.step', JSON.stringify({ repo: S.model.meta.repo, step: S.storyStep, title: it.n.title || '' })); } catch (_) { /* no storage */ }
     const t = it.targets[0];
     if (t) { if (t.member) selectMember(t.member, { inspect: false, center: true }); else selectType(t.type, { inspect: false, center: true }); }
@@ -1670,13 +1662,14 @@ function prepareNotes() {
     N.items.forEach(other => other.el.classList.remove('dimstep'));
     const line = story.querySelector('.stepnow');
     if (line) line.textContent = '';
+    story.querySelector('.allsteps').hidden = true;
     scheduleNotes();
   });
   const list = story.querySelector('.note-list');
   if (list) {
     list.hidden = N.items.length < 9;
     list.replaceChildren(...N.items.map(it => {
-      const row = el('button', 'note-jump', `${it.i + 1}. ${it.n.title || 'Note'}`);
+      const row = el('button', 'note-jump', `${it.i + 1}. ${esc(it.n.title || '')}`);
       row.type = 'button';
       row.addEventListener('click', () => {
         const steps = N.items.filter(other => !other.n.finding);
@@ -1696,7 +1689,7 @@ function prepareNotes() {
     if (saved && S.model && saved.repo === S.model.meta.repo && saved.step != null) {
       S.storyStep = saved.step;
       const line = story.querySelector('.stepnow');
-      if (line) line.textContent = `Stopped at: ${saved.title || 'a step'}. Next step continues from there.`;
+      if (line && saved.title) line.textContent = tr('You stopped at: {0}', saved.title);
     }
   } catch (_) { /* no storage */ }
   layer.appendChild(story);
@@ -1782,20 +1775,16 @@ function renderNotes() {
   const layer = $('#notes'), svg = $('#notesSvg');
   const show = !!(S.view === 'map' && N.data && N.data.notes.length && S.boxes.size && !Board.open);
   layer.hidden = !show;
+  $('#center').style.setProperty('--notes', COL_W + 'px'); // the zoom buttons stand beside the callouts
   $('#world').classList.toggle('annotated', show);
-  const noside = (show || Board.open) && !S.sideWanted;
-  if ($('#layout').classList.contains('noside') !== noside) {
-    $('#layout').classList.toggle('noside', noside);
-    if (!S._sideFit && !Board.open) { S._sideFit = true; requestAnimationFrame(() => { S._sideFit = false; if (!(N.data && fitNotes())) fit(); }); }
-    return;
-  }
   if (!show) return;
   const port = $('#viewport').getBoundingClientRect();
   svg.setAttribute('width', port.width); svg.setAttribute('height', port.height);
   for (const it of N.items) { it.rects = it.targets.map(t => toScreen(targetRect(t))).filter(Boolean); it.U = union(it.rects); }
   for (const it of N.items) it.el.classList.remove('folded');
   placeNotes(port);
-  const crowded = notesCrowded(port);
+  const narrow = port.width < 700; // a phone shows the story and one callout under it
+  const crowded = narrow || notesCrowded(port);
   layer.classList.toggle('crowded', crowded);
   const steps = N.items.filter(it => !it.n.finding);
   const stepped = S.storyStep != null ? steps[S.storyStep] : null;
@@ -1805,10 +1794,11 @@ function renderNotes() {
     const all = N.items;
     N.items = keep;
     placeNotes(port);
+    if (narrow) keep.forEach(it => { it.pos.x = 12; it.pos.y = port.height - it.pos.h - 12; it.side = 'right'; });
     N.items = all;
   }
   const list = N.story && N.story.querySelector('.note-list');
-  if (list) list.hidden = !crowded && N.items.length < 9;
+  if (list) list.hidden = narrow || !crowded && N.items.length < 9;
   svg.innerHTML = `<defs><marker id="nh-story" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${STORY}"/></marker></defs>`;
   const hover = N.hover;
   // the story: one step to the next, across the map
@@ -1949,8 +1939,8 @@ async function startPlay(from = 0) {
   const run = ++Play.run;
   Play.on = true; Play.i = from;
   $('#notes').classList.add('playing');
-  const W = words(), lang = notesLang();
-  N.story && (N.story.querySelector('.play').textContent = W.stop);
+  const lang = notesLang();
+  N.story && (N.story.querySelector('.play').textContent = tr('Stop'));
   if (N.data.summary) { N.hover = null; scheduleNotes(); await speak(`${N.data.title || ''}. ${N.data.summary}`, lang, run); }
   for (let i = from; i < N.items.length && Play.run === run; i++) {
     Play.i = i;
@@ -1961,7 +1951,7 @@ async function startPlay(from = 0) {
     if (rects.length) await animateTo(frameFor(union(rects), { ...notePad(), top: 120, bottom: 120 }, 0.85));
     if (Play.run !== run) break;
     const n = it.n;
-    await speak(`${i + 1}. ${n.title || ''}. ${n.text || ''} ${n.why ? W.why + ': ' + n.why : ''}`, lang, run);
+    await speak(`${i + 1}. ${n.title || ''}. ${n.text || ''} ${n.why ? tr('Why') + ': ' + n.why : ''}`, lang, run);
     if (Play.run !== run) break;
     await new Promise(r => setTimeout(r, 450));
   }
@@ -1973,55 +1963,59 @@ function stopPlay(finished = false) {
   cancelAnimationFrame(Play.anim);
   if (window.speechSynthesis) speechSynthesis.cancel();
   N.hover = null;
-  if (N.story) N.story.querySelector('.play').textContent = words().play;
+  if (N.story) N.story.querySelector('.play').textContent = tr('Tell it');
   scheduleNotes();
   if (finished) animateTo(frameFor({ x: 0, y: 0, w: S.bounds.w, h: S.bounds.h }, notePad(), 1));
 }
 function toggleNotes(on = !S.opts.notes) {
   S.opts.notes = on; saveOpts();
-  $('#optNotes').checked = on; $('#toggleNotes').classList.toggle('on', on);
+  if (popped() === 'view') renderView();
   S._fitted = false;
   layoutMap();
 }
-function setChatOpen(on) {
-  const box = $('#chat');
-  if (!box) return;
-  box.hidden = !on;
-  if ($('#toggleChat')) $('#toggleChat').classList.toggle('on', on);
-  if (on && $('#chatQ')) $('#chatQ').focus();
-}
 
 // ---------------------------------------------------------------------------------------------------------
-// ask Lector: pick what you want explained — cards, single members and the connections (arrows) between them —
-// ask by text or voice, and send it. The pack holds the picked code, how the pieces connect, what the current
-// change did to them, and the neighbours they talk to. Lector's desktop app picks it up from ~/.archlens/outbox
-// and starts the lesson; without the app, /to-lector in Claude Code puts it in Lector's inbox.
-const Pick = { items: new Map(), depth: 1 };
-const askLang = () => ((S.model && S.model.notes && S.model.notes.lang) || (navigator.language || 'en').slice(0, 2)).toLowerCase();
-const ASKQ = () => 'Explain these pieces, what they do and how they connect.';
+// one field for every question. It is about what was picked: cards, single members and the connections (arrows) between
+// them; else about what is selected; else about the whole change. The answer is told by Lector or drawn on the map.
+// For Lector the page writes a pack: the picked code, how the pieces connect, what the change did to them and the
+// neighbours they talk to. It lies in ~/.archlens/outbox until an open Lector takes it.
+const Pick = { items: new Map() };
 const nameT2 = id => { const t = S.ix.types.get(id); return t ? (t.synthetic ? t.name : simple(t.name)) : id; };
 function pickLabel(p) {
   if (p.kind === 't') return nameT2(p.id);
   if (p.kind === 'm') { const m = S.ix.members.get(p.id); return m ? nameT2(m.t) + '.' + m.name : p.id; }
   return nameT2(p.s) + ' → ' + nameT2(p.t);
 }
+function subject() {
+  const map = (kind, ids) => new Map(ids.map(id => [kind + ':' + id, { kind, id }])), { type, member, module } = S.sel;
+  if (!S.ix) return { kind: 'none', items: new Map() };
+  if (Pick.items.size) return { kind: 'picks', items: Pick.items };
+  if (member) return { kind: 'place', items: map('m', [member]) };
+  if (type) return { kind: 'place', items: map('t', [type]) };
+  if (module) {
+    const types = S.model.types.filter(t => t.module === module && !t.synthetic).sort((a, b) => !!b.status - !!a.status);
+    return { kind: 'module', name: (S.ix.modules.get(module) || {}).name, items: map('t', types.slice(0, 12).map(t => t.id)) };
+  }
+  if (S.ix.hasChanges) return { kind: 'change', name: tr('The whole change'), items: map('t', [...S.ix.changedTypes].slice(0, 40)) };
+  return { kind: 'none', items: new Map() };
+}
 function togglePick(kind, id) {
   const key = kind + ':' + id;
   if (Pick.items.has(key)) Pick.items.delete(key);
-  else if (kind === 'e') { const [s, t] = id.split('>'); Pick.items.set(key, { kind, id, s, t }); }
-  else Pick.items.set(key, { kind, id });
+  else {
+    // the place that is selected already belongs to what is being picked
+    if (!Pick.items.size && S.sel.member && kind !== 'e') Pick.items.set('m:' + S.sel.member, { kind: 'm', id: S.sel.member });
+    else if (!Pick.items.size && S.sel.type && kind !== 'e' && !(kind === 'm' && S.ix.members.get(id).t === S.sel.type)) Pick.items.set('t:' + S.sel.type, { kind: 't', id: S.sel.type });
+    if (kind === 'e') { const [s, t] = id.split('>'); Pick.items.set(key, { kind, id, s, t }); } else Pick.items.set(key, { kind, id });
+  }
   markPicks(); renderAsk();
-}
-function askAbout(kind, id) {
-  if (!Pick.items.has(kind + ':' + id)) togglePick(kind, id); else renderAsk();
-  const q = $('#askQ'); q.focus();
 }
 function markPicks() {
   for (const [id, c] of S.dom.cards) c.classList.toggle('picked', Pick.items.has('t:' + id));
   for (const [id, r] of S.dom.rows) r.classList.toggle('picked', Pick.items.has('m:' + id));
   for (const e of S.dom.edges) e.el.classList.toggle('picked', Pick.items.has('e:' + e.s + '>' + e.t));
 }
-function buildPack(question) {
+function buildPack(question, items) {
   const ix = S.ix, NL = String.fromCharCode(10);
   const nm = id => { const m = ix.members.get(id); return m ? `${nameT2(m.t)}.${m.name}` : id; };
   const types = new Set(), code = new Map(), why = new Map(), links = [], around = new Map();
@@ -2050,7 +2044,7 @@ function buildPack(question) {
     why.set('decl:' + t.id, reason);
   };
   // what was picked
-  for (const p of Pick.items.values()) {
+  for (const p of items.values()) {
     if (p.kind === 't' && ix.types.has(p.id)) types.add(p.id);
     if (p.kind === 'm' && ix.members.has(p.id)) { types.add(ix.members.get(p.id).t); want(p.id, 'picked'); }
     if (p.kind === 'e' && ix.types.has(p.s) && ix.types.has(p.t)) {
@@ -2066,7 +2060,7 @@ function buildPack(question) {
     }
   }
   // whole types: the members that matter — changed ones, those that touch the other picked pieces, else the main ones
-  for (const p of Pick.items.values()) {
+  for (const p of items.values()) {
     if (p.kind !== 't' || !ix.types.has(p.id)) continue;
     const ms = ix.typeMembers.get(p.id) || [], tt = ix.types.get(p.id);
     if (tt.line && (tt.end || tt.line) - tt.line <= 40) wantDecl(tt.name, 'picked');   // a small type goes in whole
@@ -2082,7 +2076,7 @@ function buildPack(question) {
   // how the picked pieces connect with each other (type level, with the member detail)
   const seen = new Set();
   for (const a of types) for (const b of types) {
-    if (a === b || seen.has(a + '>' + b) || Pick.items.has('e:' + a + '>' + b)) continue;
+    if (a === b || seen.has(a + '>' + b) || items.has('e:' + a + '>' + b)) continue;
     seen.add(a + '>' + b);
     const calls = callsBetween(a, b), msgs = messagesBetween(a, b), base = (ix.types.get(a).bases || []).find(x => x[1] === b);
     const other = calls.length ? [] : (ix.typeMembers.get(a) || []).flatMap(m => (m.calls || []).filter(c => !c[4] && c[5] === b && c[3] !== 'route')
@@ -2093,7 +2087,7 @@ function buildPack(question) {
       [...new Set(other)].slice(0, 4).join(', '), msgs.map(([m, msg]) => `${m.name} publishes ${msg}`).join(', ')].filter(Boolean).join('; '));
   }
   // what is around them: callers, callees and consumers outside the pick (signatures only)
-  if (Pick.depth) for (const tid of types) {
+  for (const tid of types) {
     for (const e of [...(ix.out.get(tid) || []), ...(ix.in.get(tid) || [])]) {
       const other = e.s === tid ? e.t : e.s;
       if (types.has(other) || !e.k.some(k => k === 'calls' || k === 'message' || k === 'inherits' || k === 'implements')) continue;
@@ -2113,7 +2107,7 @@ function buildPack(question) {
   // the pack
   const meta = S.model.meta;
   const head = ['// Question: ' + question, `// From the archlens map of ${meta.repo}` + (meta.label ? ` (${meta.label})` : '') + '. Picked:'];
-  for (const p of Pick.items.values()) {
+  for (const p of items.values()) {
     if (p.kind === 'e') { head.push('//  - connection ' + pickLabel(p)); continue; }
     const t = p.kind === 't' ? ix.types.get(p.id) : ix.types.get((ix.members.get(p.id) || {}).t);
     if (!t) continue;
@@ -2146,34 +2140,37 @@ function buildPack(question) {
   if (skipped.length) head.push('// Left out to keep the pack short: ' + skipped.slice(0, 20).join(', '));
   return head.join(NL) + NL + NL + blocks.join(NL);
 }
-function packTitle() {
-  const names = [...Pick.items.values()].slice(0, 3).map(pickLabel);
-  return names.join(', ') + (Pick.items.size > 3 ? ' +' + (Pick.items.size - 3) : '');
-}
 function renderAsk() {
-  const bar = $('#ask');
-  bar.hidden = !Pick.items.size;
-  if (!Pick.items.size) return;
-  $('#askChips').innerHTML = [...Pick.items.entries()].map(([k, p]) =>
-    `<span class="chip ${p.kind === 'e' ? 'edgechip' : ''}" data-k="${esc(k)}" title="Remove">${esc(pickLabel(p))} ✕</span>`).join('');
-  $('#askDepth').value = String(Pick.depth);
-  $('#askQ').placeholder = ASKQ();
+  const now = subject(), box = $('#askChips'), one = (key, text, cls = '') => `<button type="button" class="pill sm pick ${cls}" data-k="${esc(key)}" title="${esc(tr('Remove'))}" aria-label="${esc(tr('Remove {0} from the question', text))}">${esc(text)}${icon('close')}</button>`;
+  const html = now.kind === 'picks' ? [...now.items].map(([k, p]) => one(k, pickLabel(p), p.kind === 'e' ? 'edgechip' : '')).join('') : now.kind === 'place' ? one('', pickLabel([...now.items.values()][0])) : now.kind === 'module' ? one('', now.name) : '';
+  if (box._html !== html) { box._html = html; box.innerHTML = html; box.hidden = !html; }
+  $('#askQ').placeholder = tr({ change: 'Ask about the whole change', none: 'Ask about this project' }[now.kind] || 'Ask about the place you picked');
+  $('#askQ').setAttribute('aria-label', $('#askQ').placeholder);
+  $('#askDraw').textContent = tr(Board.state.run ? 'Stop drawing' : 'Draw on the map'); $('#askDraw').hidden = !SERVER;
+  $('#askSend span').textContent = tr(SERVER ? 'Explain in Lector' : 'Copy for Lector');
 }
-async function sendPack(copyOnly) {
-  if (!Pick.items.size && S.sel.member) togglePick('m', S.sel.member);
-  else if (!Pick.items.size && S.sel.type) togglePick('t', S.sel.type);
-  if (!Pick.items.size) { toast('Pick something first: click an arrow, or Shift+click a card or a member.', 'error', 3500); return; }
-  const q = $('#askQ').value.trim() || ASKQ();
-  const material = buildPack(q), title = 'Ask: ' + packTitle();
-  const lang = askLang();
+const pickedIds = () => { const now = subject(); return ['change', 'none'].includes(now.kind) ? [] : [...now.items.values()].flatMap(p => (p.kind === 'e' ? [p.s, p.t] : [p.id])); };
+async function drawAnswer() {
+  if (Board.state.run) { Board.cancel(); return; }
+  const now = subject(), q = $('#askQ').value.trim(), names = now.name || [...now.items.values()].slice(0, 3).map(pickLabel).join(', ');
+  if (Sets.cfg && !planReady(provider())) { await refreshCfg(); if (!planReady(provider())) { openSets(tr('Connect {0} first, then ask again.', provider() === 'cursor' ? 'Cursor' : 'Claude')); return; } }
+  if (S.view === 'flow') setView('map');
+  $('#askQ').value = '';
+  Board.ask(q || (now.kind === 'change' ? tr('What does this change do, and how do its parts work together?') : now.kind === 'none' ? tr('What does this project do, and what are its main parts?') : tr('What does {0} do here, and what depends on it?', names)), { picks: pickedIds() });
+}
+async function sendPack() {
+  const now = subject();
+  if (!now.items.size) { toast(tr('Pick a place first: click a card, a function or an arrow.'), 'error', 4000); return; }
+  const q = $('#askQ').value.trim() || tr(now.kind === 'change' ? 'Explain this change: what it does and how its parts work together.' : 'Explain what this does and how it connects with the rest.');
+  const names = [...now.items.values()], material = buildPack(q, now.items), title = now.name || names.slice(0, 3).map(pickLabel).join(', ') + (names.length > 3 ? ' +' + (names.length - 3) : '');
   try { await navigator.clipboard.writeText(material); } catch (_) { /* clipboard may be blocked */ }
-  if (copyOnly || !SERVER) { toast('Copied. Paste it into Lector → New.', '', 5000); return; }
+  if (!SERVER) { toast(tr('Copied. Paste it into Lector, in New.'), '', 5000); return; }
   let id;
   try {
-    const r = await fetch('api/outbox', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title, focus: q, lang, material, provider: $('#usageProvider').value }) });
+    const r = await fetch('api/outbox', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title, focus: q, lang: Words.lang, material }) });
     const d = await r.json(); if (!r.ok) throw new Error(d.error || r.statusText);
     id = d.id;
-  } catch (err) { toast('Could not save: ' + err.message + ' (copied instead)', 'error', 6000); return; }
+  } catch (err) { toast(tr('It could not be saved: {0}. It is copied instead.', err.message), 'error', 6000); return; }
   $('#askQ').value = '';
   handOver(id);
 }
@@ -2187,20 +2184,32 @@ async function handOver(id) {
     }
     return false;
   };
-  toast('Sending to Lector…', '', 15000);
+  toast(tr('Sending to Lector…'), '', 15000);
   let lector = {};
   try { lector = await (await fetch('api/lector', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).json(); } catch (_) { /* told below */ }
-  if (lector.pages && await taken(10)) { toast('Lector has it. The explanation is starting in its tab.', '', 7000); return; }
+  if (lector.pages && await taken(10)) { toast(tr('Lector has it. The explanation is starting in its tab.'), '', 7000); return; }
   if (lector.url) {
-    if (window.open(lector.url, 'lector')) { if (await taken(25)) { toast('Lector has it. The explanation is starting in its tab.', '', 7000); return; } }
+    if (window.open(lector.url, 'lector')) { if (await taken(25)) { toast(tr('Lector has it. The explanation is starting in its tab.'), '', 7000); return; } }
     else {
-      toast('It waits in Lector.', '', 60000, { url: lector.url, text: 'Open Lector' }); // the browser blocked the new tab
-      if (await taken(140)) toast('Lector has it. The explanation is starting in its tab.', '', 7000);
+      toast(tr('It waits in Lector.'), '', 60000, { url: lector.url, text: tr('Open Lector') }); // the browser blocked the new tab
+      if (await taken(140)) toast(tr('Lector has it. The explanation is starting in its tab.'), '', 7000);
       return;
     }
   }
-  if (await taken(5)) { toast('Lector has it. The explanation is starting there.', '', 7000); return; } // the installed app
-  toast((lector.why ? lector.why + '. ' : '') + 'It waits for Lector: open the Lector app installed from Claude, or run /to-lector in Claude Code. It is also copied: paste it into Lector → New.', 'error', 15000);
+  if (await taken(5)) { toast(tr('Lector has it. The explanation is starting there.'), '', 7000); return; } // the installed app
+  toast((lector.why ? said(lector.why) + ' ' : '') + tr('It waits for Lector: open the Lector app, or run /to-lector in Claude Code. It is also copied: you can paste it into Lector, in New.'), 'error', 15000);
+}
+/* Lector opens in its own tab. The tab is asked for in the click itself, so the browser lets it open, and one that is
+   open already is only brought to the front */
+async function openLector(hash = '') {
+  let tab = window.open('', 'lector'), fresh = false;
+  try { fresh = !!tab && tab.location.href === 'about:blank'; } catch (_) { /* another page of this computer: Lector is there */ }
+  let lector = {};
+  try { lector = await (await fetch('api/lector', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).json(); } catch (_) { /* told below */ }
+  if (!lector.url) { if (fresh) tab.close(); toast(said(lector.why || 'Lector is not beside archlens on this computer.'), 'error', 9000); return; }
+  if (!tab) { toast(tr('The browser did not let a new tab open.'), '', 20000, { url: lector.url + hash, text: tr('Open Lector') }); return; }
+  if (fresh || hash) tab.location.href = lector.url + hash;
+  tab.focus();
 }
 // ---------------------------------------------------------------------------------------------------------
 // speak instead of typing: every field you can type a question or a search into has a microphone
@@ -2209,10 +2218,10 @@ const SpeechRec = () => window.SpeechRecognition || window.webkitSpeechRecogniti
 // listen once and write what is heard into the field; squash joins words, so "order service" finds OrderService
 function listen(input, btn, { onFinal, squash } = {}) {
   const SR = SpeechRec();
-  if (!SR) { toast('Voice input needs Chrome or Edge.', 'error', 3000); return; }
+  if (!SR) { toast(tr('Speaking works in Chrome and Edge.'), 'error', 3000); return; }
   if (recog) { const same = recogBtn === btn; recog.stop(); if (same) return; }
   const r = new SR(); recog = r; recogBtn = btn;
-  r.lang = navigator.language || 'en-US'; r.interimResults = true; r.maxAlternatives = 1;
+  r.lang = Words.lang === 'pl' ? 'pl-PL' : /^en/.test(navigator.language) ? navigator.language : 'en-US'; r.interimResults = true; r.maxAlternatives = 1;
   btn.classList.add('on');
   r.onresult = ev => {
     const res = ev.results[ev.results.length - 1];
@@ -2223,14 +2232,14 @@ function listen(input, btn, { onFinal, squash } = {}) {
     if (res.isFinal && t) { r.stop(); if (onFinal) onFinal(t); }
   };
   r.onend = () => { if (recog === r) { recog = null; recogBtn = null; } btn.classList.remove('on'); };
-  r.onerror = ev => { if (ev.error !== 'aborted' && ev.error !== 'no-speech') toast('Voice: ' + ev.error, 'error', 3000); };
+  r.onerror = ev => { if (ev.error !== 'aborted' && ev.error !== 'no-speech') toast(tr('The microphone: {0}', ev.error), 'error', 3000); };
   r.start();
 }
 // a microphone button right after a field; hidden where the browser cannot listen
 function micFor(input, opts = {}) {
   const b = document.createElement('button');
-  b.type = 'button'; b.className = 'btn icon mic'; b.textContent = '🎙';
-  b.title = opts.title || 'Speak instead of typing';
+  b.type = 'button'; b.className = 'ib mic'; b.innerHTML = icon('mic');
+  b.dataset.tip = opts.title; Words.fill(b);
   b.hidden = !SpeechRec();
   b.addEventListener('mousedown', ev => ev.preventDefault());
   b.addEventListener('click', ev => { ev.preventDefault(); ev.stopPropagation(); listen(input, b, opts); });
@@ -2238,13 +2247,16 @@ function micFor(input, opts = {}) {
   return b;
 }
 function wireAsk() {
-  $('#askChips').addEventListener('click', ev => { const c = ev.target.closest('[data-k]'); if (c) { Pick.items.delete(c.dataset.k); markPicks(); renderAsk(); } });
-  $('#askDepth').addEventListener('change', ev => { Pick.depth = +ev.target.value; });
-  $('#askSend').addEventListener('click', () => sendPack(false));
-  $('#askCopy').addEventListener('click', () => sendPack(true));
-  $('#askMic').addEventListener('click', () => listen($('#askQ'), $('#askMic'), { onFinal: () => sendPack(false) }));
-  $('#askClear').addEventListener('click', () => { Pick.items.clear(); markPicks(); renderAsk(); });
-  $('#askQ').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); sendPack(false); } if (ev.key === 'Escape') ev.target.blur(); ev.stopPropagation(); });
+  $('#askChips').addEventListener('click', ev => {
+    const c = ev.target.closest('[data-k]'); if (!c) return;
+    if (c.dataset.k) { Pick.items.delete(c.dataset.k); markPicks(); renderAsk(); } else clearSelection();
+    $('#askQ').focus();
+  });
+  $('#ask').addEventListener('submit', ev => { ev.preventDefault(); sendPack(); });
+  $('#askDraw').addEventListener('click', drawAnswer);
+  $('#askMic').hidden = !SpeechRec();
+  $('#askMic').addEventListener('click', () => listen($('#askQ'), $('#askMic'), { onFinal: () => $('#askQ').focus() }));
+  $('#askQ').addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.shiftKey) { ev.preventDefault(); if (SERVER) drawAnswer(); } if (ev.key === 'Escape') ev.target.blur(); ev.stopPropagation(); });
   // arrows: click one to pick that connection
   const world = $('#world');
   world.addEventListener('click', ev => {
@@ -2270,8 +2282,26 @@ function syncScopeInputs() {
   const kind = $('#scopeKind').value;
   $('#scopePr').hidden = kind !== 'pr';
   $('#scopeBase').hidden = !(kind === 'range' || kind === 'branch');
-  $('#scopeBase').placeholder = kind === 'branch' ? 'target (default branch)' : 'base ref';
+  $('#scopeBase').placeholder = tr(kind === 'branch' ? 'The main one, or another' : 'From: a commit or a branch');
+  $('#scopeBase').setAttribute('aria-label', $('#scopeBase').placeholder);
   $('#scopeHead').hidden = kind !== 'range';
+}
+const isLive = s => !!s && (['worktree', 'branch', 'none', 'staged'].includes(s.scope) || (s.scope === 'range' && !s.head));
+/* what is still missing before a comparison can be read; '' when nothing is */
+const missing = p => (p.scope === 'pr' && !p.pr ? '#scopePr' : p.scope === 'range' && !p.base ? '#scopeBase' : '');
+/* a choice loads by itself; one that needs a number or a name waits for it */
+function scopeChosen(again = false) {
+  const p = scopeFromInputs(), gap = missing(p);
+  if (gap) { $(gap).focus(); return; }
+  if (!again && sameScope(p, S.asked)) return;
+  loadScope(p);
+}
+function showWhen(failed = '') {
+  const live = $('#live'), at = S.readAt ? new Date(S.readAt).toLocaleTimeString(Words.lang, { hour: '2-digit', minute: '2-digit' }) : '';
+  live.hidden = !at && !failed;
+  live.classList.toggle('on', isLive(S.scope) && !failed); live.classList.toggle('bad', !!failed);
+  $('#liveText').textContent = failed ? tr(S.model ? 'The map still shows the previous comparison.' : 'The map could not be read.') : tr(isLive(S.scope) ? 'Live, refreshed {0}' : 'Read at {0}', at);
+  $('#scopeAgain').hidden = isLive(S.scope) && !failed;
 }
 function scopeFromHash() {
   const fromHash = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
@@ -2292,22 +2322,25 @@ function applyScopeInputs(params) {
   syncScopeInputs();
 }
 async function loadScope(params, { keepView = false, quiet = false } = {}) {
-  if (params.scope === 'pr' && !params.pr) { toast('Enter a pull request number', 'error'); return; }
-  if (params.scope === 'range' && !params.base) { toast('Enter a base ref for the range', 'error'); return; }
-  if (!quiet) busy(true, params.scope === 'pr' ? 'Fetching the pull request and analyzing…' : 'Analyzing…');
+  if (missing(params)) { $(missing(params)).focus(); return; }
+  const my = S.loading = (S.loading || 0) + 1;
+  S.asked = params;
+  if (!quiet) busy(true, tr(params.scope === 'pr' ? 'Fetching the pull request and reading the code…' : 'Reading the code…'));
   try {
     const res = await fetch('api/model?' + new URLSearchParams(params));
     const data = await res.json();
+    if (my !== S.loading) return; // something else was chosen meanwhile
     if (!res.ok) throw new Error(data.error || res.statusText);
-    S.scope = params;
+    S.scope = params; S.readAt = Date.now();
     const hash = '#' + new URLSearchParams(params).toString();
     if (Board.embed) history.replaceState(null, '', hash); else location.hash = hash; // inside another page this must not add steps to its Back button
     S.stamp = data.meta.stamp || null;
     setModel(data, keepView);
-    if (quiet) toast('Files changed — map updated', '', 2000);
+    if (quiet) toast(tr('The files changed, the map is up to date.'), '', 2000);
   } catch (err) {
-    busy(false);
-    toast(S.model ? err.message : 'The map could not be loaded: ' + err.message, 'error', S.model ? 9000 : 36e5); // an empty map must not stay without a word
+    if (my !== S.loading) return;
+    busy(false); S.asked = null; showWhen(err.message);
+    toast(tr('This could not be read: {0}', said(err.message)), 'error', S.model ? 9000 : 36e5); // an empty map must not stay without a word
   }
 }
 function setModel(model, keepView = false) {
@@ -2318,14 +2351,13 @@ function setModel(model, keepView = false) {
     const alive = p.kind === 't' ? S.ix.types.has(p.id) : p.kind === 'm' ? S.ix.members.has(p.id) : S.ix.types.has(p.s) && S.ix.types.has(p.t);
     if (!alive) Pick.items.delete(k);
   }
-  renderAsk();
   S.dom.lines = null;
   $('#repoName').textContent = model.meta.repo;
-  document.title = `archlens — ${model.meta.repo}`;
+  document.title = `${model.meta.repo} · archlens`;
+  S.extra = new Set([...S.extra].filter(id => keepView && S.ix.types.has(id)));
   if (!keepView) {
-    S.collapsed = new Set();
-    const visibleCount = model.types.length;
-    if (visibleCount > 450) for (const mod of model.modules) if (!model.types.some(t => t.module === mod.id && t.status)) S.collapsed.add(mod.id);
+    S.groupFocus = null;
+    S.collapsed = closedModules();
     S.sel = { type: null, member: null, module: null };
     S._fitted = false;
     $('#right').hidden = true;
@@ -2334,68 +2366,82 @@ function setModel(model, keepView = false) {
     S.sel = { type: S.ix.types.has(prevSel.type) ? prevSel.type : null, member: S.ix.members.has(prevSel.member) ? prevSel.member : null, module: S.ix.modules.has(prevSel.module) ? prevSel.module : null };
     S.flow.roots = S.flow.roots.filter(id => S.ix.members.has(id));
   }
-  if (!S.ix.hasChanges && S.opts.focus) S.opts.focus = false;
-  $('#optFocus').checked = S.opts.focus;
+  applyView();
   renderChanges();
-  renderExplorer();
+  renderCode();
+  renderAsk();
+  if (!keepView) showList(S.ix.hasChanges || !SERVER && model.summary ? 'changes' : 'code');
+  if (popped() === 'view') renderView();
   if (S.sel.type || S.sel.module) renderInspector();
   if (S.view === 'flow') layoutFlow();
   S.laid = layoutMap().then(() => Board.load());
-  const live = SERVER && S.scope && ['worktree', 'branch', 'none', 'staged'].includes(S.scope.scope) || (S.scope && S.scope.scope === 'range' && !S.scope.head);
-  $('#live').hidden = !live;
+  showWhen();
 }
 async function pollStamp() {
   if (!SERVER || !S.scope || document.hidden) return;
-  const live = ['worktree', 'branch', 'none', 'staged'].includes(S.scope.scope) || (S.scope.scope === 'range' && !S.scope.head);
-  if (!live) return;
+  if (!isLive(S.scope)) return;
   try {
     const res = await fetch('api/stamp?' + new URLSearchParams(S.scope));
     if (!res.ok) return;
     const { stamp, drawings } = await res.json();
-    if (S.stamp && stamp && stamp !== S.stamp) { S.stamp = stamp; await loadScope(S.scope, { keepView: true, quiet: true }); }
+    if (S.stamp && stamp && stamp !== S.stamp && sameScope(S.scope, S.asked)) { S.stamp = stamp; await loadScope(S.scope, { keepView: true, quiet: true }); }
     Board.poll(drawings);
   } catch (_) { /* server gone */ }
 }
 
 // ---------------------------------------------------------------------------------------------------------
 // wiring
-function wireDisplay() {
-  const bind = (sel, key, relayout = true) => {
-    const e = $(sel);
-    e.checked = !!S.opts[key];
-    e.addEventListener('change', () => { S.opts[key] = e.checked; saveOpts(); if (key === 'focus' || key === 'impact') renderChanges(); if (key === 'impact') renderExplorer(); S._fitted = !(key === 'focus' || key === 'tests' || key === 'small') && S._fitted; if (relayout) layoutMap(); if (S.sel.type) renderInspector(); });
-  };
-  $('#optNotes').checked = S.opts.notes;
-  $('#optNotes').addEventListener('change', ev => toggleNotes(ev.target.checked));
-  if ($('#optFindings')) {
-    $('#optFindings').checked = S.opts.findings !== false;
-    $('#optFindings').addEventListener('change', ev => { S.opts.findings = ev.target.checked; saveOpts(); prepareNotes(); });
+// how the map shows itself: three views, two switches, and the finer choices one step deeper
+function applyView() {
+  document.body.classList.toggle('theme-review', !shown().quiet);
+  document.body.classList.toggle('theme-focus', shown().quiet);
+}
+function relayView() {
+  saveOpts(); applyView();
+  S.extra.clear(); S.collapsed = closedModules(); S._fitted = false;
+  if (popped() === 'view') renderView();
+  return layoutMap();
+}
+function chooseView(v) { S.opts.view = v; S.groupFocus = null; renderChanges(); return relayView(); }
+const toggle = (key, on, name, sub = '') => `<div class="row"><span><b>${esc(tr(name))}</b>${sub ? `<small>${esc(tr(sub))}</small>` : ''}</span><button type="button" class="switch" role="switch" aria-checked="${!!on}" aria-label="${esc(tr(name))}" data-sw="${key}"></button></div>`;
+const segment = (key, name, list, now) => `<div class="seg" role="group" aria-label="${esc(tr(name))}">${list.map(([v, text]) => `<button type="button" data-seg="${key}" data-v="${esc(v)}" aria-pressed="${String(v) === String(now)}">${esc(tr(text))}</button>`).join('')}</div>`;
+function renderView() {
+  const box = $('#viewPop'), at = box.contains(document.activeElement) && document.activeElement.dataset, F = S.flow, O = S.opts;
+  if (S.view === 'flow') {
+    box.innerHTML = `<h3>${esc(tr('Flow'))}</h3><div class="row"><span><b>${esc(tr('Steps from the start'))}</b></span>${segment('depth', 'Steps from the start', [1, 2, 3, 4, 5, 6].map(n => [n, String(n)]), F.depth)}</div>`
+      + toggle('callers', F.callers, 'Who calls it') + toggle('messages', F.messages, 'Follow the messages') + toggle('external', F.external, 'Calls outside this project');
+  } else if (S.viewMore) {
+    const edge = (k, text) => `<div class="row"><span><i class="sw sw-${k}" aria-hidden="true"></i>${esc(tr(text))}</span><button type="button" class="switch" role="switch" aria-checked="${!!O.edges[k]}" aria-label="${esc(tr(text))}" data-edge="${k}"></button></div>`;
+    box.innerHTML = `<div class="pop-h"><button type="button" class="ib small" data-act="back" title="${esc(tr('Back'))}" aria-label="${esc(tr('Back'))}">${icon('back')}</button><h3>${esc(tr('Arrows and layout'))}</h3></div>`
+      + edge('calls', 'calls') + edge('message', 'message') + edge('inherits', 'inherits') + edge('implements', 'implements') + edge('uses', 'uses') + '<hr>'
+      + toggle('impact', O.impact, 'Mark what the change affects', 'Unchanged code that uses something that changed') + toggle('small', O.small, 'Small data types') + '<hr>'
+      + `<div class="row"><span><b>${esc(tr('Direction'))}</b></span>${segment('dir', 'Direction', [['RIGHT', 'To the right'], ['DOWN', 'Down']], O.dir)}</div>
+      <div class="row acts"><button type="button" class="pill sm" data-act="open-mods">${esc(tr('Open all modules'))}</button><button type="button" class="pill sm" data-act="close-mods">${esc(tr('Close all'))}</button></div>
+      <p class="keys">${esc(tr('Keys'))}: <kbd>/</kbd> ${esc(tr('search'))}, <kbd>F</kbd> ${esc(tr('fit'))}, <kbd>C</kbd> ${esc(tr('change or reading'))}, <kbd>N</kbd> ${esc(tr('notes'))}, <kbd>A</kbd> ${esc(tr('ask'))}, <kbd>Esc</kbd> ${esc(tr('close'))}</p>`;
+  } else {
+    const now = viewName(), has = !!(S.ix && S.ix.hasChanges);
+    const view = (v, name, sub, off) => `<label class="opt${off ? ' off' : ''}"><input type="radio" name="optView" value="${v}"${now === v ? ' checked' : ''}${off ? ' disabled' : ''}><span><b>${esc(tr(name))}</b><small>${esc(tr(sub))}</small></span></label>`;
+    box.innerHTML = view('change', 'Change', has ? 'What changed and what stands next to it' : 'Nothing changed in this comparison', !has) + view('read', 'Reading', 'Whole cards, nothing steps back') + view('all', 'Whole project', 'All modules, names only') + '<hr>'
+      + toggle('notes', O.notes, 'Notes and rules on the map') + toggle('tests', O.tests, 'Test modules')
+      + `<button type="button" class="pill sm more" data-act="more">${esc(tr('Arrows and layout'))}</button>`;
   }
-  const theme = localStorage.getItem('archlens.theme') === 'review' ? 'review' : 'focus';
-  document.body.classList.toggle('theme-review', theme === 'review');
-  document.body.classList.toggle('theme-focus', theme !== 'review');
-  document.querySelectorAll('input[name="optTheme"]').forEach(input => {
-    input.checked = input.value === theme;
-    input.addEventListener('change', () => {
-      if (!input.checked) return;
-      localStorage.setItem('archlens.theme', input.value);
-      document.body.classList.toggle('theme-review', input.value === 'review');
-      document.body.classList.toggle('theme-focus', input.value !== 'review');
-    });
+  if (at) { const same = [...box.querySelectorAll('button, input')].find(b => ['sw', 'edge', 'seg', 'act'].some(k => at[k] && b.dataset[k] === at[k] && (k !== 'seg' || b.dataset.v === at.v))) || box.querySelector('input:checked, button'); if (same) same.focus(); }
+}
+function wireView() {
+  const box = $('#viewPop');
+  box.addEventListener('change', ev => { if (ev.target.name === 'optView') { chooseView(ev.target.value); const on = box.querySelector('input:checked'); if (on) on.focus(); } });
+  box.addEventListener('click', ev => {
+    const b = ev.target.closest('button'); if (!b) return;
+    const { sw, edge, act, seg, v } = b.dataset, O = S.opts;
+    if (act === 'more' || act === 'back') { S.viewMore = act === 'more'; renderView(); }
+    else if (act) { S.collapsed = new Set(act === 'close-mods' ? S.model.modules.map(m => m.id) : []); S._fitted = false; layoutMap(); }
+    else if (seg === 'depth') { S.flow.depth = +v; renderView(); layoutFlow(); }
+    else if (seg === 'dir') { O.dir = v; relayView(); }
+    else if (edge) { O.edges[edge] = !O.edges[edge]; saveOpts(); renderView(); layoutMap(); }
+    else if (sw === 'notes') toggleNotes();
+    else if (sw in S.flow) { S.flow[sw] = !S.flow[sw]; renderView(); layoutFlow(); }
+    else if (sw) { O[sw] = !O[sw]; if (sw === 'impact') { renderChanges(); renderCode(); if (S.sel.type) renderInspector(); } relayView(); }
   });
-  $('#toggleNotes').classList.toggle('on', S.opts.notes);
-  $('#toggleNotes').addEventListener('click', () => toggleNotes());
-  if ($('#toggleChat')) $('#toggleChat').addEventListener('click', () => setChatOpen($('#chat').hidden));
-  if ($('#chatClose')) $('#chatClose').addEventListener('click', () => setChatOpen(false));
-  if ($('#chatAsk')) $('#chatAsk').addEventListener('click', askArchitecture);
-  if ($('#chatQ')) $('#chatQ').addEventListener('keydown', ev => { if (ev.key === 'Enter') askArchitecture(); });
-  $('#toggleSide').addEventListener('click', () => { S.sideWanted = $('#layout').classList.contains('noside'); scheduleNotes(); });
-  bind('#optFocus', 'focus'); bind('#optImpact', 'impact'); bind('#optTests', 'tests'); bind('#optSmall', 'small');
-  $$('input[name="optMembers"]').forEach(r => { r.checked = r.value === S.opts.members; r.addEventListener('change', () => { S.opts.members = r.value; saveOpts(); layoutMap(); }); });
-  $$('input[name="optDir"]').forEach(r => { r.checked = r.value === S.opts.dir; r.addEventListener('change', () => { S.opts.dir = r.value; saveOpts(); S._fitted = false; layoutMap(); }); });
-  $$('.optEdge').forEach(c => { c.checked = !!S.opts.edges[c.value]; c.addEventListener('change', () => { S.opts.edges[c.value] = c.checked; saveOpts(); layoutMap(); }); });
-  $('#expandAll').addEventListener('click', () => { S.collapsed.clear(); S._fitted = false; layoutMap(); });
-  $('#collapseAll').addEventListener('click', () => { S.model.modules.forEach(m => S.collapsed.add(m.id)); S._fitted = false; layoutMap(); });
 }
 function applyLook(id) {
   const look = ['current', 'porcelana', 'grafit', 'tusze'].includes(id) ? id : 'kolaz';
@@ -2404,9 +2450,8 @@ function applyLook(id) {
   const css = getComputedStyle(document.documentElement);
   FONT = css.getPropertyValue('--font'); MONO = css.getPropertyValue('--mono');
   printPaper();
-  const sel = $('#lookSelect');
-  if (sel) sel.value = look;
 }
+const lookNow = () => document.documentElement.dataset.look || 'current';
 async function chooseLook(id) {
   const before = collage();
   applyLook(id);
@@ -2426,115 +2471,156 @@ function wire() {
   $('#zoomIn').addEventListener('click', () => zoomBy(1.25));
   $('#zoomOut').addEventListener('click', () => zoomBy(0.8));
   $('#zoomFit').addEventListener('click', () => { if (S.view === 'map') fit(); else { S.flow.tf = null; layoutFlow(); } });
+  for (const [k, [button]] of Object.entries(POPS)) $(button).addEventListener('click', () => popup(popped() === k ? null : k));
+  document.addEventListener('pointerdown', ev => { const k = popped(); if (k && !ev.target.closest(POPS[k].join(','))) popup(null); });
+  $('#openSets').addEventListener('click', () => openSets());
+  $('#toLector').addEventListener('click', () => openLector());
   $('#closeInspector').addEventListener('click', clearSelection);
   $('#viewMap').addEventListener('click', () => setView('map'));
   $('#viewFlow').addEventListener('click', () => setView('flow'));
-  $('#flowDepth').addEventListener('input', ev => { S.flow.depth = +ev.target.value; $('#flowDepthVal').textContent = ev.target.value; layoutFlow(); });
-  $('#flowCallers').addEventListener('change', ev => { S.flow.callers = ev.target.checked; layoutFlow(); });
-  $('#flowMessages').addEventListener('change', ev => { S.flow.messages = ev.target.checked; layoutFlow(); });
-  $('#flowExternal').addEventListener('change', ev => { S.flow.external = ev.target.checked; layoutFlow(); });
   // resizable inspector
   let rs = null;
   $('#rightResize').addEventListener('pointerdown', ev => { rs = { x: ev.clientX, w: $('#right').getBoundingClientRect().width }; ev.preventDefault(); });
   window.addEventListener('pointermove', ev => { if (rs) document.documentElement.style.setProperty('--right-w', clamp(rs.w + rs.x - ev.clientX, 320, window.innerWidth * 0.75) + 'px'); });
   window.addEventListener('pointerup', () => { rs = null; });
   document.addEventListener('keydown', ev => {
-    if (ev.target.matches('input, select, textarea') || Board.key(ev)) return;
-    if (ev.key === '/') { ev.preventDefault(); $('#search').focus(); }
+    if ($('#sets').open) return;
+    if (ev.key === 'Escape' && (popup(null) || $('#left').classList.contains('open'))) { openRail(false); ev.preventDefault(); return; }
+    if (ev.target.matches('input, select, textarea') || ev.ctrlKey || ev.metaKey || ev.altKey || Board.key(ev)) return;
+    if (ev.key === '/') { ev.preventDefault(); popup('search'); }
     else if (ev.key === 'f' || ev.key === 'F') { if (S.view === 'map') fit(); else { S.flow.tf = null; layoutFlow(); } }
-    else if (ev.key === 'c' || ev.key === 'C') { if (S.ix && S.ix.hasChanges) setFocus(!S.opts.focus); }
+    else if (ev.key === 'c' || ev.key === 'C') { if (S.ix && S.ix.hasChanges) chooseView(viewName() === 'change' ? 'read' : 'change'); }
     else if (ev.key === 'n' || ev.key === 'N') toggleNotes();
-    else if (ev.key === 'a' || ev.key === 'A') { ev.preventDefault(); if (S.sel.member) askAbout('m', S.sel.member); else if (S.sel.type) askAbout('t', S.sel.type); else if (Pick.items.size) $('#askQ').focus(); else toast('Select or pick something first, then press A.', '', 2500); }
+    else if (ev.key === 'a' || ev.key === 'A') { ev.preventDefault(); $('#askQ').focus(); }
     else if (ev.key === 'p' || ev.key === 'P') { if (Play.on) stopPlay(); else startPlay(); }
     else if (ev.key === 'ArrowRight' && N.story) { ev.preventDefault(); N.story.querySelector('.next').click(); }
     else if (ev.key === 'ArrowLeft' && N.story) { ev.preventDefault(); N.story.querySelector('.prev').click(); }
     else if (ev.key === 'Escape') { if (Play.on) stopPlay(); else if (S.view === 'flow') setView('map'); else { S.storyStep = null; N.items.forEach(it => it.el.classList.remove('dimstep')); clearSelection(); scheduleNotes(); } }
   });
   window.addEventListener('resize', () => { N.placedK = null; if (S.view === 'map' && !S.sel.type && !Board.open) fit(); scheduleNotes(); });
-  wireInspector(); wireLeft(); wireSearch(); wireDisplay(); wireAsk();
-  if ($('#lookSelect')) {
-    applyLook(document.documentElement.dataset.look || 'current');
-    $('#lookSelect').addEventListener('change', () => chooseLook($('#lookSelect').value));
-  }
+  wireInspector(); wireLeft(); wireSearch(); wireView(); wireAsk(); wireSets();
+  applyLook(lookNow()); applyView();
+  Words.fill(document.documentElement);
+  Words.changed(relang);
 }
-function askArchitecture() {
-  const q = ($('#chatQ').value || '').trim();
-  const out = $('#chatOut');
-  if (!q) { out.textContent = 'Type a question about the architecture.'; return; }
-  if (!SERVER) { out.textContent = 'Open this page through archlens serve to ask a question.'; return; }
-  out.textContent = 'Reading the model…';
-  const provider = ($('#usageProvider') && $('#usageProvider').value) || 'claude';
-  out.textContent = provider === 'cursor' ? 'Asking Cursor…' : 'Asking Claude…';
-  fetch('api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q, provider, ...(S.scope || { scope: 'worktree' }) }) })
-    .then(r => r.json()).then(data => {
-      out.classList.toggle('muted', !data.answer);
-      const answer = data.answer ? data.answer.replace(/^#+ /gm, '').replace(/`/g, '') : (data.error || 'The server did not answer this question.');
-      out.textContent = data.note ? answer + '\n\n' + data.note : answer;
-    }).catch(() => { out.textContent = 'The server did not answer this question.'; });
+/* the language changed: every word of the page is written anew */
+async function relang() {
+  document.documentElement.lang = Words.lang;
+  Words.fill(document.documentElement);
+  syncScopeInputs(); showWhen();
+  if ($('#sets').open) renderSets();
+  if (!S.model) return;
+  scopeStatic(); renderChanges(); renderCode(); renderAsk();
+  if (popped() === 'view') renderView();
+  if (!$('#right').hidden) renderInspector();
+  await layoutMap();
+  if (S.view === 'flow') await layoutFlow();
 }
-function syncUsage() {
-  const sel = $('#usageProvider'), note = $('#usageNote');
-  if (!sel || !note) return;
-  const provider = sel.value === 'cursor' ? 'cursor' : 'claude';
-  try { localStorage.setItem('archlens.usage', provider); } catch (_) { /* no storage */ }
-  fetch('api/config', { cache: 'no-store' }).then(r => r.json()).then(showUsage).catch(() => { note.hidden = true; });
+
+// ---------------------------------------------------------------------------------------------------------
+// settings: the ones both apps share lie in one file on this computer, so what is chosen here holds in Lector too
+const Sets = { plan: 'talk', quality: 'auto', cfg: null };
+const LOOKS = [['kolaz', 'Collage'], ['grafit', 'Night'], ['current', 'AR glasses']];
+const PLANS = { talk: 'Claude explains the map. If only Cursor is connected, Cursor does.', claude: 'Claude explains everything.', cursor: 'Cursor explains everything.' };
+const QUALITY = { fast: 'Drawings come sooner and are simpler.', auto: 'The model fits the question: a stronger one draws the map, a quick one answers short questions in Lector.', best: 'The strongest model every time. It takes longer.' };
+const planReady = p => !!(Sets.cfg && Sets.cfg.providers && Sets.cfg.providers[p] && Sets.cfg.providers[p].available);
+const provider = () => (Sets.plan !== 'talk' ? Sets.plan : !planReady('claude') && planReady('cursor') ? 'cursor' : 'claude');
+async function useSets(got) {
+  if (['talk', 'claude', 'cursor'].includes(got.plan)) Sets.plan = got.plan;
+  if (['fast', 'auto', 'best'].includes(got.quality)) Sets.quality = got.quality;
+  if (got.look && got.look !== lookNow()) await chooseLook(got.look);
+  if (got.lang && got.lang !== Words.lang) await Board.setLang(got.lang);
+  if ($('#sets').open) renderSets();
 }
-function showUsage(cfg) {
-  const sel = $('#usageProvider'), note = $('#usageNote'), btn = $('#signIn');
-  const provider = sel.value === 'cursor' ? 'cursor' : 'claude';
-  const info = cfg.providers && cfg.providers[provider], login = cfg.login && cfg.login[provider];
-  if (provider === 'cursor') note.textContent = (info && info.label) || 'Grok 4.7 · Low · 256k';
-  else note.textContent = info && info.signedIn ? 'Claude plan' : 'Claude';
-  sel.title = info && !info.available && info.reason ? info.reason : 'Where answers are generated';
-  note.hidden = false;
-  Sign.off = !!(info && !info.available);
-  if (btn) {
-    btn.hidden = !Sign.off;
-    btn.textContent = provider === 'cursor' ? 'Sign in to Cursor' : 'Sign in to Claude';
-    btn.dataset.provider = provider;
-  }
-  if (Sign.off && login && (login.state === 'installing' || login.state === 'waiting')) followSignIn(provider); // the page was reloaded meanwhile
+async function readSets() {
+  if (!SERVER || Board.embed) return;
+  try { const got = await (await fetch('api/settings', { cache: 'no-store' })).json(); await useSets(got.settings || {}); } catch (_) { /* the page keeps what it has */ }
 }
+async function putSet(key, value) {
+  await useSets({ [key]: value });
+  if (!SERVER) return;
+  try {
+    const r = await fetch('api/settings', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ [key]: value }) });
+    if (!r.ok) throw new Error((await r.json()).error || r.statusText);
+  } catch (err) { setsNote(tr('The setting could not be saved: {0}', err.message)); }
+}
+const setsNote = text => { Sets.note = text; if ($('#sets').open) renderSets(); };
+function openSets(note = '') { Sets.note = note; renderSets(); if (!$('#sets').open) $('#sets').showModal(); openRail(false); if (SERVER) refreshCfg(); }
+function renderSets() {
+  const box = $('#sets'), at = box.contains(document.activeElement) ? document.activeElement.dataset : {}, typed = (box.querySelector('#signCode') || {}).value || '';
+  const row = (name, sub, control) => `<div class="set"><div><h3>${esc(tr(name))}</h3>${sub ? `<p>${esc(sub)}</p>` : ''}</div>${control}</div>`;
+  const account = p => { const name = p === 'cursor' ? 'Cursor' : 'Claude', on = planReady(p); return `<span class="acc${on ? ' on' : ''}"><i aria-hidden="true"></i>${name}: ${esc(tr(!Sets.cfg ? 'checking' : on ? 'connected' : 'not connected'))}</span>${Sets.cfg && !on ? `<button type="button" class="pill sm" data-act="sign" data-p="${p}"${Sign.on === p ? ' disabled' : ''}>${esc(tr('Connect {0}', name))}</button>` : ''}`; };
+  const looks = LOOKS.some(x => x[0] === lookNow()) ? LOOKS : [...LOOKS, [lookNow(), lookNow()]];
+  box.innerHTML = `<header><h2 id="setsH">${esc(tr('Settings'))}</h2><button type="button" class="ib" data-act="close" title="${esc(tr('Close'))}" aria-label="${esc(tr('Close'))}">${icon('close')}</button></header>
+    ${Sets.note ? `<p class="sets-note" role="status">${esc(Sets.note)}</p>` : ''}
+    ${row('Language', '', segment('lang', 'Language', [['pl', 'Polski'], ['en', 'English']], Words.lang))}
+    ${row('Look', '', segment('look', 'Look', looks, lookNow()))}
+    ${SERVER ? row('Whose plan', tr(PLANS[Sets.plan]), segment('plan', 'Whose plan', [['talk', 'Same as the conversation'], ['claude', 'Claude'], ['cursor', 'Cursor']], Sets.plan))
+      + row('Quality', provider() === 'cursor' ? tr('Cursor answers with its own model: {0}.', ((Sets.cfg && Sets.cfg.providers && Sets.cfg.providers.cursor) || {}).label || 'Cursor') : tr(QUALITY[Sets.quality]), segment('quality', 'Quality', [['fast', 'Faster'], ['auto', 'Choose for me'], ['best', 'More precise']], Sets.quality))
+      + row('Accounts', '', `<div class="accs">${account('claude')}${account('cursor')}</div>`) + signBox(typed)
+      + `<footer><p>${esc(tr('These settings are shared with Lector.'))}</p><button type="button" class="pill sm" data-act="lector">${esc(tr('All settings in Lector'))}</button></footer>` : ''}`;
+  const same = [...box.querySelectorAll('button, input')].find(b => (at.seg && b.dataset.seg === at.seg && b.dataset.v === at.v) || (at.act && b.dataset.act === at.act && b.dataset.p === at.p) || (at.code && b.dataset.code));
+  if (same) same.focus();
+}
+function signBox(typed) {
+  const s = Sign.view; if (!s) return '';
+  return `<div class="sign"><p role="status">${esc(said(s.detail))}</p>${s.url && Sign.on ? `<a href="${esc(s.url)}" target="_blank" rel="noreferrer">${esc(tr('Open the sign-in page'))}</a>` : ''}
+    ${s.needsCode && Sign.on ? `<form><input id="signCode" class="line" data-code="1" value="${esc(typed)}" placeholder="${esc(tr('Paste the code from the browser'))}" aria-label="${esc(tr('Paste the code from the browser'))}" autocomplete="off"><button class="pill sm k">${esc(tr('Send code'))}</button></form>` : ''}</div>`;
+}
+function wireSets() {
+  const box = $('#sets');
+  box.addEventListener('click', ev => {
+    if (ev.target === box) { box.close(); return; } // beside the panel
+    const b = ev.target.closest('button'); if (!b) return;
+    const { seg, v, act, p } = b.dataset;
+    if (seg) { Sets.note = ''; putSet(seg, v); }
+    else if (act === 'close') box.close();
+    else if (act === 'lector') { box.close(); openLector('#settings'); }
+    else if (act === 'sign') startSignIn(p);
+  });
+  box.addEventListener('submit', ev => { ev.preventDefault(); const code = $('#signCode').value.trim(); if (code) { postJson('api/login', { provider: Sign.on, code }).catch(err => setsNote(err.message)); $('#signCode').value = ''; } });
+}
+const postJson = (path, body) => fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.error || r.statusText); return d; });
+function showCfg(cfg) {
+  Sets.cfg = cfg;
+  if ($('#sets').open) renderSets();
+  for (const p of ['claude', 'cursor']) { const s = cfg.login && cfg.login[p]; if (s && (s.state === 'installing' || s.state === 'waiting')) followSignIn(p); } // the page was reloaded meanwhile
+}
+const refreshCfg = () => fetch('api/config', { cache: 'no-store' }).then(r => r.json()).then(showCfg).catch(() => {});
 /* Signing in happens in the browser, in the program's own page. The server asks the program whether it is done; this page
    asks the server, one question after another, and says what is going on for as long as it lasts. */
-const Sign = { off: false, on: '', at: 0 };
+const Sign = { on: '', at: 0, view: null };
 const askSign = () => fetch('api/login', { cache: 'no-store' }).then(r => r.json());
-function startSignIn() {
-  const provider = $('#signIn').dataset.provider === 'cursor' ? 'cursor' : 'claude';
-  fetch('api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provider }) })
-    .then(r => r.json()).then(data => {
-      if (!data.login) { toast(data.error || 'Sign-in did not start.', 'error', 8000); return; }
-      toast(data.login.detail, 'info', 8000);
-      followSignIn(provider);
-    }).catch(() => toast('Sign-in did not start.', 'error'));
+async function startSignIn(p) {
+  Sets.note = '';
+  try { const d = await postJson('api/login', { provider: p }); Sign.view = d.login; followSignIn(p); }
+  catch (err) { setsNote(tr('The sign-in did not start.') + ' ' + said(err.message)); }
 }
-async function followSignIn(provider) {
-  if (Sign.on === provider) return;
-  Sign.on = provider;
-  const name = provider === 'cursor' ? 'Cursor' : 'Claude';
-  let told = '', coded = false, lost = 0;
-  while (Sign.on === provider) {
+async function followSignIn(p) {
+  if (Sign.on === p) return;
+  Sign.on = p; if ($('#sets').open) renderSets();
+  const name = p === 'cursor' ? 'Cursor' : 'Claude';
+  let lost = 0, said = '', end = '';
+  while (Sign.on === p) {
     await new Promise(r => setTimeout(r, 1200));
     let view; try { view = await askSign(); lost = 0; } catch (_) { if (++lost > 5) break; continue; }
-    const info = view.providers && view.providers[provider], login = (view.login && view.login[provider]) || {};
-    if (info && info.available) { toast(name + ' is signed in.', '', 5000); showUsage(view); break; }
-    if (login.state === 'failed') { toast(login.detail || 'Sign-in failed.', 'error', 20000); showUsage(view); break; }
+    if (Sign.on !== p) return; // the other account is being connected now
+    const info = view.providers && view.providers[p], login = (view.login && view.login[p]) || {}, now = JSON.stringify(login);
+    if (view.providers) Sets.cfg = { ...(Sets.cfg || {}), providers: view.providers };
+    if (info && info.available) { Sign.view = null; end = tr('{0} is connected.', name); break; }
+    Sign.view = login;
     if (login.state !== 'installing' && login.state !== 'waiting') break;
-    const say = login.detail + (login.url ? ' If no page opened: ' + login.url : '');
-    if (say !== told) { told = say; toast(say, 'info', 20000); }
-    if (login.needsCode && !coded) {
-      coded = true;
-      const code = window.prompt('Paste the sign-in code from the browser');
-      if (code) fetch('api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provider, code }) }).catch(() => {});
-    }
+    if (now !== said) { said = now; if ($('#sets').open) renderSets(); }
   }
   Sign.on = '';
+  if (end) { if ($('#sets').open) setsNote(end); else toast(end, '', 5000); } else if ($('#sets').open) renderSets(); else if (Sign.view && Sign.view.state === 'failed') openSets();
 }
-// signed in somewhere else, in a terminal or in Lector: noticed when the person comes back to this page
+// chosen or signed in somewhere else, in Lector or in a terminal: noticed when the person comes back to this page
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden || !SERVER || !Sign.off || Sign.on || Date.now() - Sign.at < 5000) return;
+  if (document.hidden || !SERVER || Board.embed || Date.now() - Sign.at < 3000) return;
   Sign.at = Date.now();
-  askSign().then(showUsage).catch(() => {});
+  readSets();
+  if (!Sign.on && !planReady(provider())) askSign().then(view => { if (view.providers) showCfg({ ...(Sets.cfg || {}), providers: view.providers, login: view.login }); }).catch(() => {});
 });
 function zoomBy(f) {
   const port = (S.view === 'map' ? $('#viewport') : $('#flowview')).getBoundingClientRect();
@@ -2565,8 +2651,8 @@ function mountBoard() {
     line: (file, n) => linesOf(file)[n - 1] || '',
     openCode: p => { if (p.m && S.ix.members.has(p.m)) selectMember(p.m); else if (S.ix.types.has(p.t)) selectType(p.t); },
     picks: () => [...Pick.items.values()].filter(p => p.id).map(p => p.id),
-    provider: () => ($('#usageProvider') && $('#usageProvider').value) || 'claude',
-    changed: () => { if (S.view === 'flow' && Board.open) setView('map'); if (Board.open) $('#layout').classList.toggle('noside', !S.sideWanted); scheduleNotes(); },
+    provider, tier: () => (Sets.quality === 'fast' ? 'standard' : 'best'), slot: Board.embed ? null : $('#lensSlot'), asking: renderAsk, why: said,
+    changed: () => { if (S.view === 'flow' && Board.open) setView('map'); scheduleNotes(); },
     speak: (text, lang) => speak(text, lang, Play.run), hush: () => { if (window.speechSynthesis) speechSynthesis.cancel(); },
   });
 }
@@ -2575,30 +2661,29 @@ let mapReady; const ready = new Promise(done => { mapReady = done; });
 window.Archlens = { board: Board, ready, look: chooseLook, load: params => (sameScope(params, S.scope) ? null : loadScope(params)), select: id => (S.ix.members.has(id) ? selectMember(id) : selectType(id)),
   get laid() { return S.laid; }, get model() { return S.model; }, get scope() { return S.scope; } };
 
+const scopeStatic = () => { if (!SERVER && S.model) $('#scopeStatic').textContent = tr('Saved {0}', String(S.model.meta.generatedAt).slice(0, 16)) + (S.model.meta.label ? ' · ' + said(S.model.meta.label) : ''); };
 async function start() {
   mountBoard();
   wire();
-  if (collage()) await printFonts();
   if (window.ARCHLENS_MODEL) {
-    $('#scopeBar').hidden = true;
-    const meta = window.ARCHLENS_MODEL.meta;
+    if (collage()) await printFonts();
+    $('#scopeBar').hidden = true; $('#toLector').hidden = true;
     $('#scopeStatic').hidden = false;
-    $('#scopeStatic').innerHTML = `<b>${esc(meta.label)}</b> · exported ${esc(meta.generatedAt)}`;
-    setModel(window.ARCHLENS_MODEL);
+    setModel(window.ARCHLENS_MODEL); scopeStatic();
     mapReady();
     return;
   }
-  if (!SERVER) { toast('No model: open this page through `archlens serve` or an exported file.', 'error', 20000); return; }
-  if ($('#usageProvider')) {
-    try { const saved = localStorage.getItem('archlens.usage'); if (saved === 'cursor' || saved === 'claude') $('#usageProvider').value = saved; } catch (_) { /* no storage */ }
-    $('#usageProvider').addEventListener('change', syncUsage);
-    if ($('#signIn')) $('#signIn').addEventListener('click', startSignIn);
-    syncUsage();
+  if (!SERVER) { toast(tr('There is no map here: open this page through archlens serve, or open an exported file.'), 'error', 36e5); return; }
+  if (!Board.embed) {
+    try { if (localStorage.getItem('archlens.usage') === 'cursor') Sets.plan = 'cursor'; } catch (_) { /* no storage */ } // chosen in the old top bar
+    await readSets();
+    refreshCfg();
   }
+  if (collage()) await printFonts();
   syncScopeInputs();
-  $('#scopeKind').addEventListener('change', syncScopeInputs);
-  $('#scopeLoad').addEventListener('click', () => loadScope(scopeFromInputs()));
-  $$('.scope-input').forEach(i => i.addEventListener('keydown', ev => { if (ev.key === 'Enter') loadScope(scopeFromInputs()); }));
+  $('#scopeKind').addEventListener('change', () => { syncScopeInputs(); scopeChosen(); });
+  $('#scopeAgain').addEventListener('click', () => scopeChosen(true));
+  $$('.scope-input').forEach(i => { i.addEventListener('change', () => scopeChosen()); i.addEventListener('keydown', ev => { if (ev.key === 'Enter') scopeChosen(); }); });
   try {
     const info = await (await fetch('api/info')).json();
     $('#repoName').textContent = info.name;

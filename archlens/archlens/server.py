@@ -10,7 +10,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from . import drawings, open_lector
+from . import drawings, open_lector, shared
 from .agent_tools import Tools
 from .artist import Cancelled, Run
 from .gitscope import GitError, list_branches, list_prs
@@ -19,7 +19,7 @@ from .usage import UsageError
 from .workspace import LIVE_SCOPES, Workspace, scope_of, worktree_stamp  # noqa: F401  (worktree_stamp and LIVE_SCOPES are imported from here)
 
 WEB = os.path.join(os.path.dirname(__file__), "web")
-STATIC = {"/app.js": "application/javascript", "/board.js": "application/javascript", "/press.js": "application/javascript", "/app.css": "text/css",
+STATIC = {"/app.js": "application/javascript", "/board.js": "application/javascript", "/press.js": "application/javascript", "/words.js": "application/javascript", "/app.css": "text/css",
           "/looks.css": "text/css", "/vendor/elk.bundled.js": "application/javascript"}
 MAX_BODY = 2_000_000
 Answer = tuple[int, bytes, str]
@@ -76,6 +76,8 @@ class App:
         if path == "/api/config":
             from .usage import config
             return as_json(200, config())
+        if path == "/api/settings":
+            return as_json(200, {"settings": shared.load()})
         if path == "/api/login":
             from .signin import sign_in_state
             return as_json(200, sign_in_state())
@@ -119,6 +121,8 @@ class App:
             except (ValueError, OSError) as exc:
                 return as_json(400, {"error": str(exc)})
             return as_json(200, {"ok": True, "login": state})
+        if path == "/api/settings":
+            return as_json(200, {"settings": shared.save(item)})
         if path == "/api/chat":
             return self.chat(item)
         if path == "/api/drawings":

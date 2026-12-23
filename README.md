@@ -80,19 +80,19 @@ added, yellow modified, red removed, a lilac edge for code that depends on somet
 
 ## Screens
 
-The maps and the project atlas show a small demo shop (an ASP.NET Core API, a MassTransit worker and a Next.js page)
-with one uncommitted change: customers can cancel an order, and the worker refunds it.
+The archlens maps show a small invoicing app (an ASP.NET Core API with a MassTransit saga) with one uncommitted change: an
+invoice can be cancelled. The project atlas in Lector shows a demo shop where customers can cancel an order.
 
 | archlens | Lector |
 | --- | --- |
 | ![One step of the change explained on the map](docs/images/archlens-explained-changes.jpg) | ![A slide with C# code, its diagram and a live picture](docs/images/lector-code-slide.jpg) |
 | The change, one step at a time: what changed here, the line that proves it, and the way to the next step. | A code slide: the code, the diagram and a live picture for the sentence being read. |
-| ![Inspector: the new endpoint, what it publishes, calls and who calls it](docs/images/archlens-inspector.jpg) | ![The project atlas from archlens with the explained change](docs/images/lector-project-changes.jpg) |
-| Inspector: every member opens to its body or its diff, with its calls and callers. | The project atlas from archlens, with the change and a lesson about it. |
-| ![Flow: from the cancel endpoint through a message to the worker and the refund](docs/images/archlens-flow.jpg) | ![Entry points with Trace, and the patterns found](docs/images/lector-project-atlas.jpg) |
+| ![The panel of a member: its new code, what it sends, calls and who calls it](docs/images/archlens-inspector.jpg) | ![The project atlas from archlens with the explained change](docs/images/lector-project-changes.jpg) |
+| The panel on the right: every member opens to its body or its diff, with its calls and callers. | The project atlas from archlens, with the change and a lesson about it. |
+| ![Flow: from the cancel endpoint through the service to the message it publishes](docs/images/archlens-flow.jpg) | ![Entry points with Trace, and the patterns found](docs/images/lector-project-atlas.jpg) |
 | Flow: a call graph that crosses messages, from publish to consume. | Entry points with **Trace ▶** along the real path, and the patterns found. |
-| ![Ask Lector: two connections and a type picked, with a question](docs/images/archlens-ask-lector.jpg) | ![The gallery of moving pictures, each with a lesson button](docs/images/lector-moving-pictures.jpg) |
-| Ask Lector: pick arrows, cards and members, then ask by text or voice. | The gallery: every mechanism, with **Another print** and a lesson about it. |
+| ![Three places picked on the map and a question about them](docs/images/archlens-ask-lector.jpg) | ![The gallery of moving pictures, each with a lesson button](docs/images/lector-moving-pictures.jpg) |
+| One question field: pick arrows, cards and members, ask by text or voice, and have it drawn on the map or explained in Lector. | The gallery: every mechanism, with **Another print** and a lesson about it. |
 
 ## How they fit together
 
@@ -104,7 +104,7 @@ flowchart LR
     agent["Claude Code · Cursor<br/>your conversation"] -- "read live" --> lector["Lector<br/>narrated lessons and scenes"]
     agent -- "MCP: reads the map,<br/>draws on it" --> archlens
     archlens == "the map beside the chat,<br/>drawings checked with the code" ==> lector
-    archlens -- "Ask Lector:<br/>picked cards, members, connections" --> outbox[["~/.archlens/outbox"]]
+    archlens -- "Explain in Lector:<br/>picked cards, members, connections" --> outbox[["~/.archlens/outbox"]]
     outbox -- "taken by the open Lector" --> lector
     outbox -- "/to-lector in Claude Code" --> db
     chat["any Claude chat"] -- "/tolearn" --> db
@@ -124,7 +124,7 @@ flowchart LR
 | from | to | how | what arrives in Lector |
 | --- | --- | --- | --- |
 | archlens | Lector | `/explain-changes` in Claude Code | the project's **exact atlas** (areas from real modules, entry points with their file and line, the files every request passes through) and a **CHANGES** card with a "Lesson about this change ▶" button |
-| archlens | Lector | **Ask Lector** on the map (text or voice) | a pack with the code of what you picked, how the pieces connect and what the change did to them; the open Lector starts the lesson within a second, and archlens opens Lector when it is closed |
+| archlens | Lector | **Explain in Lector** on the map (text or voice) | a pack with the code of what you picked, how the pieces connect and what the change did to them; the open Lector starts the lesson within a second, and archlens opens Lector when it is closed |
 | Claude Code, Cursor | Lector | `python lector/serve.py` | the conversation as it happens; **Explain this** on a reply, a paragraph or selected words |
 | Claude Code, Cursor | archlens in Lector | **Show on the map** beside a reply | the repository's map at the places the reply changed, lenses, and drawings an agent makes for your question |
 | Claude Code, Cursor | archlens | `archlens mcp` | your agent reads the exact model and draws on the map with `draw_on_map` |
@@ -167,8 +167,9 @@ archlens/                 the map: Python backend (tree-sitter, git) + vanilla J
     lenses.py             ready ways to look: states, events, roles, one object, the change
     drawings.py, look.py  drawings on the map, each node and arrow checked against the code
     agent_tools.py        21 tools for an agent (MCP), artist.py: the agent that archlens starts to draw
-    signin.py             signing in to Claude and Cursor from the page, shared with Lector
+    signin.py, shared.py  signing in from the page and the common settings, both shared with Lector
   archlens/web/           the viewer: index.html, app.js, app.css, vendored ELK
+    words.js              every text of the page in Polish and English
     board.js              lenses and drawings over the map
     press.js              the printing press of Collage: 63 figures, 12 inks, printed diagrams
     looks.css             Collage and the side looks
@@ -176,7 +177,7 @@ archlens/                 the map: Python backend (tree-sitter, git) + vanilla J
   .claude/commands/       /explain-changes, /explain-in-chat, /review-changes and /to-lector for Claude Code
 lector/
   index.html              the whole Lector app (one file, published as a Claude artifact)
-  sync_press.py           copies press.js and signin.py from archlens after an edit
+  sync_press.py           copies press.js, signin.py and shared.py from archlens after an edit
   serve.py                local server: Claude or Cursor as the usage source
   chats.py, live.py       read conversations from Claude Code and Cursor, and stream the open one
   maps.py, packs.py       the archlens map beside a conversation, and what is sent from the map

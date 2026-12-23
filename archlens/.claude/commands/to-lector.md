@@ -1,5 +1,5 @@
 ---
-description: Send the packs picked on the archlens map ("Ask Lector") to Lector's inbox
+description: Send the packs picked on the archlens map ("Explain in Lector") to Lector's inbox
 ---
 
 Send the pending archlens packs to Lector. Use this when Lector runs as an artifact in the browser; the local

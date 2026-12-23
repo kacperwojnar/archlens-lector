@@ -8,7 +8,6 @@ const SVGN = 'http://www.w3.org/2000/svg';
 const EMBED = /[?&]embed=1/.test(location.search);
 const TEXT = {
   en: {
-    ask: 'What should be drawn on the map? For example: who may cancel an invoice', draw: 'Draw', stop: 'Stop', lenses: 'Lenses', drawings: 'Drawings',
     confirmed: '{0} of {1} confirmed by the code', all: 'all {0} confirmed by the code', close: 'Close the sheet', bigger: 'Larger sheet', smaller: 'Smaller sheet', remove: 'Remove', sure: 'Remove it for good?',
     prev: 'Back', next: 'Next', play: 'Tell it', pause: 'Stop', asknext: 'Ask further', open: 'Open the code', closer: 'Draw this closer', closerq: 'Show me closer: {0}. What is it, what does it do here, and what depends on it?',
     line: 'confirmed by the code', path: 'joined through other code: {0}', place: 'the place is real, its meaning is the author’s reading', idea: 'an idea, not a piece of the code', none: 'the code does not confirm it',
@@ -19,7 +18,6 @@ const TEXT = {
     legend: 'solid: the code says it · dashed: the author’s reading · dotted: an idea · ?: not confirmed',
   },
   pl: {
-    ask: 'Co narysować na mapie? Na przykład: kto może anulować fakturę', draw: 'Narysuj', stop: 'Przerwij', lenses: 'Soczewki', drawings: 'Rysunki',
     confirmed: '{0} z {1} potwierdza kod', all: 'kod potwierdza wszystko ({0})', close: 'Zamknij arkusz', bigger: 'Większy arkusz', smaller: 'Mniejszy arkusz', remove: 'Usuń', sure: 'Usunąć na dobre?',
     prev: 'Wstecz', next: 'Dalej', play: 'Opowiedz', pause: 'Zatrzymaj', asknext: 'Pytaj dalej', open: 'Otwórz kod', closer: 'Narysuj to z bliska', closerq: 'Pokaż mi z bliska: {0}. Co to jest, co tutaj robi i co od tego zależy?',
     line: 'kod to potwierdza', path: 'łączy je inny kod: {0}', place: 'miejsce jest prawdziwe, znaczenie dopisał autor', idea: 'pomysł, nie fragment kodu', none: 'kod tego nie potwierdza',
@@ -321,7 +319,7 @@ function shine() {
 }
 async function light(move = true) {
   const seq = B.seq, list = spots();
-  for (const t of new Set(list.map(p => p.t))) await H.ensureVisible(t);
+  await H.ensureVisible([...new Set(list.map(p => p.t))]);
   if (seq !== B.seq) return;
   shine();
   if (move) await camera(list);
@@ -425,13 +423,11 @@ function close(tell = true) {
 // lenses, kept drawings, and the agent
 const current = () => (B.d ? B.d.lens || B.d.id : '');
 function bar() {
-  const el = B.el.bar, off = !B.lenses.length && !B.drawings.length && !H.server; el.hidden = off; if (off) return;
+  const off = !B.lenses.length && !B.drawings.length; if (H.slot) H.slot.parentElement.hidden = off; else B.el.bar.hidden = off; // the chips stand in the page's header when it has one
+  H.asking(); if (off) { B.el.chips.innerHTML = ''; return; }
   const at = current(), chip = (id, text, cls, title) => `<button type="button" class="lc${cls}${id === at ? ' on' : ''}" data-id="${H.esc(id)}" title="${H.esc(title || text)}">${H.esc(text)}</button>`;
   const own = B.drawings.slice(0, 12).map(d => chip(d.id, d.title, ' own' + (B.fresh === d.id ? ' new' : ''), d.summary)).join(''), ready = B.lenses.map(x => chip(x.id, x.title, ' k-' + x.kind + (x.changed && x.kind !== 'change' ? ' ch' : ''))).join('');
   B.el.chips.innerHTML = (EMBED ? [ready, own] : [own, ready]).filter(Boolean).join('<i class="lc-s"></i>'); // a conversation keeps its drawings in its own tree
-  B.el.input.placeholder = T('ask'); B.el.go.textContent = T(B.run ? 'stop' : 'draw'); B.el.lang.textContent = B.lang === 'pl' ? 'EN' : 'PL'; B.el.lang.title = B.lang === 'pl' ? 'English' : 'Polski';
-  B.el.input.hidden = B.el.go.hidden = !H.server || EMBED || !!B.on.noask; // the page around it asks for itself
-  B.el.lang.hidden = EMBED;
 }
 async function load() {
   // the views change with the code, so they are read again whenever the model is
@@ -471,7 +467,7 @@ async function ask(question, extra = {}) {
   if (!H.server) { H.toast(T('offline'), 'error'); return; }
   if (!extra.direct && B.on.ask && say('ask', question, { start: current(), picks: extra.picks || H.picks() }) === true) return;
   cancel(); stop(); closeNote();
-  const run = B.run = { stop: new AbortController() }, start = extra.start ?? (B.d && !B.draft ? current() : ''), body = { lang: B.lang, provider: H.provider(), picks: H.picks(), ...extra, question, start, scope: H.scope() }; delete body.direct;
+  const run = B.run = { stop: new AbortController() }, start = extra.start ?? (B.d && !B.draft ? current() : ''), body = { lang: B.lang, provider: H.provider(), tier: H.tier(), picks: H.picks(), ...extra, question, start, scope: H.scope() }; delete body.direct;
   B.reading = []; working(T('starts') + '…'); bar(); let done = null, failed = '';
   try {
     const r = await fetch('api/draw', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: run.stop.signal });
@@ -487,7 +483,7 @@ async function ask(question, extra = {}) {
   if (B.run !== run) return;
   B.run = null; B.reading = null; working('');
   if (done) { B.seen && B.seen.set(done.id, done.made); await load(); bar(); }
-  else if (failed) { H.toast(`${T('failed')} ${failed}`, 'error', 9000); if (B.open && B.draft) close(); else { shine(); thread(); } }
+  else if (failed) { H.toast(`${T('failed')} ${H.why(failed)}`, 'error', 9000); if (B.open && B.draft) close(); else { shine(); thread(); } }
   bar(); say('done', done, failed); return done;
 }
 async function event(e, run) {
@@ -502,25 +498,24 @@ async function event(e, run) {
 function cancel() { if (B.run) { const r = B.run; B.run = null; r.stop.abort(); B.reading = null; working(''); if (B.open && B.draft) close(); shine(); thread(); bar(); } }
 
 // ---------------------------------------------------------------------------------------------------------
-function setLang(l) { B.lang = TEXT[l] ? l : 'en'; if (!H) return; try { if (!EMBED) localStorage.setItem('archlens.lang', B.lang); } catch (_) { /* no storage */ } B.el.close.title = T('close'); B.el.size.title = T(B.tall ? 'smaller' : 'bigger'); bar(); narration(); return load(); }
+/* the page has one language, the sheet too: Words keeps it and tells everybody */
+const setLang = l => Words.set(l);
+function relang() { B.lang = Words.lang; B.el.close.title = T('close'); B.el.size.title = T(B.tall ? 'smaller' : 'bigger'); bar(); if (B.open) { closeNote(); narration(); } return load(); }
 function mount(host) {
   H = host; const c = B.el.center = document.querySelector('#center'); B.el.map = document.querySelector('#world');
-  let l = (navigator.language || 'en').slice(0, 2); try { l = localStorage.getItem('archlens.lang') || l; } catch (_) { /* no storage */ }
-  if (EMBED) l = (/[?&]lang=(\w\w)/.exec(location.search) || [])[1] || l; B.lang = TEXT[l] ? l : 'en';
+  B.lang = Words.lang;
   const box = H.el('div', 'bd-root', `<svg class="threads" aria-hidden="true"></svg>
-    <div class="lensbar" hidden><div class="lc-l"></div><input class="lc-q" autocomplete="off"><button type="button" class="btn small lc-go"></button><button type="button" class="btn small lc-lang"></button></div>
+    <div class="lensbar" hidden><div class="lc-l"></div></div>
     <div class="bd-work" role="status" hidden></div>
     <section class="board" hidden><div class="bd-top"><b class="bd-title"></b><span class="bd-level"></span><span class="bd-proof"></span><span class="spacer"></span><button type="button" class="btn small bd-del"></button><button type="button" class="btn small bd-size" aria-label="size">⤢</button><button type="button" class="btn small bd-close" aria-label="close">×</button></div>
       <div class="bd-sheet"><div class="bd-world"><svg class="bd-svg"></svg></div></div></section>
     <aside class="bd-say" hidden></aside><div class="bd-note" hidden></div>`);
   c.append(box);
-  Object.assign(B.el, { root: box, threads: q('.threads', box), bar: q('.lensbar', box), chips: q('.lc-l', box), input: q('.lc-q', box), go: q('.lc-go', box), lang: q('.lc-lang', box), work: q('.bd-work', box), board: q('.board', box), top: q('.bd-top', box), title: q('.bd-title', box), level: q('.bd-level', box),
+  Object.assign(B.el, { root: box, threads: q('.threads', box), bar: q('.lensbar', box), chips: q('.lc-l', box), work: q('.bd-work', box), board: q('.board', box), top: q('.bd-top', box), title: q('.bd-title', box), level: q('.bd-level', box),
     proof: q('.bd-proof', box), remove: q('.bd-del', box), size: q('.bd-size', box), close: q('.bd-close', box), sheet: q('.bd-sheet', box), world: q('.bd-world', box), svg: q('.bd-svg', box), say: q('.bd-say', box), note: q('.bd-note', box), bands: [] });
   B.el.chips.addEventListener('click', ev => { const b = ev.target.closest('.lc'); if (!b) return; cancel(); stop(); if (b.dataset.id === current()) close(); else if (say('lens', b.dataset.id) !== true) lens(b.dataset.id); });
   B.el.chips.addEventListener('wheel', ev => { if (ev.deltaY && !ev.deltaX) B.el.chips.scrollLeft += ev.deltaY; }, { passive: true });
-  const send = () => { if (B.run) { cancel(); return; } const v = B.el.input.value.trim(); if (!v) { B.el.input.focus(); return; } B.el.input.value = ''; ask(v); };
-  B.el.go.onclick = send; B.el.input.addEventListener('keydown', ev => { if (ev.key === 'Enter') send(); else if (ev.key === 'Escape') B.el.input.blur(); ev.stopPropagation(); });
-  B.el.lang.onclick = () => setLang(B.lang === 'pl' ? 'en' : 'pl');
+  if (H.slot) H.slot.append(B.el.chips);
   B.el.close.onclick = () => { cancel(); close(); };
   B.el.size.onclick = async () => { B.tall = !B.tall; B.el.board.classList.toggle('tall', B.tall); B.el.size.title = T(B.tall ? 'smaller' : 'bigger'); await place(B.d); mark(); light(); };
   B.el.remove.onclick = async () => { const b = B.el.remove; if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = T('sure'); return; } const id = B.d.id; await post('api/drawings/remove', { id }); B.drawings = B.drawings.filter(d => d.id !== id); say('removed', id); close(); };
@@ -529,7 +524,8 @@ function mount(host) {
   B.el.sheet.addEventListener('click', ev => { if (!ev.target.closest('button')) closeNote(); });
   let timer = 0, was = c.clientWidth + 'x' + c.clientHeight;
   new ResizeObserver(() => { const now = c.clientWidth + 'x' + c.clientHeight; if (now === was) return; was = now; clearTimeout(timer); timer = setTimeout(async () => { if (!B.open) return; closeNote(); await place(B.d); mark(); light(); }, 120); }).observe(c);
-  setLang(B.lang);
+  B.el.close.title = T('close'); B.el.size.title = T('bigger');
+  Words.changed(relang);
 }
 /* the look changed: figures and measures belong to it */
 async function relook() { if (B.open) { const d = B.d, s = B.step; B.nodes.forEach(n => n.el.remove()); B.nodes.clear(); await show(d, { step: s, draft: B.draft }); } }
@@ -543,5 +539,5 @@ function key(ev) {
   ev.preventDefault(); return true;
 }
 return { mount, show, lens, ask, cancel, close, go, stop, load, poll, thread, relook, places, key, setLang, embed: EMBED, mapDrawn: () => { if (B.el.map) { shine(); thread(); } },
-  get open() { return B.open; }, get state() { return B; }, on: (name, f) => { B.on[name] = f; if (name === 'noask') bar(); } };
+  get open() { return B.open; }, get state() { return B; }, on: (name, f) => { B.on[name] = f; } };
 })();

@@ -1722,7 +1722,18 @@ const cfg=(()=>{
   if(s.voice)o.voice[s.lang==='pl'?'pl':'en']=s.voice;if(s.provider==='cursor')o.plan='cursor';if(s.tier==='complex')o.quality='best';
   if(['beginner','intermediate','advanced'].includes(s.lvl))o.level=s.lvl;if(l.auto==='off')o.auto=false;if(get('talkSound',true)===false)o.sound=false;
   return o})();
-function setCfg(k,v){cfg[k]=v;put('cfg',cfg);const f=CFG_ON[k];if(f)f()}
+function setCfg(k,v,told){cfg[k]=v;put('cfg',cfg);const f=CFG_ON[k];if(f)f();if(!told)shareSet(k,v)}
+/* four settings hold in archlens too. They lie in one file on this computer, because the two pages cannot see each other */
+const SHARED=['lang','plan','quality'],lookIs=()=>document.documentElement.dataset.look||'current';
+function shareSet(k,v){if(BE&&(k==='look'||SHARED.includes(k)))fetch('api/settings',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({[k]:v})}).catch(()=>{})}
+async function readShared(first){
+  let got;try{const r=await fetch('api/settings',{cache:'no-store'});if(!r.ok)return;got=(await r.json()).settings||{}}catch(e){return}
+  let on=false;
+  for(const k of SHARED)if(got[k]&&got[k]!==cfg[k]){setCfg(k,got[k],true);on=true}
+  if(got.look&&got.look!==lookIs()){put('lookPicked',true);applyLook(got.look,true);on=true}
+  /* what was chosen here before there was a common file goes into it */
+  if(first)for(const[k,v]of SHARED.map(k=>[k,cfg[k]]).concat([['look',lookIs()]]))if(!got[k]&&v!==(k==='look'?'kolaz':CFG0[k]))shareSet(k,v);
+  if(on&&view==='sets')renderSets()}
 /* what has to change on the page at once, by the name of the setting */
 const CFG_ON={
   lang(){words();fillVoices();quiet(()=>{const a=mp.frame&&mp.frame.contentWindow.Archlens;if(a)a.board.setLang(cfg.lang)});tkRelang()},
@@ -1781,7 +1792,7 @@ const PLT={
 'Drawings from your code':'Wzorce z Twojego kodu','Moving pictures':'Rysunki','Patterns':'Wzorce','Collecting…':'Zbieram…','{0} patterns from your lessons and projects':'{0} wzorców z Twoich lekcji i projektów','No patterns yet. They are collected from code lessons and project maps.':'Nie ma jeszcze wzorców. Zbierają się z lekcji o kodzie i z map projektów.','Explain this pattern':'Wytłumacz ten wzorzec','Explain it':'Wytłumacz','Another print':'Inny wydruk','Print them all another way':'Wydrukuj wszystkie inaczej','{0} mechanisms and {1} forms · over {2} ways to print each scene':'{0} mechanizmów i {1} form · ponad {2} sposobów na każdą scenę','{0} ready moving pictures · lessons also compose their own':'{0} gotowych rysunków · lekcje układają też własne',
 'Following the exact path archlens found…':'Idę dokładną drogą z archlensa…','Finding the files this request passes through…':'Szukam plików, przez które przechodzi to żądanie…','Looking…':'Szukam…','Add the project folder again to open its files.':'Dodaj folder projektu jeszcze raz, żeby otwierać pliki.','That file is not in this lesson.':'Tego pliku nie ma w tej lekcji.','{0} lines':'Linie: {0}','Esc exits. The browser did not allow a real full screen here.':'Esc zamyka ten widok. Przeglądarka nie pozwoliła tu na prawdziwy pełny ekran.',
 'ARCHLENS':'ARCHLENS','Connected: what you send from archlens now starts a lesson here.':'Połączone: to, co wyślesz z archlensa, od razu otworzy się tutaj.','Without full access Lector cannot read what archlens sends.':'Bez pełnego dostępu Lector nie przeczyta tego, co wysyła archlens.','Could not connect: {0}':'Nie udało się połączyć: {0}','Installed: open Lector from your apps, then press Connect archlens there.':'Zainstalowane. Otwórz Lectora z listy aplikacji i kliknij tam „Połącz archlensa”.','Install it from the Claude desktop app.':'Zainstaluj go z aplikacji Claude na komputerze.','Open permissions':'Otwórz zgody','Connect archlens':'Połącz archlensa','Install as app':'Zainstaluj jako aplikację','Open the app':'Otwórz aplikację',
-'Pick things on the archlens map and press Send to Lector: the explanation starts here. If Lector is closed, archlens opens it.':'Zaznacz coś na mapie archlensa i kliknij „Wyślij do Lectora”. Wyjaśnienie zacznie się tutaj.','Connected. Pick things on the archlens map and press Send to Lector, or say it: the lesson starts here.':'Połączone. Zaznacz coś na mapie archlensa i kliknij „Wyślij do Lectora”.','Let Lector read what archlens sends from this computer (the folder ~/.archlens/outbox), so those lessons start right away.':'Pozwól Lectorowi czytać to, co wysyła archlens na tym komputerze (folder ~/.archlens/outbox).','For lessons that start the moment you press Send in archlens, install Lector as an app: open it in the Claude desktop app and choose Install as app. Here in the browser, run /to-lector in Claude Code: while Lector is open, the lesson starts by itself.':'Żeby wyjaśnienia z archlensa zaczynały się od razu, zainstaluj Lectora jako aplikację w Claude na komputerze. W przeglądarce użyj /to-lector w Claude Code.','What you send from archlens reaches Lector through /to-lector in Claude Code; while Lector is open, the lesson starts by itself.':'To, co wyślesz z archlensa, trafia tutaj przez /to-lector w Claude Code.',
+'Pick a place on the archlens map and press Explain in Lector: the explanation starts here. If Lector is closed, archlens opens it.':'Zaznacz miejsce na mapie archlensa i kliknij „Wytłumacz w Lectorze”. Wyjaśnienie zacznie się tutaj.','Connected. Pick a place on the archlens map and press Explain in Lector: the explanation starts here.':'Połączone. Zaznacz miejsce na mapie archlensa i kliknij „Wytłumacz w Lectorze”.','Let Lector read what archlens sends from this computer (the folder ~/.archlens/outbox), so those lessons start right away.':'Pozwól Lectorowi czytać to, co wysyła archlens na tym komputerze (folder ~/.archlens/outbox).','For lessons that start the moment you press Explain in Lector in archlens, install Lector as an app: open it in the Claude desktop app and choose Install as app. Here in the browser, run /to-lector in Claude Code: while Lector is open, the lesson starts by itself.':'Żeby wyjaśnienia z archlensa zaczynały się od razu, zainstaluj Lectora jako aplikację w Claude na komputerze. W przeglądarce użyj /to-lector w Claude Code.','What you send from archlens reaches Lector through /to-lector in Claude Code; while Lector is open, the lesson starts by itself.':'To, co wyślesz z archlensa, trafia tutaj przez /to-lector w Claude Code.',
 };
 function tr(s,...a){s=cfg.lang==='pl'&&PLT[s]||s;return a.length?s.replace(/\{(\d)\}/g,(_,i)=>a[i]):s}
 /* the words that stand in the page itself */
@@ -1811,7 +1822,7 @@ pD.then(d=>{D=d||webDict();if(!D)return;$('mic').hidden=false;$('ckMic').hidden=
       if(micT==='whereIn'){whereQ($('whereIn').value);return}
       if(micT==='ckA'){if(ckRes&&!ckBusy&&$('ckRes').hidden)$('ckForm').requestSubmit()}else questionQ($('q').value)}});
 });
-pBE.then(b=>{BE=b;railMarks();tkRail();if(b)syncSign();if(view==='sets')renderSets();else if(view==='atlas'&&!PJ)renderAtlas()});
+pBE.then(b=>{BE=b;railMarks();tkRail();if(b){syncSign();readShared(true)}if(view==='sets')renderSets();else if(view==='atlas'&&!PJ)renderAtlas()});
 pDB.then(db=>{DB=db;recent();if(db)watchInbox(db)});
 
 /* ---------- helpers ---------- */
@@ -3154,6 +3165,7 @@ async function followSign(provider){
 async function signNow(){try{const b=await(await fetch('api/login',{cache:'no-store'})).json();if(b&&b.providers){BE.providers=b.providers;BE.login=b.login;BE.hasKey=b.providers.claude.available;syncSign();if(view==='sets')renderSets()}}catch(e){}}
 // signed in somewhere else, in a terminal or in archlens: noticed when the person comes back to this page
 document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&BE)readShared();
   const p=BE&&BE.providers;if(document.hidden||!p||p.cursor&&p.cursor.available&&p.claude&&p.claude.available||Date.now()-signAt<5000)return;
   signAt=Date.now();signNow()});
 $('signCode').addEventListener('submit',async e=>{
@@ -4382,7 +4394,7 @@ function renderSets(){
   signIn(accRow);
   /* the look */
   const looks=[['kolaz','Collage'],['grafit',tt('lookNight')],['current',tt('lookGlass')]],now=document.documentElement.dataset.look||'current';if(!looks.some(x=>x[0]===now))looks.push([now,tt('look_'+now)]);
-  const wyg=setSec(tt('sLook'),setRow(tt('sLang'),tt('sLangD'),seg('lang',[['pl','Polski'],['en','English']],tt('sLang'))),setRow(tt('sLooks'),tt('sLooksD'),segEl(looks,now,v=>{put('lookPicked',true);applyLook(v,true);redraw()},tt('sLooks')),true),setRow(tt('sDraw'),tt('sDrawD'),btn(tt('sDrawB'),()=>setView('patterns'))));
+  const wyg=setSec(tt('sLook'),setRow(tt('sLang'),tt('sLangD'),seg('lang',[['pl','Polski'],['en','English']],tt('sLang'))),setRow(tt('sLooks'),tt('sLooksD'),segEl(looks,now,v=>{put('lookPicked',true);applyLook(v,true);shareSet('look',v);redraw()},tt('sLooks')),true),setRow(tt('sDraw'),tt('sDrawD'),btn(tt('sDrawB'),()=>setView('patterns'))));
   const two=el('div','st-two even'),a=el('div'),b=el('div');a.append(nar,roz);b.append(mod,wyg);two.append(a,b);
   box.replaceChildren(el('h1','pg-h',tt('sets')),im,two);document.querySelector('main').scrollTop=keep;if(focusOn>=0){const f=box.querySelectorAll('button,select,input')[focusOn];if(f)f.focus({preventScroll:true})}
   if(BE||cl)useText(useRow,use)}
@@ -5322,13 +5334,13 @@ async function archPoll(){
 function archCard(){
   const c=el('div','atcard');c.id='archCard';c.append(el('h3',null,'ARCHLENS'));
   const say=t=>c.append(el('p','atsum',tr(t)));
-  if(BE)say('Pick things on the archlens map and press Send to Lector: the explanation starts here. If Lector is closed, archlens opens it.');
-  else if(archState==='granted')say('Connected. Pick things on the archlens map and press Send to Lector, or say it: the lesson starts here.');
+  if(BE)say('Pick a place on the archlens map and press Explain in Lector: the explanation starts here. If Lector is closed, archlens opens it.');
+  else if(archState==='granted')say('Connected. Pick a place on the archlens map and press Explain in Lector: the explanation starts here.');
   else if(archState==='prompt'||archState==='denied'){
     say('Let Lector read what archlens sends from this computer (the folder ~/.archlens/outbox), so those lessons start right away.');
     c.append(btn(tr(archState==='denied'?'Open permissions':'Connect archlens'),()=>{if(archState==='denied')quiet(()=>DESK.permissions.manage().then(archBridge));else archConnect()},'btn'))}
   else if(archState==='browser'){
-    say('For lessons that start the moment you press Send in archlens, install Lector as an app: open it in the Claude desktop app and choose Install as app. Here in the browser, run /to-lector in Claude Code: while Lector is open, the lesson starts by itself.');
+    say('For lessons that start the moment you press Explain in Lector in archlens, install Lector as an app: open it in the Claude desktop app and choose Install as app. Here in the browser, run /to-lector in Claude Code: while Lector is open, the lesson starts by itself.');
     let inst='available';
     const b=btn(tr('Install as app'),()=>{const p=inst==='installed'&&DESK.install.open?DESK.install.open():DESK.install.request();Promise.resolve(p).then(r=>{if(r==='installed'){inst='installed';note(tr('Installed: open Lector from your apps, then press Connect archlens there.'))}}).catch(()=>note(tr('Install it from the Claude desktop app.')))},'btn');
     Promise.resolve(DESK.install.state()).then(s=>{inst=s;if(s==='installed'&&DESK.install.open)b.textContent=tr('Open the app');else if(s!=='available')b.remove()}).catch(()=>b.remove());c.append(b)}
@@ -5426,7 +5438,7 @@ function applyLook(id,redraw){
 {const k=get('look','');applyLook(k==='current'&&!get('lookPicked',false)?'kolaz':k)}
 document.body.dataset.real=cfg.real;
 if(!L)L=SAMPLE;render(0);icon();words();
-setView(location.hash==='#projects'?'atlas':'chats');recent();archBridge();tkHome();
+setView({'#projects':'atlas','#settings':'sets'}[location.hash]||'chats');addEventListener('hashchange',()=>{if(location.hash==='#settings')setView('sets')});recent();archBridge();tkHome();
 }
 </script>
 <style>

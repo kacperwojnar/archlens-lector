@@ -92,7 +92,7 @@ says whose plan pays:
 
 Connecting opens the program's own page in the browser and waits until the program says that you are signed in; pressing it again opens the page once more. If it fails, the page shows what the program said. You can also run `agent login` or `claude auth login` in a terminal: Lector notices it when you come back to the page.
 
-The server answers `GET api/config`, streaming `POST api/generate`, `GET api/usage?provider=claude|cursor`, `POST api/login`, `GET api/chats`, `GET api/chats/<source>/<id>`, `GET api/changed?source=&id=&turn=`, the code that a message changed, and `GET api/live?source=&id=`, a stream of server-sent events with the list of conversations and the open one as it grows. `api/map` and `/map/…` serve the [archlens map](#the-code-on-the-map) of a conversation's repository, and `api/packs…` what archlens sends. Usage for each source is kept separately in `~/.lector/usage.json`. Without Claude and without the local server, only the built-in sample lesson plays.
+The server answers `GET api/config`, streaming `POST api/generate`, `GET api/usage?provider=claude|cursor`, `POST api/login`, `GET` and `POST api/settings` (what is shared with archlens), `GET api/chats`, `GET api/chats/<source>/<id>`, `GET api/changed?source=&id=&turn=`, the code that a message changed, and `GET api/live?source=&id=`, a stream of server-sent events with the list of conversations and the open one as it grows. `api/map` and `/map/…` serve the [archlens map](#the-code-on-the-map) of a conversation's repository, and `api/packs…` what archlens sends. Usage for each source is kept separately in `~/.lector/usage.json`. Without Claude and without the local server, only the built-in sample lesson plays.
 
 ## Finding your way
 
@@ -394,7 +394,7 @@ not available (Claude Code without the artifacts connector), the skill prints th
 - **CHANGES card.** The change archlens explained (numbered places, the changed lines, why) shows above the map,
   with **Lesson about this change ▶**, which turns the diff into a narrated lesson. Changed entry points are marked.
 - **The map beside a conversation**, with drawings that Lector tells: see [The code on the map](#the-code-on-the-map).
-- **Ask Lector.** Pick cards, members and connections on the archlens map, ask by text or voice, and send. The Lector
+- **Explain in Lector.** Pick cards, members and connections on the archlens map, ask by text or voice, and press *Explain in Lector*. The Lector
   opened from `python lector/serve.py` takes it within a second, also from a background tab, and starts the lesson; if
   Lector is closed, archlens starts it and opens the page. Something sent while a lesson is being written waits in the bar
   *Waiting for you* in **New**. When Lector is **installed as a desktop app** (Claude desktop app → *Install as app*) and connected once (*Trees → Add a folder →
@@ -474,7 +474,7 @@ Inside Claude, **Claude** uses your Claude plan's limits like ordinary messages:
 | explanations of conversations and their trees | this browser's `localStorage` (the 40 newest conversations); when Lector runs as an artifact, its database |
 | drawings on the map | `.git/archlens/drawings` of the repository, and the conversation's tree |
 | what archlens sends | `~/.archlens/outbox`, and `outbox/sent` once a Lector has taken it |
-| settings | this browser's `localStorage` |
+| settings | this browser's `localStorage`; the language, the look, whose plan and the quality also in `~/.archlens/settings.json`, shared with archlens |
 
 Only an outline of a project and the parts you open are sent to Claude. When you ask for an explanation, the part of the
 conversation it needs, and the lines of code that it changed, go to the plan chosen in *Settings → Model and account*, with

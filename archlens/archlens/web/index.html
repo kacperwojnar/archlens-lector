@@ -20,161 +20,116 @@
 <!--ARCHLENS:HEAD-->
 </head>
 <body>
-<header id="topbar">
-  <div class="brand"><span class="logo">◈</span> archlens <span id="repoName" class="repo"></span></div>
-  <div id="scopeBar" class="scope-bar">
-    <select id="scopeKind" title="Which changes to lay over the map">
-      <option value="worktree">Uncommitted changes</option>
-      <option value="staged">Staged changes</option>
-      <option value="branch">Branch vs default (PR preview)</option>
-      <option value="pr">Pull request…</option>
-      <option value="range">Range…</option>
-      <option value="none">No overlay</option>
-    </select>
-    <input id="scopePr" class="scope-input" type="number" min="1" placeholder="PR #" hidden>
-    <input id="scopeBase" class="scope-input" placeholder="base ref" list="branchList" hidden>
-    <input id="scopeHead" class="scope-input" placeholder="head ref (empty = working tree)" list="branchList" hidden>
-    <datalist id="branchList"></datalist>
-    <button id="scopeLoad" class="btn primary">Load</button>
-    <span id="live" class="live" title="The map refreshes when files change" hidden>● live</span>
-  </div>
-  <div id="scopeStatic" class="scope-static" hidden></div>
-  <div class="spacer"></div>
-  <div class="search-wrap">
-    <input id="search" placeholder="Search types and members  /" autocomplete="off" spellcheck="false">
-    <div id="searchResults" class="search-results" hidden></div>
-  </div>
-  <select id="usageProvider" aria-label="Usage source" title="Where answers are generated">
-    <option value="claude">Usage: Claude</option>
-    <option value="cursor">Usage: Cursor</option>
-  </select>
-  <select id="lookSelect" aria-label="Look" title="Look of the map and the panels. Collage is the main one">
-    <option value="kolaz" selected>Look: Collage</option>
-    <optgroup label="Other looks">
-      <option value="current">Look: Classic</option>
-      <option value="porcelana">Look: Porcelain</option>
-      <option value="grafit">Look: Graphite</option>
-      <option value="tusze">Look: Two inks</option>
-    </optgroup>
-  </select>
-  <span id="usageNote" class="usage-note" hidden></span>
-  <button id="signIn" class="btn" type="button" hidden>Sign in</button>
-  <div class="view-switch">
-    <button id="viewMap" class="btn seg active">Map</button>
-    <button id="viewFlow" class="btn seg">Flow</button>
-  </div>
-</header>
-
+<!-- the words of the page are in words.js: data-t is a text, data-tip a title and an accessible name, data-ph a placeholder -->
+<svg hidden aria-hidden="true">
+<symbol id="i-search" viewBox="0 0 24 24"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L20 20"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-map" viewBox="0 0 24 24"><path d="M4 6.5l5-2 6 2 5-2v13l-5 2-6-2-5 2zM9 4.5v13M15 6.5v13"/></symbol>
+<symbol id="i-sets" viewBox="0 0 24 24"><path d="M4 8h9M17 8h3M4 16h3M11 16h9M15 6v4M9 14v4"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+<symbol id="i-filter" viewBox="0 0 24 24"><path d="M5 7h14M8 12h8M10.5 17h3"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H11l-4 3.5V16H4z"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M12 6l-6 6 6 6M6 12h13"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></symbol>
+<symbol id="i-again" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.2-5.1M19 4v4h-4"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 4a2.6 2.6 0 0 0-2.6 2.6v5a2.6 2.6 0 0 0 5.2 0v-5A2.6 2.6 0 0 0 12 4zM6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v3"/></symbol>
+</svg>
 <main id="layout">
-  <aside id="left">
-    <div class="tabs">
-      <button class="tab active" data-tab="changes">Changes</button>
-      <button class="tab" data-tab="explorer">Explorer</button>
-      <button class="tab" data-tab="display">Display</button>
+  <div id="scrim" hidden></div>
+  <nav id="left" data-tip="Changes and code">
+    <div class="brand"><span class="logo" aria-hidden="true"></span>archlens <span id="repoName" class="repo"></span></div>
+    <div id="scopeBar" class="scope-bar">
+      <label class="cap" for="scopeKind" data-t="Comparing"></label>
+      <span class="sel"><select id="scopeKind">
+        <option value="worktree" data-t="unsaved changes"></option>
+        <option value="staged" data-t="staged changes"></option>
+        <option value="branch" data-t="this branch with the main one"></option>
+        <option value="pr" data-t="a pull request"></option>
+        <option value="range" data-t="two commits"></option>
+        <option value="none" data-t="the project only, no changes"></option>
+      </select><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></span>
+      <input id="scopePr" class="line scope-input" inputmode="numeric" data-ph="Number of the pull request" autocomplete="off" hidden>
+      <input id="scopeBase" class="line scope-input" list="branchList" autocomplete="off" spellcheck="false" hidden>
+      <input id="scopeHead" class="line scope-input" list="branchList" data-ph="To (empty: files on disk)" autocomplete="off" spellcheck="false" hidden>
+      <datalist id="branchList"></datalist>
+      <p id="live" class="live" hidden><i aria-hidden="true"></i><span id="liveText"></span><button id="scopeAgain" class="ib small" type="button" data-tip="Read it again" hidden><svg class="i" aria-hidden="true"><use href="#i-again"/></svg></button></p>
+    </div>
+    <div id="scopeStatic" class="scope-static" hidden></div>
+    <div class="seg wide" role="group" data-tip="List">
+      <button type="button" id="listChanges" data-list="changes" aria-pressed="true"></button>
+      <button type="button" id="listCode" data-list="code" aria-pressed="false" data-t="Code"></button>
     </div>
     <section id="tab-changes" class="tab-body"></section>
-    <section id="tab-explorer" class="tab-body" hidden></section>
-    <section id="tab-display" class="tab-body" hidden>
-      <div class="opt-group">
-        <h4>Unchanged cards</h4>
-        <label class="opt"><input type="radio" name="optTheme" value="focus" checked> Step back, so the change stands out</label>
-        <label class="opt"><input type="radio" name="optTheme" value="review"> Full strength, for reading code</label>
-      </div>
-      <div class="opt-group">
-        <h4>Focus</h4>
-        <label class="opt"><input type="checkbox" id="optNotes"> Draw the reviewer's notes on the map</label>
-        <label class="opt"><input type="checkbox" id="optFindings"> Draw rule findings on the map</label>
-        <label class="opt"><input type="checkbox" id="optFocus"> Only changed types and their neighbours</label>
-        <label class="opt"><input type="checkbox" id="optImpact" checked> Mark impacted dependents</label>
-        <label class="opt"><input type="checkbox" id="optTests"> Show test modules</label>
-        <label class="opt"><input type="checkbox" id="optSmall" checked> Show data types (records, DTOs, enums)</label>
-      </div>
-      <div class="opt-group">
-        <h4>Cards</h4>
-        <label class="opt"><input type="radio" name="optMembers" value="all" checked> All members</label>
-        <label class="opt"><input type="radio" name="optMembers" value="changed"> Changed members only</label>
-        <label class="opt"><input type="radio" name="optMembers" value="none"> Names only</label>
-      </div>
-      <div class="opt-group">
-        <h4>Relations</h4>
-        <label class="opt"><input type="checkbox" class="optEdge" value="inherits" checked><span class="sw sw-inherits"></span> inherits</label>
-        <label class="opt"><input type="checkbox" class="optEdge" value="implements" checked><span class="sw sw-implements"></span> implements</label>
-        <label class="opt"><input type="checkbox" class="optEdge" value="calls" checked><span class="sw sw-calls"></span> calls</label>
-        <label class="opt"><input type="checkbox" class="optEdge" value="message" checked><span class="sw sw-message"></span> messages (publish → consume)</label>
-        <label class="opt"><input type="checkbox" class="optEdge" value="uses"><span class="sw sw-uses"></span> uses (types, DI, new)</label>
-      </div>
-      <div class="opt-group">
-        <h4>Layout</h4>
-        <label class="opt"><input type="radio" name="optDir" value="RIGHT" checked> Left → right</label>
-        <label class="opt"><input type="radio" name="optDir" value="DOWN"> Top → bottom</label>
-        <button id="expandAll" class="btn small">Expand all modules</button>
-        <button id="collapseAll" class="btn small">Collapse all modules</button>
-      </div>
-      <div class="opt-group legend">
-        <h4>Legend</h4>
-        <div><span class="chip st-added">added</span> <span class="chip st-modified">modified</span> <span class="chip st-removed">removed</span> <span class="chip st-impacted">impacted</span></div>
-        <p class="muted">Impacted: unchanged code that uses, calls or derives from something that changed.</p>
-        <p class="muted">Keys: <kbd>/</kbd> search · <kbd>F</kbd> fit · <kbd>C</kbd> focus changes · <kbd>N</kbd> notes · <kbd>A</kbd> ask Lector · <kbd>Esc</kbd> clear · double-click a module header to collapse it, a member to open its flow.</p>
-      </div>
-    </section>
-  </aside>
+    <section id="tab-code" class="tab-body" hidden></section>
+    <div class="foot">
+      <button type="button" id="toLector" class="go"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg><span data-t="Conversations in Lector"></span></button>
+      <button type="button" id="openSets" class="go"><svg class="i" aria-hidden="true"><use href="#i-sets"/></svg><span data-t="Settings"></span></button>
+    </div>
+  </nav>
 
-  <section id="center">
-    <div id="viewport">
-      <div id="world"></div>
-    </div>
-    <div id="notes" class="notes-layer" hidden><svg id="notesSvg"></svg></div>
-    <div id="flowport" hidden>
-      <div id="flowbar">
-        <span id="flowTitle" class="flow-title">Flow</span>
-        <label>depth <input id="flowDepth" type="range" min="1" max="6" value="3"> <span id="flowDepthVal">3</span></label>
-        <label class="opt inline"><input type="checkbox" id="flowCallers" checked> callers</label>
-        <label class="opt inline"><input type="checkbox" id="flowMessages" checked> follow messages</label>
-        <label class="opt inline"><input type="checkbox" id="flowExternal"> external calls</label>
+  <section id="main">
+    <header id="head">
+      <button type="button" id="openLeft" class="ib narrow" data-tip="Changes and code"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></button>
+      <div class="seg" role="group" data-tip="Face">
+        <button type="button" id="viewMap" aria-pressed="true"><svg class="i" aria-hidden="true"><use href="#i-map"/></svg><span data-t="Map"></span></button>
+        <button type="button" id="viewFlow" aria-pressed="false" data-t="Flow"></button>
       </div>
-      <div id="flowview"><div id="flowworld"></div></div>
-    </div>
-    <div id="hud">
-      <button id="zoomIn" class="btn icon" title="Zoom in">+</button>
-      <button id="zoomOut" class="btn icon" title="Zoom out">−</button>
-      <button id="zoomFit" class="btn icon" title="Fit (F)">⤢</button>
-      <button id="toggleNotes" class="btn icon" title="Notes on the map (N)">✎</button>
-      <button id="toggleChat" class="btn icon" title="Ask about the architecture">?</button>
-      <button id="toggleSide" class="btn icon" title="Change list panel">☰</button>
-    </div>
-    <div id="chat" class="ask chat" hidden>
-      <div class="ask-top"><b>Ask about the architecture</b><button id="chatClose" class="btn small" type="button">Close</button></div>
-      <div class="ask-row">
-        <input id="chatQ" placeholder="Who consumes OrderPlaced? What breaks if I change Place?" autocomplete="off">
-        <button id="chatAsk" class="btn primary" type="button">Ask</button>
+      <div id="lenses" hidden><span class="cap" data-t="Highlight"></span><div id="lensSlot"></div></div>
+      <span class="spacer"></span>
+      <button type="button" id="openSearch" class="ib" aria-expanded="false" aria-controls="searchPop" data-tip="Search (/)"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg></button>
+      <button type="button" id="openView" class="pill" aria-expanded="false" aria-controls="viewPop" data-tip="View"><svg class="i" aria-hidden="true"><use href="#i-filter"/></svg><span data-t="View"></span><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button>
+      <div id="searchPop" class="pop" hidden>
+        <div class="field"><input id="search" class="line" data-ph="A type, a function or a file" data-tip="Search" autocomplete="off" spellcheck="false"></div>
+        <div id="searchResults" class="search-results" hidden></div>
       </div>
-      <div id="chatOut" class="muted">Ask what this change does, who consumes a message, or what breaks if a method changes. The answer comes from the model, in a few sentences.</div>
+      <div id="viewPop" class="pop" hidden></div>
+    </header>
+
+    <div id="mid">
+      <section id="center">
+        <div id="viewport">
+          <div id="world"></div>
+        </div>
+        <div id="notes" class="notes-layer" hidden><svg id="notesSvg"></svg></div>
+        <div id="flowport" hidden>
+          <div id="flowbar"><span id="flowTitle" class="flow-title"></span></div>
+          <div id="flowview"><div id="flowworld"></div></div>
+        </div>
+        <div id="hud">
+          <button type="button" id="zoomIn" class="ib" data-tip="Zoom in"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
+          <button type="button" id="zoomOut" class="ib" data-tip="Zoom out"><svg class="i" aria-hidden="true"><use href="#i-minus"/></svg></button>
+          <button type="button" id="zoomFit" class="ib" data-tip="Fit to the window (F)"><svg class="i" aria-hidden="true"><use href="#i-full"/></svg></button>
+        </div>
+        <div id="busy" class="busy" hidden><div class="spinner"></div><span id="busyText"></span></div>
+        <div id="toast" class="toast" role="status" hidden></div>
+      </section>
+      <aside id="right" data-tip="Details" hidden>
+        <div id="rightResize" class="resize"></div>
+        <button type="button" id="closeInspector" class="ib close" data-tip="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
+        <div id="inspector"></div>
+      </aside>
     </div>
-    <div id="ask" class="ask" hidden>
-      <div class="ask-top"><b>Ask Lector</b><span id="askChips" class="ask-chips"></span><button id="askClear" class="btn small" type="button">Clear</button></div>
-      <div class="ask-row">
-        <button id="askMic" class="btn icon mic" type="button" title="Say it: the question goes as soon as you stop speaking">🎙</button>
-        <input id="askQ" placeholder="What should Lector explain?" autocomplete="off">
-        <select id="askDepth" title="How far the connections reach"><option value="0">Only the picked</option><option value="1" selected>+ direct connections</option></select>
-        <button id="askSend" class="btn primary" type="button">Send to Lector</button>
-        <button id="askCopy" class="btn" type="button" title="Copy the pack, paste it into Lector → New">Copy</button>
-      </div>
-      <div class="muted">Pick more: click arrows (connections), Shift+click cards and members, Shift+click steps in Flow. A asks about the selection.</div>
-    </div>
-    <div id="busy" class="busy" hidden><div class="spinner"></div><span id="busyText">Laying out…</span></div>
-    <div id="toast" class="toast" hidden></div>
+
+    <footer>
+      <form id="ask">
+        <div id="askChips" class="ask-chips" hidden></div>
+        <input id="askQ" class="line" autocomplete="off">
+        <button type="button" id="askMic" class="ib mic" data-tip="Say the question"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg></button>
+        <button type="button" id="askDraw" class="pill"></button>
+        <button type="submit" id="askSend" class="pill k"><i class="star" aria-hidden="true"></i><span data-t="Explain in Lector"></span></button>
+      </form>
+    </footer>
   </section>
-
-  <aside id="right" hidden>
-    <div id="rightResize" class="resize"></div>
-    <button id="closeInspector" class="btn icon close" title="Close">×</button>
-    <div id="inspector"></div>
-  </aside>
 </main>
+<dialog id="sets" aria-labelledby="setsH"></dialog>
 
 <script src="vendor/elk.bundled.js"></script>
 <!--ARCHLENS:MODEL-->
 <script src="press.js"></script>
+<script src="words.js"></script>
 <script src="board.js"></script>
 <script src="app.js"></script>
 </body>

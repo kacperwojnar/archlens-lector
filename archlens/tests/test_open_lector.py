@@ -1,4 +1,4 @@
-"""Send to Lector: when nobody reads the outbox, the map starts the Lector beside it."""
+"""Explain in Lector: when nobody reads the outbox, the map starts the Lector beside it."""
 import http.server
 import os
 import socket

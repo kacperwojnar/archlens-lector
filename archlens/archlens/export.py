@@ -45,6 +45,7 @@ def render_html(model: dict, board: dict | None = None) -> str:
         '<link rel="stylesheet" href="looks.css">': "<style>" + _read("looks.css") + "</style>",
         '<script src="vendor/elk.bundled.js"></script>': _script(_read("vendor", "elk.bundled.js")),
         '<script src="press.js"></script>': _script(_read("press.js")),
+        '<script src="words.js"></script>': _script(_read("words.js")),
         '<script src="board.js"></script>': _script(_read("board.js")),
         '<script src="app.js"></script>': _script(_read("app.js")),
         "<!--ARCHLENS:MODEL-->": "<script>window.ARCHLENS_MODEL = " + _data(model) + ";" + ("window.ARCHLENS_BOARD = " + _data(board) + ";" if board else "") + "</script>",

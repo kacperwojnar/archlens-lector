@@ -26,6 +26,7 @@ import chats
 import live
 import maps
 import packs
+import shared
 from signin import (CURSOR_LABEL, CURSOR_MODEL, NAMES, agent_argv, claude_status, cursor_status, find_agent, find_claude, lean, login_view, providers,
                     refused, sign_in_state, start_login, stop, submit_login_code)
 
@@ -536,6 +537,9 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/api/login":
             self.send_json(200, sign_in_state())
             return
+        if url.path == "/api/settings":  # the ones archlens keeps to as well
+            self.send_json(200, {"ok": True, "settings": shared.load()})
+            return
         if url.path == "/api/live":
             query = parse_qs(url.query)
             source, chat_id = (query.get("source") or [""])[0], (query.get("id") or [""])[0]
@@ -617,6 +621,17 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(400, {"error": "which pack?"})
                 return
             self.send_json(200 if done else 404, {"ok": bool(done), "pack": done if isinstance(done, dict) else None})
+            return
+        if url.path == "/api/settings":
+            if self.headers.get("Origin") and urlparse(self.headers["Origin"]).netloc != self.headers.get("Host"):
+                self.send_json(403, {"error": "this request came from another page"})
+                return
+            try:
+                now = shared.save(json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 4000)) or b"{}"))
+            except (ValueError, OSError) as exc:
+                self.send_json(400, {"error": str(exc)})
+                return
+            self.send_json(200, {"ok": True, "settings": now})
             return
         if url.path == "/api/map/setup":
             if self.headers.get("Origin") and urlparse(self.headers["Origin"]).netloc != self.headers.get("Host"):

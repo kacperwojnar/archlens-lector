@@ -76,6 +76,6 @@ the content, so the same sentence always prints the same picture; **Print it ano
 
 ## Side looks
 
-archlens still offers Classic, Porcelain, Graphite and Two inks in its Look list. Lector offers Night (Graphite) and AR glasses
-(Classic), and keeps the other two for those who had chosen them. They recolour the page and keep one flat style for the
-pictures. Classic is the one for AR glasses: its black background is see-through there.
+Both apps offer Night (Graphite in the code) and AR glasses (`current`), and keep Porcelain and Two inks for those who had chosen
+them. They recolour the page and keep one flat style for the
+pictures. AR glasses is black, because a black background is see-through there.

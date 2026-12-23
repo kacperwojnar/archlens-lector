@@ -587,3 +587,15 @@ def test_login_starts_cursor_sign_in(server):
     data = json.loads(body)
     assert data["ok"] is True
     assert data["login"]["state"] in ("installing", "waiting", "done")
+
+
+def test_the_settings_shared_with_the_map(server, tmp_path, monkeypatch):
+    monkeypatch.setenv("ARCHLENS_SETTINGS", str(tmp_path / "settings.json"))
+    assert json.loads(get(server, "/api/settings")[1]) == {"ok": True, "settings": {}}
+    assert json.loads(post(server, "/api/settings", {"look": "grafit"})[1])["settings"] == {"look": "grafit"}
+    assert post(server, "/api/settings", {"look": "neon"})[0] == 400
+    req = urllib.request.Request("http://%s:%s/api/settings" % server.server_address, data=b'{"look":"kolaz"}', headers={"Origin": "https://example.com"})
+    with pytest.raises(urllib.error.HTTPError) as refused:
+        urllib.request.urlopen(req, timeout=10)
+    assert refused.value.code == 403
+    assert json.loads(get(server, "/api/settings")[1])["settings"] == {"look": "grafit"}
