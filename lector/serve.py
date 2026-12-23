@@ -93,7 +93,10 @@ def usage_view(provider: str) -> dict:
 
 
 def config() -> dict:
-    ready = providers()
+    try:
+        ready = providers()
+    except Exception as exc:  # the page must still learn that the server is here, or it shows no conversations
+        ready = {name: {"available": False, "signedIn": False, "installed": False, "reason": str(exc)[:200]} for name in ("claude", "cursor")}
     return {
         "ok": True,
         "hasKey": ready["claude"]["available"],
@@ -580,6 +583,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         if url.path == "/api/chats":
             self.send_json(200, {"ok": True, "chats": chats.list_chats()})
+            return
+        if url.path == "/api/chat-sources":  # how many conversations come from where, and what could not be read
+            self.send_json(200, {"ok": True, "sources": chats.report()})
             return
         if url.path.startswith("/api/chats/"):
             parts = url.path.strip("/").split("/")
