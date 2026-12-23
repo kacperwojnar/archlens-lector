@@ -342,8 +342,9 @@ html:not([data-look=kolaz]) :is(.mi-n .shade){display:none}html:not([data-look=k
       }
       if (!alive()) return;
       /* at the end the whole way lies on one screen, with its dots in one line */
-      const R = L.map(s => rectOf(M.by.get(s.id))), bx = box(), x0 = Math.min(...R.map(r => r.x)) - 50, x1 = Math.max(...R.map(r => r.x + r.w)) + 50, y0 = Math.min(...R.map(r => r.y)) - 40, y1 = Math.max(...R.map(r => r.y + r.h)) + 50, low = Math.min(190, bx.height * .3), k = Math.max(.16, Math.min(1.1, bx.width / (x1 - x0), (bx.height - low) / (y1 - y0)));
+      const R = L.map(s => rectOf(M.by.get(s.id))), bx = box(), x0 = Math.min(...R.map(r => r.x)) - 50, x1 = Math.max(...R.map(r => r.x + r.w)) + 50, y0 = Math.min(...R.map(r => r.y)) - 40, y1 = Math.max(...R.map(r => r.y + r.h)) + 50;
       M.on = null; M.els.forEach(e => e.el.classList.remove('on')); draw(); const line = h('div', 'chain'); L.forEach(s => { if (s.by) line.append(h('i', '', join(s))); line.append(h('span', '', M.by.get(s.id).title)); }); caption(T('dots'), M.by.get(a).title + ' → ' + M.by.get(b).title); cap.append(line);
+      const low = Math.min(bx.height * .62, bx.height - cap.offsetTop), k = Math.max(.16, Math.min(1.1, bx.width / (x1 - x0), (bx.height - low) / (y1 - y0))); // the words lie under the way, not on it
       await to({ k, x: (bx.width - (x1 - x0) * k) / 2 - x0 * k, y: (bx.height - low - (y1 - y0) * k) / 2 - y0 * k });
     }
 

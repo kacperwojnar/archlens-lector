@@ -19,6 +19,9 @@ consumers that handle them, so you can see how a change travels through the syst
 
 ## Install
 
+[`start.py`](../README.md#quick-start) in the main folder installs archlens, starts it together with Lector and keeps both in the
+newest version. By hand:
+
 ```powershell
 py -m venv .venv
 .venv\Scripts\python -m pip install -e .
@@ -37,6 +40,8 @@ the same folder, or any other by its path. Each has its own address, so two can 
 switched on, that project is the one behind the bare address, and `archlens serve` without a path starts with it.
 `archlens serve C:\path\to\repo --default` does the same from the terminal. Without a default, `archlens serve` opens the current
 folder. The list is in `~/.archlens/projects.json`; only a browser on this computer can use it.
+
+When another program, or an older archlens, already uses the port, archlens says so and names a free command, such as `--port 7318`.
 
 **Comparing** says which change lies on the map (it stays in the address, so
 `#scope=pr&pr=42` opens that pull request):
@@ -58,7 +63,8 @@ contained. While a scope includes the working tree, the page refreshes itself wh
 The server answers only when it is opened as `127.0.0.1`, `localhost` or `[::1]`, or as the address given to `--host`. A request
 for another name gets 403, so that a web page which points its own name at your computer (DNS rebinding) cannot read your
 code. To open it under another name, through a tunnel or from another computer after `--host 0.0.0.0`, list that name
-or address in `ARCHLENS_HOSTS` before it starts, several separated by commas. There is no password: whoever can open it
+or address in `ARCHLENS_HOSTS` before it starts, several separated by commas. A `POST` that a page from another address sends gets 403
+too, so a stranger's page cannot start an agent on your plan. There is no password: whoever can open it
 can read the repository.
 
 To produce a single file you can attach to a PR or send to someone:
@@ -146,19 +152,24 @@ A drawing is told as a story. **The answer** stands above the sheet in one sente
 or *because* joins the steps. The card that settles the question lies face down, marked **?**, until the story reaches it or you
 click it, and the last step shows the whole way at once. [Why it goes like this](../docs/learning.md).
 
+When a drawing does not come, the page says why in plain words: the plan's limit and when it resets, a sign-in that ended, a program
+that is missing, no network. **Try again** is beside it. What may work the second time, such as an overloaded server, archlens tries once more
+by itself.
+
 Drawings are kept in `.git/archlens/drawings`, so they never appear in a commit, and they are checked again each time they
 are opened. `archlens export --drawings` puts them in the exported file; without the option they stay out, because they may
 quote a conversation.
 
 ## Settings
 
-**Settings**, at the bottom left, has five things: the language, the look, whose plan answers, how carefully, and the accounts.
+**Settings**, at the bottom left, has six things: the language, the look, whose plan answers, how carefully, the accounts and the version.
 
 | setting | what it does |
 | --- | --- |
 | Whose plan | Claude (through the signed-in Claude Code) or Cursor (Grok 4.7, effort low, context 256k). *Same as the conversation* means Claude here, or Cursor when only Cursor is connected |
 | Quality | *Choose for me* and *More precise* draw with the stronger model, *Faster* with the standard one |
 | Accounts | shows who is signed in; **Connect** installs the program if needed and opens its sign-in in the browser |
+| Version | which version runs; **Update** fetches a newer one and starts both apps again |
 
 The first four are shared with [Lector](../lector/): both apps keep them in `~/.archlens/settings.json` (or
 `$ARCHLENS_SETTINGS`), so a change in one shows in the other. The page waits until the program itself says that you are
@@ -271,6 +282,7 @@ copied:
 - **Ideas** (`M`): the change as a map of thoughts. The goal stands in the middle; around it lie the notes by theme, what is worth
   checking, the drawings, the lenses, and dashed cards with questions that nobody has asked yet. Dots join what speaks of the same
   type. Click a card to go to its place in the code, drag it to where it makes sense to you, or press **Walk the map**.
+  `/` finds a thought, **The way to…** on a card shows what leads from it to another one, and the whole map can be kept as a picture.
 
   ![The ideas of a change: notes, drawings, lenses and open questions on one map](../docs/images/archlens-ideas.jpg)
 
@@ -325,4 +337,12 @@ Resolution is syntactic, not a compiler. Calls into frameworks or through dynami
 ```powershell
 .venv\Scripts\python -m pip install -e .[test]
 .venv\Scripts\python -m pytest
+```
+
+Lector's tests run the same way in `lector/`. The ones in [`e2e/`](../e2e/), from the main folder, open both apps in a real browser:
+
+```powershell
+.venv\Scripts\python -m pip install playwright
+.venv\Scripts\python -m playwright install chromium
+.venv\Scripts\python -m pytest ../e2e
 ```

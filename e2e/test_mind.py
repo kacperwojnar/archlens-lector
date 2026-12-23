@@ -54,8 +54,10 @@ def test_the_way_between_two_thoughts_goes_along_the_thread_that_joins_them(mind
     mind.locator("#m").press("ArrowRight")
     expect(cap.locator(".chain span")).to_have_text(["Podwójny zwrot", "Klucz idempotencji", "Potwierdzenie odbioru"])
     expect(mind.locator(".mi-n.miss")).to_have_count(4)
+    mind.wait_for_timeout(500)
+    under = mind.evaluate("[...document.querySelectorAll('#m .mi-n:not(.miss) .mi-card')].map(e => e.getBoundingClientRect().bottom - document.querySelector('#m .mi-cap').getBoundingClientRect().top)")
+    assert len(under) == 3 and max(under) < 1  # the words lie under the way, not on it
     if os.environ.get("E2E_SHOTS"):
-        mind.wait_for_timeout(500)
         mind.screenshot(path=os.path.join(os.environ["E2E_SHOTS"], "mind-way.png"))
     mind.keyboard.press("Escape")
     expect(mind.locator(".mi-n.miss")).to_have_count(0)

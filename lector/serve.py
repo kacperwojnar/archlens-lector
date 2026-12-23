@@ -7,6 +7,7 @@ when that key is set and Claude Code is not signed in. Sign-in starts from the p
 """
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import shutil
@@ -779,14 +780,34 @@ class Handler(OwnNames, BaseHTTPRequestHandler):
             cancelled.set()
 
 
-def main() -> None:
-    try:  # archlens may have started Lector already
-        with socket.create_connection((HOST, PORT), timeout=1):
-            print(f"Lector is already running: http://{HOST}:{PORT}", flush=True)
-            return
-    except OSError:
+def on_port(port: int) -> str | None:
+    """Which app answers on the port: its name, "" when it does not say, None when nobody listens."""
+    try:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(f"http://{HOST}:{port}/api/version", timeout=3) as r:
+            return str(json.loads(r.read(100_000)).get("app") or "")
+    except urllib.error.HTTPError:
+        return ""
+    except (OSError, ValueError, AttributeError, http.client.HTTPException):
         pass
-    server = Server((HOST, PORT), Handler)
+    try:
+        with socket.create_connection((HOST, port), timeout=1):
+            return ""
+    except OSError:
+        return None
+
+
+def main() -> None:
+    who = on_port(PORT)  # archlens may have started Lector already
+    if who == "lector":
+        print(f"Lector is already running: http://{HOST}:{PORT}", flush=True)
+        return
+    try:
+        if who is not None:
+            raise OSError("something else answers there")
+        server = Server((HOST, PORT), Handler)
+    except OSError as exc:
+        raise SystemExit(f"Lector: port {PORT} is taken, so nothing was started ({exc}).\n"
+                         f"An older Lector may still run there: close it, or run start.py, which replaces it. To use another port, set LECTOR_PORT to {PORT + 1}.") from None
     print(f"Lector: http://{HOST}:{PORT}", flush=True)
     print("Usage source is chosen in the page: Claude or Cursor.", flush=True)
     print("Cursor model: " + CURSOR_LABEL, flush=True)

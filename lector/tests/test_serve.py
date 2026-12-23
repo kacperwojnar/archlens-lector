@@ -1,11 +1,13 @@
 import http.client
 import json
+import os
 import socket
+import subprocess
 import sys
 import threading
 import urllib.error
 import urllib.request
-from http.server import ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
@@ -702,3 +704,34 @@ def test_the_settings_shared_with_the_map(server, tmp_path, monkeypatch):
         urllib.request.urlopen(req, timeout=10)
     assert refused.value.code == 403
     assert json.loads(get(server, "/api/settings")[1])["settings"] == {"look": "grafit"}
+
+
+def test_another_program_on_the_port_is_not_taken_for_lector(tmp_path):
+    class Other(BaseHTTPRequestHandler):
+        said = 404
+
+        def do_GET(self):
+            body = json.dumps({"app": "lector"}).encode()
+            self.send_response(self.said)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Other)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    port = server.server_address[1]
+    env = {**os.environ, "LECTOR_PORT": str(port), "HOME": str(tmp_path), "USERPROFILE": str(tmp_path), "PYTHONIOENCODING": "utf-8"}
+    start = lambda: subprocess.run([sys.executable, str(Path(serve.__file__))], env=env, capture_output=True, text=True, encoding="utf-8", timeout=60)  # noqa: E731
+    try:
+        got = start()
+        assert got.returncode == 1 and f"port {port} is taken" in got.stderr and f"LECTOR_PORT to {port + 1}" in got.stderr
+        assert "Traceback" not in got.stderr and "already running" not in got.stdout
+        Other.said = 200
+        got = start()
+        assert got.returncode == 0 and "already running" in got.stdout
+    finally:
+        server.shutdown()
+        server.server_close()

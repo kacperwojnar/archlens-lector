@@ -77,13 +77,14 @@ The database rule keeps everything private to you. Then point the other tools at
 and set the `LECTOR_ARTIFACT` environment variable (the artifact's id or link) for archlens's commands.
 
 Outside Claude, the page falls back to the browser's own voices and speech recognition (Chrome, Edge), and to
-`localStorage` for saving. To generate lessons there, start the local server and open the address it prints:
+`localStorage` for saving. To generate lessons there, run it from this repository. [`start.py`](../README.md#quick-start) starts it together with archlens,
+always in the newest version. Lector alone:
 
 ```powershell
 python lector/serve.py
 ```
 
-Then open <http://127.0.0.1:7331>. It opens on [the conversations](#conversations-with-agents-live). **Settings → Model and account**
+It is at <http://127.0.0.1:7331>. When something else already uses that port, it says so and stops. It opens on [the conversations](#conversations-with-agents-live). **Settings → Model and account**
 says whose plan pays:
 
 - **Claude**: your Claude plan when the page runs inside Claude. On the local server, **Connect Claude** installs Claude Code if needed and opens the browser sign-in. A signed-in Claude plan is used first. `ANTHROPIC_API_KEY` is used only when Claude Code is not signed in.
@@ -100,6 +101,9 @@ The server listens on this computer only, and answers only when it is opened as 
 $env:LECTOR_HOSTS = "lector.example.com, my-laptop"
 python lector/serve.py
 ```
+
+A page from another address cannot make Lector do anything either: a `POST` that such a page sends gets 403, so it can neither start a
+sign-in nor spend your plan.
 
 Whoever can open Lector under such a name can read your conversations: Lector has no password of its own. The map inside Lector follows the same list; archlens started by itself has its own, `ARCHLENS_HOSTS`.
 
@@ -125,7 +129,13 @@ only reads them. Lector never types into your agent's session.
 **The conversation**
 - The list on the left has all your conversations: Claude Code (CLI and desktop, Cowork), Cursor (editor, the older chat panel,
   agent, CLI and cloud) and claude.ai, archived ones too. The list says how many there are from each, and it scrolls to the
-  last one. You can search it and filter by source, project and time.
+  last one. You can filter it by source, project and time.
+- **Search** (`/`) looks at the titles at once, and then at every word said in every conversation, yours and the agent's. It shows the
+  sentence it found, and a click opens the conversation at that place. Accents do not matter, and a part of a word is enough: *zamowien* finds
+  *zamówienia*. The words are kept in `~/.lector/search.db` on your computer; the first search reads everything once and says how far it is.
+
+  ![A search for two words: three conversations with the sentence in which the agent said them](../docs/images/lector-search.jpg)
+
 - Left out are only what nobody wrote as a conversation: subagent logs, empty "new chats", and the requests of Lector and
   archlens. A session that was resumed is shown once, when the older file is a whole copy of the beginning of the newer one.
 - A file or database that cannot be read never hides the others. The list says so under the numbers, with the place and why,
@@ -221,6 +231,13 @@ picture of its own, and lies in a country of coloured paper with the rest of its
 - **Grow it**: ask further, select words in a scene, or click a dashed card. Those are the questions that nobody has asked yet.
 - **Connect two thoughts**: choose **Connect** on a card, then click another one. Lector explains what really
   joins them, or says plainly that little does, and the answer becomes a card between them.
+- **Find a thought** (`/`): type a word, and what does not hold it fades. `Enter` goes from one to the next.
+- **The way to…** on a card, then a click on another one: the map walks from the first to the second along the shortest way and says
+  at each step what joins the two, whether one grew from the other, you connected them, or the same real thing comes back.
+
+  ![The way from one thought to another: four cards on the way and, under them, what joins each pair](../docs/images/lector-way.jpg)
+
+- **Save as a picture** keeps the whole map as one PNG.
 - **Threads**: a solid line says what grew from what. A dotted line joins thoughts in which the same real thing comes back.
 - **Walk the map** goes through all of it in order, one sentence for each thought. **How it grew** plays it from the beginning.
 - Drag a card to put it where it makes sense to you. The place is remembered. Close up, a card shows its scenes, far away only its
@@ -252,9 +269,10 @@ conversation.
 | section | what you choose |
 | --- | --- |
 | **Imagination** | one place per conversation, per project, or always a new one; worlds you know (theatre, railway, your own…), which Lector then prefers; how many real names you see beside the scene. A preview shows the result. |
-| **Narrator** | voice, speed, captions in lessons, whether scenes change by themselves |
+| **Narrator** | voice, speed, captions in lessons and their size, whether scenes change by themselves |
 | **Conversations** | follow me, a notification when the agent waits for your decision, where conversations come from, [check questions](#check-questions-optional) in lessons |
 | **Model and account** | whose plan, quality, accounts, usage |
+| **Version** | which version runs, and **Update** when there is a newer one |
 | **Look and language** | English or Polish for the page, the explanations and the voice; [the look](#the-look); the gallery of drawings |
 
 **Quality** decides which Claude model answers:
@@ -488,7 +506,8 @@ its sources and how sure we are of each, is in [How the explanations are built](
   read right now ("why is there a CancellationToken here?"); the answer is spoken, then the lesson picks up the
   sentence it stopped at. Questions go as soon as you stop speaking; searches filter while you speak.
 - **Captions** (`C`): the words of a lesson stand under the slide, with the current sentence highlighted. Turned off, they still show when
-  nobody reads them aloud, or when the lesson is in another language than the page.
+  nobody reads them aloud, or when the lesson is in another language than the page. *Settings → Narrator* has four sizes. In a low
+  window they take two lines and follow the voice, so that they never lie on the slide.
 - **Full screen** (`F`): only the explanation stays. In a lesson the text grows and the bar comes back when the mouse goes to
   the bottom of the screen. On AR glasses: choose that look, open Lector in its own tab, press F11, then F.
 
@@ -521,6 +540,7 @@ Inside Claude, **Claude** uses your Claude plan's limits like ordinary messages:
 | lessons (`trees/<id>` and `trees/<id>/nodes/<node>`), projects (`projects/<id>`), inbox (`inbox/<id>`) | the artifact's database, readable and writable only by you |
 | project code | this browser's IndexedDB; never stored in the database |
 | conversations with agents | read from the files of Claude Code, the Claude app and Cursor on your computer, never copied or changed |
+| the words for the search | `~/.lector/search.db` on your computer, made from those files. Deleting it only makes the next search slower |
 | conversations from claude.ai | `~/.lector/claude-chats.db` on your computer, once their text was read from the browser or from Claude's export. A chat that you delete in Claude stays there; delete the file to forget them all |
 | explanations of conversations and their trees | this browser's `localStorage` (the 40 newest conversations); when Lector runs as an artifact, its database |
 | drawings on the map | `.git/archlens/drawings` of the repository, and the conversation's tree |
