@@ -25,8 +25,9 @@ scratch files in your scratchpad, never in the analyzed repository.
    kept short. Add `links` between consecutive steps of the flow. Read the actual diff before you claim anything.
 
 3. **Put them on the map.** `archlens notes <repo> --scope ... --set <scratch>/notes.json`. The page at
-   http://127.0.0.1:7317 picks them up within a few seconds when `archlens serve <repo>` is running; start it in
-   the background if it is not.
+   http://127.0.0.1:7317 picks them up within a few seconds when it shows this repository. If `archlens serve` is
+   not running, start `archlens serve <repo>` in the background and give the user the address it prints; if the page
+   shows another repository, it is chosen under **Project** at the top left.
 
 4. **Write the grouped description.** `archlens describe <repo> --scope ... -o <scratch>/pr.md`. Do not post it
    to GitHub unless the user asks; if they do, show the text first and wait for an explicit yes.

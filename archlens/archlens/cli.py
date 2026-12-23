@@ -1,6 +1,6 @@
 """archlens command line.
 
-    archlens serve  [REPO] [--port 7317] [--no-open]            interactive app with a scope picker
+    archlens serve  [REPO] [--default] [--port 7317] [--no-open]  interactive app: choose the project and the change
     archlens export [REPO] [--scope S ...] [-o archlens.html]   one self-contained HTML file
     archlens model  [REPO] [--scope S ...] [-o model.json]      the raw model as JSON
     archlens digest [REPO] [--scope S ...]                      the change, written for an AI reviewer
@@ -55,7 +55,8 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     serve = sub.add_parser("serve", help="run the interactive app")
-    serve.add_argument("repo", nargs="?", default=".")
+    serve.add_argument("repo", nargs="?", default="", help="repository to open (default: the default project, or the current folder when none was chosen)")
+    serve.add_argument("--default", action="store_true", help="make this repository the default project")
     serve.add_argument("--port", type=int, default=7317)
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--no-open", action="store_true", help="do not open a browser")
@@ -116,7 +117,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.cmd == "serve":
             from .server import serve as run
 
-            run(os.path.abspath(args.repo), args.host, args.port, open_browser=not args.no_open)
+            run(os.path.abspath(args.repo) if args.repo else "", args.host, args.port, open_browser=not args.no_open, default=args.default)
             return 0
         from . import notes as notes_mod
 

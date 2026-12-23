@@ -17,6 +17,14 @@ def write(root, rel, text):
         fh.write(text)
 
 
+@pytest.fixture(autouse=True)
+def own_projects(tmp_path_factory, monkeypatch):
+    """No test reads or changes the list of projects of the person who runs it."""
+    path = tmp_path_factory.mktemp("home") / "projects.json"
+    monkeypatch.setenv("ARCHLENS_PROJECTS", str(path))
+    return path
+
+
 @pytest.fixture
 def repo(tmp_path):
     run_git(tmp_path, "init", "-q", "-b", "main")

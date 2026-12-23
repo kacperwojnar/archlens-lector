@@ -32,7 +32,13 @@ Requires Python 3.10+ and git. The `gh` CLI is optional: it only adds titles and
 archlens serve C:\path\to\repo
 ```
 
-This opens <http://127.0.0.1:7317>. On the left, **Comparing** says which change lies on the map (it stays in the address, so
+This opens <http://127.0.0.1:7317>. On the left, **Project** goes to another repository: one you opened before, one that lies in
+the same folder, or any other by its path. Each has its own address, so two can be open side by side. With **Default project**
+switched on, that project is the one behind the bare address, and `archlens serve` without a path starts with it.
+`archlens serve C:\path\to\repo --default` does the same from the terminal. Without a default, `archlens serve` opens the current
+folder. The list is in `~/.archlens/projects.json`; only a browser on this computer can use it.
+
+**Comparing** says which change lies on the map (it stays in the address, so
 `#scope=pr&pr=42` opens that pull request):
 
 | scope | base → head | for |

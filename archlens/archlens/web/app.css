@@ -76,7 +76,8 @@ kbd { font: 11px var(--mono); border: 1px solid var(--border2); border-bottom-wi
 .live { display: flex; align-items: center; gap: 8px; min-height: 32px; margin: 0; font-size: 14px; color: var(--muted); }
 .live > i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--muted); flex: none; } .live.on { color: var(--text); } .live.on > i { background: #3f7a35; border-color: #3f7a35; } .live.bad { color: var(--removed); } .live.bad > i { border-color: var(--removed); }
 .live .ib { margin-left: auto; }
-.scope-input { font-size: 15px; }
+.scope-input, #projectPath { font-size: 15px; }
+.first { display: flex; align-items: center; justify-content: space-between; min-height: 32px; font-size: 14px; }
 .scope-static { margin-top: 10px; font: var(--f-soft); color: var(--muted); }
 #left .seg.wide { margin-top: 8px; }
 .tab-body { flex: 1; min-height: 0; overflow: auto; padding: 2px 24px 20px 12px; margin-left: -12px; scrollbar-width: thin; }

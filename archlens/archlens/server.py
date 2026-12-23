@@ -10,10 +10,10 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from . import drawings, open_lector, shared
+from . import drawings, open_lector, projects, shared
 from .agent_tools import Tools
 from .artist import Cancelled, Run
-from .gitscope import GitError, list_branches, list_prs
+from .gitscope import GitError, list_branches, list_prs, repo_info
 from .notes import outbox_add, outbox_pending
 from .usage import UsageError
 from .workspace import LIVE_SCOPES, Workspace, scope_of, worktree_stamp  # noqa: F401  (worktree_stamp and LIVE_SCOPES are imported from here)
@@ -22,6 +22,7 @@ WEB = os.path.join(os.path.dirname(__file__), "web")
 STATIC = {"/app.js": "application/javascript", "/board.js": "application/javascript", "/press.js": "application/javascript", "/mind.js": "application/javascript", "/words.js": "application/javascript", "/app.css": "text/css",
           "/looks.css": "text/css", "/vendor/elk.bundled.js": "application/javascript"}
 MAX_BODY = 2_000_000
+LOOPBACK = {"127.0.0.1", "::1", "localhost"}
 Answer = tuple[int, bytes, str]
 
 
@@ -35,12 +36,23 @@ def same_site(headers) -> bool:
     return not origin or urlparse(origin).netloc == (headers.get("Host") or "")
 
 
+def from_here(handler: BaseHTTPRequestHandler) -> bool:
+    """Whether a page of this computer asks, under one of the computer's own names. Somebody else on the network, or a
+    strange page that points its own name at this computer, sees the project the server was started with and no other."""
+    try:
+        name = urlparse("//" + (handler.headers.get("Host") or "")).hostname
+    except ValueError:
+        return False
+    return name in LOOPBACK and handler.client_address[0] in LOOPBACK
+
+
 class App:
     """The map of one repository: what its page, an agent and Lector ask for. It answers paths and knows nothing of sockets,
-    so the archlens server and Lector's server can both carry it."""
+    so the archlens server and Lector's server can both carry it. With a site, its page can go to the other projects."""
 
-    def __init__(self, repo: str):
+    def __init__(self, repo: str, site: Site | None = None):
         self.repo = repo
+        self.site = site
         self.ws = Workspace(repo)
         self.info = self.ws.info
         self.bodies: dict[tuple, tuple[int, bytes]] = {}
@@ -90,6 +102,8 @@ class App:
                                  "branches": list_branches(info.root) if info.is_git else [], "prs": list_prs(info.root) if info.is_git else []})
         if path == "/api/outbox":
             return as_json(200, {"pending": outbox_pending(first("id"))})
+        if path == "/api/projects" and self.site:
+            return as_json(200, self.site.listed(self.info.root))
         p = self.params(q)
         if path == "/api/model":
             return 200, self.model(p), "application/json"
@@ -139,6 +153,8 @@ class App:
             keep["repo"] = self.info.name
             keep.update(material=item["material"][:200_000], createdAt=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), status="new", source="archlens")
             return as_json(200, {"id": outbox_add(self.info.root, keep)})
+        if path == "/api/projects" and self.site:
+            return as_json(200, self.site.change(self.info.root, item))
         if path == "/api/lector":  # somebody has to read the outbox: see that Lector runs
             return as_json(200, open_lector.ready())
         return 404, b"not found", "text/plain"
@@ -243,7 +259,76 @@ def serve_post(handler: BaseHTTPRequestHandler, app: App, path: str, q: dict[str
     return None
 
 
+class Site:
+    """The maps of this computer's projects on one server. /p/<key>/ is the map of one project, so two of them can be open
+    side by side. The bare address leads to the default project, or to the one the server was started with."""
+
+    OPEN = 5
+
+    def __init__(self, app: App):
+        app.site = self
+        self.start = app
+        self.lock = threading.RLock()
+        self.apps = {projects.key_of(app.info.root): app}
+
+    def app(self, key: str, here: bool) -> App | None:
+        """The map of a project on the list; the ones used last stay open."""
+        with self.lock:
+            app = self.apps.get(key)
+            if not here:
+                return app if app is self.start else None
+            if not app:
+                root = projects.known(key)
+                if not root:
+                    return None
+                app = App(root, self)
+            self.apps.pop(key, None)
+            self.apps[key] = app
+            idle = [k for k, a in self.apps.items() if a is not self.start and a is not app and not a.runs]
+            for old in idle[:max(0, len(self.apps) - self.OPEN)]:
+                self.apps.pop(old)
+            return app
+
+    def route(self, path: str, here: bool) -> tuple[str, App | None, str]:
+        """The key of the project that an address means, its map, and the rest of the address."""
+        if path.startswith("/p/"):
+            key, _, rest = path[3:].partition("/")
+            return key, self.app(key, here), "/" + rest
+        key = projects.key_of((here and projects.default()) or self.start.info.root)
+        return key, self.app(key, here), path
+
+    def listed(self, root: str) -> dict:
+        """What the page of one project offers to open."""
+        first = projects.default()
+        roots: list[str] = []
+        for r in [root, self.start.info.root, first, *projects.load()["projects"]]:
+            if r and os.path.isdir(r) and not any(projects.same(r, other) for other in roots):
+                roots.append(r)
+        beside = [r for r in projects.beside(root) if not any(projects.same(r, other) for other in roots)]
+        return {"here": root, "isDefault": bool(first) and projects.same(first, root), "projects": projects.named(roots), "beside": projects.named(beside)}
+
+    def change(self, root: str, item: dict) -> dict:
+        """{"open": folder} puts a project on the list and tells its key. {"default": true or false} says whether the project
+        of this page is the default one."""
+        if isinstance(item.get("default"), bool):
+            if item["default"]:
+                projects.set_default(root)
+            elif projects.same(projects.load()["default"], root):
+                projects.set_default("")
+            return self.listed(root)
+        folder = os.path.expanduser(str(item.get("open") or "").strip().strip("\"'").strip())  # Windows copies a path with quotes
+        if not os.path.isabs(folder) or not os.path.isdir(folder):
+            raise ValueError(f"There is no such folder on this computer: {folder}")
+        info = repo_info(folder)
+        if not info.is_git and not projects.known(projects.key_of(info.root)):
+            raise ValueError(f"There is no git repository in this folder: {folder}")
+        projects.opened(info.root)
+        return {"key": projects.key_of(info.root), "name": info.name}
+
+
 def make_handler(app: App):
+    site = Site(app)
+
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, fmt, *args):  # quiet: the terminal shows only errors
             return
@@ -257,24 +342,54 @@ def make_handler(app: App):
             self.end_headers()
             self.wfile.write(body)
 
+        def find(self, path: str) -> tuple[str, App | None, str]:
+            here = from_here(self)
+            key, app, rest = site.route(path, here)
+            return key, app if here or rest != "/api/projects" else None, rest
+
         def do_GET(self):  # noqa: N802 (http.server API)
             url = urlparse(self.path)
-            self.send(answer_get(app, url.path, parse_qs(url.query)))
+            key, app, rest = self.find(url.path)
+            if not app:
+                self.send((404, b"archlens does not have this project on its list. Open the address without /p/... and choose the project there.", "text/plain"))
+                return
+            page = f"/p/{key}/"
+            if rest in ("/", "/index.html") and url.path != page:  # each project has its own address, also the default one
+                self.send_response(302)
+                self.send_header("Location", page + ("?" + url.query if url.query else ""))
+                self.send_header("Content-Length", "0")
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                return
+            self.send(answer_get(app, rest, parse_qs(url.query)))
 
         def do_POST(self):  # noqa: N802
             url = urlparse(self.path)
-            answer = serve_post(self, app, url.path, parse_qs(url.query))
+            key, app, rest = self.find(url.path)
+            answer = serve_post(self, app, rest, parse_qs(url.query), prefix=f"/p/{key}") if app else as_json(404, {"error": "this project is not on the list"})
             if answer:
                 self.send(answer)
 
     return Handler
 
 
-def serve(repo: str, host: str = "127.0.0.1", port: int = 7317, open_browser: bool = True) -> None:
-    app = App(repo)
+def serve(repo: str = "", host: str = "127.0.0.1", port: int = 7317, open_browser: bool = True, default: bool = False) -> None:
+    """repo: the project to open; empty for the default one, or for this folder when no default was chosen."""
+    app = App(repo or projects.default() or os.getcwd())
+    root = app.info.root
+    try:
+        projects.opened(root)
+        if default:
+            projects.set_default(root)
+    except OSError as exc:  # the map works without the list
+        print(f"archlens: the list of projects could not be saved: {exc}", flush=True)
     server = ThreadingHTTPServer((host, port), make_handler(app))
     url = f"http://{host}:{server.server_address[1]}/"
-    print(f"archlens: {app.info.name} ({app.info.root}) on {url}  — Ctrl+C to stop", flush=True)
+    first = projects.default()
+    if first and not projects.same(first, root):
+        print(f"archlens: the default project is {first}, on {url}", flush=True)
+        url += f"p/{projects.key_of(root)}/"
+    print(f"archlens: {app.info.name} ({root}) on {url}  — Ctrl+C to stop", flush=True)
     if open_browser:
         threading.Timer(0.4, lambda: webbrowser.open(url)).start()
     try:
