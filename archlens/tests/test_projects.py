@@ -89,10 +89,11 @@ def test_only_a_repository_can_be_opened(site, shelf, folder):
     assert projects.load()["projects"] == []
 
 
-def test_a_strange_page_sees_only_the_project_of_this_server(site, shelf):
+def test_another_allowed_name_sees_only_the_project_of_this_server(site, shelf, monkeypatch):
+    monkeypatch.setenv("ARCHLENS_HOSTS", "maps.example")
     projects.opened(str(shelf / "billing"))
     projects.set_default(str(shelf / "billing"))
-    strange = {"Host": "strange.example:7317"}
+    strange = {"Host": "maps.example:7317"}
     assert site("/", **strange)[1] == at(shelf / "shop")
     assert site("/api/info", **strange)[1]["name"] == "shop"
     assert site(at(shelf / "billing") + "api/model", **strange)[0] == 404

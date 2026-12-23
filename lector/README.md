@@ -94,6 +94,15 @@ Connecting opens the program's own page in the browser and waits until the progr
 
 The server answers `GET api/config`, streaming `POST api/generate`, `GET api/usage?provider=claude|cursor`, `POST api/login`, `GET` and `POST api/settings` (what is shared with archlens), `GET api/chats`, `GET api/chats/<source>/<id>`, `GET api/changed?source=&id=&turn=`, the code that a message changed, and `GET api/live?source=&id=`, a stream of server-sent events with the list of conversations and the open one as it grows. `api/map` and `/map/…` serve the [archlens map](#the-code-on-the-map) of a conversation's repository, and `api/packs…` what archlens sends. Usage for each source is kept separately in `~/.lector/usage.json`. Without Claude and without the local server, only the built-in sample lesson plays.
 
+The server listens on this computer only, and answers only when it is opened as `127.0.0.1`, `localhost` or `[::1]`, on any port. A request for another name gets 403, so that a web page which points its own name at your computer (DNS rebinding) cannot read your conversations and code. A port forwarded to `localhost`, as `ssh -L` does, needs nothing more. If you open Lector under another name, through a tunnel or a proxy, list that name in `LECTOR_HOSTS` before the server starts, several separated by commas, without `http://`; the port does not matter:
+
+```powershell
+$env:LECTOR_HOSTS = "lector.example.com, my-laptop"
+python lector/serve.py
+```
+
+Whoever can open Lector under such a name can read your conversations: Lector has no password of its own. The map inside Lector follows the same list; archlens started by itself has its own, `ARCHLENS_HOSTS`.
+
 ## Finding your way
 
 There are no bars of settings around the content. The left side has your conversations and three places:

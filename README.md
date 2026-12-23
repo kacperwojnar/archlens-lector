@@ -178,8 +178,9 @@ archlens/                 the map: Python backend (tree-sitter, git) + vanilla J
     lenses.py             ready ways to look: states, events, roles, one object, the change
     drawings.py, look.py  drawings on the map, each node and arrow checked against the code
     agent_tools.py        21 tools for an agent (MCP), artist.py: the agent that archlens starts to draw
-    projects.py           the projects the page can switch between, and the default one
     signin.py, shared.py  signing in from the page and the common settings, both shared with Lector
+    hosts.py              which requests a local server answers, shared with Lector
+    projects.py           the projects the page can switch between, and the default one
   archlens/web/           the viewer: index.html, app.js, app.css, vendored ELK
     words.js              every text of the page in Polish and English
     board.js              lenses and drawings over the map
@@ -190,7 +191,7 @@ archlens/                 the map: Python backend (tree-sitter, git) + vanilla J
   .claude/commands/       /explain-changes, /explain-in-chat, /review-changes and /to-lector for Claude Code
 lector/
   index.html              the whole Lector app (one file, published as a Claude artifact)
-  sync_press.py           copies press.js, mind.js, signin.py and shared.py from archlens after an edit
+  sync_press.py           copies press.js, mind.js, signin.py, shared.py and hosts.py from archlens after an edit
   serve.py                local server: Claude or Cursor as the usage source
   chats.py, live.py       read conversations from Claude Code, Cursor and claude.ai, and stream the open one
   kept.py, exports.py     keep claude.ai conversations whole, and take them from the file of Claude's Export data

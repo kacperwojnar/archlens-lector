@@ -14,6 +14,7 @@ from . import drawings, open_lector, projects, shared
 from .agent_tools import Tools
 from .artist import Cancelled, Run
 from .gitscope import GitError, list_branches, list_prs, repo_info
+from .hosts import OwnNames
 from .notes import outbox_add, outbox_pending
 from .usage import UsageError
 from .workspace import LIVE_SCOPES, Workspace, scope_of, worktree_stamp  # noqa: F401  (worktree_stamp and LIVE_SCOPES are imported from here)
@@ -28,12 +29,6 @@ Answer = tuple[int, bytes, str]
 
 def as_json(code: int, obj) -> Answer:
     return code, json.dumps(obj, ensure_ascii=False).encode("utf-8"), "application/json"
-
-
-def same_site(headers) -> bool:
-    """False for a request that another web page sent to this computer."""
-    origin = headers.get("Origin")
-    return not origin or urlparse(origin).netloc == (headers.get("Host") or "")
 
 
 def from_here(handler: BaseHTTPRequestHandler) -> bool:
@@ -240,8 +235,6 @@ def serve_post(handler: BaseHTTPRequestHandler, app: App, path: str, q: dict[str
         handler.close_connection = True
         return as_json(413, {"error": "request too large"})
     raw = handler.rfile.read(size)
-    if not same_site(handler.headers):
-        return as_json(403, {"error": "this request came from another page"})
     try:
         item = json.loads(raw or b"{}")
         if path != "/api/draw":
@@ -334,10 +327,14 @@ class Site:
         return {"key": projects.key_of(info.root), "name": info.name}
 
 
-def make_handler(app: App):
+def make_handler(app: App, *called: str):
+    """called: names this server has besides the loopback ones, such as the one given to --host."""
     site = Site(app)
 
-    class Handler(BaseHTTPRequestHandler):
+    class Handler(OwnNames, BaseHTTPRequestHandler):
+        names_from = "ARCHLENS_HOSTS"
+        names = called
+
         def log_message(self, fmt, *args):  # quiet: the terminal shows only errors
             return
 
@@ -391,7 +388,7 @@ def serve(repo: str = "", host: str = "127.0.0.1", port: int = 7317, open_browse
             projects.set_default(root)
     except OSError as exc:  # the map works without the list
         print(f"archlens: the list of projects could not be saved: {exc}", flush=True)
-    server = ThreadingHTTPServer((host, port), make_handler(app))
+    server = ThreadingHTTPServer((host, port), make_handler(app, host))
     url = f"http://{host}:{server.server_address[1]}/"
     first = projects.default()
     if first and not projects.same(first, root):

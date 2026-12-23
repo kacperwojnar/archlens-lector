@@ -28,6 +28,7 @@ import live
 import maps
 import packs
 import shared
+from hosts import OwnNames
 from signin import (CURSOR_LABEL, CURSOR_MODEL, NAMES, agent_argv, claude_status, cursor_status, find_agent, find_claude, lean, login_view, providers,
                     refused, sign_in_state, start_login, stop, submit_login_code)
 
@@ -490,8 +491,9 @@ def run_claude(prompt: str, tier: str, write, cancelled: threading.Event, tell=n
     return usage
 
 
-class Handler(BaseHTTPRequestHandler):
+class Handler(OwnNames, BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
+    names_from = "LECTOR_HOSTS"
 
     def log_message(self, fmt: str, *args) -> None:
         return
@@ -528,9 +530,6 @@ class Handler(BaseHTTPRequestHandler):
     def take_export(self, name: str) -> None:
         """A file with all conversations from Claude, as the page sends it. It is not kept, only what is in it."""
         self.close_connection = True
-        if self.headers.get("Origin") and urlparse(self.headers["Origin"]).netloc != self.headers.get("Host"):
-            self.send_json(403, {"error": "this request came from another page"})
-            return
         left = int(self.headers.get("Content-Length") or 0)
         if not 0 < left <= EXPORT_MAX:
             self.send_json(413 if left else 400, {"error": "other"})
@@ -644,9 +643,6 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(200, {"ok": True, "login": state})
             return
         if url.path in ("/api/packs/take", "/api/packs/back"):
-            if self.headers.get("Origin") and urlparse(self.headers["Origin"]).netloc != self.headers.get("Host"):
-                self.send_json(403, {"error": "this request came from another page"})
-                return
             try:
                 name = str(json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 4000)) or b"{}").get("id") or "")
                 done = packs.take(name) if url.path.endswith("take") else packs.put_back(name)
@@ -656,9 +652,6 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(200 if done else 404, {"ok": bool(done), "pack": done if isinstance(done, dict) else None})
             return
         if url.path == "/api/settings":
-            if self.headers.get("Origin") and urlparse(self.headers["Origin"]).netloc != self.headers.get("Host"):
-                self.send_json(403, {"error": "this request came from another page"})
-                return
             try:
                 now = shared.save(json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 4000)) or b"{}"))
             except (ValueError, OSError) as exc:
@@ -667,9 +660,6 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(200, {"ok": True, "settings": now})
             return
         if url.path == "/api/map/setup":
-            if self.headers.get("Origin") and urlparse(self.headers["Origin"]).netloc != self.headers.get("Host"):
-                self.send_json(403, {"error": "this request came from another page"})
-                return
             self.send_json(200, {"ok": True, "setup": maps.install()})
             return
         if url.path == "/api/claude/export":
