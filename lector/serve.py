@@ -23,7 +23,9 @@ from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+import around
 import chats
+import every
 import exports
 import find
 import live
@@ -137,16 +139,15 @@ class GenerateError(Exception):
 
     def __init__(self, said: object, name: str = "Claude"):
         text, self.passing = cause(said, name)
+        self.said = said
         super().__init__(text)
 
-        self.said = said
 
 # How long a program may say nothing at all. While it thinks it reports about once a second, so a longer silence is a hang.
 RETRY_AFTER = float(os.environ.get("LECTOR_RETRY_AFTER") or 1.5)  # seconds before the one more try after a passing failure
 SILENCE = float(os.environ.get("LECTOR_SILENCE") or 120)
-AT_ONCE = ("\n\nA person is waiting in front of the screen and sees nothing until your first characters arrive. Begin the output "
-           "immediately with its first line; do not think about the content, drawings or wording before it. Everything you need to "
-           "work out, work out as you write, each line decided only when you reach it. A quick good answer beats a perfect late one.")
+AT_ONCE = ("\n\nA person is waiting in front of the screen and sees nothing until your first characters arrive. Begin with the first line "
+           "of the output right away. A quick good answer beats a perfect late one.")
 
 
 class Quiet:
@@ -173,7 +174,6 @@ def no_tell(stage: str, **more: object) -> None:
 
 
 def run_cursor(prompt: str, write, cancelled: threading.Event, tell=no_tell) -> dict:
-    status = cursor_status()
     model = cursor_model()
     try:
         return _run_cursor(model, prompt, write, cancelled, tell)
@@ -184,6 +184,7 @@ def run_cursor(prompt: str, write, cancelled: threading.Event, tell=no_tell) -> 
 
 
 def _run_cursor(model: str, prompt: str, write, cancelled: threading.Event, tell) -> dict:
+    status = cursor_status()
     if not status["available"]:
         raise GenerateError(status["reason"])
     agent = find_agent()
@@ -290,8 +291,8 @@ def _run_cursor(model: str, prompt: str, write, cancelled: threading.Event, tell
                 if got:
                     usage.update(got)
         code = proc.wait(timeout=30)
-    finally:
         drain.join(timeout=5)  # the program may end before its last words, which say why, have been read
+    finally:
         stop(proc)
         shutil.rmtree(work, ignore_errors=True)
 
@@ -308,7 +309,8 @@ def _run_cursor(model: str, prompt: str, write, cancelled: threading.Event, tell
 
 
 def claude_model(tier: str) -> str:
-    if tier == "best":
+    """"clear" is the best model without long thinking first: somebody waits for the first picture."""
+    if tier in ("best", "clear"):
         return CLAUDE_BEST
     if tier == "quick":
         return CLAUDE_QUICK
@@ -623,7 +625,7 @@ class Handler(OwnNames, BaseHTTPRequestHandler):
                     return
             self.send_json(404, {"error": "chat not found"})
             return
-        if url.path in ("/api/map", "/api/map/touched", "/api/changed"):
+        if url.path in ("/api/map", "/api/map/touched", "/api/changed", "/api/around", "/api/every"):
             query = parse_qs(url.query)
             source, chat_id = (query.get("source") or [""])[0], (query.get("id") or [""])[0]
             if url.path == "/api/map":
@@ -631,6 +633,12 @@ class Handler(OwnNames, BaseHTTPRequestHandler):
                 return
             if url.path == "/api/changed":
                 self.send_json(200, maps.changed(source, chat_id, query.get("turn") or []))
+                return
+            if url.path == "/api/around":
+                self.send_json(200, around.around(source, chat_id, query.get("turn") or [], (query.get("words") or [""])[0][:4000]))
+                return
+            if url.path == "/api/every":
+                self.send_json(200, every.every(source, chat_id, query.get("turn") or [], (query.get("words") or [""])[0][:4000]))
                 return
             scope = {key: query[key][0] for key in ("scope", "base", "head", "pr") if query.get(key)}
             try:
@@ -722,7 +730,7 @@ class Handler(OwnNames, BaseHTTPRequestHandler):
             self.send_json(400, {"error": "empty prompt"})
             return
         provider = item.get("provider") if item.get("provider") in ("claude", "cursor") else "claude"
-        tier = item.get("tier") if item.get("tier") in ("standard", "best", "quick") else "standard"
+        tier = item.get("tier") if item.get("tier") in ("standard", "best", "quick", "clear") else "standard"
         cancelled = threading.Event()
         started = False
 

@@ -3,8 +3,8 @@
 # Lector
 
 Lector sits next to the conversation you are having with a coding agent. It shows that conversation as it happens,
-and when a reply is hard to follow, **Explain this** takes you to an imagined place where the same thing happens in
-front of you. Every question you add grows a tree beside that conversation. Now and then you may want a lesson about a
+and when a reply is hard to follow, **Explain this** gives you what is missing in it: a run step by step, a comparison, a list of
+everything, what to do, or an imagined place where the same thing happens in front of you. Every question you add grows a tree beside that conversation. Now and then you may want a lesson about a
 topic or a piece of code instead: Lector is also a narrated, visual [lesson player](#lessons-in-short).
 
 ![A conversation with an agent, open in Lector](../docs/images/lector-chat.jpg)
@@ -88,12 +88,12 @@ It is at <http://127.0.0.1:7331>. When something else already uses that port, it
 says whose plan pays:
 
 - **Claude**: your Claude plan when the page runs inside Claude. On the local server, **Connect Claude** installs Claude Code if needed and opens the browser sign-in. A signed-in Claude plan is used first. `ANTHROPIC_API_KEY` is used only when Claude Code is not signed in.
-- **Cursor**: the signed-in Cursor plan. **Connect Cursor** installs the Cursor CLI if needed and opens the browser sign-in. Cursor always uses **Grok 4.7**, effort **low**, context **256k**.
+- **Cursor**: the signed-in Cursor plan. **Connect Cursor** installs the Cursor CLI if needed and opens the browser sign-in. Lector asks for **Grok 4.7**, effort **low**, context **256k**. The names of the models change with the version of the Cursor CLI and with the plan. When it does not know that one, it lists those it has, and Lector takes the nearest: Grok with little thinking, or without any Grok *auto*, which is Cursor's own choice. Settings and the usage show the one that really answers.
 - **Same as the conversation** (default): Cursor explains a conversation from Cursor, Claude explains one from Claude Code. When only one of them is connected, that one explains both.
 
 Connecting opens the program's own page in the browser and waits until the program says that you are signed in; pressing it again opens the page once more. If it fails, the page shows what the program said. You can also run `agent login` or `claude auth login` in a terminal: Lector notices it when you come back to the page.
 
-The server answers `GET api/config`, streaming `POST api/generate`, `GET api/usage?provider=claude|cursor`, `POST api/login`, `GET` and `POST api/settings` (what is shared with archlens), `GET api/chats`, `GET api/chats/<source>/<id>`, `GET api/changed?source=&id=&turn=`, the code that a message changed, and `GET api/live?source=&id=`, a stream of server-sent events with the list of conversations and the open one as it grows. `api/map` and `/map/…` serve the [archlens map](#the-code-on-the-map) of a conversation's repository, and `api/packs…` what archlens sends. Usage for each source is kept separately in `~/.lector/usage.json`. Without Claude and without the local server, only the built-in sample lesson plays.
+The server answers `GET api/config`, streaming `POST api/generate`, `GET api/usage?provider=claude|cursor`, `POST api/login`, `GET` and `POST api/settings` (what is shared with archlens), `GET api/chats`, `GET api/chats/<source>/<id>`, `GET api/changed?source=&id=&turn=`, the code that a message changed, `GET api/around`, what the names in it are in the project, `GET api/every`, all things of a kind in the project, and `GET api/live?source=&id=`, a stream of server-sent events with the list of conversations and the open one as it grows. `api/map` and `/map/…` serve the [archlens map](#the-code-on-the-map) of a conversation's repository, and `api/packs…` what archlens sends. Usage for each source is kept separately in `~/.lector/usage.json`. Without Claude and without the local server, only the built-in sample lesson plays.
 
 The server listens on this computer only, and answers only when it is opened as `127.0.0.1`, `localhost` or `[::1]`, on any port. A request for another name gets 403, so that a web page which points its own name at your computer (DNS rebinding) cannot read your conversations and code. A port forwarded to `localhost`, as `ssh -L` does, needs nothing more. If you open Lector under another name, through a tunnel or a proxy, list that name in `LECTOR_HOSTS` before the server starts, several separated by commas, without `http://`; the port does not matter:
 
@@ -117,7 +117,8 @@ There are no bars of settings around the content. The left side has your convers
 | **Trees** (`P`) | everything explained so far, by project: conversations, lessons, places to come back to |
 | **Settings** (`,`) | every setting, on one page |
 
-An open explanation has three faces of the same thing, always in the same corner: **World**, **Map** and **Thoughts**. Under them is one
+An open explanation can be told in several ways, always in the same corner: **Straight**, **One by one** and **World**. Beside them are the **Map**
+of the code and the map of **Thoughts**. Changing the way takes nothing away: each one that was made is kept. Under them is one
 player and one field to ask further. Everything rare (another world, more depth, notes, delete) is under **⋯**. On a phone the left side
 is a drawer, and the explanation takes the whole screen.
 
@@ -178,8 +179,44 @@ incognito chat is shown while the browser has it, but it is not written down.
 
 Nothing is explained by itself. You choose what: **Visualise the conversation** at the bottom, the button under a reply, the
 star next to a paragraph, any words you select, or a question typed at the bottom. Lector reads the conversation
-around it (the goal, earlier decisions, the agent's steps, the last replies) and the **code that this message changed**, and
-builds a **world**: one particular place where every person and object stands for one real thing.
+around it (the goal, earlier decisions, the agent's steps, the last replies), the **code that this message changed**, and what the names in
+it are in the project: where they are defined and who uses them. Then it tells the matter in one of three ways:
+
+| way | what it is | good for |
+| --- | --- | --- |
+| **Straight** (first, unless you choose otherwise) | the real things, in the form that is missing | understanding, deciding, doing |
+| **One by one** | every single thing of a kind, none left out | "explain all 15 consumers", "what does each endpoint do" |
+| **World** | the same events in an imagined place | remembering |
+
+**Straight.** What somebody lacks decides the form, not the subject, so it works for a contract or a recipe as well as for code:
+
+![The reply on the left; on the right the answer in one sentence, what is known and what is open, and the amounts as bars](../docs/images/lector-straight.jpg)
+
+| what is missing | what you get |
+| --- | --- |
+| how it comes about | a **run**: a few real parts on a stage, one case step by step, then once more with one thing changed. Where a number decides, you can turn it yourself |
+| the answer itself | a short text |
+| the difference, or a choice | a table with the same questions for each |
+| what to do | steps, with the commands to copy and how you know that each one worked |
+| what is joined with what | a figure of the parts |
+| how much | bars |
+| the thing itself is hard to read (an error, a setting, a clause) | the original with notes at its words |
+
+- On the left stand the answer in one sentence and what the reply brings, sorted into *done and checked*, *the agent says so*, *still open* and
+  *your move*. A click on one shows where the message says it.
+- Words with a dotted line, here and in the message itself, say what they mean in this place.
+- Numbers that only make an example run are named as such. Rates, prices and laws that come from the model's memory are marked, with a place to check them.
+- A question about things of a kind ("which service sends the most events") is answered from a list of all of them in the code.
+
+**One by one.** The list does not come from a model. The server finds the consumers, endpoints, workers, events, services or
+components in the repository, with their file and line, what reaches them, who sends it, what they send on and who receives that. It
+stands on the screen after about a second. Then the model reads the code of each one and adds what it does, what it answers for and
+what can go wrong in it. No definitions, no slides. Without a repository, or for things that are not code, the list comes from the conversation.
+
+![Fifteen consumers: on the left the services and the messages between them, on the right each consumer with what it receives, sends and answers for](../docs/images/lector-each.jpg)
+
+**World.** One particular place where every person and object stands for one real thing, and where people live by the very same
+rule for reasons of their own.
 
 ![The reply on the left, the scene that explains it on the right](../docs/images/lector-world.jpg)
 
@@ -194,7 +231,8 @@ builds a **world**: one particular place where every person and object stands fo
 - **The whole way in one look** ends the walk: all landmarks on one road, and what connects this with earlier explanations.
 - It plays by itself, with a voice if the browser has one for the language. The speed and the voice are beside the player.
 - **Another world** (under ⋯) tells the same in a different place, and **Explain in more depth** does it once more with the best model.
-- The conversation keeps its place and its cast, so the next explanation continues in the same world.
+- The conversation keeps its place and its cast as long as the next matter is at home there. Something that would have to be bent to
+  fit gets a place of its own.
 - When the conversation goes on after you visualised it, **Draw what came next** adds only the new part, again on a click.
 
 The changed code is a short git diff of the files the agent edited in that message, at most 12 files and about 14,000 characters. It
@@ -269,6 +307,7 @@ conversation.
 
 | section | what you choose |
 | --- | --- |
+| **Explanations** | whether an explanation starts **Straight** or in the **World**; the other one is a click away |
 | **Imagination** | one place per conversation, per project, or always a new one; worlds you know (theatre, railway, your own…), which Lector then prefers; how many real names you see beside the scene. A preview shows the result. |
 | **Narrator** | voice, speed, captions in lessons and their size, whether scenes change by themselves |
 | **Conversations** | follow me, a notification when the agent waits for your decision, where conversations come from, [check questions](#check-questions-optional) in lessons |
@@ -278,11 +317,11 @@ conversation.
 
 **Quality** decides which Claude model answers:
 
-| choice | short questions | replies of the agent | whole conversations, trees and maps |
-| --- | --- | --- | --- |
-| **Faster** | Haiku 5.5 | Sonnet 5.6 | Sonnet 5.6 |
-| **Choose for me** (default) | Haiku 5.5 | Sonnet 5.6 | Opus 5.6 |
-| **More precise** | Opus 5.6 | Opus 5.6 | Opus 5.6 |
+| choice | short questions | Straight | One by one, World | whole conversations, trees and maps |
+| --- | --- | --- | --- | --- |
+| **Faster** | Haiku 5.5 | Sonnet 5.6 | Sonnet 5.6 | Sonnet 5.6 |
+| **Choose for me** (default) | Haiku 5.5 | Opus 5.6, low effort | Sonnet 5.6 | Opus 5.6 |
+| **More precise** | Opus 5.6 | Opus 5.6 | Opus 5.6 | Opus 5.6 |
 
 Other models can be set before the server starts with `LECTOR_CLAUDE_QUICK`, `LECTOR_CLAUDE_STANDARD` and `LECTOR_CLAUDE_BEST`; for
 drawings on the map, with `ARCHLENS_CLAUDE_MODEL` and `ARCHLENS_CLAUDE_BEST`.
@@ -530,7 +569,7 @@ During a question: `1`–`4` rate it (or pick a prediction), `Enter` checks or c
 ## What it costs
 
 Lector starts Claude Code without your own hooks, plugins, skills and MCP servers and with little silent thinking, so an
-answer begins sooner. *More precise* quality lets it think longer. An older Claude Code that does not know these options is asked without them.
+answer begins sooner. *More precise* quality lets it think longer. **Straight** uses the best model with little thinking, so it takes more of the plan than a world does; *Faster* keeps it on the standard one. An older Claude Code that does not know these options is asked without them.
 
 Inside Claude, **Claude** uses your Claude plan's limits like ordinary messages: nothing is billed separately (unless extra usage credits are turned on in your account). **Cursor** uses the Cursor plan, and only when Lector is opened from `python lector/serve.py` with Cursor connected. *Settings → Usage* shows the tokens of today and this month. As a rough guide, an 8-slide lesson is on the order of 10–15k tokens, and a quick answer or a short branch a few thousand. Code lessons with long material cost more.
 

@@ -61,7 +61,8 @@ summary, so treat its number as a pointer, not as a fact we checked.
 - The method helps on average (d = 0.88), though the authors rate the quality of the evidence as low. Ondřej 2025, *British
   Journal of Psychology*. **Abstract.**
 - **In the apps:** a world is a place that you walk through, each scene has a landmark with a shape of its own, and the road at
-  the end shows them all in order. The next explanation in the same conversation returns to the same place.
+  the end shows them all in order. The next explanation in the same conversation returns to the same place while the
+  matter is at home there. A place that has to be bent teaches the wrong rule, so then a new one is taken.
 - **The gap:** those people trained for weeks and built their own places. Nobody trains here, so the page does the placing.
 
 ### Story and cause
@@ -121,7 +122,7 @@ summary, so treat its number as a pointer, not as a fact we checked.
 | OpenAI *Study Mode*, Claude *Learning mode*, Gemini *Guided Learning* | a system prompt that leads by questions | the open question, without making the person answer it |
 | Brilliant, Khan Academy | something to act on instead of a video to watch | the card that is turned over, the cards that can be joined |
 | 3Blue1Brown, Nicky Case | the concrete case before the rule | the same order in the prompt |
-| Kurzgesagt | one visual metaphor carried through the whole film | one place and one cast for the whole conversation |
+| Kurzgesagt | one visual metaphor carried through the whole film | one place and one cast for as long as the matter fits them |
 
 Only the Google paper reports a measured result. The other rows describe products as their makers present them.
 
@@ -136,15 +137,23 @@ Only the Google paper reports a measured result. The other rows describe product
 
 ## What nobody has measured yet
 
-No study has been run on these two apps. The findings above come from word lists, puzzles, school lessons and lectures, not from
+No study with people has been run on these two apps. The findings above come from word lists, puzzles, school lessons and lectures, not from
 people reading about changes in their own code. The first thing worth testing is simple: explain ten replies with the
 turn and ten without, and ask a week later what each one was about.
+
+What there is, is an opinion of a language model, which is not the same as people understanding more. A model read the reply of the agent and
+the explanation of it, in both orders and without knowing which was which, and said after which one a person could better tell what is going on and
+take the next step. For the same six invented replies it chose the explanation 2 times out of 12 when it was a world made by the older rules, and 10 out of 12
+when it was told **Straight**. For eleven other questions, from a contract to a cloud bill, it chose **Straight** 20 times out of 22. It found the world
+harder because it has to be translated back, which is why a world is now one of three ways and no longer the first one. Whether a
+world is remembered longer, as the studies above suggest, has not been tested.
 
 ## Where it lives in the code
 
 | part | place |
 | --- | --- |
 | the shared rules for the model | `CRAFT` in [`lector/index.html`](../lector/index.html); the same rules in [`artist.py`](../archlens/archlens/artist.py) for drawings |
+| which form an explanation takes | `woShowPrompt` in Lector; what each form may hold, `blockOf` there and [`stage.js`](../archlens/archlens/web/stage.js) |
 | what the code checks in an answer | `woGrow` in Lector; `_turn` in [`drawings.py`](../archlens/archlens/drawings.py) |
 | the map of thoughts | [`mind.js`](../archlens/archlens/web/mind.js), used by both apps |
 | the covered scene and the covered card | `woVeil`, `woTear` in Lector; `hidden`, `reveal` in [`board.js`](../archlens/archlens/web/board.js) |

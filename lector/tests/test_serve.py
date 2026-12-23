@@ -264,6 +264,10 @@ def test_claude_cli_generate_uses_the_signed_in_plan(server, tmp_path, monkeypat
     argv = json.loads(Path(__file__).with_name("fake_claude_argv.json").read_text(encoding="utf-8"))
     assert argv[argv.index("--model") + 1] == serve.CLAUDE_QUICK
     assert argv[argv.index("--tools") + 1] == ""
+    # the working model asks for the best model, without long thinking first
+    status, body = post(server, "/api/generate", {"prompt": "Show it", "provider": "claude", "tier": "clear"})
+    argv = json.loads(Path(__file__).with_name("fake_claude_argv.json").read_text(encoding="utf-8"))
+    assert status == 200 and argv[argv.index("--model") + 1] == serve.CLAUDE_BEST and argv[argv.index("--effort") + 1] == "low"
 
 
 def test_chats_show_prompts_and_hide_tool_results(server, tmp_path, monkeypatch):

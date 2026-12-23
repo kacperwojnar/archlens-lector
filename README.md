@@ -8,7 +8,7 @@ Two tools for understanding code quickly, built to work together:
   your uncommitted work, a branch or a pull request. It answers *where* and *what changed*.
 - **[Lector](lector/)** turns a topic, a piece of code, a diff, a whole project or a chat into a narrated lesson with
   moving pictures. It answers *how it works* and *why*, out loud. It also follows your **conversations with Claude Code
-  and Cursor live** and explains any reply you choose as a scene in an imagined place.
+  and Cursor live** and explains any reply you choose: straight, one thing after another, or as a scene in an imagined place.
 
 They meet in the conversation. When you talk about code with Claude Code or Cursor, the change appears on the map next to
 the chat, and an agent draws on that map whatever makes the matter clear, while Lector tells it.
@@ -42,11 +42,13 @@ slides rarely look alike.
 Opened from its local server, Lector shows the conversation you are having with Claude Code or Cursor as it happens:
 what the agent answers, what it is doing now, when it waits for your decision. All your conversations are on one list, and one
 search goes through every word said in them. When a reply is hard to follow, choose
-**Explain this** on it, on one paragraph or on a few words. You are taken to a place where the same thing happens in
-front of you, tied to the agent's exact words. [How it works](lector/README.md#conversations-with-agents-live).
+**Explain this** on it, on one paragraph or on a few words. You get what is missing in it, tied to the agent's exact words. [How it works](lector/README.md#conversations-with-agents-live).
 
-- **The answer first**: one sentence you could repeat to somebody, and beside it the one question it leaves open.
-- **A walk with a turn**: each scene has its own landmark, joined to the last one by *but* or *so*. The scene that settles the
+- **The answer first**: one sentence you could repeat to somebody, then what is done, what the agent only claims, what is open and what is yours to decide.
+- **Straight**: the real things in the form the question needs: a run step by step, a comparison, a list, what to do, a figure, amounts, or the
+  original with notes.
+- **One by one**: ask about all 15 consumers and you get all 15, found in the code, each with what it does, receives, sends and answers for.
+- **A world with a turn**: the same events in an imagined place. Each scene has its own landmark, joined to the last one by *but* or *so*. The scene that settles the
   question stays covered until the clues are told.
 - **A map of thoughts**: everything explained keeps its own place on one map. Walk it, find a thought by a word, see the way
   that leads from one thought to another, connect two of them and ask what joins them, or keep the whole map as a picture.
@@ -196,6 +198,7 @@ archlens/                 the map: Python backend (tree-sitter, git) + vanilla J
     board.js              lenses and drawings over the map
     press.js              the printing press of Collage: 155 figures, 12 inks, printed diagrams
     mind.js               the map of thoughts, for a change in archlens and for a conversation in Lector
+    stage.js              the working model: real parts on a stage, one case step by step, in Lector
     fresh.js              the version in Settings and the update, in both apps
     looks.css             Collage and the side looks
   tests/                  pytest suite
@@ -205,6 +208,8 @@ lector/
   sync_press.py           copies what both apps share from archlens after an edit
   serve.py                local server: Claude or Cursor as the usage source
   chats.py, live.py       read conversations from Claude Code, Cursor and claude.ai, and stream the open one
+  around.py               what the names in a message are in the project: where they are defined and who uses them
+  every.py                all things of a kind in the project, with what reaches them and what they send on
   find.py                 the search in every word of every conversation
   kept.py, exports.py     keep claude.ai conversations whole, and take them from the file of Claude's Export data
   maps.py, packs.py       the archlens map beside a conversation, and what is sent from the map
