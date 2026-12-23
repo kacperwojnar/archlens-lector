@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import sync_press
 
 
-@pytest.mark.parametrize("source, start, end", sync_press.PARTS, ids=["press", "mind"])
+@pytest.mark.parametrize("source, start, end", sync_press.PARTS, ids=["press", "mind", "fresh"])
 def test_the_page_has_the_current_engines(source, start, end):
     _, copy, _ = sync_press.split(sync_press.PAGE.read_text(encoding="utf-8"), start, end)
     assert copy == source.read_text(encoding="utf-8"), "run: python lector/sync_press.py"
@@ -51,7 +51,7 @@ def in_node(script: str):
     if not node:
         pytest.skip("node is not installed")
     code = "\n".join(source.read_text(encoding="utf-8") for source, _, _ in sync_press.PARTS)
-    out = subprocess.run([node, "-"], input=code + "\n" + script, capture_output=True, text=True, timeout=30)
+    out = subprocess.run([node, "-"], input=code + "\n" + script, capture_output=True, text=True, encoding="utf-8", timeout=30)
     assert out.returncode == 0, out.stderr[-800:]
     return json.loads(out.stdout)
 
@@ -81,3 +81,41 @@ def test_the_lesson_prompts_teach_with_the_same_craft():
     assert "const CRAFT=" in page and page.count("${CRAFT}") >= 2
     for field in ("kick", "pull", "aha", "by"):
         assert f'"{field}"' in page
+
+
+@pytest.mark.parametrize("name", ["lector", "archlens"])
+def test_the_scripts_of_the_page_can_be_read(name, tmp_path):
+    """One word declared twice stops the whole page, and nothing else would notice before a browser does."""
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed")
+    if name == "lector":
+        page = sync_press.PAGE.read_text(encoding="utf-8")
+        code = "\n;\n".join(part.split("</script>", 1)[0] for part in page.split("<script>")[1:])
+    else:
+        code = "\n;\n".join(sync_press.SOURCE.with_name(part + ".js").read_text(encoding="utf-8") for part in ("press", "mind", "fresh", "words", "board", "app"))
+    (tmp_path / "page.js").write_text(code, encoding="utf-8")
+    out = subprocess.run([node, "--check", str(tmp_path / "page.js")], capture_output=True, text=True, encoding="utf-8", timeout=30)
+    assert out.returncode == 0, out.stderr[-800:]
+
+
+def test_the_dots_between_two_thoughts_are_connected():
+    """The shortest way: a thread between two branches before the way back through the centre."""
+    direct, told, back, none = in_node("""
+      const N = [{ id: 'r', title: 'Root' }, { id: 'a', parent: 'r', title: 'A', via: 'money' }, { id: 'b', parent: 'r', title: 'B' }, { id: 'c', parent: 'a', title: 'C' }, { id: 'd', parent: 'b', title: 'D' }, { id: '?', parent: 'a', title: 'Why?', ghost: true }];
+      const way = (L, a, b) => Mind.dots(N, L, a, b).map(s => [s.id, s.by || '', s.how || ''].join(' ').trim());
+      console.log(JSON.stringify([way([{ a: 'c', b: 'd', how: 'a key', same: true }], 'a', 'b'), way([{ a: 'c', b: 'b', how: 'waits for' }], 'c', 'b'), way([], 'c', 'd'), way([], 'c', '?')]));""")
+    assert direct == ["a", "r from money", "b grew"] or direct == ["a", "c grew", "d same a key", "b from"]
+    assert told == ["c", "b link waits for"]
+    assert back == ["c", "a from", "r from money", "b grew", "d grew"] and none == []
+
+
+def test_every_figure_can_be_called_and_says_what_it_is():
+    """155 engravings: each is described for the lesson model, and each new one answers to its name in both languages."""
+    got = in_node("""const F = Object.keys(Press.FIG), told = Object.keys(Press.PLACE).concat(Press.NAMES, Object.values(Press.ICON));
+      console.log(JSON.stringify({ n: F.length, mute: F.filter(f => !told.includes(f)), ghosts: told.filter(f => !Press.FIG[f]),
+        named: ['Szlaban', 'Kot na parapecie', 'Zwrotnica', 'Traffic lights', 'Skarbiec', 'Conveyor belt', 'A paper plane', 'Order', 'Baza danych', 'Web API', 'Message queue', '.NET host', 'MapController'].map(Press.named),
+        picked: ['Backpressure in RabbitMQ', 'Sandbox for code', 'Losowe próbkowanie', 'Zapora sieciowa', 'What is a feature flag'].map(t => Press.pick(t)) }));""")
+    assert got["n"] >= 155 and got["mute"] == [] and got["ghosts"] == []
+    assert got["named"] == ["barrier", "cat", "points", "lights", "chest", "conveyor", "glider", "parcel", "drum", "gateway", "shoal", "cabinet", "gateway"]
+    assert got["picked"] == ["dam", "cage", "dice", "wall", "points"]

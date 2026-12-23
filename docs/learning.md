@@ -97,7 +97,8 @@ summary, so treat its number as a pointer, not as a fact we checked.
   others 2018. **Abstract.**
 - **In the apps:** a thought keeps its place for good, each branch is a country of its own colour, and no two cards share a
   picture while there is a choice. You can move the cards, connect two of them and ask what joins them. Dotted threads appear by
-  themselves where the same real thing is named in two thoughts.
+  themselves where the same real thing is named in two thoughts. **The way to…** walks from any thought to any other and names
+  what joins each pair, which uses the graph and not only the map. That a walk like this helps is our guess; we know no study of it.
 
 ### Little at once
 

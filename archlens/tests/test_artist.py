@@ -115,6 +115,32 @@ def test_another_page_cannot_use_the_tools(site):
     assert open_url(site + "/mcp?run=made-up", ask)[0] == 404
 
 
+def test_a_page_that_points_its_name_here_gets_nothing(site, monkeypatch):
+    ask = {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
+    model, port = site + "/api/model?scope=worktree", site.rsplit(":", 1)[1]
+    for host in ("somewhere.example", "somewhere.example:" + port, "localhost.somewhere.example", "127.0.0.1.somewhere.example", "192.168.1.5:" + port):
+        for path in ("/", "/app.js", "/api/info", "/api/model?scope=worktree", "/nothing"):
+            assert open_url(site + path, Host=host)[0] == 403, (host, path)
+        for path in ("/mcp", "/api/draw", "/api/chat", "/api/login"):
+            assert open_url(site + path, ask, Host=host, Origin="http://" + host)[0] == 403, (host, path)
+    for host in ("127.0.0.1", "localhost", "localhost:" + port, "LOCALHOST:9000", "[::1]", "[::1]:" + port):
+        assert open_url(model, Host=host)[0] == 200, host
+        assert open_url(site + "/mcp", ask, Host=host, Origin="http://" + host)[0] == 200, host
+    monkeypatch.setenv("ARCHLENS_HOSTS", "maps.example.com, my-laptop")
+    assert [open_url(model, Host=host)[0] for host in ("maps.example.com", "my-laptop:9000", "example.com")] == [200, 200, 403]
+
+
+def test_the_address_given_to_host_is_one_of_its_names(app):
+    server = ThreadingHTTPServer(("0.0.0.0", 0), make_handler(app, "my-laptop"))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        site = f"http://127.0.0.1:{server.server_address[1]}"
+        assert [open_url(site + "/api/info", Host=host)[0] for host in ("my-laptop:7317", "0.0.0.0:7317", "localhost", "somewhere.example")] == [200, 200, 200, 403]
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
 # ---------- an agent that draws ----------
 
 def test_a_drawing_that_is_still_being_written_can_be_shown():
@@ -152,6 +178,27 @@ def test_a_big_repository_does_not_keep_the_agent_waiting(app, site, monkeypatch
     monkeypatch.setattr(artist, "prompt", lambda *a: time.sleep(2.5) or write(*a))
     events = [json.loads(line) for line in open_url(site + "/api/draw", {"question": "Explain it", "scope": WORK, "provider": "claude"})[1].splitlines()]
     assert not [e for e in events if e.get("error")] and events[-1]["done"], events
+
+
+def draw_with(site, monkeypatch, tmp_path_factory, *stumbles):
+    fails = tmp_path_factory.mktemp("fails") / "fails.txt"
+    fails.write_text("\n".join(stumbles), encoding="utf-8")
+    monkeypatch.setenv("ARCHLENS_CLAUDE", str(Path(__file__).with_name("fake_artist.py")))
+    monkeypatch.setenv("FAKE_ARTIST_FAILS", str(fails))
+    monkeypatch.setattr(artist, "RETRY_AFTER", 0.01)
+    return [json.loads(line) for line in open_url(site + "/api/draw", {"question": "Explain it", "scope": WORK, "provider": "claude"})[1].splitlines()]
+
+
+def test_a_passing_failure_is_tried_once_more(site, monkeypatch, tmp_path_factory):
+    events = draw_with(site, monkeypatch, tmp_path_factory, "API Error: 529 overloaded_error")
+    assert events[0] == {"retry": "The model has too much to do right now. Try again in a minute."} and events[-1]["done"]
+
+
+def test_a_failure_that_stays_is_told_and_a_limit_is_not_tried_again(site, monkeypatch, tmp_path_factory):
+    events = draw_with(site, monkeypatch, tmp_path_factory, "Connection error.", "Connection error.", "never reached")
+    assert [list(e) for e in events] == [["retry"], ["error"]]
+    events = draw_with(site, monkeypatch, tmp_path_factory, "You've hit your limit · resets 3pm (Europe/Warsaw)", "never reached")
+    assert events == [{"error": "Usage limit reached. It starts again 3pm (Europe/Warsaw)."}]
 
 
 def test_a_question_that_cannot_be_written_says_why(app, site, monkeypatch):

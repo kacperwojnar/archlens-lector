@@ -1,9 +1,13 @@
+import http.client
 import json
+import os
+import socket
+import subprocess
 import sys
 import threading
 import urllib.error
 import urllib.request
-from http.server import ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
@@ -55,6 +59,107 @@ def post(httpd, path, payload):
             return res.status, res.read().decode("utf-8")
     except urllib.error.HTTPError as exc:
         return exc.code, exc.read().decode("utf-8")
+
+
+def ask_as(httpd, host, method="GET", path="/api/config", body=None, **headers):
+    """A request with this Host header, or without one for None."""
+    con = http.client.HTTPConnection(*httpd.server_address, timeout=20)
+    con.putrequest(method, path, skip_host=True)
+    data = b"" if body is None else json.dumps(body).encode("utf-8")
+    for name, value in {"Host": host, "Content-Length": str(len(data)) if data else None, **headers}.items():
+        if value is not None:
+            con.putheader(name, value)
+    con.endheaders(data or None)
+    res = con.getresponse()
+    got = res.status, res.read().decode("utf-8")
+    con.close()
+    return got
+
+
+HELLO = {"prompt": "Say hello", "provider": "cursor"}
+
+
+def test_a_page_that_points_its_name_here_reads_nothing(server):
+    for path in ("/", "/api/config", "/api/chats", "/api/chats/claude/x", "/api/live?source=claude&id=x", "/api/packs/live",
+                 "/api/map?source=claude&id=x", "/api/changed?source=claude&id=x", "/map/x/api/model", "/nothing"):
+        for host in ("somewhere.example", f"somewhere.example:{server.server_address[1]}"):
+            assert ask_as(server, host, path=path)[0] == 403, (host, path)
+
+
+def test_a_page_that_points_its_name_here_starts_nothing(server, monkeypatch):
+    begun = []
+    for module, name in ((serve, "run_cursor"), (serve, "start_login"), (serve.packs, "take"), (serve.packs, "put_back"), (serve.maps, "install")):
+        monkeypatch.setattr(module, name, lambda *_, name=name: begun.append(name))
+    for path in ("/api/generate", "/api/login", "/api/packs/take", "/api/packs/back", "/api/map/setup", "/map/x/mcp", "/nothing"):
+        assert ask_as(server, "somewhere.example:7331", "POST", path, HELLO, Origin="http://somewhere.example:7331")[0] == 403, path
+    assert begun == []
+
+
+def test_the_name_is_checked_for_every_method(server):
+    for method in ("HEAD", "OPTIONS", "PUT", "DELETE"):
+        assert ask_as(server, "somewhere.example", method)[0] == 403, method
+        assert ask_as(server, "localhost", method)[0] == 501, method
+
+
+def test_a_name_that_only_looks_like_this_computer_is_refused(server):
+    for host in (None, "", ":7331", "localhost.somewhere.example", "127.0.0.1.somewhere.example:7331", "somewhere.example:127.0.0.1", "localhost@somewhere.example",
+                 "localhost:7331@somewhere.example", "[::1].somewhere.example", "[::1", "192.168.1.5:7331"):
+        assert ask_as(server, host)[0] == 403, host
+
+
+def test_the_names_of_this_computer_get_through_on_any_port(server):
+    for host in ("127.0.0.1", "127.0.0.1:7331", "localhost", "localhost:9000", "LocalHost:7331", "[::1]", "[::1]:7331"):
+        assert ask_as(server, host)[0] == 200, host
+        assert ask_as(server, host, "POST", "/api/generate", {"prompt": ""}, Origin="http://" + host) == (400, '{"error": "empty prompt"}'), host
+    status, body = ask_as(server, "localhost:7331", "POST", "/api/generate", HELLO, Origin="http://localhost:7331")
+    assert status == 200 and "Hello from Cursor" in body
+
+
+def test_more_names_can_be_allowed(server, monkeypatch):
+    monkeypatch.setenv("LECTOR_HOSTS", "lector.example.com, My-Laptop:7331")
+    for host in ("lector.example.com", "lector.example.com:443", "my-laptop:9000", "localhost:7331"):
+        assert ask_as(server, host)[0] == 200
+    for host in ("somewhere.example", "x.lector.example.com", "example.com", ""):
+        status, body = ask_as(server, host)
+        assert status == 403 and "LECTOR_HOSTS" in body
+
+
+def test_a_refused_body_is_not_read_as_the_next_request(server):
+    inner = b"GET /api/config HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n"
+    with socket.create_connection(server.server_address, timeout=10) as con:
+        con.sendall(b"POST /api/generate HTTP/1.1\r\nHost: somewhere.example\r\nContent-Length: %d\r\n\r\n" % len(inner) + inner + inner)
+        got = b""
+        while piece := con.recv(65536):
+            got += piece
+    assert got.count(b"HTTP/1.1 ") == 1 and b" 403 " in got.split(b"\r\n")[0] and b"providers" not in got
+
+
+def test_another_page_starts_nothing(server, monkeypatch):
+    """It may send a POST here without reading the answer: no sign-in may begin and nobody's plan may be spent."""
+    begun = []
+    for module, name in ((serve, "run_cursor"), (serve, "run_claude"), (serve, "start_login"), (serve.packs, "take"), (serve.packs, "put_back"), (serve.maps, "install"), (serve.shared, "save"),
+                         (serve.exports, "take")):
+        monkeypatch.setattr(module, name, lambda *_, name=name: begun.append(name))
+    here = f"127.0.0.1:{server.server_address[1]}"
+    for path in ("/api/generate", "/api/login", "/api/packs/take", "/api/packs/back", "/api/map/setup", "/api/settings", "/api/claude/export", "/map/x/mcp", "/nothing"):
+        for origin in ("https://somewhere.example", "null", "http://127.0.0.1:1", "http://[broken"):
+            assert ask_as(server, here, "POST", path, HELLO, Origin=origin) == (403, '{"error": "this request came from another page"}'), (path, origin)
+    assert begun == []
+
+
+def test_a_refused_post_of_another_page_carries_no_second_request(server):
+    here = b"127.0.0.1:%d" % server.server_address[1]
+    inner = b"POST /api/generate HTTP/1.1\r\nHost: " + here + b"\r\nContent-Length: 2\r\n\r\n{}"
+    for head in (b"Content-Length: %d" % len(inner), b"Content-Length: 1", b"Transfer-Encoding: chunked", b"Content-Length: x"):
+        with socket.create_connection(server.server_address, timeout=10) as con:
+            con.sendall(b"POST /api/packs/take HTTP/1.1\r\nHost: " + here + b"\r\nOrigin: https://somewhere.example\r\n" + head + b"\r\n\r\n" + inner)
+            got = b""
+            try:
+                while piece := con.recv(65536):
+                    got += piece
+            except ConnectionResetError:  # closed over bytes that nobody will read
+                pass
+        assert got.count(b"HTTP/1.1 ") <= 1 and b"empty prompt" not in got, head
 
 
 def test_config_pins_cursor_model(server):
@@ -220,14 +325,14 @@ def _claude_line(kind, text, session="sess"):
     return json.dumps({
         "type": kind,
         "sessionId": session,
-        "cwd": "C:/work/eisenberg",
+        "cwd": "C:/work/shop",
         "message": {"role": kind, "content": text if kind == "user" else [{"type": "text", "text": text}]},
     })
 
 
 def test_claude_chats_skip_copies_and_keep_each_session(server, tmp_path, monkeypatch):
     root = tmp_path / "claude"
-    project = root / "C--work-eisenberg"
+    project = root / "C--work-shop"
     project.mkdir(parents=True)
     first = "Please explain the archive cancel flow in this project"
     (project / "sess-old.jsonl").write_text(
@@ -268,7 +373,7 @@ def test_claude_chats_skip_copies_and_keep_each_session(server, tmp_path, monkey
     (meta_dir / "local_desk.json").write_text(json.dumps({
         "cliSessionId": "cli-desk",
         "title": "Desktop session list",
-        "cwd": "C:/work/eisenberg",
+        "cwd": "C:/work/shop",
         "lastActivityAt": 1_700_000_100_000,
     }), encoding="utf-8")
 
@@ -403,7 +508,7 @@ def test_agent_sessions_and_claude_web_chats_are_listed(server, tmp_path, monkey
         "sessionId": "agent-scope-1",
         "title": "Agent UI aesthetic and graphics",
         "updatedAtMs": 1_700_000_200_000,
-        "workspacePaths": ["C:/work/eisenberg"],
+        "workspacePaths": ["C:/work/shop"],
         "latestRootBlobIdHex": root_id,
     }), encoding="utf-8")
 
@@ -476,7 +581,7 @@ def test_grok_cli_sessions_are_listed(server, tmp_path, monkeypatch):
     session.mkdir(parents=True)
     (session / "summary.json").write_text(json.dumps({
         "generated_title": "Pull request analysis plan",
-        "cwd": "C:/work/eisenberg",
+        "cwd": "C:/work/shop",
     }), encoding="utf-8")
     (session / "chat_history.jsonl").write_text(
         json.dumps({"role": "user", "content": "Pull request analysis plan"}) + "\n"
@@ -599,3 +704,34 @@ def test_the_settings_shared_with_the_map(server, tmp_path, monkeypatch):
         urllib.request.urlopen(req, timeout=10)
     assert refused.value.code == 403
     assert json.loads(get(server, "/api/settings")[1])["settings"] == {"look": "grafit"}
+
+
+def test_another_program_on_the_port_is_not_taken_for_lector(tmp_path):
+    class Other(BaseHTTPRequestHandler):
+        said = 404
+
+        def do_GET(self):
+            body = json.dumps({"app": "lector"}).encode()
+            self.send_response(self.said)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Other)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    port = server.server_address[1]
+    env = {**os.environ, "LECTOR_PORT": str(port), "HOME": str(tmp_path), "USERPROFILE": str(tmp_path), "PYTHONIOENCODING": "utf-8"}
+    start = lambda: subprocess.run([sys.executable, str(Path(serve.__file__))], env=env, capture_output=True, text=True, encoding="utf-8", timeout=60)  # noqa: E731
+    try:
+        got = start()
+        assert got.returncode == 1 and f"port {port} is taken" in got.stderr and f"LECTOR_PORT to {port + 1}" in got.stderr
+        assert "Traceback" not in got.stderr and "already running" not in got.stdout
+        Other.said = 200
+        got = start()
+        assert got.returncode == 0 and "already running" in got.stdout
+    finally:
+        server.shutdown()
+        server.server_close()

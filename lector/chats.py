@@ -420,6 +420,9 @@ def _sent_meanwhile(row: dict) -> dict:
     return {**row, "type": "user", "message": {"role": "user", "content": kept.get("prompt")}}
 
 
+ORIGIN = 24
+
+
 class ClaudeTurns:
     """Turns of one Claude Code transcript, fed row by row so a growing file is read once."""
 
@@ -433,6 +436,7 @@ class ClaudeTurns:
         self.begun = ""
         self.folders: list[str] = []
         self.after: object = None
+        self.origin: set[int] = set()  # ids and times of the first rows: a copy of a session keeps them, another session has its own
 
     def _reply(self, row: dict) -> dict:
         if self.current is None:
@@ -466,6 +470,8 @@ class ClaudeTurns:
             self.folders = [folder for folder in self.folders if folder != cwd] + [cwd]
         message = row.get("message") if isinstance(row.get("message"), dict) else {}
         content = message.get("content")
+        if len(self.origin) < ORIGIN:
+            self.origin.update(hash(value) for value in (row.get("uuid"), stamp, message.get("id")) if value and isinstance(value, str))
         if kind == "user":
             if isinstance(content, list) and content and all(
                 isinstance(block, dict) and block.get("type") == "tool_result" for block in content
@@ -692,6 +698,7 @@ def _claude_transcript(path: Path) -> dict:
             "turns": turns,
             "count": turns[-1]["n"] + 1 if turns else 0,
             "marks": [hash((turn["role"], turn.get("text") or "")) for turn in parser.whole()],
+            "origin": frozenset(parser.origin),
             "title": parser.title,
             "stamp": parser.stamp,
             "asked": parser.asked,
@@ -711,7 +718,7 @@ def _claude_summary(path: Path) -> dict:
         del read["turns"]
         return read
 
-    empty = {"count": 0, "marks": [], "title": "", "first": "", "stamp": "", "asked": "", "state": "done", "begun": "", "folders": []}
+    empty = {"count": 0, "marks": [], "origin": frozenset(), "title": "", "first": "", "stamp": "", "asked": "", "state": "done", "begun": "", "folders": []}
     return _remember("claude|" + str(path), [path], make, default=empty)
 
 
@@ -1459,17 +1466,19 @@ def _best_claude_files() -> dict[str, tuple[str, Path]]:
 
 
 def _collapse_claude(items: list[dict]) -> list[dict]:
-    """A resumed session is written into a new file that begins with a copy of the old one. Such a copy is left out;
-    two conversations that only begin with the same words are two conversations."""
+    """A resumed session is written into a new file that begins with a copy of the old one. Such a copy is left out.
+    Two conversations in which the same words were said are two conversations: a copy also has the ids or the times of the
+    old rows. Rows that carry neither are compared by their words alone."""
     ordered = sorted(items, key=lambda item: (len(item.get("_marks") or []), item.get("updated") or ""), reverse=True)
     kept: list[dict] = []
-    begun: dict[int, list[list[int]]] = {}  # by the first mark
+    begun: dict[int, list[tuple[list[int], frozenset]]] = {}  # by the first mark
     for item in ordered:
         marks = item.get("_marks") or []
         if marks:
-            if any(other[: len(marks)] == marks for other in begun.get(marks[0], [])):
+            origin = item.get("_origin") or frozenset()
+            if any(other[: len(marks)] == marks and (not origin or not theirs or origin & theirs) for other, theirs in begun.get(marks[0], [])):
                 continue
-            begun.setdefault(marks[0], []).append(marks)
+            begun.setdefault(marks[0], []).append((marks, origin))
         kept.append(item)
     return kept
 
@@ -3036,6 +3045,7 @@ def _claude_file_item(chat_id: str, project: str, path: Path, desktop: dict) -> 
         "state": _settled(read["state"], _quiet(path)),
         "turns": read["count"],
         "_marks": read["marks"],
+        "_origin": read["origin"],
         **({"archived": True} if meta.get("isArchived") is True else {}),
     }
 

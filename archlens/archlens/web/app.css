@@ -143,6 +143,7 @@ kbd { font: 11px var(--mono); border: 1px solid var(--border2); border-bottom-wi
 #sets::backdrop { background: #0007; }
 #sets header { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; padding: 18px 0 8px; background: inherit; z-index: 1; } #sets h2 { margin: 0; font: var(--f-h2); } #sets header .ib { margin-right: -10px; }
 .set { display: grid; gap: 10px; padding: 14px 0; border-top: 1px solid var(--border); justify-items: start; } .set h3 { margin: 0; font: var(--f-h3); } .set p { margin: 2px 0 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
+.go.due::after { content: ''; width: 9px; height: 9px; margin-left: auto; border-radius: 50%; background: var(--accent, currentColor); }
 .sets-note { margin: 0 0 12px; padding: 10px 14px; background: var(--tint); }
 .accs { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; } .acc { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; } .acc i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--muted); } .acc.on i { background: #3f7a35; border-color: #3f7a35; }
 .sign { padding: 0 0 14px; } .sign p { margin: 0 0 6px; } .sign a { text-decoration: underline; } .sign form { display: flex; gap: 10px; align-items: center; margin-top: 8px; }

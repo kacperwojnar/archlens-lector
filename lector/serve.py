@@ -7,6 +7,7 @@ when that key is set and Claude Code is not signed in. Sign-in starts from the p
 """
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import shutil
@@ -18,17 +19,20 @@ import time
 import urllib.error
 import urllib.request
 from datetime import date
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import chats
 import exports
+import find
 import live
 import maps
 import packs
 import shared
-from signin import (CURSOR_LABEL, CURSOR_MODEL, NAMES, agent_argv, claude_status, cursor_status, find_agent, find_claude, lean, login_view, providers,
+import version
+from hosts import OwnNames, Server
+from signin import (CURSOR_LABEL, CURSOR_MODEL, NAMES, agent_argv, cause, claude_status, cursor_status, find_agent, find_claude, lean, login_view, providers,
                     refused, sign_in_state, start_login, stop, submit_login_code)
 
 ROOT = Path(__file__).resolve().parent
@@ -129,10 +133,15 @@ def usage_of(event: dict) -> dict | None:
 
 
 class GenerateError(Exception):
-    pass
+    """An answer that did not come. It says why in one sentence; passing: the same question may work a moment later."""
+
+    def __init__(self, said: object, name: str = "Claude"):
+        text, self.passing = cause(said, name)
+        super().__init__(text)
 
 
 # How long a program may say nothing at all. While it thinks it reports about once a second, so a longer silence is a hang.
+RETRY_AFTER = float(os.environ.get("LECTOR_RETRY_AFTER") or 1.5)  # seconds before the one more try after a passing failure
 SILENCE = float(os.environ.get("LECTOR_SILENCE") or 120)
 AT_ONCE = ("\n\nA person is waiting in front of the screen and sees nothing until your first characters arrive. Begin the output "
            "immediately with its first line; do not think about the content, drawings or wording before it. Everything you need to "
@@ -254,7 +263,7 @@ def run_cursor(prompt: str, write, cancelled: threading.Event, tell=no_tell) -> 
             elif kind == "result":
                 saw_result = True
                 if event.get("is_error"):
-                    raise GenerateError(str(event.get("result") or event.get("error") or "Cursor returned an error."))
+                    raise GenerateError(str(event.get("result") or event.get("error") or "Cursor returned an error."), "Cursor")
                 final = event.get("result")
                 if isinstance(final, str) and final:
                     if not text:
@@ -279,7 +288,7 @@ def run_cursor(prompt: str, write, cancelled: threading.Event, tell=no_tell) -> 
         raise GenerateError(f"Cursor has said nothing for {SILENCE:.0f} seconds, so Lector stopped it. Try again.")
     if code != 0 and not text:
         detail = "".join(err_chunks).strip() or f"Cursor CLI exited with {code}."
-        raise GenerateError(detail[:400])
+        raise GenerateError(detail, "Cursor")
     if not text:
         raise GenerateError("Cursor returned an empty answer." if saw_result else "Cursor returned no answer.")
     return usage
@@ -414,7 +423,7 @@ def run_claude_cli(prompt: str, tier: str, write, cancelled: threading.Event, te
         if refused("".join(err_chunks)):
             return run_claude_cli(prompt, tier, write, cancelled, tell)
         detail = "".join(err_chunks).strip() or f"Claude Code exited with {code}."
-        raise GenerateError(detail[:400])
+        raise GenerateError(detail)
     if not text:
         raise GenerateError("Claude returned an empty answer.")
     return usage
@@ -490,8 +499,9 @@ def run_claude(prompt: str, tier: str, write, cancelled: threading.Event, tell=n
     return usage
 
 
-class Handler(BaseHTTPRequestHandler):
+class Handler(OwnNames, BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
+    names_from = "LECTOR_HOSTS"
 
     def log_message(self, fmt: str, *args) -> None:
         return
@@ -528,9 +538,6 @@ class Handler(BaseHTTPRequestHandler):
     def take_export(self, name: str) -> None:
         """A file with all conversations from Claude, as the page sends it. It is not kept, only what is in it."""
         self.close_connection = True
-        if self.headers.get("Origin") and urlparse(self.headers["Origin"]).netloc != self.headers.get("Host"):
-            self.send_json(403, {"error": "this request came from another page"})
-            return
         left = int(self.headers.get("Content-Length") or 0)
         if not 0 < left <= EXPORT_MAX:
             self.send_json(413 if left else 400, {"error": "other"})
@@ -570,6 +577,9 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/api/settings":  # the ones archlens keeps to as well
             self.send_json(200, {"ok": True, "settings": shared.load()})
             return
+        if url.path == "/api/version":
+            self.send_json(200, version.view("lector"))
+            return
         if url.path == "/api/live":
             query = parse_qs(url.query)
             source, chat_id = (query.get("source") or [""])[0], (query.get("id") or [""])[0]
@@ -583,6 +593,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         if url.path == "/api/chats":
             self.send_json(200, {"ok": True, "chats": chats.list_chats()})
+            return
+        if url.path == "/api/find":  # what was said, in all conversations
+            self.send_json(200, {"ok": True, **find.search((parse_qs(url.query).get("q") or [""])[0][:200])})
             return
         if url.path == "/api/chat-sources":  # how many conversations come from where, and what could not be read
             self.send_json(200, {"ok": True, "sources": chats.report()})
@@ -644,9 +657,6 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(200, {"ok": True, "login": state})
             return
         if url.path in ("/api/packs/take", "/api/packs/back"):
-            if self.headers.get("Origin") and urlparse(self.headers["Origin"]).netloc != self.headers.get("Host"):
-                self.send_json(403, {"error": "this request came from another page"})
-                return
             try:
                 name = str(json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 4000)) or b"{}").get("id") or "")
                 done = packs.take(name) if url.path.endswith("take") else packs.put_back(name)
@@ -656,9 +666,6 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(200 if done else 404, {"ok": bool(done), "pack": done if isinstance(done, dict) else None})
             return
         if url.path == "/api/settings":
-            if self.headers.get("Origin") and urlparse(self.headers["Origin"]).netloc != self.headers.get("Host"):
-                self.send_json(403, {"error": "this request came from another page"})
-                return
             try:
                 now = shared.save(json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 4000)) or b"{}"))
             except (ValueError, OSError) as exc:
@@ -667,10 +674,15 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(200, {"ok": True, "settings": now})
             return
         if url.path == "/api/map/setup":
-            if self.headers.get("Origin") and urlparse(self.headers["Origin"]).netloc != self.headers.get("Host"):
-                self.send_json(403, {"error": "this request came from another page"})
-                return
             self.send_json(200, {"ok": True, "setup": maps.install()})
+            return
+        if url.path == "/api/update":
+            try:
+                version.update()
+            except (ValueError, OSError) as exc:
+                self.send_json(400, {"error": str(exc)})
+                return
+            self.send_json(200, {"ok": True})
             return
         if url.path == "/api/claude/export":
             self.take_export((parse_qs(url.query).get("name") or [""])[0])
@@ -712,8 +724,12 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             started = True
 
+        spoke = False
+
         def write(piece: str) -> None:
+            nonlocal spoke
             begin()
+            spoke = spoke or not piece.startswith("@@WAIT ")
             try:
                 self.wfile.write(piece.encode("utf-8"))
                 self.wfile.flush()
@@ -731,10 +747,16 @@ class Handler(BaseHTTPRequestHandler):
                 write("@@WAIT " + json.dumps({"on": stage, **more}) + "\n")
 
         try:
-            if provider == "cursor":
-                usage = run_cursor(prompt, write, cancelled, tell)
-            else:
-                usage = run_claude(prompt, tier, write, cancelled, tell)
+            def ask() -> dict:
+                return run_cursor(prompt, write, cancelled, tell) if provider == "cursor" else run_claude(prompt, tier, write, cancelled, tell)
+
+            try:
+                usage = ask()
+            except GenerateError as exc:
+                if not exc.passing or spoke or cancelled.wait(RETRY_AFTER):
+                    raise
+                tell("retry", turn=1, why=str(exc)[:80])  # the program or the way to it stumbled before the first word
+                usage = ask()
             usage["provider"] = provider
             if provider == "cursor":
                 usage["model"] = CURSOR_LABEL
@@ -758,14 +780,34 @@ class Handler(BaseHTTPRequestHandler):
             cancelled.set()
 
 
-def main() -> None:
-    try:  # archlens may have started Lector already; Windows would let two servers share the port
-        with socket.create_connection((HOST, PORT), timeout=1):
-            print(f"Lector is already running: http://{HOST}:{PORT}", flush=True)
-            return
-    except OSError:
+def on_port(port: int) -> str | None:
+    """Which app answers on the port: its name, "" when it does not say, None when nobody listens."""
+    try:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(f"http://{HOST}:{port}/api/version", timeout=3) as r:
+            return str(json.loads(r.read(100_000)).get("app") or "")
+    except urllib.error.HTTPError:
+        return ""
+    except (OSError, ValueError, AttributeError, http.client.HTTPException):
         pass
-    server = ThreadingHTTPServer((HOST, PORT), Handler)
+    try:
+        with socket.create_connection((HOST, port), timeout=1):
+            return ""
+    except OSError:
+        return None
+
+
+def main() -> None:
+    who = on_port(PORT)  # archlens may have started Lector already
+    if who == "lector":
+        print(f"Lector is already running: http://{HOST}:{PORT}", flush=True)
+        return
+    try:
+        if who is not None:
+            raise OSError("something else answers there")
+        server = Server((HOST, PORT), Handler)
+    except OSError as exc:
+        raise SystemExit(f"Lector: port {PORT} is taken, so nothing was started ({exc}).\n"
+                         f"An older Lector may still run there: close it, or run start.py, which replaces it. To use another port, set LECTOR_PORT to {PORT + 1}.") from None
     print(f"Lector: http://{HOST}:{PORT}", flush=True)
     print("Usage source is chosen in the page: Claude or Cursor.", flush=True)
     print("Cursor model: " + CURSOR_LABEL, flush=True)

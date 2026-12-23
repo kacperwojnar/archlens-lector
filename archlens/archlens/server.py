@@ -7,19 +7,20 @@ import os
 import time
 import threading
 import webbrowser
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlparse
 
-from . import drawings, open_lector, projects, shared
+from . import drawings, open_lector, projects, shared, version
 from .agent_tools import Tools
 from .artist import Cancelled, Run
 from .gitscope import GitError, list_branches, list_prs, repo_info
+from .hosts import OwnNames, Server
 from .notes import outbox_add, outbox_pending
 from .usage import UsageError
 from .workspace import LIVE_SCOPES, Workspace, scope_of, worktree_stamp  # noqa: F401  (worktree_stamp and LIVE_SCOPES are imported from here)
 
 WEB = os.path.join(os.path.dirname(__file__), "web")
-STATIC = {"/app.js": "application/javascript", "/board.js": "application/javascript", "/press.js": "application/javascript", "/mind.js": "application/javascript", "/words.js": "application/javascript", "/app.css": "text/css",
+STATIC = {"/app.js": "application/javascript", "/board.js": "application/javascript", "/press.js": "application/javascript", "/mind.js": "application/javascript", "/fresh.js": "application/javascript", "/words.js": "application/javascript", "/app.css": "text/css",
           "/looks.css": "text/css", "/vendor/elk.bundled.js": "application/javascript"}
 MAX_BODY = 2_000_000
 LOOPBACK = {"127.0.0.1", "::1", "localhost"}
@@ -28,12 +29,6 @@ Answer = tuple[int, bytes, str]
 
 def as_json(code: int, obj) -> Answer:
     return code, json.dumps(obj, ensure_ascii=False).encode("utf-8"), "application/json"
-
-
-def same_site(headers) -> bool:
-    """False for a request that another web page sent to this computer."""
-    origin = headers.get("Origin")
-    return not origin or urlparse(origin).netloc == (headers.get("Host") or "")
 
 
 def from_here(handler: BaseHTTPRequestHandler) -> bool:
@@ -90,6 +85,8 @@ class App:
             return as_json(200, config())
         if path == "/api/settings":
             return as_json(200, {"settings": shared.load()})
+        if path == "/api/version":
+            return as_json(200, version.view("archlens"))
         if path == "/api/login":
             from .signin import sign_in_state
             return as_json(200, sign_in_state())
@@ -137,6 +134,9 @@ class App:
             return as_json(200, {"ok": True, "login": state})
         if path == "/api/settings":
             return as_json(200, {"settings": shared.save(item)})
+        if path == "/api/update":
+            version.update()
+            return as_json(200, {"ok": True})
         if path == "/api/chat":
             return self.chat(item)
         if path == "/api/drawings":
@@ -240,8 +240,6 @@ def serve_post(handler: BaseHTTPRequestHandler, app: App, path: str, q: dict[str
         handler.close_connection = True
         return as_json(413, {"error": "request too large"})
     raw = handler.rfile.read(size)
-    if not same_site(handler.headers):
-        return as_json(403, {"error": "this request came from another page"})
     try:
         item = json.loads(raw or b"{}")
         if path != "/api/draw":
@@ -334,10 +332,14 @@ class Site:
         return {"key": projects.key_of(info.root), "name": info.name}
 
 
-def make_handler(app: App):
+def make_handler(app: App, *called: str):
+    """called: names this server has besides the loopback ones, such as the one given to --host."""
     site = Site(app)
 
-    class Handler(BaseHTTPRequestHandler):
+    class Handler(OwnNames, BaseHTTPRequestHandler):
+        names_from = "ARCHLENS_HOSTS"
+        names = called
+
         def log_message(self, fmt, *args):  # quiet: the terminal shows only errors
             return
 
@@ -391,7 +393,11 @@ def serve(repo: str = "", host: str = "127.0.0.1", port: int = 7317, open_browse
             projects.set_default(root)
     except OSError as exc:  # the map works without the list
         print(f"archlens: the list of projects could not be saved: {exc}", flush=True)
-    server = ThreadingHTTPServer((host, port), make_handler(app))
+    try:
+        server = Server((host, port), make_handler(app, host))
+    except OSError as exc:
+        raise SystemExit(f"archlens: port {port} is taken, so nothing was started ({exc}).\n"
+                         f"Another archlens may be open already: http://{host}:{port}/. To run a second one, add --port {port + 1}.") from None
     url = f"http://{host}:{server.server_address[1]}/"
     first = projects.default()
     if first and not projects.same(first, root):

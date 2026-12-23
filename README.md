@@ -40,15 +40,16 @@ slides rarely look alike.
 ![The agent's reply on the left, the scene that explains it on the right](docs/images/lector-world.jpg)
 
 Opened from its local server, Lector shows the conversation you are having with Claude Code or Cursor as it happens:
-what the agent answers, what it is doing now, when it waits for your decision. When a reply is hard to follow, choose
+what the agent answers, what it is doing now, when it waits for your decision. All your conversations are on one list, and one
+search goes through every word said in them. When a reply is hard to follow, choose
 **Explain this** on it, on one paragraph or on a few words. You are taken to a place where the same thing happens in
 front of you, tied to the agent's exact words. [How it works](lector/README.md#conversations-with-agents-live).
 
 - **The answer first**: one sentence you could repeat to somebody, and beside it the one question it leaves open.
 - **A walk with a turn**: each scene has its own landmark, joined to the last one by *but* or *so*. The scene that settles the
   question stays covered until the clues are told.
-- **A map of thoughts**: everything explained keeps its own place on one map. Walk it, connect two thoughts and ask what
-  joins them, or click a question that nobody has asked yet.
+- **A map of thoughts**: everything explained keeps its own place on one map. Walk it, find a thought by a word, see the way
+  that leads from one thought to another, connect two of them and ask what joins them, or keep the whole map as a picture.
 
 ![The map of thoughts: every explanation is a card with its own picture, each branch a country of coloured paper, dotted threads where the same thing comes back](docs/images/lector-tree.jpg)
 
@@ -142,27 +143,34 @@ flowchart LR
 
 ## Quick start
 
-**archlens** (Python 3.10+ and git):
+You need Python 3.10+ and git. Clone this repository, then start both apps in their newest version:
+
+- **Windows**: double-click `start.cmd`. Drop a project's folder on it to open that project on the map.
+- **macOS**: double-click `start.command`.
+- **Any system**, from a terminal:
 
 ```powershell
-cd archlens
-py -m venv .venv
-.venv\Scripts\python -m pip install -e .
-.venv\Scripts\archlens serve C:\path\to\repo
+python start.py
 ```
 
-It opens <http://127.0.0.1:7317>, where you choose the project and what to compare. The project marked as **Default project** opens
-first, also when `archlens serve` gets no path. More in [archlens/README.md](archlens/README.md).
+The map opens at <http://127.0.0.1:7317> and Lector at <http://127.0.0.1:7331>. The first start installs what is needed into
+`archlens/.venv`; later ones take a few seconds. Every start fetches the newest `main` and replaces the older copy of the two apps that
+may still run. It never stops another program, and never touches work of yours that is not in `main`: then it starts
+what the folder holds, and says so.
 
-**Lector** is one HTML page that runs as a Claude artifact, within your Claude plan. To run it locally, and to use a
-Cursor plan or live conversations with agents:
+| command | what it does |
+| --- | --- |
+| `python start.py C:\path\to\repo` | the same, and this project becomes the default one on the map |
+| `python start.py --check` | says what works on this computer and what does not: versions, ports, who is signed in, how many conversations each source gives. It prints no text of any conversation |
+| `python start.py --stop` | stops both |
+| `python start.py --no-fetch` | starts what the folder holds |
 
-```powershell
-python lector/serve.py
-```
+**Settings** in both apps say which version runs. When a newer one is there, **Update** fetches it, starts both apps again and
+refreshes the page. The page also says when the folder already holds newer code than the running program.
 
-It opens at <http://127.0.0.1:7331>, with the map included: the first time it offers to install the parsers. How to publish your own copy and install `/tolearn`:
-[lector/README.md](lector/README.md).
+To run one app alone, see [archlens/README.md](archlens/README.md#install) and [lector/README.md](lector/README.md#running-it).
+Lector also runs without any server, as a Claude artifact within your Claude plan; that page also says how to publish your own copy and
+install `/tolearn`.
 
 ## The look
 
@@ -173,30 +181,36 @@ type and the rules for new pictures are in [docs/collage.md](docs/collage.md).
 ## Repository layout
 
 ```
+start.py                  both apps in their newest version; start.cmd and start.command call it
 archlens/                 the map: Python backend (tree-sitter, git) + vanilla JS viewer (ELK layout)
   archlens/               package: language extractors, git scopes, analyzer, notes, review, MCP, server
     lenses.py             ready ways to look: states, events, roles, one object, the change
     drawings.py, look.py  drawings on the map, each node and arrow checked against the code
     agent_tools.py        21 tools for an agent (MCP), artist.py: the agent that archlens starts to draw
-    projects.py           the projects the page can switch between, and the default one
     signin.py, shared.py  signing in from the page and the common settings, both shared with Lector
+    hosts.py              the server of both apps, and which requests it answers, shared with Lector
+    version.py            which version runs and whether there is a newer one, shared with Lector
+    projects.py           the projects the page can switch between, and the default one
   archlens/web/           the viewer: index.html, app.js, app.css, vendored ELK
     words.js              every text of the page in Polish and English
     board.js              lenses and drawings over the map
-    press.js              the printing press of Collage: 75 figures, 12 inks, printed diagrams
+    press.js              the printing press of Collage: 155 figures, 12 inks, printed diagrams
     mind.js               the map of thoughts, for a change in archlens and for a conversation in Lector
+    fresh.js              the version in Settings and the update, in both apps
     looks.css             Collage and the side looks
   tests/                  pytest suite
   .claude/commands/       /explain-changes, /explain-in-chat, /review-changes and /to-lector for Claude Code
 lector/
   index.html              the whole Lector app (one file, published as a Claude artifact)
-  sync_press.py           copies press.js, mind.js, signin.py and shared.py from archlens after an edit
+  sync_press.py           copies what both apps share from archlens after an edit
   serve.py                local server: Claude or Cursor as the usage source
   chats.py, live.py       read conversations from Claude Code, Cursor and claude.ai, and stream the open one
+  find.py                 the search in every word of every conversation
   kept.py, exports.py     keep claude.ai conversations whole, and take them from the file of Claude's Export data
   maps.py, packs.py       the archlens map beside a conversation, and what is sent from the map
   tolearn/                the /tolearn skill as a Claude plugin
   tests/                  pytest suite
+e2e/                      both apps in a real browser, on an invented computer with invented conversations
 docs/collage.md           the look: inks, type, motion, how to add a picture
 docs/images/              pictures used in the READMEs
 ```
@@ -217,8 +231,9 @@ docs/images/              pictures used in the READMEs
 
 ## Status
 
-Both are working tools, tested on real projects (C#, TypeScript, Python), and both have a pytest suite. Neither has a
-build step. archlens reads code syntactically with tree-sitter, not with a compiler: calls through dynamic dispatch or
+Both are working tools, tested on real projects (C#, TypeScript, Python). Neither has a build step. Every push runs the tests of
+both on Linux, Windows and macOS, starts them from nothing with `start.py`, and opens them in a browser. One of the tests
+keeps keys, home folders and private conversations out of the repository. archlens reads code syntactically with tree-sitter, not with a compiler: calls through dynamic dispatch or
 into frameworks are listed as external.
 
 ## Licenses

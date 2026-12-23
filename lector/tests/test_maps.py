@@ -191,7 +191,7 @@ def test_edits_and_words_find_their_place(talk, repo, tmp_path):
 
 
 @parsers
-def test_the_map_is_served_beside_the_conversation(talk, repo):
+def test_the_map_is_served_beside_the_conversation(talk, repo, monkeypatch):
     chat = talk((repo / "order.py", CANCEL))
     server = ThreadingHTTPServer(("127.0.0.1", 0), serve.Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -217,6 +217,12 @@ def test_the_map_is_served_beside_the_conversation(talk, repo):
         assert "draw_on_map" in ask(base + "/mcp", tools)[1]
         assert ask(base + "/mcp", tools, Origin="https://somewhere.example")[0] == 403
         assert ask("/api/map/setup", {}, Origin="https://somewhere.example")[0] == 403
+        rebound = {"Host": "somewhere.example:7331", "Origin": "http://somewhere.example:7331"}
+        for path, body in ((base + "/", None), (base + "/api/model?scope=worktree", None), (f"/api/changed?source=claude&id={chat}", None), (base + "/mcp", tools)):
+            assert ask(path, body, **rebound)[0] == 403
+            assert ask(path, body, Host="localhost:7331", Origin="http://localhost:7331")[0] == 200
+        monkeypatch.setenv("LECTOR_HOSTS", "somewhere.example")  # one list for Lector and the map in it
+        assert ask(base + "/api/model?scope=worktree", **rebound)[0] == 200 and "draw_on_map" in ask(base + "/mcp", tools, **rebound)[1]
         assert ask("/map/nothing/api/model")[0] == 404
         assert ask(f"/api/chats/claude/{chat}")[1].count("self.state") == 0
         assert [file["path"] for file in json.loads(ask(f"/api/changed?source=claude&id={chat}")[1])["files"]] == ["order.py"]

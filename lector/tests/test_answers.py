@@ -19,6 +19,9 @@ mode = %r
 if mode == "old" and "--safe-mode" in sys.argv: sys.exit("error: unknown option '--safe-mode'")
 out(type="system", subtype="init")
 if mode == "hang": time.sleep(60)
+if mode.startswith("stumbles"):
+    seen = open(__file__ + ".seen", "a+"); seen.write("x"); seen.seek(0)
+    if mode == "stumbles always" or seen.read() == "x": sys.exit("API Error: Connection error.")
 out(type="system", subtype="api_retry", attempt=2, error="overloaded")
 out(type="system", subtype="thinking_tokens")
 out(type="stream_event", event={"type": "content_block_delta", "delta": {"type": "text_delta", "text": "Hello"}})
@@ -77,4 +80,15 @@ def test_the_stages_and_the_error_travel_beside_the_text(server, claude, monkeyp
     status, body = post(server, "/api/generate", {"prompt": "Say hello", "provider": "claude"})
     lines = body.splitlines()
     assert status == 200 and json.loads(lines[0][len("@@WAIT "):]) == {"on": "start"}
-    assert "Hello" in lines and json.loads(lines[-1][len("@@ERROR "):]) == {"error": "Usage limit reached"}
+    assert "Hello" in lines and json.loads(lines[-1][len("@@ERROR "):]) == {"error": "Usage limit reached. Try again in a while."}
+
+
+@pytest.mark.parametrize("mode, last", [("stumbles", "Hello"), ("stumbles always", '@@ERROR {"error": "The model could not be reached. Check the internet connection."}')])
+def test_an_answer_that_never_began_is_asked_for_once_more(server, claude, monkeypatch, tmp_path, mode, last):  # noqa: F811
+    claude(mode)
+    monkeypatch.setattr(serve, "RETRY_AFTER", 0.01)
+    monkeypatch.setattr(serve, "claude_status", lambda: {"signedIn": True})
+    monkeypatch.setattr(serve, "find_claude", lambda: os.environ["LECTOR_CLAUDE"])
+    lines = [line for line in post(server, "/api/generate", {"prompt": "Say hello", "provider": "claude"})[1].splitlines() if line and not line.startswith("@@USAGE")]
+    assert lines[-1] == last and any('"turn": 1' in line for line in lines)
+    assert (tmp_path / "fake.py.seen").read_text() == "xx"
