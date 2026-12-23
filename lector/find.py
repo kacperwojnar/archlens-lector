@@ -9,6 +9,7 @@ from __future__ import annotations
 import os
 import sqlite3
 import threading
+import time
 import unicodedata
 from pathlib import Path
 
@@ -19,11 +20,13 @@ WAIT = 1.2  # a search waits this long for the reading before it answers with wh
 MOST = 200  # conversations with a quotation in one answer
 AROUND = 60  # letters shown on each side of what was found
 LETTERS = 60_000  # of one turn; pasted files can be much longer
+AGAIN = 60.0  # seconds after which a store that failed is tried again
 VERSION = 1
 
 _lock = threading.Lock()
 _reading: threading.Thread | None = None
 _left = 0
+_failed = -1e9
 _more = threading.Condition()
 
 
@@ -104,7 +107,7 @@ def _put(con: sqlite3.Connection, key: str, stamp: str, turns: list[dict]) -> No
 
 
 def _read(items: list[dict]) -> None:
-    global _left, _reading
+    global _left, _reading, _failed
     con = None
     try:
         con = _open()
@@ -116,8 +119,8 @@ def _read(items: list[dict]) -> None:
             _put(con, _key(item), _stamp(item), turns)
             with _more:
                 _left = len(items) - number - 1
-                _more.notify_all()
-    except sqlite3.Error as exc:
+    except sqlite3.Error as exc:  # a full disk, a broken file: answer with what there is, and try again in a while
+        _failed = time.monotonic()
         chats._note("search|" + str(place() or ""), exc)
     finally:
         if con is not None:
@@ -127,13 +130,14 @@ def _read(items: list[dict]) -> None:
             _more.notify_all()
 
 
-def catch_up(items: list[dict]) -> None:
-    """Starts reading what is new or has changed since the last search. Gone conversations are forgotten."""
+def catch_up(items: list[dict]) -> bool:
+    """Starts reading what is new or has changed since the last search. True when there is nothing to wait for.
+    Gone conversations are forgotten."""
     global _reading, _left
     with _lock:
         with _more:
             if _reading is not None:
-                return
+                return False
         con = _open()
         try:
             known = dict(con.execute("SELECT key, stamp FROM talks"))
@@ -146,11 +150,23 @@ def catch_up(items: list[dict]) -> None:
         finally:
             con.close()
         new = [item for item in items if not item.get("bare") and known.get(_key(item)) != _stamp(item)]
-        if new:
-            with _more:
-                _left = len(new)
-                _reading = threading.Thread(target=_read, args=(new,), daemon=True)
-                _reading.start()
+        if not new or time.monotonic() - _failed < AGAIN:
+            return True
+        with _more:
+            _left = len(new)
+            _reading = threading.Thread(target=_read, args=(new,), daemon=True)
+            _reading.start()
+        return False
+
+
+def _wait(items: list[dict], wait: float) -> int:
+    """How many conversations are still to be read when the waiting is over."""
+    until = time.monotonic() + wait
+    while not catch_up(items):
+        with _more:
+            if not _more.wait_for(lambda: _reading is None, max(0.0, until - time.monotonic())):
+                return max(1, _left)
+    return 0
 
 
 def _quote(text: str, folded: str, words: list[str]) -> dict:
@@ -176,12 +192,10 @@ def search(query: str, items: list[dict] | None = None, wait: float = WAIT) -> d
     """{"found": {"source|id": {"n", "id", "role", "count", "before", "match", "after"}}, "left": conversations still to be read}"""
     words = [fold(word) for word in query.split()][:8]
     items = chats.list_chats(watching=True) if items is None else items
-    catch_up(items)  # also for an empty query: the page asks so when the person goes to the search field
-    if len("".join(words)) < 2:
+    if len("".join(words)) < 2:  # the page asks so when the person goes to the search field: the reading starts before the first letter
+        catch_up(items)
         return {"found": {}, "left": _left}
-    with _more:
-        _more.wait_for(lambda: _left == 0, wait)
-        left = _left
+    left = _wait(items, wait)
     con = _open()
     try:
         keys: set[str] | None = None

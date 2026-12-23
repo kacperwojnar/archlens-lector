@@ -96,7 +96,7 @@ def test_a_long_reading_answers_with_what_is_there_so_far(computer, monkeypatch)
 def test_every_conversation_is_named_even_when_there_are_too_many_to_quote(computer, monkeypatch):
     monkeypatch.setattr(find, "MOST", 1)
     for n in range(3):
-        talk(computer, f"c{n}", "A word", "The lighthouse.", hours=n)
+        talk(computer, f"c{n}", f"A word {n}", "The lighthouse.", hours=n)
     got = look("lighthouse")["found"]
     assert len(got) == 3 and [bool(hit["match"]) for hit in got.values()] == [True, False, False]
 
