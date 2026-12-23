@@ -114,12 +114,21 @@ This part needs the local server, because it reads the files that Claude Code, C
 only reads them. Lector never types into your agent's session.
 
 **The conversation**
-- The list on the left has all your conversations: Claude Code (CLI and desktop), Cursor (editor, agent and CLI) and claude.ai.
-  A resumed session is shown once. Subagent logs, tool dumps and the requests of Lector and archlens stay out. You can
-  search it and filter by source, project and time.
+- The list on the left has all your conversations: Claude Code (CLI and desktop, Cowork), Cursor (editor, the older chat panel,
+  agent, CLI and cloud) and claude.ai, archived ones too. The list says how many there are from each, and it scrolls to the
+  last one. You can search it and filter by source, project and time.
+- Left out are only what nobody wrote as a conversation: subagent logs, empty "new chats", and the requests of Lector and
+  archlens. A session that was resumed is shown once, when the older file is a whole copy of the beginning of the newer one.
+- A file or database that cannot be read never hides the others. The list says so under the numbers, with the place and why,
+  and keeps what it had read from it before.
+- Claude Code deletes transcripts after 30 days (its setting `cleanupPeriodDays`). Such a conversation is still listed, with
+  the questions you asked, which Claude Code keeps in `history.jsonl`.
+- `python lector/chats.py` prints how many conversations each source gives and what could not be read. It prints no text
+  of any of them.
 - The whole conversation is there, also what you sent while the agent was working. Scroll up to go back to its beginning.
-- Of a claude.ai conversation the browser or the Claude app often keeps only the title. **Load whole Claude conversations** below
-  the list, also in *Settings*, gets the text of all of them (see below).
+- Of a claude.ai conversation the browser or the Claude app often keeps only the title. **Open in Claude** beside it loads it
+  there, and its text then shows up in Lector by itself. All of them at once come from a file from Claude (see below).
+- Claude Code sessions that run in the cloud (claude.ai/code) are not written to your computer, so they are not listed.
 - Cursor's cloud agents keep their text in Cursor's cloud. They are in the list too, marked *title only*.
 - What you write to the agent and what it answers appear here, usually within half a second. While it works you see what
   it is doing (reading, writing, running a command) and for how long, and a bell when it **waits for your decision**.
@@ -502,7 +511,7 @@ Inside Claude, **Claude** uses your Claude plan's limits like ordinary messages:
 | --- | --- |
 | lessons (`trees/<id>` and `trees/<id>/nodes/<node>`), projects (`projects/<id>`), inbox (`inbox/<id>`) | the artifact's database, readable and writable only by you |
 | project code | this browser's IndexedDB; never stored in the database |
-| conversations with agents | read from the files of Claude Code and Cursor on your computer, never copied or changed |
+| conversations with agents | read from the files of Claude Code, the Claude app and Cursor on your computer, never copied or changed |
 | conversations from claude.ai | `~/.lector/claude-chats.db` on your computer, once their text was read from the browser or from Claude's export. A chat that you delete in Claude stays there; delete the file to forget them all |
 | explanations of conversations and their trees | this browser's `localStorage` (the 40 newest conversations); when Lector runs as an artifact, its database |
 | drawings on the map | `.git/archlens/drawings` of the repository, and the conversation's tree |

@@ -31,7 +31,8 @@ def changed_from(old: list[dict], new: list[dict]) -> int:
 def stream(source: str, chat_id: str, send, sleep=time.sleep) -> None:
     """Send events until send() fails because the page went away.
 
-    chats: {"chats": [...]}, the whole list, whenever it changes.
+    chats: {"chats": [...], "whole": bool, "problems": [...]}, the list, whenever it changes. Not whole while
+        sources are still being read for the first time. problems: places that could not be read.
     chat: {"id", "source", "title", "project", "state", "from": n, "total": n, "turns": [...]}; the turns
           from number "from" on replace what the page holds. The first one carries the whole window.
     state: {"state": ...}, when only what the agent is doing has changed.
@@ -51,13 +52,20 @@ def stream(source: str, chat_id: str, send, sleep=time.sleep) -> None:
     def look() -> None:
         nonlocal turns, state
         assert watch is not None
-        chat = watch.read()
+        try:
+            chat = watch.read()
+        except Exception as exc:  # one conversation that cannot be read does not stop the list
+            chats._note(f"open|{source}/{chat_id}", exc)
+            chat = None
         if chat is None:
             if turns is None:
                 turns = []
                 send("gone", {})
                 return
-            now = watch.state()
+            try:
+                now = watch.state()
+            except Exception:
+                now = ""
             if now and now != state:
                 state = now
                 send("state", {"state": state})
@@ -84,6 +92,14 @@ def stream(source: str, chat_id: str, send, sleep=time.sleep) -> None:
             "turns": chats.bare([turn for turn in turns if start >= 0 and turn["n"] >= start]),
         })
 
+    def tell(rows: list[dict], everything: bool) -> None:
+        nonlocal listed, told
+        troubles = chats.problems()
+        text = json.dumps([rows, troubles], sort_keys=True)
+        if text != listed or everything != told:  # the page also has to know that nothing more is coming
+            listed, told = text, everything
+            send("chats", {"chats": rows, "whole": everything, "problems": troubles})
+
     while True:
         if watch:
             look()
@@ -93,13 +109,9 @@ def stream(source: str, chat_id: str, send, sleep=time.sleep) -> None:
             send("export", shown)
         now = time.monotonic()
         if now - list_at >= LIST_EVERY:
-            # The first list leaves out slow sources, so the page has something to show at once.
-            rows = chats.list_chats(watching=True, quick=not whole)
-            text = json.dumps(rows, sort_keys=True)
-            if text != listed or whole != told:  # the page also has to know that nothing more is coming
-                listed, told = text, whole
-                send("chats", {"chats": rows, "whole": whole})
-            list_at = 0.0 if not whole else time.monotonic()
+            # The first time the page is sent what is there after each source, so nothing waits for the slowest one.
+            tell(chats.list_chats(watching=True, each=None if whole else lambda rows: tell(rows, False)), True)
+            list_at = time.monotonic()
             whole = True
         if time.monotonic() - ping_at >= PING_EVERY:
             ping_at = time.monotonic()

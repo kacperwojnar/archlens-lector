@@ -343,17 +343,6 @@ def _title(turns: list[dict], fallback: str) -> str:
     return shown
 
 
-def _user_texts(turns: list[dict]) -> list[str]:
-    texts = []
-    for turn in turns:
-        if turn.get("role") != "user" or not turn.get("text"):
-            continue
-        line = " ".join(str(turn["text"]).split())
-        if line and not SKIP_TITLE.search(line):
-            texts.append(line)
-    return texts
-
-
 def _new_reply() -> dict:
     return {"role": "assistant", "text": "", "tools": [], "parts": []}
 
@@ -624,17 +613,69 @@ def _stat_key(*paths: Path) -> tuple:
     return tuple(key)
 
 
-def _remember(name: str, paths: list[Path], make):
-    """The value made from these files, made again only after one of them changed."""
+_trouble: dict[str, str] = {}  # what could not be read the last time: "source|place" -> why
+
+
+def _note(name: str, exc: BaseException | None) -> None:
+    if exc is None:
+        _trouble.pop(name, None)
+    else:
+        _trouble[name] = f"{type(exc).__name__}: {exc}"[:300]
+
+
+def problems() -> list[dict]:
+    """Places that hold conversations and could not be read."""
+    out: dict[str, dict] = {}
+    for name, why in sorted(_trouble.items()):
+        source, _, place = name.partition("|")
+        out.setdefault(place or source, {"source": source, "place": place, "why": why})  # one broken file is one problem
+    return list(out.values())
+
+
+def _remember(name: str, paths: list[Path], make, default=None, age: float = 0.0):
+    """The value made from these files, made again only after one of them changed (or, with age, when it is that old:
+    Windows can write into a database without moving its time). When making it fails, because a program is writing
+    just now or a file is damaged, what was read before stays and the failure is noted."""
     key = _stat_key(*paths)
     with _files_lock:
         known = _memo.get(name)
-        if known and known[0] == key:
+        if known and known[0] == key and not (age and time.monotonic() - _made.get(name, 0.0) > age):
             return known[1]
-    value = make()
+    try:
+        value = make()
+    except Exception as exc:  # one file never takes the others with it
+        _note(name, exc)
+        return known[1] if known else default
+    _note(name, None)
     with _files_lock:
         _memo[name] = (key, value)
+        _made[name] = time.monotonic()
     return value
+
+
+_made: dict[str, float] = {}
+DB_AGE = 30.0
+
+
+def _sql(db: Path, table: str, query: str, args: tuple = ()) -> list[tuple]:
+    """The rows of a query on one table; none when the database has no such table. Raises when it cannot be read now."""
+    con = sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True, timeout=3)
+    try:
+        con.execute("PRAGMA query_only=ON")
+        if not con.execute("SELECT 1 FROM sqlite_master WHERE name = ?", (table,)).fetchone():
+            return []
+        return con.execute(query, args).fetchall()
+    finally:
+        con.close()
+
+
+def _per_db(source: str, dbs: list[Path], read) -> list[dict]:
+    """What read() finds in each database, each read again only after it changed."""
+    items: list[dict] = []
+    for db in dbs:
+        if db.is_file():
+            items.extend(_remember(f"{source}|{db}", _wal(db), lambda db=db: read(db), default=[], age=DB_AGE))
+    return items
 
 
 def _claude_transcript(path: Path) -> dict:
@@ -650,7 +691,7 @@ def _claude_transcript(path: Path) -> dict:
         return {
             "turns": turns,
             "count": turns[-1]["n"] + 1 if turns else 0,
-            "users": _user_texts(parser.whole()),
+            "marks": [hash((turn["role"], turn.get("text") or "")) for turn in parser.whole()],
             "title": parser.title,
             "stamp": parser.stamp,
             "asked": parser.asked,
@@ -665,12 +706,13 @@ def _claude_summary(path: Path) -> dict:
 
     def make() -> dict:
         read = _claude_transcript(path)
-        users = read["users"]
-        read["first"] = next((line for line in map(_display_title, users) if line), "")
+        said = (turn["text"] for turn in read["turns"] if turn["role"] == "user" and turn.get("text"))
+        read["first"] = next((line for line in (_display_title(text) for text in said) if line and not SKIP_TITLE.search(line)), "")
         del read["turns"]
         return read
 
-    return _remember("claude|" + str(path), [path], make)
+    empty = {"count": 0, "marks": [], "title": "", "first": "", "stamp": "", "asked": "", "state": "done", "begun": "", "folders": []}
+    return _remember("claude|" + str(path), [path], make, default=empty)
 
 
 def _quiet(path: Path) -> float:
@@ -857,43 +899,133 @@ def _turns_from_composer(con: sqlite3.Connection, chat_id: str, data: dict) -> l
     return _filled(turns)
 
 
-def _ide_chats() -> list[dict]:
-    items = []
-    seen = set()
-    for db in cursor_dbs():
+_composer_memo: dict[tuple[str, str], tuple[int, dict | None]] = {}  # a conversation that did not change is not parsed again
+
+
+def _workspace_name(db: Path) -> str:
+    """The project a database of one Cursor workspace belongs to."""
+    try:
+        data = json.loads((db.parent / "workspace.json").read_text(encoding="utf-8"))
+        place = str(data.get("folder") or data.get("workspace") or "")
+    except (OSError, ValueError, AttributeError):
+        return ""
+    return _leaf(url2pathname(urlparse(place).path) if place.startswith("file:") else place).removesuffix(".code-workspace")
+
+
+def _ide_item(db: Path, chat_id: str, data: dict) -> dict | None:
+    headers = data.get("fullConversationHeadersOnly")
+    legacy = data.get("conversationMap")
+    count = len(headers) if isinstance(headers, list) else 0
+    count = count or (len(legacy) if isinstance(legacy, dict) else 0)
+    title = _display_title(data.get("name") if isinstance(data.get("name"), str) else "")
+    if not title and count:
         con = _open_db(db)
-        if con is None:
+        if con is not None:
+            try:
+                turns = _turns_from_composer(con, chat_id, data)
+            finally:
+                con.close()
+            title, count = _title(turns, ""), len(turns)
+    if not title and not count:
+        return None  # a "new chat" nobody wrote in
+    item = {
+        "id": chat_id,
+        "source": "cursor",
+        "project": _workspace_name(db) or "Cursor",
+        "title": title,
+        "updated": _ms_iso(data.get("lastUpdatedAt") or data.get("createdAt")),
+        "turns": count,
+        "kind": "ide",
+        "db": str(db),
+    }
+    if data.get("isArchived") is True:
+        item["archived"] = True
+    return item
+
+
+def _ide_db(db: Path) -> list[dict]:
+    # a range of keys uses the index; LIKE would walk through every message of a database of many gigabytes
+    rows = _sql(db, "cursorDiskKV", "SELECT key, value FROM cursorDiskKV WHERE key >= 'composerData:' AND key < 'composerData;'")
+    items = []
+    for key, value in rows:
+        chat_id = str(key).split(":", 1)[-1]
+        if not ID_RE.match(chat_id) or chat_id.startswith("task-"):
             continue
-        try:
-            for chat_id, data in _composer_rows(con):
-                if chat_id in seen:
-                    continue
-                seen.add(chat_id)
-                headers = data.get("fullConversationHeadersOnly")
-                count = len(headers) if isinstance(headers, list) else 0
-                name = data.get("name") if isinstance(data.get("name"), str) else ""
-                title = _display_title(name)
-                turns = []
-                if not title and count:
-                    turns = _turns_from_composer(con, chat_id, data)
-                    title = _title(turns, "")
-                    count = len(turns) or count
-                if not title:
-                    continue
-                updated = _ms_iso(data.get("lastUpdatedAt") or data.get("createdAt"))
-                items.append({
-                    "id": chat_id,
-                    "source": "cursor",
-                    "project": "Cursor",
-                    "title": title,
-                    "updated": updated,
-                    "turns": count,
-                    "kind": "ide",
-                    "db": str(db),
-                })
-        finally:
-            con.close()
+        mark = hash(value)
+        known = _composer_memo.get((str(db), chat_id))
+        if known and known[0] == mark:
+            item = known[1]
+        else:
+            data = _json_value(value)
+            try:
+                item = _ide_item(db, chat_id, data) if data else None
+            except Exception as exc:
+                _note(f"ide|{db}#{chat_id}", exc)
+                continue
+            _composer_memo[(str(db), chat_id)] = (mark, item)
+        if item:
+            items.append(item)
     return items
+
+
+def _ide_chats() -> list[dict]:
+    return _per_db("ide", cursor_dbs(), _ide_db)
+
+
+# The chat panel of Cursor before the composer kept its conversations in one entry of each workspace.
+PANEL_KEY = "workbench.panel.aichat.view.aichat.chatdata"
+
+
+def _panel_turns(tab: dict) -> list[dict]:
+    turns: list[dict] = []
+    for bubble in tab.get("bubbles") or []:
+        if not isinstance(bubble, dict):
+            continue
+        text = next((bubble[key] for key in ("text", "rawText") if isinstance(bubble.get(key), str) and bubble[key].strip()), "")
+        if bubble.get("type") == "user":
+            if _clean_user(text):
+                _push_user(turns, _clean_user(text))
+        elif bubble.get("type") == "ai" and text:
+            _push_reply(turns, text, [])
+    return _filled(turns)
+
+
+def _panel_tabs(db: Path) -> list[dict]:
+    items = []
+    for (value,) in _sql(db, "ItemTable", "SELECT value FROM ItemTable WHERE key = ?", (PANEL_KEY,)):
+        data = _json_value(value) or {}
+        for tab in data.get("tabs") or []:
+            chat_id = str(tab.get("tabId") or "") if isinstance(tab, dict) else ""
+            if not ID_RE.match(chat_id):
+                continue
+            turns = _panel_turns(tab)
+            if not turns:
+                continue
+            items.append({
+                "id": chat_id,
+                "source": "cursor",
+                "project": _workspace_name(db) or "Cursor",
+                "title": _display_title(tab.get("chatTitle") if isinstance(tab.get("chatTitle"), str) else "") or _title(turns, ""),
+                "updated": _ms_iso(tab.get("lastSendTime")) or _mtime(db),
+                "turns": len(turns),
+                "db": str(db),
+            })
+    return items
+
+
+def _panel_chats() -> list[dict]:
+    return _per_db("panel", cursor_dbs(), _panel_tabs)
+
+
+def _read_panel(chat_id: str) -> dict | None:
+    for item in _panel_chats():
+        if item["id"] != chat_id:
+            continue
+        for (value,) in _sql(Path(item["db"]), "ItemTable", "SELECT value FROM ItemTable WHERE key = ?", (PANEL_KEY,)):
+            for tab in (_json_value(value) or {}).get("tabs") or []:
+                if isinstance(tab, dict) and str(tab.get("tabId") or "") == chat_id:
+                    return {**{key: item[key] for key in ("id", "source", "project", "title", "updated")}, "turns": _panel_turns(tab)}
+    return None
 
 
 def _wal(db: Path) -> list[Path]:
@@ -966,20 +1098,8 @@ def _cli_meta(session: Path) -> dict:
 
 
 def _cli_turns(session: Path) -> list[dict]:
-    db = session / "store.db"
-    con = _open_db(db)
-    if con is None:
-        return []
     turns: list[dict] = []
-    try:
-        if "blobs" not in _tables(con):
-            return []
-        rows = con.execute("SELECT data FROM blobs").fetchall()
-    except sqlite3.Error:
-        return []
-    finally:
-        con.close()
-    for (raw,) in rows:
+    for (raw,) in _sql(session / "store.db", "blobs", "SELECT data FROM blobs"):
         data = _json_value(raw)
         if not data:
             continue
@@ -1109,41 +1229,128 @@ def _index_entries(project: Path) -> dict[str, dict]:
     return found
 
 
+def _desktop_files() -> list[Path]:
+    """The descriptions the Claude app keeps of its sessions: of Code and of Cowork."""
+    found: list[Path] = []
+    for root in claude_desktop_roots():
+        if root.is_dir():
+            for pattern in ("local_*.json", "*/local_*.json", "*/*/local_*.json"):
+                try:
+                    found.extend(root.glob(pattern))
+                except OSError:
+                    pass
+    return found
+
+
+def _desktop_entry(path: Path) -> dict:
+    def make() -> dict:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+
+    return _remember(f"desktop|{path}", [path], make, default={})
+
+
 def _desktop_meta() -> dict[str, dict]:
     found: dict[str, dict] = {}
-    for root in claude_desktop_roots():
-        if root.name != "claude-code-sessions" or not root.is_dir():
-            continue
-        for folder in _walk_dirs(root):
-            try:
-                files = list(folder.glob("local_*.json"))
-            except OSError:
-                continue
-            for path in files:
-                try:
-                    data = json.loads(path.read_text(encoding="utf-8"))
-                except (OSError, json.JSONDecodeError):
-                    continue
-                if not isinstance(data, dict):
-                    continue
-                cli_id = str(data.get("cliSessionId") or "")
-                if not ID_RE.match(cli_id):
-                    continue
-                found[cli_id] = data
-        try:
-            direct = list(root.glob("local_*.json"))
-        except OSError:
-            direct = []
-        for path in direct:
-            try:
-                data = json.loads(path.read_text(encoding="utf-8"))
-            except (OSError, json.JSONDecodeError):
-                continue
-            if isinstance(data, dict):
-                cli_id = str(data.get("cliSessionId") or "")
-                if ID_RE.match(cli_id):
-                    found[cli_id] = data
+    for path in _desktop_files():
+        data = _desktop_entry(path)
+        cli_id = str(data.get("cliSessionId") or "")
+        if ID_RE.match(cli_id):
+            found[cli_id] = data
     return found
+
+
+# A session of the Claude app whose transcript is nowhere else: Cowork keeps its own record beside the description.
+def _audit_turns(path: Path) -> list[dict]:
+    parser = ClaudeTurns()
+    for row in _read_lines(path):
+        parser.feed({**row, "timestamp": row.get("timestamp") or row.get("_audit_timestamp")})
+    return parser.result()
+
+
+def _cowork_sessions(known: set[str]) -> list[tuple[dict, list[dict]]]:
+    found: dict[str, tuple[dict, list[dict]]] = {}
+    for path in _desktop_files():
+        meta = _desktop_entry(path)
+        cli_id = str(meta.get("cliSessionId") or "")
+        chat_id = cli_id or path.stem
+        if not ID_RE.match(chat_id) or chat_id in known or chat_id in found:
+            continue
+        audit = path.with_suffix("") / "audit.jsonl"
+        turns = _remember(f"cowork|{audit}", [audit], lambda: _audit_turns(audit), default=[]) if audit.is_file() else []
+        said = next((meta[key] for key in ("title", "initialMessage") if isinstance(meta.get(key), str) and meta[key].strip()), "")
+        if not said and not turns:
+            continue
+        cwd = next((meta[key] for key in ("originCwd", "cwd") if isinstance(meta.get(key), str) and meta[key].strip()), "")
+        found[chat_id] = ({
+            "id": chat_id,
+            "source": "claude",
+            "project": _leaf(cwd) or "Claude",
+            "title": _display_title(said) or _title(turns, ""),
+            "updated": _ms_iso(meta.get("lastActivityAt") or meta.get("createdAt")) or _mtime(path),
+            "turns": len(turns),
+            **({"archived": True} if meta.get("isArchived") is True else {}),
+        }, turns)
+    return list(found.values())
+
+
+def _cowork_chats() -> list[dict]:
+    return [item for item, _ in _cowork_sessions(set(_best_claude_files()))]
+
+
+def _read_cowork(chat_id: str) -> dict | None:
+    for item, turns in _cowork_sessions(set()):
+        if item["id"] == chat_id:
+            return {**item, "turns": [dict(turn) for turn in turns]}
+    return None
+
+
+# Claude Code deletes transcripts after a month (the setting cleanupPeriodDays). Its history.jsonl keeps every question
+# ever typed, so a conversation whose transcript is gone is still listed, with the questions that are left of it.
+def _history_file(path: Path) -> dict[str, dict]:
+    found: dict[str, dict] = {}
+    for row in _read_lines(path):
+        chat_id, said = str(row.get("sessionId") or ""), row.get("display")
+        if not ID_RE.match(chat_id) or not isinstance(said, str) or not said.strip() or said.startswith("/") and " " not in said.strip():
+            continue
+        session = found.setdefault(chat_id, {"project": str(row.get("project") or ""), "turns": []})
+        _push_user(session["turns"], said.strip(), at=_ms_iso(row.get("timestamp")))
+    return found
+
+
+def _history_sessions() -> dict[str, dict]:
+    found: dict[str, dict] = {}
+    for root in claude_project_roots():
+        path = root.parent / "history.jsonl"
+        if path.is_file():
+            found.update(_remember(f"history|{path}", [path], lambda: _history_file(path), default={}))
+    return found
+
+
+def _history_item(chat_id: str, session: dict) -> dict:
+    turns = session["turns"]
+    return {
+        "id": chat_id,
+        "source": "claude",
+        "project": _leaf(session["project"]) or "Claude Code",
+        "title": _title(turns, ""),
+        "updated": turns[-1].get("at") or "",
+        "turns": len(turns),
+        "prompts": True,
+    }
+
+
+def _history_chats() -> list[dict]:
+    known = set(_best_claude_files())
+    return [_history_item(chat_id, session) for chat_id, session in _history_sessions().items()
+            if chat_id not in known and not _own(session["project"])]
+
+
+def _read_history(chat_id: str) -> dict | None:
+    session = _history_sessions().get(chat_id)
+    if not session:
+        return None
+    return {**_history_item(chat_id, session), "turns": [dict(turn) for turn in session["turns"]]}
 
 
 def _claude_label(project: str, path: Path, index: dict, desktop: dict) -> str:
@@ -1251,23 +1458,18 @@ def _best_claude_files() -> dict[str, tuple[str, Path]]:
     return best
 
 
-def _same_resume(shorter: list[str], longer: list[str]) -> bool:
-    if not shorter or len(shorter) > len(longer):
-        return False
-    if shorter != longer[: len(shorter)]:
-        return False
-    if len(shorter) >= 2:
-        return True
-    return len(shorter[0]) >= 40
-
-
 def _collapse_claude(items: list[dict]) -> list[dict]:
-    ordered = sorted(items, key=lambda item: (len(item.get("_users") or []), item.get("updated") or ""), reverse=True)
+    """A resumed session is written into a new file that begins with a copy of the old one. Such a copy is left out;
+    two conversations that only begin with the same words are two conversations."""
+    ordered = sorted(items, key=lambda item: (len(item.get("_marks") or []), item.get("updated") or ""), reverse=True)
     kept: list[dict] = []
+    begun: dict[int, list[list[int]]] = {}  # by the first mark
     for item in ordered:
-        users = item.get("_users") or []
-        if any(_same_resume(users, other.get("_users") or []) for other in kept):
-            continue
+        marks = item.get("_marks") or []
+        if marks:
+            if any(other[: len(marks)] == marks for other in begun.get(marks[0], [])):
+                continue
+            begun.setdefault(marks[0], []).append(marks)
         kept.append(item)
     return kept
 
@@ -1286,7 +1488,7 @@ def _safe_file(source: str, chat_id: str) -> tuple[str, Path] | None:
     return None
 
 
-PUBLIC = ("id", "source", "project", "title", "updated", "turns", "asked", "state", "link", "bare", "behind")
+PUBLIC = ("id", "source", "project", "title", "updated", "turns", "asked", "state", "link", "bare", "behind", "archived", "prompts")
 
 
 def _public(item: dict) -> dict:
@@ -1522,8 +1724,6 @@ def _host_sessions() -> list[tuple[Path, str, dict]]:
             session_id = str(meta.get("sessionId") or session.name)
             if session_id != session.name or not ID_RE.match(session_id):
                 continue
-            if meta.get("isArchived") is True:
-                continue
             seen.add(session_id)
             found.append((session, session_id, meta))
     return found
@@ -1532,9 +1732,9 @@ def _host_sessions() -> list[tuple[Path, str, dict]]:
 def _host_chats() -> list[dict]:
     items = []
     for session, session_id, meta in _host_sessions():
-        turns = _host_turns(session)
+        turns = _remember(f"host|{session}", [*_wal(session / "session.sqlite"), session / "meta.json"], lambda: _host_turns(session), default=[])
         title = _display_title(meta.get("title") if isinstance(meta.get("title"), str) else "") or _title(turns, "")
-        if not title:
+        if not title and not turns:
             continue
         paths = meta.get("workspacePaths") if isinstance(meta.get("workspacePaths"), list) else []
         cwd = next((item for item in paths if isinstance(item, str) and item.strip()), "")
@@ -1545,6 +1745,7 @@ def _host_chats() -> list[dict]:
             "title": title,
             "updated": _ms_iso(meta.get("updatedAtMs") or meta.get("createdAtMs")) or _mtime(session),
             "turns": len(turns) if turns else 0,
+            **({"archived": True} if meta.get("isArchived") is True else {}),
         })
     return items
 
@@ -1636,9 +1837,10 @@ def _grok_cli_title(meta: dict, turns: list[dict]) -> str:
 def _grok_cli_chats() -> list[dict]:
     items = []
     for session, session_id, meta in _grok_cli_sessions():
-        turns = _cli_history_turns(session / "chat_history.jsonl")
+        history = session / "chat_history.jsonl"
+        turns = _remember(f"grok|{history}", [history], lambda: _cli_history_turns(history), default=[])
         title = _grok_cli_title(meta, turns)
-        if not title:
+        if not title and not turns:
             continue
         info = meta.get("info") if isinstance(meta.get("info"), dict) else {}
         cwd = meta.get("cwd") if isinstance(meta.get("cwd"), str) else info.get("cwd") if isinstance(info.get("cwd"), str) else ""
@@ -1690,144 +1892,117 @@ def _read_host(chat_id: str) -> dict | None:
     return None
 
 
+def _header_item(chat_id: str, data: dict, project: str) -> dict | None:
+    """One conversation as a list of Cursor names it. Without a name and without a text there is nothing to show."""
+    title = _display_title(data.get("name") if isinstance(data.get("name"), str) else "")
+    if not ID_RE.match(chat_id) or chat_id.startswith("task-") or not title:
+        return None
+    return {
+        "id": chat_id,
+        "source": "cursor",
+        "project": project or "Cursor",
+        "title": title,
+        "updated": _ms_iso(data.get("lastUpdatedAt") or data.get("createdAt")),
+        "turns": 0,
+        **({"archived": True} if data.get("isArchived") is True else {}),
+    }
+
+
+def _header_db(db: Path) -> list[dict]:
+    project = _workspace_name(db)
+    found: list[dict | None] = []
+    columns = {str(row[1]) for row in _sql(db, "composerHeaders", "PRAGMA table_info(composerHeaders)")}
+    if {"composerId", "value"} <= columns:
+        for chat_id, value in _sql(db, "composerHeaders", "SELECT composerId, value FROM composerHeaders"):
+            found.append(_header_item(str(chat_id), _json_value(value) or {}, project))
+    for (value,) in _sql(db, "ItemTable", "SELECT value FROM ItemTable WHERE key IN ('composer.composerData', 'composer.composerHeaders')"):
+        for entry in (_json_value(value) or {}).get("allComposers") or []:
+            if isinstance(entry, dict):
+                found.append(_header_item(str(entry.get("composerId") or ""), entry, project))
+    return [item for item in found if item]
+
+
 def _header_chats() -> list[dict]:
-    items = []
-    for db in cursor_dbs():
-        con = _open_db(db)
-        if con is None:
-            continue
-        rows = []
-        try:
-            if "composerHeaders" not in _tables(con):
-                continue
-            columns = {str(row[1]) for row in con.execute("PRAGMA table_info(composerHeaders)").fetchall()}
-            if "composerId" not in columns or "value" not in columns:
-                continue
-            rows = con.execute("SELECT composerId, value FROM composerHeaders").fetchall()
-        except sqlite3.Error:
-            continue
-        finally:
-            con.close()
-        for chat_id, value in rows:
-            chat_id = str(chat_id)
-            if not ID_RE.match(chat_id) or chat_id.startswith("task-"):
-                continue
-            data = _json_value(value)
-            if not data or data.get("isArchived") is True:
-                continue
-            title = _display_title(data.get("name") if isinstance(data.get("name"), str) else "")
-            if not title:
-                continue
-            items.append({
-                "id": chat_id,
-                "source": "cursor",
-                "project": "Cursor",
-                "title": title,
-                "updated": _ms_iso(data.get("lastUpdatedAt") or data.get("createdAt")),
-                "turns": 0,
-            })
-    return items
+    return _per_db("header", cursor_dbs(), _header_db)
 
 
 def _search_db(db: Path) -> Path:
     return db.parent / "conversation-search.db"
 
 
-def _search_rows() -> list[dict]:
+def _search_index(path: Path) -> list[dict]:
+    rows = _sql(path, "conversations", "SELECT id, title, source, updated_at, is_archived FROM conversations")
+    told: dict[str, str] = {}
+    if _sql(path, "conversation_fts", "SELECT 1"):
+        told = dict(_sql(path, "conversations",
+                         "SELECT c.id, substr(f.body, 1, 200) FROM conversations c JOIN conversation_fts f ON f.rowid = c.fts_rowid WHERE length(f.body) > 0"))
     items = []
-    seen: set[str] = set()
+    for chat_id, title, source, updated, archived in rows:
+        chat_id = str(chat_id or "")
+        if not ID_RE.match(chat_id):
+            continue
+        shown = _display_title(title if isinstance(title, str) else "") or _display_title(str(told.get(chat_id) or ""))
+        if not shown:
+            continue
+        items.append({
+            "id": chat_id,
+            "source": "cursor",
+            "project": "Cursor",
+            "title": shown,
+            "updated": _ms_iso(updated),
+            "turns": 1 if chat_id in told else 0,
+            "kind": "cloud" if source == "cloud-cache" else "search",
+            **({"archived": True} if archived else {}),
+        })
+    return items
+
+
+def _search_rows() -> list[dict]:
     paths = []
     override = os.environ.get("LECTOR_CURSOR_SEARCH")
     if override:
         paths.append(Path(override))
     elif not _isolated():
-        for db in cursor_dbs():
-            paths.append(_search_db(db))
+        paths.extend(_search_db(db) for db in cursor_dbs())
     elif os.environ.get("LECTOR_CURSOR_DB"):
         paths.append(_search_db(Path(os.environ["LECTOR_CURSOR_DB"])))
-    for path in paths:
-        if not path.is_file():
-            continue
-        con = _open_db(path)
-        if con is None:
-            continue
-        told: set[str] = set()
+    items, seen = [], set()
+    for item in _per_db("search", list(dict.fromkeys(paths)), _search_index):
+        if item["id"] not in seen:
+            seen.add(item["id"])
+            items.append(item)
+    return items
+
+
+def _cloud_agents(db: Path) -> list[dict]:
+    items = []
+    for (value,) in _sql(db, "ItemTable", "SELECT value FROM ItemTable WHERE key LIKE 'cloudAgentRepository.agents.%'"):
+        raw = value.decode("utf-8", "replace") if isinstance(value, bytes) else value
         try:
-            tables = _tables(con)
-            if "conversations" not in tables:
-                continue
-            rows = con.execute(
-                "SELECT id, title, source, updated_at, is_archived FROM conversations"
-            ).fetchall()
-            if "conversation_fts" in tables:
-                told = {str(row[0]) for row in con.execute(
-                    "SELECT c.id FROM conversations c JOIN conversation_fts f ON f.rowid = c.fts_rowid WHERE length(f.body) > 0"
-                )}
-        except sqlite3.Error:
+            agents = json.loads(raw) if isinstance(raw, str) else None
+        except json.JSONDecodeError:
+            agents = None
+        if not isinstance(agents, list):
             continue
-        finally:
-            con.close()
-        for chat_id, title, source, updated, archived in rows:
-            chat_id = str(chat_id or "")
-            if chat_id in seen or not ID_RE.match(chat_id) or archived:
+        for agent in agents:
+            chat_id = str(agent.get("bcId") or "") if isinstance(agent, dict) else ""
+            if not ID_RE.match(chat_id):
                 continue
-            shown = _display_title(title if isinstance(title, str) else "")
-            if not shown:
-                continue
-            seen.add(chat_id)
+            repo = agent.get("repoUrl") if isinstance(agent.get("repoUrl"), str) else ""
             items.append({
                 "id": chat_id,
                 "source": "cursor",
-                "project": "Cursor",
-                "title": shown,
-                "updated": _ms_iso(updated),
-                "turns": 1 if chat_id in told else 0,
-                "kind": "cloud" if source == "cloud-cache" else "search",
+                "project": repo.rstrip("/").split("/")[-1] or "Cursor",
+                "title": _display_title(agent.get("name") if isinstance(agent.get("name"), str) else ""),
+                "updated": _ms_iso(agent.get("lastMessageActivityAtMs") or agent.get("updatedAt") or agent.get("createdAt")),
+                "turns": 0,
+                **({"archived": True} if agent.get("isArchived") is True else {}),
             })
     return items
 
 
 def _cloud_repo_chats() -> list[dict]:
-    items = []
-    for db in cursor_dbs():
-        con = _open_db(db)
-        if con is None:
-            continue
-        try:
-            if "ItemTable" not in _tables(con):
-                continue
-            rows = con.execute(
-                "SELECT value FROM ItemTable WHERE key LIKE 'cloudAgentRepository.agents.%'"
-            ).fetchall()
-        except sqlite3.Error:
-            continue
-        finally:
-            con.close()
-        for (value,) in rows:
-            raw = value.decode("utf-8", "replace") if isinstance(value, bytes) else value
-            try:
-                agents = json.loads(raw) if isinstance(raw, str) else None
-            except json.JSONDecodeError:
-                agents = None
-            if not isinstance(agents, list):
-                continue
-            for agent in agents:
-                if not isinstance(agent, dict) or agent.get("isArchived") is True:
-                    continue
-                chat_id = str(agent.get("bcId") or "")
-                title = _display_title(agent.get("name") if isinstance(agent.get("name"), str) else "")
-                if not ID_RE.match(chat_id) or not title:
-                    continue
-                repo = agent.get("repoUrl") if isinstance(agent.get("repoUrl"), str) else ""
-                items.append({
-                    "id": chat_id,
-                    "source": "cursor",
-                    "project": repo.rstrip("/").split("/")[-1] or "Cursor",
-                    "title": title,
-                    "updated": _ms_iso(agent.get("lastMessageActivityAtMs") or agent.get("updatedAt") or agent.get("createdAt")),
-                    "turns": 0,
-                })
-    return items
+    return _per_db("cloud", cursor_dbs(), _cloud_agents)
 
 
 def _search_body(chat_id: str) -> str:
@@ -1912,45 +2087,44 @@ def _molten_counts(con: sqlite3.Connection) -> dict[str, int]:
     return counts
 
 
-def _molten_rows() -> list[dict]:
-    items = []
-    seen: set[str] = set()
-    for path in molten_indexes():
-        con = _open_db(path)
-        if con is None:
-            continue
-        try:
-            if "sessions" not in _tables(con):
-                continue
-            columns = {str(row[1]) for row in con.execute("PRAGMA table_info(sessions)").fetchall()}
-            if "session_id" not in columns or "title" not in columns:
-                continue
-            rows = con.execute(
-                "SELECT session_id, title, updated_at, workspace, side_chat FROM sessions"
-            ).fetchall()
-            counts = _molten_counts(con)
-        except sqlite3.Error:
-            continue
-        finally:
+def _molten_index(path: Path) -> list[dict]:
+    columns = {str(row[1]) for row in _sql(path, "sessions", "PRAGMA table_info(sessions)")}
+    if not {"session_id", "title"} <= columns:
+        return []
+    rows = _sql(path, "sessions", "SELECT session_id, title, updated_at, workspace, side_chat FROM sessions")
+    con = _open_db(path)
+    try:
+        counts = _molten_counts(con) if con is not None else {}
+    finally:
+        if con is not None:
             con.close()
-        for session_id, title, updated, workspace, side_chat in rows:
-            chat_id = str(session_id or "")
-            if chat_id in seen or not ID_RE.match(chat_id) or side_chat:
-                continue
-            shown = _display_title(title if isinstance(title, str) else "")
-            if not shown:
-                continue
-            seen.add(chat_id)
-            place = workspace if isinstance(workspace, str) else ""
-            items.append({
-                "id": chat_id,
-                "source": "cursor",
-                "project": place.rstrip("/").split("/")[-1] or "Cursor",
-                "title": shown,
-                "updated": _ms_iso(updated),
-                "turns": counts.get(chat_id, 0),
-                "index": str(path),
-            })
+    items = []
+    for session_id, title, updated, workspace, side_chat in rows:
+        chat_id = str(session_id or "")
+        if not ID_RE.match(chat_id):
+            continue
+        shown = _display_title(title if isinstance(title, str) else "")
+        if not shown and not counts.get(chat_id):
+            continue
+        place = workspace if isinstance(workspace, str) else ""
+        items.append({
+            "id": chat_id,
+            "source": "cursor",
+            "project": place.rstrip("/").split("/")[-1] or "Cursor",
+            "title": shown,
+            "updated": _ms_iso(updated),
+            "turns": counts.get(chat_id, 0),
+            "index": str(path),
+        })
+    return items
+
+
+def _molten_rows() -> list[dict]:
+    items, seen = [], set()
+    for item in _per_db("molten", molten_indexes(), _molten_index):
+        if item["id"] not in seen:
+            seen.add(item["id"])
+            items.append(item)
     return items
 
 
@@ -2203,18 +2377,24 @@ def _claude_idb_dirs() -> list[Path]:
     appdata = os.environ.get("APPDATA")
     bases: list[Path] = []
     if local:
-        bases.extend([
-            Path(local) / "Microsoft" / "Edge" / "User Data",
-            Path(local) / "Google" / "Chrome" / "User Data",
-            Path(local) / "BraveSoftware" / "Brave-Browser" / "User Data",
-        ])
+        bases.extend(Path(local) / maker / "User Data" for maker in (
+            "Microsoft/Edge", "Microsoft/Edge Beta", "Microsoft/Edge Dev", "Google/Chrome", "Google/Chrome Beta", "Google/Chrome SxS",
+            "BraveSoftware/Brave-Browser", "Vivaldi", "Chromium", "Perplexity/Comet",
+        ))
+        bases.extend(Path(local).glob("Packages/TheBrowserCompany.Arc_*/LocalCache/Local/Arc/User Data"))
     if appdata:
         bases.extend([
             Path(appdata) / "Claude",
             Path(appdata) / "Cursor",
             Path(appdata) / "Grok Build",
+            Path(appdata) / "Opera Software" / "Opera Stable",
+            Path(appdata) / "Opera Software" / "Opera GX Stable",
         ])
     bases.extend(_store_apps())
+    mac = Path.home() / "Library" / "Application Support"
+    bases.extend(mac / name for name in ("Claude", "Google/Chrome", "Microsoft Edge", "BraveSoftware/Brave-Browser", "Arc/User Data", "Vivaldi"))
+    linux = Path.home() / ".config"
+    bases.extend(linux / name for name in ("Claude", "google-chrome", "chromium", "microsoft-edge", "BraveSoftware/Brave-Browser"))
     for base in bases:
         if not base.is_dir():
             continue
@@ -2265,20 +2445,46 @@ def _ignore_idb_error(key, data) -> None:
     return None
 
 
+OLD_VERSIONS = 8
+
+
+def _queries(cache: dict) -> list:
+    state = _plain(cache.get("clientState"))
+    queries = state.get("queries") if isinstance(state, dict) else None
+    return queries if isinstance(queries, list) else []
+
+
 def _cache_from_store(store) -> dict:
-    """The newest version of what claude.ai keeps. The store holds older ones too, in the order in which they were written."""
+    """What claude.ai keeps: the newest version, and from older ones that are still in the store the conversations whose
+    text the newest one has dropped. The store holds the versions in the order in which they were written."""
     raw = store._raw_db
     values = raw.make_prefix(store._dbid_no, store._obj_store_id, 1)
     # the newest value first; everything else, the list of large values too, with the newest last, because there the last one counts
     raw._fetched_records.sort(key=lambda record: -record.seq if record.key.startswith(values) else record.seq)
+    newest, have, older, versions = {}, set(), [], 0
     for record in store.iterate_records(bad_deserializer_data_handler=_ignore_idb_error):
         try:
-            data = _plain(record.value) if record.key is not None and record.key.value == "react-query-cache" else None
+            data = _plain(record.value) if record.key is not None and str(record.key.value).startswith("react-query") else None
         except Exception:
             continue
-        if isinstance(data, dict) and data:
-            return data
-    return {}
+        if not isinstance(data, dict) or not data:
+            continue
+        if not newest:
+            newest = data
+            have = set(_claude_trees(data))
+        else:
+            for query in _queries(data):
+                for chat_id in _claude_trees({"clientState": {"queries": [query]}}):
+                    if chat_id not in have:
+                        have.add(chat_id)
+                        older.append(query)
+        versions += 1
+        # a large value lies in a file of its own, and the reader gives every version the newest file: nothing older there
+        if versions >= OLD_VERSIONS or getattr(record, "external_value_path", None):
+            break
+    if not older:
+        return newest
+    return {**newest, "clientState": {"queries": [*_queries(newest), *older]}}
 
 
 def _decode_payload(raw: bytes) -> list[bytes]:
@@ -2442,7 +2648,8 @@ def _read_idb_cache(leveldb: Path) -> dict:
                 wrapper = module.WrappedIndexDB(folder, blob_dir)
                 if "keyval-store" in wrapper:
                     cache = _cache_from_store(wrapper["keyval-store"]["keyval"])
-            except Exception:
+            except Exception as exc:
+                _note(f"web|{leveldb}", exc)
                 cache = cache or {}
             finally:
                 if wrapper is not None:
@@ -2450,16 +2657,19 @@ def _read_idb_cache(leveldb: Path) -> dict:
                         wrapper.close()
                     except Exception:
                         pass
-            if cache and _claude_list_rows(cache):
+            if cache and (_claude_list_rows(cache) or _claude_trees(cache)):
+                _note(f"web|{leveldb}", None)
                 return cache
-    except Exception:
+    except Exception as exc:
+        _note(f"web|{leveldb}", exc)
         cache = cache or {}
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    if cache and _claude_list_rows(cache):
+    if cache and (_claude_list_rows(cache) or _claude_trees(cache)):
         return cache
     scanned = _scan_claude_files(leveldb, blob)
     if scanned:
+        _note(f"web|{leveldb}", None)
         return scanned
     return cache if isinstance(cache, dict) else {}
 
@@ -2489,11 +2699,10 @@ def _claude_list_rows(cache: dict) -> list[dict]:
             plain = _plain(part)
             if isinstance(plain, dict):
                 filt = plain
-        if filt.get("archived") is True:
-            continue
+        mark = {"_archived": True} if filt.get("archived") is True else {}
         data = _plain((query.get("state") or {}).get("data") if isinstance(query.get("state"), dict) else None)
         if isinstance(data, list):
-            rows.extend(item for item in data if isinstance(item, dict))
+            rows.extend({**item, **mark} for item in data if isinstance(item, dict))
             continue
         pages = data.get("pages") if isinstance(data, dict) else None
         if not isinstance(pages, list):
@@ -2502,7 +2711,7 @@ def _claude_list_rows(cache: dict) -> list[dict]:
             page = _plain(page)
             chunk = page.get("data") if isinstance(page, dict) else page if isinstance(page, list) else None
             if isinstance(chunk, list):
-                rows.extend(item for item in chunk if isinstance(item, dict))
+                rows.extend({**item, **mark} for item in chunk if isinstance(item, dict))
     return rows
 
 
@@ -2699,6 +2908,8 @@ def _web_chat(chat_id: str, row: dict, turns: list[dict], head: dict) -> dict:
     }
     if known and kept.when(listed) - kept.when(known) > 90:
         chat["behind"] = known
+    if row.get("_archived") is True:
+        chat["archived"] = True
     return chat
 
 
@@ -2756,7 +2967,7 @@ def _cursor_file_chats() -> list[dict]:
     items = []
     for project, chat_id, path in _cursor_files():
         read = _cursor_summary(path)
-        if not read["title"]:
+        if not read or not read["count"]:
             continue
         items.append({
             "id": chat_id,
@@ -2777,9 +2988,9 @@ def _cursor_cli_chats() -> list[dict]:
         meta = _cli_meta(session)
         if isinstance(meta.get("cwd"), str) and _own(meta["cwd"]):
             continue
-        turns = _remember("cli|" + str(session), _wal(session / "store.db"), lambda: _cli_turns(session))
+        turns = _remember("cli|" + str(session), _wal(session / "store.db"), lambda: _cli_turns(session), default=[])
         title = _display_title(meta.get("title") if isinstance(meta.get("title"), str) else "") or _title(turns, "")
-        if not title:
+        if not title and not turns:
             continue
         cwd = meta.get("cwd") if isinstance(meta.get("cwd"), str) else ""
         items.append({
@@ -2799,44 +3010,53 @@ def _claude_index(path: Path, chat_id: str) -> dict:
     return _remember("index|" + str(index), [index], lambda: _index_entries(folder)).get(chat_id) or {}
 
 
+def _claude_file_item(chat_id: str, project: str, path: Path, desktop: dict) -> dict | None:
+    read = _claude_summary(path)
+    if not read or not read["count"]:
+        return None
+    index = _claude_index(path, chat_id)
+    meta = desktop.get(chat_id) or {}
+    title = ""
+    for value in (meta.get("title"), index.get("summary"), index.get("firstPrompt"), read["title"], read["first"]):
+        title = _display_title(value) if isinstance(value, str) else ""
+        if title:
+            break
+    return {
+        "id": chat_id,
+        "source": "claude",
+        "project": _remember("label|" + str(path), [path.parent], lambda: _claude_label(project, path, index, meta), default=project),
+        "title": title,
+        "updated": (
+            read["stamp"]
+            or _ms_iso(meta.get("lastActivityAt") or meta.get("createdAt"))
+            or (index.get("modified") if isinstance(index.get("modified"), str) else "")
+            or _mtime(path)
+        ),
+        "asked": read["asked"],
+        "state": _settled(read["state"], _quiet(path)),
+        "turns": read["count"],
+        "_marks": read["marks"],
+        **({"archived": True} if meta.get("isArchived") is True else {}),
+    }
+
+
 def _claude_file_chats() -> list[dict]:
     desktop = _desktop_meta()
     items: list[dict] = []
     for chat_id, (project, path) in _best_claude_files().items():
-        read = _claude_summary(path)
-        if not read["count"]:
+        try:
+            item = _claude_file_item(chat_id, project, path, desktop)
+        except Exception as exc:
+            _note(f"claude|{path}#list", exc)
             continue
-        index = _claude_index(path, chat_id)
-        meta = desktop.get(chat_id) or {}
-        title = ""
-        for value in (meta.get("title"), index.get("summary"), index.get("firstPrompt"), read["title"], read["first"]):
-            title = _display_title(value) if isinstance(value, str) else ""
-            if title:
-                break
-        if not title:
-            continue
-        items.append({
-            "id": chat_id,
-            "source": "claude",
-            "project": _remember("label|" + str(path), [path.parent], lambda: _claude_label(project, path, index, meta)),
-            "title": title,
-            "updated": (
-                read["stamp"]
-                or _ms_iso(meta.get("lastActivityAt") or meta.get("createdAt"))
-                or (index.get("modified") if isinstance(index.get("modified"), str) else "")
-                or _mtime(path)
-            ),
-            "asked": read["asked"],
-            "state": _settled(read["state"], _quiet(path)),
-            "turns": read["count"],
-            "_users": read["users"],
-        })
+        if item:
+            items.append(item)
     return _collapse_claude(items)
 
 
 # Where chats come from, in the order that wins when two places hold the same chat.
 # "live" ones are plain files or one database and are cheap to look at again; the rest are
-# caches of other apps that change rarely and cost seconds to read.
+# databases and caches that are read again only after they changed, and can take seconds then.
 GROUPS = (
     ("ide", _ide_chats, True),
     ("header", _header_chats, False),
@@ -2845,33 +3065,50 @@ GROUPS = (
     ("host", _host_chats, True),
     ("grok", _grok_cli_chats, True),
     ("molten", _molten_rows, False),
+    ("panel", _panel_chats, False),
     ("cursor", _cursor_file_chats, True),
     ("cli", _cursor_cli_chats, True),
     ("claude", _claude_file_chats, True),
+    ("cowork", _cowork_chats, True),
     ("web", _claude_web_chats, False),
+    ("history", _history_chats, True),
 )
-SLOW_AGE = 60.0
-WEB_AGE = 5.0  # claude.ai is read again only when its store changed, so asking more often costs little
+FIRST = ("claude", "cursor", "cli", "host", "grok", "cowork", "history", "ide")  # what a waiting page sees soonest
+REST = 5.0  # a slow source is looked at again this often; reading it costs little while nothing changed
 _groups_lock = threading.Lock()
 _groups: dict[str, tuple[float, float, list[dict]]] = {}
+_group_locks: dict[str, threading.Lock] = {}
 
 
 def _group(name: str, make, live: bool, watching: bool, quick: bool) -> list[dict]:
     """One source of chats. While someone is watching, a source is read again only after resting
-    for ten times as long as the last read took, so a large store never keeps the disk busy."""
+    for ten times as long as the last read took, so a large store never keeps the disk busy.
+    A source that fails keeps what it had, and never takes the others with it."""
     with _groups_lock:
         known = _groups.get(name)
+        lock = _group_locks.setdefault(name, threading.Lock())
     if watching and known:
-        rest = max(1.0, known[1] * 10) if live else max(WEB_AGE if name == "web" else SLOW_AGE, known[1] * 30)
+        rest = max(1.0, known[1] * 10) if live else max(REST, known[1] * 10)
         if time.monotonic() - known[0] < rest:
             return known[2]
     if quick and not live:
         return known[2] if known else []
-    begun = time.monotonic()
-    rows = make()
-    ended = time.monotonic()
-    with _groups_lock:
-        _groups[name] = (ended, ended - begun, rows)
+    asked = time.monotonic()
+    with lock:  # one reader at a time: whoever comes meanwhile takes what that one read
+        with _groups_lock:
+            known = _groups.get(name)
+        if watching and known and known[0] >= asked:
+            return known[2]
+        begun = time.monotonic()
+        try:
+            rows = make()
+            _note(name, None)
+        except Exception as exc:
+            _note(name, exc)
+            rows = known[2] if known else []
+        ended = time.monotonic()
+        with _groups_lock:
+            _groups[name] = (ended, ended - begun, rows)
     return rows
 
 
@@ -2881,21 +3118,52 @@ def look_again(name: str) -> None:
         _groups.pop(name, None)
 
 
-def list_chats(watching: bool = False, quick: bool = False) -> list[dict]:
-    """Every chat, newest first. watching: reuse what was read a moment ago. quick: leave out sources
-    that take seconds, unless they are already known."""
+def _together(found_by: dict[str, list[dict]]) -> list[dict]:
+    """Every chat once, newest first."""
     found: dict[tuple[str, str], dict] = {}
-    for name, make, live in GROUPS:
-        for item in _group(name, make, live, watching, quick):
+    for name, _, _ in GROUPS:
+        for item in found_by.get(name) or []:
             key = (item["source"], item["id"])
             known = found.get(key)
             if known is None:
                 found[key] = item
-            elif not known.get("turns") and item.get("turns"):
+                continue
+            better = item if not known.get("turns") and item.get("turns") else known
+            merged = dict(better)
+            if better is item:
                 # one place knew only the title; the place with the text also knows the project and what the agent does
-                found[key] = {**item, "title": known["title"], "updated": max(known.get("updated") or "", item.get("updated") or "")}
+                merged["updated"] = max(known.get("updated") or "", item.get("updated") or "")
+            merged["title"] = known.get("title") or item.get("title") or ""
+            if known.get("archived") or item.get("archived"):
+                merged["archived"] = True
+            found[key] = merged
     items = sorted(found.values(), key=lambda item: item.get("updated") or "", reverse=True)
     return [_public(item if item.get("turns") else {**item, "bare": True}) for item in items]
+
+
+def list_chats(watching: bool = False, quick: bool = False, each=None) -> list[dict]:
+    """Every chat, newest first. watching: reuse what was read a moment ago. quick: leave out sources
+    that take seconds, unless they are already known. each: called with what is there so far, as sources are read."""
+    found_by: dict[str, list[dict]] = {}
+    order = sorted(GROUPS, key=lambda group: FIRST.index(group[0]) if group[0] in FIRST else len(FIRST))
+    for number, (name, make, live) in enumerate(order):
+        found_by[name] = _group(name, make, live, watching, quick)
+        if each and number + 1 < len(order):
+            later = order[number + 1]
+            sofar = _together(found_by)
+            if sofar or not later[2]:  # nothing yet: the page is told when the quick sources are through
+                each(sofar)
+    return _together(found_by)
+
+
+def report() -> list[dict]:
+    """How many chats each source gives, and what could not be read there. For the person and for finding faults:
+    counts and places only, nothing of what was said."""
+    return [
+        {"source": name, "found": len(_group(name, make, live, False, False)),
+         "problems": [{"place": key.partition("|")[2], "why": why} for key, why in sorted(_trouble.items()) if key.partition("|")[0] == name]}
+        for name, make, live in GROUPS
+    ]
 
 
 def _read_cursor(chat_id: str) -> dict | None:
@@ -2930,13 +3198,16 @@ def _read_cursor(chat_id: str) -> dict | None:
             "updated": _ms_iso(meta.get("updatedAtMs") or meta.get("createdAtMs")) or _mtime(session),
             "turns": turns,
         }
-    return _read_host(chat_id) or _read_grok_cli(chat_id) or _read_molten(chat_id) or _read_search(chat_id) or ide
+    return _read_host(chat_id) or _read_grok_cli(chat_id) or _read_molten(chat_id) or _read_panel(chat_id) or _read_search(chat_id) or ide
 
 
 def _read_claude(chat_id: str) -> dict | None:
     located = _safe_file("claude", chat_id)
     if not located:
-        return _read_claude_web(chat_id)
+        web = _read_claude_web(chat_id)
+        if web and web["turns"]:
+            return web
+        return _read_cowork(chat_id) or _read_history(chat_id) or web
     project, path = located
     return _claude_chat(chat_id, project, path)
 
@@ -3094,7 +3365,10 @@ class Watch:
             self.claude = _safe_file("claude", chat_id)
             self.desktop = _desktop_meta() if self.claude else {}
             self.paths = [self.claude[1]] if self.claude else []
-            self.web = not self.claude
+            self.web = not self.claude  # claude.ai, or a session of the Claude app or of the history without a transcript
+            if self.web:
+                self.paths = [path.with_suffix("") / "audit.jsonl" for path in _desktop_files()
+                              if chat_id in (path.stem, _desktop_entry(path).get("cliSessionId"))]
         elif source == "cursor" and ID_RE.match(chat_id):
             self.paths = self._cursor_paths(chat_id)
 
@@ -3124,14 +3398,15 @@ class Watch:
         return []
 
     def read(self) -> dict | None:
-        key = (*map(_web_key, _web_stores()), kept.stamp()) if self.web else _stat_key(*self.paths)
+        key = (*map(_web_key, _web_stores()), kept.stamp(), *_stat_key(*self.paths)) if self.web else _stat_key(*self.paths)
         if self.key is not None and (key == self.key or time.monotonic() - self.at < self.cost * 6):
             return None
         begun = time.monotonic()
         if self.claude:
             chat = _claude_chat(self.id, *self.claude, desktop=self.desktop)
         elif self.web and self.key is None:  # first what is known, then what is on the disk now
-            chat, key = _numbered(_read_claude_web(self.id, fresh=False)), ("known",)
+            known = _read_claude_web(self.id, fresh=False)
+            chat, key = _numbered(known if known and known["turns"] else read_chat(self.source, self.id)), ("known",)
         else:
             chat = read_chat(self.source, self.id)
         self.at = time.monotonic()
@@ -3143,6 +3418,24 @@ class Watch:
         """The agent can also finish by falling silent, which changes no file."""
         if self.claude:
             return _settled(_claude_summary(self.claude[1])["state"], _quiet(self.claude[1]))
-        if len(self.paths) == 1 and self.paths[0].suffix == ".jsonl":
+        if not self.web and len(self.paths) == 1 and self.paths[0].suffix == ".jsonl":
             return "working" if _quiet(self.paths[0]) < 12 else "done"
         return ""
+
+
+def _places() -> list[str]:
+    """Where this computer was looked at, only what is there."""
+    places = [*cursor_dbs(), *molten_indexes(), *claude_project_roots(), *claude_desktop_roots(), cursor_root(), cursor_cli_root(), *_web_stores()]
+    return [str(path) for path in dict.fromkeys(places) if path.exists()]
+
+
+if __name__ == "__main__":  # python lector/chats.py: how many conversations are found, and where. No text of any of them.
+    began = time.monotonic()
+    for row in report():
+        print(f"{row['source']:8} {row['found']:6}")
+        for trouble in row["problems"]:
+            print(f"         could not read {trouble['place'] or row['source']}: {trouble['why']}")
+    print(f"all      {len(list_chats()):6}   ({time.monotonic() - began:.1f} s)")
+    print("looked at:")
+    for place in _places():
+        print("  " + place)
