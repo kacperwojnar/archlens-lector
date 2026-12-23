@@ -76,7 +76,7 @@ function picture(n) {
   const ink = n.warn ? 'red' : n.change === 'added' ? 'yellow' : { role: 'rose', event: 'orange', store: 'blue', screen: 'sky', gate: 'clay', object: 'mint', service: 'kraft' }[n.kind] || 'kraft';
   return `<svg class="bn-f" viewBox="-22 -22 44 44" width="44" height="44" aria-hidden="true">${Press.figure(fig, 0, 0, 42, { color: Press.INK[ink], res: 1.6 })}</svg>`;
 }
-const FIG = n => (n.kind === 'state' ? '' : Press.NAMES.includes(n.f) ? n.f : ['object', 'service', 'step', 'idea', 'outside'].includes(n.kind) && Press.named(n.label) || FIGURE[n.kind] || '');
+const FIG = n => (n.kind === 'state' ? '' : Press.FIG[n.f] ? n.f : ['object', 'service', 'step', 'idea', 'outside'].includes(n.kind) && Press.named(n.label) || FIGURE[n.kind] || '');
 
 function why(x) {
   const t = x.why || '';

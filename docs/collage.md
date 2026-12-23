@@ -1,6 +1,6 @@
 # Collage: the look of archlens and Lector
 
-![All 75 engraved figures, each in one of the 12 inks](images/collage-figures.jpg)
+![All 155 engraved figures, each in one of the 12 inks](images/collage-figures.jpg)
 
 Collage is the main look of both apps. It works like a small printing press: a sheet of cream paper, black engraved
 lines, and one or two flat inks printed slightly off the line, with grain and paper showing through. New screens and new
@@ -69,7 +69,8 @@ the content, so the same sentence always prints the same picture; **Print it ano
 
 - **A figure**: add a function to `FIG` in [`press.js`](../archlens/archlens/web/press.js). It draws on a 400 × 400
   field with two canvases, `g` for the flat ink and `k` for the black line; `t` runs from 0 to 1 over the 8 frames. Add the
-  words that call it, in English and Polish, to `WORD`. Then run `python lector/sync_press.py`, because Lector carries
+  words that call it, in English and Polish, to `THING`: what it is, its names, the idea it stands for on a cover and the
+  words for that idea. `e2e/test_figures.py` checks that every figure prints and moves. Then run `python lector/sync_press.py`, because Lector carries
   its own copy of the file.
 - **A mechanism**: add a line to `PRESETS` in `lector/index.html`: nodes on a 5 × 3 grid, default labels, then the steps.
 - **A staging**: add a function to `Plates.S.<form>`; it joins the draw by itself.

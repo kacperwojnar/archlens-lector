@@ -16,12 +16,33 @@ from __future__ import annotations
 import json
 import os
 import re
+import socket
+import socketserver
+from http.server import ThreadingHTTPServer
 from urllib.parse import urlparse
 
 LOOPBACK = frozenset(("127.0.0.1", "localhost", "[::1]"))
 ONLY_READ = frozenset(("GET", "HEAD", "OPTIONS"))
 _HOST = re.compile(r"(\[[0-9a-f:.]+\]|[^\s:/@\[\]]+)(?::\d*)?")
 _BODY = 2_000_000
+
+
+class Server(ThreadingHTTPServer):
+    """The server of both apps. It differs from the one in Python in two places:
+
+    * Python asks the network for the full name of this computer before it answers anything. Nobody needs that name here, and
+      on a Mac the question can take longer than the browser is ready to wait.
+    * Python lets a second server take the same port on Windows. Both then run, and the old one goes on answering with old
+      pages. Here the port belongs to one server, and the second one says that it is taken.
+    """
+
+    allow_reuse_address = os.name != "nt"
+
+    def server_bind(self) -> None:
+        if os.name == "nt":
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
 
 
 def name_in(host: str) -> str:

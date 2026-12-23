@@ -184,7 +184,7 @@ archlens/                 the map: Python backend (tree-sitter, git) + vanilla J
   archlens/web/           the viewer: index.html, app.js, app.css, vendored ELK
     words.js              every text of the page in Polish and English
     board.js              lenses and drawings over the map
-    press.js              the printing press of Collage: 75 figures, 12 inks, printed diagrams
+    press.js              the printing press of Collage: 155 figures, 12 inks, printed diagrams
     mind.js               the map of thoughts, for a change in archlens and for a conversation in Lector
     looks.css             Collage and the side looks
   tests/                  pytest suite

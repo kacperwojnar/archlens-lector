@@ -16,7 +16,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-START = 12.0  # seconds a server gets to start
+START = 30.0  # seconds a server gets to start
 
 _lock = threading.Lock()
 _proc: subprocess.Popen | None = None

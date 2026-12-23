@@ -7,14 +7,14 @@ import os
 import time
 import threading
 import webbrowser
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlparse
 
 from . import drawings, open_lector, projects, shared, version
 from .agent_tools import Tools
 from .artist import Cancelled, Run
 from .gitscope import GitError, list_branches, list_prs, repo_info
-from .hosts import OwnNames
+from .hosts import OwnNames, Server
 from .notes import outbox_add, outbox_pending
 from .usage import UsageError
 from .workspace import LIVE_SCOPES, Workspace, scope_of, worktree_stamp  # noqa: F401  (worktree_stamp and LIVE_SCOPES are imported from here)
@@ -393,7 +393,11 @@ def serve(repo: str = "", host: str = "127.0.0.1", port: int = 7317, open_browse
             projects.set_default(root)
     except OSError as exc:  # the map works without the list
         print(f"archlens: the list of projects could not be saved: {exc}", flush=True)
-    server = ThreadingHTTPServer((host, port), make_handler(app, host))
+    try:
+        server = Server((host, port), make_handler(app, host))
+    except OSError as exc:
+        raise SystemExit(f"archlens: port {port} is taken, so nothing was started ({exc}).\n"
+                         f"Another archlens may be open already: http://{host}:{port}/. To run a second one, add --port {port + 1}.") from None
     url = f"http://{host}:{server.server_address[1]}/"
     first = projects.default()
     if first and not projects.same(first, root):

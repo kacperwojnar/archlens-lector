@@ -307,7 +307,7 @@ and the phone layout.
 
 - **Diagrams are printed.** A slide uses two inks out of twelve, with a third one as a large shape behind the drawing.
   The next slide gets another pair.
-- **Figures name things.** 75 engravings (an eye for a model, a shoal for a queue, a gateway for an API) are drawn and
+- **Figures name things.** 155 engravings (an eye for a model, a shoal for a queue, a gateway for an API) are drawn and
   animated in code, frame by frame. None is a copied picture.
 - **The page stays black on paper**, so colour always belongs to a drawing. The narration never names a colour, because
   the same slide can be printed in other inks.

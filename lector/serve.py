@@ -18,7 +18,7 @@ import time
 import urllib.error
 import urllib.request
 from datetime import date
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
@@ -30,7 +30,7 @@ import maps
 import packs
 import shared
 import version
-from hosts import OwnNames
+from hosts import OwnNames, Server
 from signin import (CURSOR_LABEL, CURSOR_MODEL, NAMES, agent_argv, cause, claude_status, cursor_status, find_agent, find_claude, lean, login_view, providers,
                     refused, sign_in_state, start_login, stop, submit_login_code)
 
@@ -780,13 +780,13 @@ class Handler(OwnNames, BaseHTTPRequestHandler):
 
 
 def main() -> None:
-    try:  # archlens may have started Lector already; Windows would let two servers share the port
+    try:  # archlens may have started Lector already
         with socket.create_connection((HOST, PORT), timeout=1):
             print(f"Lector is already running: http://{HOST}:{PORT}", flush=True)
             return
     except OSError:
         pass
-    server = ThreadingHTTPServer((HOST, PORT), Handler)
+    server = Server((HOST, PORT), Handler)
     print(f"Lector: http://{HOST}:{PORT}", flush=True)
     print("Usage source is chosen in the page: Claude or Cursor.", flush=True)
     print("Cursor model: " + CURSOR_LABEL, flush=True)

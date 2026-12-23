@@ -108,3 +108,14 @@ def test_the_dots_between_two_thoughts_are_connected():
     assert direct == ["a", "r from money", "b grew"] or direct == ["a", "c grew", "d same a key", "b from"]
     assert told == ["c", "b link waits for"]
     assert back == ["c", "a from", "r from money", "b grew", "d grew"] and none == []
+
+
+def test_every_figure_can_be_called_and_says_what_it_is():
+    """155 engravings: each is described for the lesson model, and each new one answers to its name in both languages."""
+    got = in_node("""const F = Object.keys(Press.FIG), told = Object.keys(Press.PLACE).concat(Press.NAMES, Object.values(Press.ICON));
+      console.log(JSON.stringify({ n: F.length, mute: F.filter(f => !told.includes(f)), ghosts: told.filter(f => !Press.FIG[f]),
+        named: ['Szlaban', 'Kot na parapecie', 'Zwrotnica', 'Traffic lights', 'Skarbiec', 'Conveyor belt', 'A paper plane', 'Order', 'Baza danych', 'Web API', 'Message queue', '.NET host', 'MapController'].map(Press.named),
+        picked: ['Backpressure in RabbitMQ', 'Sandbox for code', 'Losowe próbkowanie', 'Zapora sieciowa', 'What is a feature flag'].map(t => Press.pick(t)) }));""")
+    assert got["n"] >= 155 and got["mute"] == [] and got["ghosts"] == []
+    assert got["named"] == ["barrier", "cat", "points", "lights", "chest", "conveyor", "glider", "parcel", "drum", "gateway", "shoal", "cabinet", "gateway"]
+    assert got["picked"] == ["dam", "cage", "dice", "wall", "points"]

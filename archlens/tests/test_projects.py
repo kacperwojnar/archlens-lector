@@ -118,11 +118,11 @@ def test_projects_of_the_same_name_say_where_they_lie():
 
 
 def test_serve_without_a_repository_opens_the_default_one(shelf, monkeypatch, capsys):
-    class Still(ThreadingHTTPServer):
+    class Still(server.Server):
         def serve_forever(self, *a):
             raise KeyboardInterrupt
 
-    monkeypatch.setattr(server, "ThreadingHTTPServer", Still)
+    monkeypatch.setattr(server, "Server", Still)
     monkeypatch.chdir(shelf / "shop")
 
     def said(*args):
