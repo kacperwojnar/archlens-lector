@@ -11,8 +11,9 @@ def test_the_page_has_the_current_picture_engine():
     assert copy == sync_press.SOURCE.read_text(encoding="utf-8"), "run: python lector/sync_press.py"
 
 
-def test_both_apps_sign_in_the_same_way():
-    assert sync_press.SIGNIN_COPY.read_text(encoding="utf-8") == sync_press.SIGNIN.read_text(encoding="utf-8"), "run: python lector/sync_press.py"
+def test_both_apps_sign_in_the_same_way_and_share_their_settings():
+    for theirs, ours in sync_press.COPIES:
+        assert ours.read_text(encoding="utf-8") == theirs.read_text(encoding="utf-8"), "run: python lector/sync_press.py"
 
 
 def test_collage_is_the_main_look():

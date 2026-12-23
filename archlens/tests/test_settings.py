@@ -1,0 +1,71 @@
+"""The settings both apps keep to, and the texts of the page in both languages."""
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+from archlens import shared
+from archlens.server import App
+
+WEB = Path(__file__).resolve().parents[1] / "archlens" / "web"
+
+
+@pytest.fixture
+def file(monkeypatch, tmp_path):
+    path = tmp_path / "home" / "settings.json"
+    monkeypatch.setenv("ARCHLENS_SETTINGS", str(path))
+    return path
+
+
+def test_only_what_was_chosen_is_kept(file):
+    assert shared.load() == {}
+    assert shared.save({"lang": "pl", "volume": 11}) == {"lang": "pl"}
+    assert shared.save({"look": "grafit"}) == {"lang": "pl", "look": "grafit"} == json.loads(file.read_text(encoding="utf-8"))
+
+
+def test_a_wrong_setting_changes_nothing(file):
+    shared.save({"quality": "best"})
+    for wrong in ({"quality": "cheapest"}, {}, {"key": "value"}, None, ["lang"], {"lang": ["pl"]}):
+        with pytest.raises(ValueError):
+            shared.save(wrong)
+    assert shared.load() == {"quality": "best"}
+
+
+def test_a_broken_file_is_no_choice(file):
+    file.parent.mkdir()
+    file.write_text('{"lang": "pl"', encoding="utf-8")
+    assert shared.load() == {}
+    file.write_text('{"lang": "klingon", "plan": "cursor"}', encoding="utf-8")
+    assert shared.load() == {"plan": "cursor"}
+
+
+def test_the_map_reads_and_writes_them(file, repo):
+    app = App(str(repo))
+    assert json.loads(app.get("/api/settings", {})[1]) == {"settings": {}}
+    assert json.loads(app.post("/api/settings", {}, {"plan": "claude"})[1]) == {"settings": {"plan": "claude"}}
+    assert json.loads(app.get("/api/settings", {})[1]) == {"settings": {"plan": "claude"}}
+
+
+def page(name):
+    return (WEB / name).read_text(encoding="utf-8")
+
+
+def test_every_text_of_the_page_has_its_polish():
+    words = page("words.js")
+    known = words[words.index("const PL = {"):]
+    known = known[:known.index("\n};")]
+    text = r"'((?:[^'\\\n]|\\.)*)'"
+    asked = {t for name in ("app.js", "board.js") for t in re.findall(r"\btr\(" + text + r"\s*[,)]", page(name))}
+    asked |= {t.replace("'", "\\'") for t in re.findall(r'data-(?:t|tip|ph)="([^"{$]+)"', page("index.html"))}
+    assert len(asked) > 120
+    missing = [t for t in asked if f"'{t}': " not in known and f"{t}: " not in known]
+    assert not missing
+
+
+def test_the_script_finds_every_place_it_asks_for():
+    html, script = page("index.html"), page("app.js")
+    there = set(re.findall(r'id="([\w-]+)"', html))
+    made = set(re.findall(r'id="([\w-]+)"', script)) | set(re.findall(r"\.id = '([\w-]+)'", script))
+    assert set(re.findall(r"\$\('#([\w-]+)'\)", script)) <= there | made
+    assert set(re.findall(r"\bicon\('([\w-]+)'", script)) <= {i[2:] for i in there if i.startswith("i-")}

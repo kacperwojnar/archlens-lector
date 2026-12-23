@@ -10,12 +10,12 @@ and every type is a paper card that lists its members. Each member opens to its 
 green added, yellow modified, red removed, and a lilac edge for unchanged code that depends on what changed. Flow view follows a method through what it calls, the messages it publishes and the
 consumers that handle them, so you can see how a change travels through the system.
 
-![The whole project map: a sheet for each module, a card for each type, orange bands for messages](../docs/images/archlens-map.jpg)
+![The whole project map: a sheet for each module, a card for each type, orange bands for messages; the list of changes on the left, one question field below](../docs/images/archlens-map.jpg)
 
 | | |
 | --- | --- |
 | ![One step of the change explained on the map](../docs/images/archlens-explained-changes.jpg) | ![The inspector: a member's body, what it publishes and calls, who calls it](../docs/images/archlens-inspector.jpg) |
-| ![Flow from an endpoint through a message to its consumer](../docs/images/archlens-flow.jpg) | ![Ask Lector: connections and a type picked, with a question](../docs/images/archlens-ask-lector.jpg) |
+| ![Flow from an endpoint through a message to its consumer](../docs/images/archlens-flow.jpg) | ![Three places picked on the map and a question about them](../docs/images/archlens-ask-lector.jpg) |
 
 ## Install
 
@@ -32,21 +32,22 @@ Requires Python 3.10+ and git. The `gh` CLI is optional: it only adds titles and
 archlens serve C:\path\to\repo
 ```
 
-This opens <http://127.0.0.1:7317>. Pick the scope in the top bar (it stays in the address, so `#scope=pr&pr=42` opens
-that pull request):
+This opens <http://127.0.0.1:7317>. On the left, **Comparing** says which change lies on the map (it stays in the address, so
+`#scope=pr&pr=42` opens that pull request):
 
 | scope | base → head | for |
 | --- | --- | --- |
-| Uncommitted changes | `HEAD` → working tree (staged, unstaged, untracked) | what you are about to commit |
-| Staged changes | `HEAD` → index | the next commit |
-| Branch vs default | merge-base(default branch, `HEAD`) → working tree | what your PR will contain |
-| Pull request | merge-base(base, PR head) → PR head | reviewing a PR without checking it out |
-| Range | any ref → any ref (or → working tree) | comparing releases or commits |
-| No overlay | working tree | just the architecture |
+| unsaved changes | `HEAD` → working tree (staged, unstaged, untracked) | what you are about to commit |
+| staged changes | `HEAD` → index | the next commit |
+| branch with main | merge-base(default branch, `HEAD`) → working tree | what your PR will contain |
+| pull request | merge-base(base, PR head) → PR head | reviewing a PR without checking it out |
+| two commits | any ref → any ref (or → working tree) | comparing releases or commits |
+| the project only, no changes | working tree | just the architecture |
 
 Pull requests are fetched as `pull/N/head` from `origin` and read with `git cat-file`, so your working tree
 is never touched. For a merged PR, the base is the parent of its merge commit, so the view shows what the PR
-contained. While a scope includes the working tree, the page refreshes itself whenever you save a file.
+contained. While a scope includes the working tree, the page refreshes itself whenever you save a file; the line under
+**Comparing** says when it last did.
 
 To produce a single file you can attach to a PR or send to someone:
 
@@ -69,7 +70,7 @@ The main view of a change is the whole project map with the change explained on 
 
 The callouts stay readable at any zoom and never cover each other. When they don't fit, they tighten up and
 clean-ups fold to their title; hovering a callout shows all of it. Click a callout to open the full code and
-diff. Press `N` to hide the callouts.
+diff. `N`, or **View → Notes and rules on the map**, shows and hides the callouts.
 
 The explanations are written by an AI from a digest of the change:
 
@@ -94,7 +95,7 @@ walk of the model: the changed entry, the methods it calls, and the consumers of
 publishes. The map draws that same walk. Each explained step must cite a line from
 the change. A repeated step is dropped. A cited line that is not in the change is replaced from the
 step's target when that target has a changed line. Anything still wrong is listed under Check.
-On the map, Previous step and Next step, or the arrow keys, show one step at a time and keep the code panel closed so the path stays visible. Show all steps brings the other notes back. Escape does the same. `/explain-in-chat` tells the agent to reply
+On the map, **Back** and **Next**, or the arrow keys, show one step at a time and keep the code panel closed so the path stays visible. **All at once** brings the other notes back. Escape does the same. `/explain-in-chat` tells the agent to reply
 with that brief only. Each note can carry `before` and `after`, so the map and the description say what
 changed instead of listing symbols.
 
@@ -102,7 +103,7 @@ changed instead of listing symbols.
 
 ![A lens laid over the map: the states of an invoice, each hanging on a thread from its place in the code](../docs/images/archlens-lens.jpg)
 
-The map stays where it is. The bar above it lays a sheet over it with one way to look at the code, and every node of the
+The map stays where it is. **Highlight**, above it, lays a sheet over it with one way to look at the code, and every node of the
 sheet hangs on a thread from its place on the map. Click a node to go there; a sheet with steps can be told aloud.
 
 **Lenses** are computed from the code alone, for the change you have open:
@@ -117,8 +118,8 @@ sheet hangs on a thread from its place on the map. Click a node to go there; a s
 
 A star marks a lens that the current change touches, and the lens shows what is new in it.
 
-**Drawings** are made by an agent. Type what should be drawn ("who may cancel an invoice, and what happens then?") and
-press **Draw**. The agent reads the repository with the tools below and picks the level itself: money, time, trust, the
+**Drawings** are made by an agent. Type your question under the map ("who may cancel an invoice, and what happens then?") and
+press **Draw on the map**. If something is picked on the map, the drawing is about that. The agent reads the repository with the tools below and picks the level itself: money, time, trust, the
 life of one order, or its own idea. With Claude it works with its own tools; with Cursor or an API key it gets the facts in
 the question. archlens looks in the code for every node and arrow, tells the agent what it does not find, and marks what
 stays unconfirmed:
@@ -133,16 +134,21 @@ Drawings are kept in `.git/archlens/drawings`, so they never appear in a commit,
 are opened. `archlens export --drawings` puts them in the exported file; without the option they stay out, because they may
 quote a conversation.
 
-## Questions on the map
+## Settings
 
-The **?** button asks about the architecture in plain words: "who consumes OrderPlaced?", "what does orderservice do?".
-Names are found however they are typed. The answer comes from a model, in a few sentences, in the language of the question.
+**Settings**, at the bottom left, has five things: the language, the look, whose plan answers, how carefully, and the accounts.
 
-**Usage** in the top bar chooses where answers and drawings are made: your Claude plan (through the signed-in Claude Code)
-or your Cursor plan (Grok 4.7, effort low, context 256k). **Sign in** beside it installs the program if needed and opens its
-sign-in in the browser. The page waits until the program itself says that you are signed in, and shows the address in case
-no browser opened. Signing in by hand (`agent login`, `claude auth login`) works too: the page notices it when you come
-back. A `CURSOR_API_KEY` or `ANTHROPIC_API_KEY` in the environment is used when there is no sign-in.
+| setting | what it does |
+| --- | --- |
+| Whose plan | Claude (through the signed-in Claude Code) or Cursor (Grok 4.7, effort low, context 256k). *Same as the conversation* means Claude here, or Cursor when only Cursor is connected |
+| Quality | *Choose for me* and *More precise* draw with the stronger model, *Faster* with the standard one |
+| Accounts | shows who is signed in; **Connect** installs the program if needed and opens its sign-in in the browser |
+
+The first four are shared with [Lector](../lector/): both apps keep them in `~/.archlens/settings.json` (or
+`$ARCHLENS_SETTINGS`), so a change in one shows in the other. The page waits until the program itself says that you are
+signed in, and shows the address in case no browser opened. Signing in by hand (`agent login`, `claude auth login`) works
+too: the page notices it when you come back. A `CURSOR_API_KEY` or `ANTHROPIC_API_KEY` in the environment is used when there
+is no sign-in.
 
 ## Agents read the map and draw on it
 
@@ -166,7 +172,7 @@ evidence line, then every changed member by name, widest effect first. Rules tha
 save, an entity change with no migration, a new endpoint without the authorization its siblings use, a
 removed member that is still called, a stale signature, an unhandled enum value, a frontend route the
 backend does not define, and a status change without a guard. Findings appear on the map as a separate
-risk layer (Display → Draw rule findings). `/review-changes` walks the pack and stores confirmed risks
+risk layer (**View → Notes and rules on the map**) and under **Worth checking** on the left. `/review-changes` walks the pack and stores confirmed risks
 as notes.
 
 ## Lector: the same change as a narrated lesson
@@ -196,25 +202,31 @@ explanations itself:
 3. store them on the map;
 4. send the atlas and the lesson to Lector.
 
-On the map, **▶** in the story panel (or `P`) plays the explanations: the camera flies to each place and the
+On the map, **Tell it** in the story panel (or `P`) plays the explanations: the camera flies to each place and the
 browser's voice reads its note. `Esc` stops it.
 
-## Ask Lector: explain what you pick
+## Ask: one field under the map
 
+The field at the bottom always says what the question is about: the whole change, or the places in the chips beside it.
 Pick what you want explained, as many pieces as you like:
 
-- **connections**: click an arrow between two cards (it turns solid black);
-- **cards** and **members**: Shift+click (or Ctrl+click) them on the map, or Shift+click steps in **Flow**;
-- **the selection**: press `A`, or **Ask Lector about this ↗** in the inspector.
+- **a card, a member or a module**: click it; the next plain click starts anew;
+- **more of them**: Shift+click (or Ctrl+click) on the map, or steps in **Flow**;
+- **connections**: click an arrow between two cards (it turns solid black).
 
-A bar appears with the picks. Type the question, or press 🎙 and say it ("explain this object and its connections"):
-it goes as soon as you stop speaking. Leave it empty for "explain these pieces and how they connect". The pack
-holds the code of what you picked; for a connection, the members on both ends that make it (the calls, the
-publisher and the consumer, the base). It also holds how the picks connect, what the current change did to them
-and, with *direct connections*, the neighbours by signature. A whole card brings its changed members and the ones
-that touch your other picks, not every private helper.
+× on a chip takes that piece out, and `Esc` takes out all of them. Type the question, or press the microphone and say it
+("explain this object and its connections"): it goes as soon as you stop speaking. Then choose where the answer goes:
 
-**Send to Lector** saves the pack in `~/.archlens/outbox` (or `$ARCHLENS_OUTBOX`) and copies it:
+- **Draw on the map** (`Shift+Enter`): an agent draws it here (see [Lenses and drawings](#lenses-and-drawings-any-level-of-abstraction-on-the-same-map));
+- **Explain in Lector** (`Enter`): Lector explains it as a story you can keep asking about.
+
+Leave the field empty for "explain these pieces and how they connect". The pack for Lector holds the code of what you
+picked; for a connection, the members on both ends that make it (the calls, the publisher and the consumer, the base). It
+also holds how the picks connect, what the current change did to them, and the neighbours by signature. A whole card
+brings its changed members and the ones that touch your other picks, not every private helper.
+
+**Explain in Lector** saves the pack in `~/.archlens/outbox` (or `$ARCHLENS_OUTBOX`); if no Lector takes it, the pack is also
+copied:
 
 - **Lector on this computer** (`python lector/serve.py`): an open page takes the pack within a second and starts the
   lesson. When Lector is not running, archlens starts it from the `lector` folder beside it (or `$ARCHLENS_LECTOR`), opens
@@ -227,23 +239,23 @@ that touch your other picks, not every private helper.
 
 ## In the app
 
+- **The list on the left**: **Changes** has the goal, what changed grouped by module, what the change touches, the groups of
+  the change, what is worth checking and the files. **Code** has every type of the project, with a filter. Click a row to go
+  to that place on the map.
 - **Map**: modules, then groups (namespaces or folders), then type cards. Relations between cards: inherits,
   implements, calls, messages (publish → consume) and, optionally, uses. Click a card to highlight its
   neighbours. Double-click a module header to collapse it. Zoom out for an overview with readable module names.
-- **Changes** panel: a summary of files, types and members, coloured group chips (click one to focus the map
-  on that group), rule findings, the changed symbols grouped by module, and the other changed files.
-  **Focus** reduces the map to the changed types and their neighbours.
-- **Inspector**: doc comment, bases, derived types, endpoints, messages, depends on and used by, and every member.
-  A member shows its body, or a diff (diff, new or old) when it changed, plus the calls it makes and its callers.
-- **Flow**: a call graph from a member. It walks callees to a chosen depth, crosses message hops to consumers, and
-  shows callers and the publishers of the consumed message. Double-click any member to re-root the graph.
-- **Voice**: 🎙 next to search, the Explorer filter and Ask Lector (Chrome or Edge). Say a name and it is joined
-  into one word, so "worktree snapshot" finds `WorktreeSnapshot`; in Ask Lector the question is sent as soon as
-  you stop speaking.
-- **Display** panel: what the map draws (notes, rule findings, tests, relations), how many members a card lists, and
-  whether unchanged cards step back or keep full strength.
-- Keys: `/` search, `F` fit, `C` focus on changes, `N` explanations on or off, `P` play them, `A` ask Lector about
-  the selection, `Esc` clear the selection.
+- **View**: *Change* shows the changed places and their neighbours, *Reading* shows full cards and dims nothing, *Whole project*
+  shows every module with names only. Below are the notes, the test modules, and one more page with the kinds of arrows and
+  the layout.
+- **Panel on the right**: doc comment, bases, derived types, endpoints, messages, uses and used by, and every member.
+  A member shows its body, or a diff when it changed, plus the calls it makes and its callers.
+- **Flow**: a call graph from a member. It walks through the calls, crosses message hops to consumers, and
+  shows callers and the publishers of the consumed message. Double-click any member to start from it.
+- **Voice**: the microphone in the search and in the question field (Chrome or Edge). Say a name and it is joined
+  into one word, so "worktree snapshot" finds `WorktreeSnapshot`.
+- **On a phone or a tablet** the list opens from ☰, and the panel covers the map.
+- Keys: `/` search, `F` fit, `C` change or reading, `N` notes on or off, `P` tell them, `A` ask, `Esc` clear what is picked.
 
 ## The look
 
@@ -251,8 +263,8 @@ archlens is printed in **Collage**, the look it shares with [Lector](../lector/)
 figures, black pen lines, and a small envelope that travels along each message. A sheet never takes the ink of a status,
 so green, yellow, red and lilac on a card always mean a change. Exported files have the same look.
 
-The typefaces come from Google Fonts, with system faces when there is no network. The Look list in the top bar also has
-four side looks that load nothing: Classic (dark), Porcelain, Graphite and Two inks. The inks, the type and the rules
+The typefaces come from Google Fonts, with system faces when there is no network. **Settings → Look** also has
+two side looks that load nothing: Night and AR glasses, the same as in Lector. The inks, the type and the rules
 are in [docs/collage.md](../docs/collage.md).
 
 ## What it understands

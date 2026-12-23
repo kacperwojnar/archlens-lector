@@ -1,4 +1,4 @@
-"""What the archlens map sends with "Send to Lector": packs in one folder, ~/.archlens/outbox.
+"""What the archlens map sends with "Explain in Lector": packs in one folder, ~/.archlens/outbox.
 
 An open Lector page is told about them at once (stream) and takes the one it starts (take). Taking moves the file to
 outbox/sent, so when two Lectors are open, the installed app and this server, only one of them gets it.
