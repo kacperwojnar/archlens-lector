@@ -10,7 +10,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from . import drawings, open_lector, projects, shared
+from . import drawings, open_lector, projects, shared, version
 from .agent_tools import Tools
 from .artist import Cancelled, Run
 from .gitscope import GitError, list_branches, list_prs, repo_info
@@ -85,6 +85,8 @@ class App:
             return as_json(200, config())
         if path == "/api/settings":
             return as_json(200, {"settings": shared.load()})
+        if path == "/api/version":
+            return as_json(200, version.view("archlens"))
         if path == "/api/login":
             from .signin import sign_in_state
             return as_json(200, sign_in_state())
@@ -132,6 +134,9 @@ class App:
             return as_json(200, {"ok": True, "login": state})
         if path == "/api/settings":
             return as_json(200, {"settings": shared.save(item)})
+        if path == "/api/update":
+            version.update()
+            return as_json(200, {"ok": True})
         if path == "/api/chat":
             return self.chat(item)
         if path == "/api/drawings":

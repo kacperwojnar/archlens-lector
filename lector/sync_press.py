@@ -2,7 +2,7 @@
 the common settings and the check of who asks.
 
 Lector is one file that also runs inside claude.ai, so it carries its own copies of press.js and mind.js from
-archlens/archlens/web, each between two marks. lector/signin.py, lector/shared.py and lector/hosts.py
+archlens/archlens/web, each between two marks. lector/signin.py, shared.py, hosts.py and version.py
 are plain copies of the files in archlens/archlens, because Lector also runs without archlens beside it. Run this after
 editing any of them; lector/tests/test_press.py fails while the copies differ.
 """
@@ -11,7 +11,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SOURCE = HERE.parent / "archlens" / "archlens" / "web" / "press.js"
 PAGE = HERE / "index.html"
-COPIES = [(SOURCE.parents[1] / name, HERE / name) for name in ("signin.py", "shared.py", "hosts.py")]
+COPIES = [(SOURCE.parents[1] / name, HERE / name) for name in ("signin.py", "shared.py", "hosts.py", "version.py")]
 START = "<script>/* PRESS, a copy of archlens/web/press.js; edit there, then run sync_press.py */\n"
 END = "/* END PRESS */</script>\n"
 MIND = SOURCE.with_name("mind.js")

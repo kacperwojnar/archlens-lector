@@ -28,6 +28,7 @@ import live
 import maps
 import packs
 import shared
+import version
 from hosts import OwnNames
 from signin import (CURSOR_LABEL, CURSOR_MODEL, NAMES, agent_argv, claude_status, cursor_status, find_agent, find_claude, lean, login_view, providers,
                     refused, sign_in_state, start_login, stop, submit_login_code)
@@ -569,6 +570,9 @@ class Handler(OwnNames, BaseHTTPRequestHandler):
         if url.path == "/api/settings":  # the ones archlens keeps to as well
             self.send_json(200, {"ok": True, "settings": shared.load()})
             return
+        if url.path == "/api/version":
+            self.send_json(200, version.view("lector"))
+            return
         if url.path == "/api/live":
             query = parse_qs(url.query)
             source, chat_id = (query.get("source") or [""])[0], (query.get("id") or [""])[0]
@@ -661,6 +665,14 @@ class Handler(OwnNames, BaseHTTPRequestHandler):
             return
         if url.path == "/api/map/setup":
             self.send_json(200, {"ok": True, "setup": maps.install()})
+            return
+        if url.path == "/api/update":
+            try:
+                version.update()
+            except (ValueError, OSError) as exc:
+                self.send_json(400, {"error": str(exc)})
+                return
+            self.send_json(200, {"ok": True})
             return
         if url.path == "/api/claude/export":
             self.take_export((parse_qs(url.query).get("name") or [""])[0])
