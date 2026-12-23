@@ -1,0 +1,68 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  both-apps:
+    name: ${{ matrix.os }}, Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: archlens/pyproject.toml
+      - run: python -m pip install -e "./archlens[test]" pytest-xdist
+      - name: archlens
+        run: python -m pytest -q -n auto
+        working-directory: archlens
+      - name: Lector
+        if: always()
+        run: python -m pytest -q -n auto
+        working-directory: lector
+      - name: The start with one command, from nothing to two running apps
+        if: always()
+        run: python -m pytest -q tests/test_start.py
+        working-directory: archlens
+        env:
+          ARCHLENS_SMOKE: "1"
+
+  browser:
+    name: Both apps in a browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: archlens/pyproject.toml
+      - run: python -m pip install -e "./archlens[test]" pytest-xdist playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: mkdir -p shots && python -m pytest -q e2e -n auto
+        env:
+          E2E_SHOTS: shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures-of-the-pages
+          path: shots
+          if-no-files-found: ignore

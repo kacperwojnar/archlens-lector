@@ -46,6 +46,7 @@ def render_html(model: dict, board: dict | None = None) -> str:
         '<script src="vendor/elk.bundled.js"></script>': _script(_read("vendor", "elk.bundled.js")),
         '<script src="press.js"></script>': _script(_read("press.js")),
         '<script src="mind.js"></script>': _script(_read("mind.js")),
+        '<script src="fresh.js"></script>': _script(_read("fresh.js")),
         '<script src="words.js"></script>': _script(_read("words.js")),
         '<script src="board.js"></script>': _script(_read("board.js")),
         '<script src="app.js"></script>': _script(_read("app.js")),

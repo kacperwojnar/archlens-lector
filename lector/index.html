@@ -81,7 +81,7 @@ button.sd-logo:hover i{animation:tkturn 1.2s steps(5) infinite}
 .sd-nav{border-top:1.5px solid var(--edge);padding:8px 12px 12px;display:grid}
 .sd-nav button{display:flex;align-items:center;gap:12px;height:44px;padding:0 12px;border:0;border-radius:4px;background:none;color:inherit;font-weight:500;font-size:15px;text-align:left}
 .sd-nav span{flex:1}.sd-nav em{font-style:normal;color:var(--mute);font-size:14px}.sd-nav em.red{color:var(--red)}
-.sd-nav button:hover{background:var(--tint)}.sd-nav button[aria-current=page]{background:var(--tint);font-weight:700}
+#setsB.due::after{content:'';width:9px;height:9px;border-radius:50%;background:var(--red)}.sd-nav button:hover{background:var(--tint)}.sd-nav button[aria-current=page]{background:var(--tint);font-weight:700}
 .sd-nav #talkB{display:none}
 .mob{display:none}
 @media(min-width:901px){
@@ -1468,6 +1468,93 @@ html:not([data-look=kolaz]) :is(.mi-n .shade){display:none}html:not([data-look=k
   return { mount, layout, shared, own, route, hull, size, css };
 })();
 /* END MIND */</script>
+<script>/* FRESH, a copy of archlens/web/fresh.js; edit there, then run sync_press.py */
+/* Which version this page and its server are, and the way to the newest one. Both apps use it: the server says what it runs
+   (version.py), start.py fetches and restarts, and this part says it in words and waits for the server to come back.
+   The same block lives in lector/index.html between the FRESH marks; a test keeps the two identical. */
+const Fresh = (() => {
+'use strict';
+const WORDS = {
+  pl: { newest: 'Masz najnowszą wersję.', here: 'Ta wersja działa teraz.', newer: 'Jest nowsza wersja.', old: 'W folderze jest nowszy kod, a program działa jeszcze na starym.', page: 'Ta strona jest starsza niż program. Odśwież ją.',
+    busy: 'Pobieram najnowszą wersję i uruchamiam obie aplikacje jeszcze raz. Strona odświeży się sama.', failed: 'Aktualizacja się nie udała.', slow: 'Program nie wrócił po trzech minutach. Uruchom start.cmd (Windows) albo start.py z folderu projektu.',
+    hand: 'Uruchom start.cmd (Windows) albo start.py z folderu projektu.', update: 'Zaktualizuj', restart: 'Uruchom ponownie', reload: 'Odśwież', from: 'z' },
+  en: { newest: 'This is the newest version.', here: 'This version is running now.', newer: 'There is a newer version.', old: 'The folder holds newer code, and the program still runs the old one.', page: 'This page is older than the program. Refresh it.',
+    busy: 'Fetching the newest version and starting both apps again. The page refreshes by itself.', failed: 'The update failed.', slow: 'The program did not come back within three minutes. Run start.cmd (Windows) or start.py from the project folder.',
+    hand: 'Run start.cmd (Windows) or start.py from the project folder.', update: 'Update', restart: 'Restart', reload: 'Refresh', from: 'from' },
+};
+const EVERY = 3e5, SOON = 6e4, WAIT = 18e4;
+let view = null, page = '', asked = 0, busy = false, trouble = '', lang = () => 'pl', changed = () => {}, tell = () => {};
+const w = key => (WORDS[lang()] || WORDS.en)[key];
+const ask = () => fetch('api/version', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+
+function state() {
+  if (busy) return 'busy';
+  if (!view) return '';
+  return view.old ? 'old' : view.newer ? 'newer' : page && view.page && view.page !== page ? 'page' : view.checked ? 'newest' : 'here';
+}
+function day() {
+  const d = new Date(view.date + 'T12:00:00');
+  return isNaN(d) ? '' : d.toLocaleDateString(lang() === 'pl' ? 'pl-PL' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+function text() {
+  const now = state(); if (!now) return '';
+  if (now === 'busy') return w('busy');
+  const which = view.commit ? ` ${view.commit}${day() ? ' ' + w('from') + ' ' + day() : ''}.` : '';
+  if (trouble) return w('failed') + ' ' + trouble.trim().replace(/[^.!?]$/, '$&.');
+  return w(now) + ((now === 'old' || now === 'newer') && !view.canUpdate ? ' ' + w('hand') : '') + which;
+}
+/* what the button beside the text does now; nothing when there is nothing to do */
+function button() {
+  const now = state();
+  return now === 'page' ? w('reload') : now === 'old' && view.canUpdate ? w('restart') : now === 'newer' && view.canUpdate ? w('update') : '';
+}
+const due = () => ['old', 'newer', 'page'].includes(state());
+
+async function look() {
+  if (busy || Date.now() - asked < SOON) return;
+  asked = Date.now();
+  const was = state(), got = await ask();
+  if (!got || busy) return;
+  view = got; page = page || got.page;
+  if (state() !== was) { changed(); if (due()) told(); }
+}
+/* said once a day for each version, and always there in the settings */
+function told() {
+  const key = [state(), view.stamp, view.page, new Date().toDateString()].join(' ');
+  try { if (localStorage.getItem('fresh.told') === key) return; localStorage.setItem('fresh.told', key); } catch (_) { /* no storage: say it */ }
+  tell(w(state()), button());
+}
+async function act() {
+  if (state() === 'page') { location.reload(); return; }
+  if (busy || !button()) return;
+  const pid = view.pid, before = (view.start || {}).at || 0, since = Date.now();
+  busy = true; trouble = ''; changed();
+  try {
+    const r = await fetch('api/update', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    if (!r.ok) throw new Error((await r.json()).error || r.statusText);
+    for (;;) {
+      await new Promise(done => setTimeout(done, 700));
+      const got = await ask(), start = (got && got.start) || {};
+      if (got && start.at && start.at !== before) {
+        view = got;
+        if (start.ok && (got.pid !== pid || got.page !== page)) { location.reload(); return; }
+        if (!start.ok) trouble = ((start.said || []).pop() || {}).text || '';
+        break;
+      }
+      if (Date.now() - since > WAIT) { trouble = w('slow'); break; }
+    }
+  } catch (err) { trouble = err.message; }
+  busy = false; changed();
+}
+function start(o) {
+  lang = o.lang || lang; changed = o.changed || changed; tell = o.tell || tell;
+  look().then(() => { if (view && !view.checked) setTimeout(() => { asked = 0; look().then(changed); }, 8000); }); // the first question to the remote repository takes a moment
+  setInterval(() => { if (!document.hidden) look(); }, EVERY);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
+}
+return { start, look, act, state, text, button, due, get trouble() { return trouble; } };
+})();
+/* END FRESH */</script>
 <script>/* PLATES */
 /* the moving pictures of the Collage look. A sentence gives a mechanism (a queue, a gate, a scene with steps);
    this press stages it: which engravings play the parts, on what ground, along what kind of line, carried by what
@@ -2278,7 +2365,7 @@ pD.then(d=>{D=d||webDict();if(!D)return;$('mic').hidden=false;$('ckMic').hidden=
       if(micT==='whereIn'){whereQ($('whereIn').value);return}
       if(micT==='ckA'){if(ckRes&&!ckBusy&&$('ckRes').hidden)$('ckForm').requestSubmit()}else questionQ($('q').value)}});
 });
-pBE.then(b=>{BE=b;railMarks();tkRail();if(b){syncSign();readShared(true)}if(view==='sets')renderSets();else if(view==='atlas'&&!PJ)renderAtlas()});
+pBE.then(b=>{BE=b;railMarks();tkRail();if(b){syncSign();readShared(true);Fresh.start({lang:()=>cfg.lang,changed:freshen,tell:(s,l)=>view==='sets'||note(s,l?{label:l,run:()=>{setView('sets');Fresh.act()}}:null)})}if(view==='sets')renderSets();else if(view==='atlas'&&!PJ)renderAtlas()});
 pDB.then(db=>{DB=db;recent();if(db)watchInbox(db)});
 
 /* ---------- helpers ---------- */
@@ -3688,7 +3775,7 @@ sNar:'Narrator',sCc:'Napisy',sCcD:'Pod slajdem lekcji widać czytane słowa. Wy�
 sFollow:'Podążaj za mną',sFollowD:'Lector otwiera rozmowę, w której właśnie piszesz do agenta.',sBell:'Daj znać, gdy agent czeka',sBellD:'Powiadomienie, gdy agent potrzebuje Twojej decyzji, a Ty patrzysz gdzie indziej.',sBellNo:'Przeglądarka nie pozwala tej stronie na powiadomienia. Zmienisz to w jej ustawieniach.',bellT:'Agent czeka na Twoją decyzję',sSrc:'Skąd brać rozmowy',sSrcD:'Lector tylko czyta. Rozmowy zostają na Twoim komputerze.',sQuiz:'Pytania sprawdzające',sQuizD:'Lekcje zadają pytania, a te trudne wracają po kilku dniach.',
 sModel:'Model i konto',sPlan:'Z czyjego planu',sPlan_talk:'Rozmowę z Cursora wyjaśnia Cursor, a rozmowę z Claude Code wyjaśnia Claude.',sPlan_claude:'Wszystko wyjaśnia Claude.',sPlan_cursor:'Wszystko wyjaśnia Cursor.',sPlanTalk:'Tak jak rozmowa',sQual:'Jakość',sQualFast:'Szybciej',sQualAuto:'Dobierz sam',sQualBest:'Dokładniej',sQual_fast:(h,s)=>'Krótkie pytania: '+h+'. Cała reszta: '+s+'.',sQual_auto:(h,s,o)=>'Krótkie pytania: '+h+'. Odpowiedzi agenta: '+s+'. Całe rozmowy i mapy: '+o+'.',sQual_best:(h,s,o)=>'Zawsze '+o+'. Wolniej i więcej z planu.',sQualCursor:l=>'W Cursorze pracuje jeden model'+(l?': '+l:'')+'. Ten wybór dotyczy tylko Claude’a.',
 sAcc:'Konta',accOn:'połączony',accOff:'niepołączony',accClaude:'Strona działa na Twoim planie Claude.',accNone:'Tej strony nie otworzono w Claude, więc nie ma modelu.',connect_claude:'Połącz Claude',connect_cursor:'Połącz Cursor',sUse:'Zużycie',sUseWait:'Liczę…',sUseD:(a,b)=>'Dzisiaj: '+tt('told',a)+'. W tym miesiącu: '+b+'.',sUseT:(a,b)=>'dzisiaj '+a+' tokenów, w tym miesiącu '+b,
-sLook:'Wygląd i język',sLang:'Język',sLangD:'Jeden dla przycisków, wyjaśnień i głosu.',sLooks:'Wygląd',sLooksD:'Collage to główny wygląd. Czarne tło jest dla okularów AR.',lookNight:'Nocny',lookGlass:'Okulary AR',look_porcelana:'Porcelana',look_tusze:'Dwa tusze',sDraw:'Galeria rysunków',sDrawD:'Wszystkie formy, z których Lector układa sceny.',sDrawB:'Otwórz',
+sVerH:'Wersja',sVer:'Lector i archlens',sLook:'Wygląd i język',sLang:'Język',sLangD:'Jeden dla przycisków, wyjaśnień i głosu.',sLooks:'Wygląd',sLooksD:'Collage to główny wygląd. Czarne tło jest dla okularów AR.',lookNight:'Nocny',lookGlass:'Okulary AR',look_porcelana:'Porcelana',look_tusze:'Dwa tusze',sDraw:'Galeria rysunków',sDrawD:'Wszystkie formy, z których Lector układa sceny.',sDrawB:'Otwórz',
 codeP:'Kod, którego dotyczy scena',openTalk:'Pokaż w rozmowie'},
 en:{inOne:'In one sentence',waitRest:'The rest is being made…',pullK:'The puzzle',unveil:'Uncover it',by_but:'but',by_so:'so',by_because:'because',by_then:'then',imagined:'In the picture',flipT:'Swap the picture and the reality',wholeLook:'The whole way in one look',limitK:'Where the picture ends',tiesK:'Connects with',mindP:'Every thought keeps its own place. Dots join what is shared, and dashed slips are questions nobody has followed yet.',mindF:'Map of thoughts',listF:'By message',onMap:'See it on the map of thoughts',joinQ:(a,b)=>'What connects “'+a+'” and “'+b+'”?',shelves:'Shelves',mapAll:'Map of everything',mapAllP:'Everything that was explained, on one map. Dots join topics in which the same thing comes back.',mapAllT:'Everything you know by now',talk:'Conversation',talks:'Conversations',lessons:'Lessons',filters:'Filters',search:'Search conversations',allSrc:'All conversations',webSrc:'claude.ai',titleOnly:'title only',allProj:'All projects',anyTime:'Any time',d1:'Today',d7:'Last 7 days',d30:'Last 30 days',paste:'Paste a conversation',
 now:'Now',today:'Today',yesterday:'Yesterday',week:'This week',older:'Earlier',more:'Show more',untitled:'Untitled conversation',archived:'archived',promptsOnly:'only the questions are left',nTalks:n=>'Conversations: '+n,shownOf:(a,b)=>'Shown: '+a+' of '+b,stillReading:'still reading…',hiddenN:n=>'Hidden in settings: '+n,troubleN:n=>'Not everything could be read ('+n+')',openThere:'Open in Claude',fullOther:'Or load all of them at once from a file from Claude',bareW:'Claude keeps the text on its servers. Open this conversation once in Claude on this computer and it shows up here by itself.',bareW2:'Works with Claude in Chrome, Edge or Brave and with the Claude app.',none:'Nothing matches the filters.',looking:'Looking for conversations…',opening:'Opening the conversation…',bareH:'The text of this conversation is not here yet',bareP:'The program it was held in has not left its text here. You can paste a piece of it.',
@@ -3728,7 +3815,7 @@ sNar:'Narrator',sCc:'Captions',sCcD:'The spoken words stand under the slide of a
 sFollow:'Follow me',sFollowD:'Lector opens the conversation in which you are writing to an agent.',sBell:'Tell me when the agent waits',sBellD:'A notification when the agent needs your decision and you are looking elsewhere.',sBellNo:'The browser does not let this page send notifications. You can change that in its settings.',bellT:'The agent is waiting for your decision',sSrc:'Where conversations come from',sSrcD:'Lector only reads. The conversations stay on your computer.',sQuiz:'Check questions',sQuizD:'Lessons ask questions, and the hard ones come back after a few days.',
 sModel:'Model and account',sPlan:'Whose plan',sPlan_talk:'Cursor explains a conversation from Cursor, and Claude explains one from Claude Code.',sPlan_claude:'Claude explains everything.',sPlan_cursor:'Cursor explains everything.',sPlanTalk:'Same as the conversation',sQual:'Quality',sQualFast:'Faster',sQualAuto:'Choose for me',sQualBest:'More precise',sQual_fast:(h,s)=>'Short questions: '+h+'. Everything else: '+s+'.',sQual_auto:(h,s,o)=>'Short questions: '+h+'. Replies of the agent: '+s+'. Whole conversations and maps: '+o+'.',sQual_best:(h,s,o)=>'Always '+o+'. Slower, and it uses more of the plan.',sQualCursor:l=>'Cursor works with one model'+(l?': '+l:'')+'. This choice is only for Claude.',
 sAcc:'Accounts',accOn:'connected',accOff:'not connected',accClaude:'This page works on your Claude plan.',accNone:'This page was not opened in Claude, so there is no model.',connect_claude:'Connect Claude',connect_cursor:'Connect Cursor',sUse:'Usage',sUseWait:'Counting…',sUseD:(a,b)=>'Today: '+tt('told',a)+'. This month: '+b+'.',sUseT:(a,b)=>'today '+a+' tokens, this month '+b,
-sLook:'Look and language',sLang:'Language',sLangD:'One for the buttons, the explanations and the voice.',sLooks:'Look',sLooksD:'Collage is the main look. The black background is for AR glasses.',lookNight:'Night',lookGlass:'AR glasses',look_porcelana:'Porcelain',look_tusze:'Two inks',sDraw:'Gallery of drawings',sDrawD:'All the forms that Lector builds its scenes from.',sDrawB:'Open',
+sVerH:'Version',sVer:'Lector and archlens',sLook:'Look and language',sLang:'Language',sLangD:'One for the buttons, the explanations and the voice.',sLooks:'Look',sLooksD:'Collage is the main look. The black background is for AR glasses.',lookNight:'Night',lookGlass:'AR glasses',look_porcelana:'Porcelain',look_tusze:'Two inks',sDraw:'Gallery of drawings',sDrawD:'All the forms that Lector builds its scenes from.',sDrawB:'Open',
 codeP:'The code this scene is about',openTalk:'Show in the conversation'}};
 function tt(k,...a){const v=TT[cfg.lang][k];return typeof v==='function'?v(...a):v==null?k:v}
 /* paused: another conversation was opened by hand; following starts again with the next message the person writes to an agent */
@@ -5017,6 +5104,10 @@ const niceModel=m=>{const x=/^claude-(\w+)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?$/.exe
 function setRow(t,d,c,tall){const r=el('div','st-row'+(tall?' tall':'')),a=el('div'),p=el('p','',d);a.append(el('h3','',t),p);r.append(a);if(c)r.append(c);r.say=s=>{p.textContent=s};return r}
 function setSw(label,on,f){const b=el('button','sw');b.type='button';b.setAttribute('role','switch');b.setAttribute('aria-checked',String(!!on));b.setAttribute('aria-label',label);b.onclick=()=>f(b.getAttribute('aria-checked')!=='true');return b}
 const setSec=(t,...rows)=>{const s=el('section','st-sec');s.append(el('h2','',t),...rows);return s};
+/* which version runs, and the way to the newest one */
+function verSec(){
+  if(!BE||!Fresh.state())return[];const l=Fresh.button(),b=l?btn(l,Fresh.act,'btn'):null,r=setRow(tt('sVer'),Fresh.text(),b,!!Fresh.trouble);r.id='verRow';r.querySelector('p').setAttribute('role','status');return[setSec(tt('sVerH'),r)]}
+function freshen(){$('setsB').classList.toggle('due',Fresh.due());if(view==='sets')renderSets()}
 function renderSets(){
   const box=$('setsView'),pick=(k,after)=>v=>{setCfg(k,v);if(after)after();redraw()},keep=document.querySelector('main').scrollTop,seg=(k,xs,label)=>segEl(xs,cfg[k],pick(k),label),sw=(k,label)=>setSw(label,cfg[k],pick(k));
   const focusOn=document.activeElement&&box.contains(document.activeElement)?[...box.querySelectorAll('button,select,input')].indexOf(document.activeElement):-1;
@@ -5054,7 +5145,7 @@ function renderSets(){
   /* the look */
   const looks=[['kolaz','Collage'],['grafit',tt('lookNight')],['current',tt('lookGlass')]],now=document.documentElement.dataset.look||'current';if(!looks.some(x=>x[0]===now))looks.push([now,tt('look_'+now)]);
   const wyg=setSec(tt('sLook'),setRow(tt('sLang'),tt('sLangD'),seg('lang',[['pl','Polski'],['en','English']],tt('sLang'))),setRow(tt('sLooks'),tt('sLooksD'),segEl(looks,now,v=>{put('lookPicked',true);applyLook(v,true);shareSet('look',v);redraw()},tt('sLooks')),true),setRow(tt('sDraw'),tt('sDrawD'),btn(tt('sDrawB'),()=>setView('patterns'))));
-  const two=el('div','st-two even'),a=el('div'),b=el('div');a.append(nar,roz);b.append(mod,wyg);two.append(a,b);
+  const two=el('div','st-two even'),a=el('div'),b=el('div');a.append(nar,roz);b.append(mod,wyg,...verSec());two.append(a,b);
   box.replaceChildren(el('h1','pg-h',tt('sets')),im,two);document.querySelector('main').scrollTop=keep;if(focusOn>=0){const f=box.querySelectorAll('button,select,input')[focusOn];if(f)f.focus({preventScroll:true})}
   if(BE||cl)useText(useRow,use)}
 /* what was explained and what it took */

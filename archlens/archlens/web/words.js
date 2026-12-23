@@ -10,7 +10,7 @@ const PL = {
   'two commits': 'dwa commity', 'the project only, no changes': 'sam projekt, bez zmian', 'Number of the pull request': 'Numer pull requesta', 'The main one, or another': 'Główna albo wpisz inną',
   'From: a commit or a branch': 'Od: commit albo gałąź', 'To (empty: files on disk)': 'Do (puste: pliki na dysku)', 'Live, refreshed {0}': 'Na żywo, odświeżono {0}', 'Read at {0}': 'Odczytano {0}', 'Read it again': 'Odczytaj jeszcze raz',
   'The map still shows the previous comparison.': 'Mapa pokazuje nadal poprzednie porównanie.', 'The map could not be read.': 'Nie udało się odczytać mapy.', 'Saved {0}': 'Zapisano {0}', 'List': 'Lista', 'Changes': 'Zmiany', 'Code': 'Kod',
-  'Conversations in Lector': 'Rozmowy w Lectorze', 'Settings': 'Ustawienia', 'Open on GitHub': 'Otwórz na GitHubie', 'Nothing changed here.': 'Tu nic się nie zmieniło.',
+  'Conversations in Lector': 'Rozmowy w Lectorze', 'Settings': 'Ustawienia', 'Version': 'Wersja', 'It is in Settings.': 'Przycisk jest w Ustawieniach.', 'Open on GitHub': 'Otwórz na GitHubie', 'Nothing changed here.': 'Tu nic się nie zmieniło.',
   'The map shows the project as it is. To see a change, choose above what to compare.': 'Mapa pokazuje projekt taki, jaki jest. Żeby zobaczyć zmianę, wybierz wyżej, co porównać.', 'This file shows the project as it is, without a change.': 'Ten plik pokazuje projekt taki, jaki jest, bez zmiany.',
   'Affected by the change': 'Dotknięte zmianą', 'Worth checking': 'Warto sprawdzić', 'Parts of the change': 'Części tej zmiany', 'better on its own': 'lepiej osobno', 'does not fit the goal': 'nie pasuje do celu', 'Files': 'Pliki', 'and {0} more': 'i jeszcze {0}',
   'Filter the list': 'Filtruj listę', 'About the module': 'O tym module',

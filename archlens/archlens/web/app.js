@@ -2623,6 +2623,7 @@ function renderSets() {
     ${SERVER ? row('Whose plan', tr(PLANS[Sets.plan]), segment('plan', 'Whose plan', [['talk', 'Same as the conversation'], ['claude', 'Claude'], ['cursor', 'Cursor']], Sets.plan))
       + row('Quality', provider() === 'cursor' ? tr('Cursor answers with its own model: {0}.', ((Sets.cfg && Sets.cfg.providers && Sets.cfg.providers.cursor) || {}).label || 'Cursor') : tr(QUALITY[Sets.quality]), segment('quality', 'Quality', [['fast', 'Faster'], ['auto', 'Choose for me'], ['best', 'More precise']], Sets.quality))
       + row('Accounts', '', `<div class="accs">${account('claude')}${account('cursor')}</div>`) + signBox(typed)
+      + (Fresh.state() ? row('Version', Fresh.text(), Fresh.button() ? `<button type="button" class="pill sm k" data-act="fresh">${esc(Fresh.button())}</button>` : '') : '')
       + `<footer><p>${esc(tr('These settings are shared with Lector.'))}</p><button type="button" class="pill sm" data-act="lector">${esc(tr('All settings in Lector'))}</button></footer>` : ''}`;
   const same = [...box.querySelectorAll('button, input')].find(b => (at.seg && b.dataset.seg === at.seg && b.dataset.v === at.v) || (at.act && b.dataset.act === at.act && b.dataset.p === at.p) || (at.code && b.dataset.code));
   if (same) same.focus();
@@ -2642,6 +2643,7 @@ function wireSets() {
     else if (act === 'close') box.close();
     else if (act === 'lector') { box.close(); openLector('#settings'); }
     else if (act === 'sign') startSignIn(p);
+    else if (act === 'fresh') Fresh.act();
   });
   box.addEventListener('submit', ev => { ev.preventDefault(); const code = $('#signCode').value.trim(); if (code) { postJson('api/login', { provider: Sign.on, code }).catch(err => setsNote(err.message)); $('#signCode').value = ''; } });
 }
@@ -2775,6 +2777,7 @@ async function start() {
     try { if (localStorage.getItem('archlens.usage') === 'cursor') Sets.plan = 'cursor'; } catch (_) { /* no storage */ } // chosen in the old top bar
     await readSets();
     refreshCfg();
+    Fresh.start({ lang: () => Words.lang, changed: () => { $('#openSets').classList.toggle('due', Fresh.due()); if ($('#sets').open) renderSets(); }, tell: text => { if (!$('#sets').open) toast(text + ' ' + tr('It is in Settings.'), '', 9000); } });
   }
   wireProjects();
   if (collage()) await printFonts();

@@ -130,7 +130,7 @@ def view(app: str) -> dict:
     root = home()
     old = code_stamp(root) != STARTED["stamp"]
     commit, day = STARTED["commit"] if old else _commit()
-    return {"app": app, "pid": os.getpid(), "commit": commit, "date": day, "stamp": STARTED["stamp"], "page": page_stamp(root), "old": old, "newer": newer(),
+    return {"app": app, "pid": os.getpid(), "commit": commit, "date": day, "stamp": STARTED["stamp"], "page": page_stamp(root), "old": old, "newer": newer(), "checked": bool(_remote["commit"]),
             "root": str(root or ""), "canUpdate": bool(root and (root / "start.py").is_file()), "start": last_start()}
 
 
