@@ -1,14 +1,20 @@
-"""The Lector page carries a copy of the picture engine; it must stay the same as the archlens file."""
+"""The Lector page carries a copy of the picture engine and of the map of thoughts; both must stay the same as the archlens files."""
+import json
+import shutil
+import subprocess
 import sys
 from pathlib import Path
+
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import sync_press
 
 
-def test_the_page_has_the_current_picture_engine():
-    _, copy, _ = sync_press.split(sync_press.PAGE.read_text(encoding="utf-8"))
-    assert copy == sync_press.SOURCE.read_text(encoding="utf-8"), "run: python lector/sync_press.py"
+@pytest.mark.parametrize("source, start, end", sync_press.PARTS, ids=["press", "mind"])
+def test_the_page_has_the_current_engines(source, start, end):
+    _, copy, _ = sync_press.split(sync_press.PAGE.read_text(encoding="utf-8"), start, end)
+    assert copy == source.read_text(encoding="utf-8"), "run: python lector/sync_press.py"
 
 
 def test_both_apps_sign_in_the_same_way_and_share_their_settings():
@@ -37,3 +43,41 @@ def test_a_red_word_on_a_box_is_printed_in_ink():
     engine = sync_press.SOURCE.read_text(encoding="utf-8")
     assert engine.count("classList.add('bad')") == 1
     assert "if (k === 'r' && !dk) e.classList.add('bad')" in engine
+
+
+def in_node(script: str):
+    """What the script prints, with both engines loaded; they need no page until something is drawn."""
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed")
+    code = "\n".join(source.read_text(encoding="utf-8") for source, _, _ in sync_press.PARTS)
+    out = subprocess.run([node, "-"], input=code + "\n" + script, capture_output=True, text=True, timeout=30)
+    assert out.returncode == 0, out.stderr[-800:]
+    return json.loads(out.stdout)
+
+
+TREE = "const N = [{ id: 'r', title: 'Root' }, { id: 'a', parent: 'r', title: 'A' }, { id: 'b', parent: 'r', title: 'B' }, { id: 'c', parent: 'a', title: 'C' }];"
+
+
+def test_a_thought_keeps_its_place_when_another_one_grows():
+    """The place is a part of what is remembered: a new thought must not push the old ones around."""
+    before, after, again = in_node(TREE + """
+      const one = Mind.layout(N), more = [...N, { id: 'd', parent: 'a', title: 'D' }];
+      console.log(JSON.stringify([one, Mind.layout(more, one), Mind.layout(N)]));""")
+    assert again == before  # and the same thoughts always lie in the same places
+    assert set(before) == {"r", "a", "b", "c"} and "d" in after
+    assert {k: after[k] for k in before} == before
+    assert len({(v["x"], v["y"]) for v in after.values()}) == 5  # nobody stands on somebody else
+
+
+def test_every_thought_has_a_picture_of_its_own():
+    figs = in_node("""const N = [1, 2, 3].map(i => ({ id: 'n' + i, title: 'Order ' + i }));
+      console.log(JSON.stringify(Mind.own(N, () => ['parcel', 'key', 'bank']).map(n => n.fig)));""")
+    assert figs == ["parcel", "key", "bank"]
+
+
+def test_the_lesson_prompts_teach_with_the_same_craft():
+    page = sync_press.PAGE.read_text(encoding="utf-8")
+    assert "const CRAFT=" in page and page.count("${CRAFT}") >= 2
+    for field in ("kick", "pull", "aha", "by"):
+        assert f'"{field}"' in page

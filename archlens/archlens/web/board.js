@@ -14,7 +14,7 @@ const TEXT = {
     absent: 'checked: the code has no such connection', back: 'the code goes the other way', gone: 'was here before the change',
     call: 'a call', http: 'a request to this address', publish: 'publishes the message', message: 'joined by a message', consume: 'listens to the message', inherits: 'inherits', implements: 'implements', uses: 'uses', part: 'is part of it', quote: 'this line says it', named: 'written here',
     added: 'added', modified: 'changed', removed: 'removed', starts: 'The agent looks round the map', reads: 'reads', looks: 'looks at', searches: 'searches for', draws: 'The agent is drawing', again: 'The agent checked it with the code and corrects the drawing', checks: 'checks', drew: 'New drawing: {0}',
-    failed: 'The drawing did not come out.', offline: 'Open this page through archlens serve to have something drawn.', lane: 'map', scope: 'on the map', step: '{0} of {1}', nolens: 'This view shows nothing any more.', left: 'and {0} more', missing: 'missing',
+    failed: 'The drawing did not come out.', offline: 'Open this page through archlens serve to have something drawn.', lane: 'map', scope: 'on the map', step: '{0} of {1}', nolens: 'This view shows nothing any more.', left: 'and {0} more', missing: 'missing', kick: 'In one sentence', pull: 'The puzzle', turn: 'Turn it over', covered: 'It lies face down: the answer to the puzzle. Click to turn it over', whole: 'The whole way in one look', but: 'but', so: 'so', because: 'because', then: 'then',
     legend: 'solid: the code says it · dashed: the author’s reading · dotted: an idea · ?: not confirmed',
   },
   pl: {
@@ -24,7 +24,7 @@ const TEXT = {
     absent: 'sprawdzone: w kodzie nie ma takiego połączenia', back: 'w kodzie idzie to w drugą stronę', gone: 'było tu przed zmianą',
     call: 'wywołanie', http: 'żądanie pod ten adres', publish: 'wysyła tę wiadomość', message: 'łączy je wiadomość', consume: 'słucha tej wiadomości', inherits: 'dziedziczy', implements: 'realizuje', uses: 'używa', part: 'jest tego częścią', quote: 'mówi o tym ta linia', named: 'zapisane tutaj',
     added: 'nowe', modified: 'zmienione', removed: 'usunięte', starts: 'Agent rozgląda się po mapie', reads: 'czyta', looks: 'ogląda', searches: 'szuka', draws: 'Agent rysuje', again: 'Agent sprawdził rysunek z kodem i go poprawia', checks: 'sprawdza', drew: 'Nowy rysunek: {0}',
-    failed: 'Rysunek się nie udał.', offline: 'Otwórz tę stronę przez archlens serve, żeby coś narysować.', lane: 'mapa', scope: 'na mapie', step: '{0} z {1}', nolens: 'Ten widok nic już nie pokazuje.', left: 'i jeszcze {0}', missing: 'brakuje',
+    failed: 'Rysunek się nie udał.', offline: 'Otwórz tę stronę przez archlens serve, żeby coś narysować.', lane: 'mapa', scope: 'na mapie', step: '{0} z {1}', nolens: 'Ten widok nic już nie pokazuje.', left: 'i jeszcze {0}', missing: 'brakuje', kick: 'W jednym zdaniu', pull: 'Zagadka', turn: 'Odkryj', covered: 'Leży zakryte: to odpowiedź na zagadkę. Kliknij, żeby odkryć', whole: 'Cała droga na jeden rzut oka', but: 'ale', so: 'więc', because: 'bo', then: 'potem',
     legend: 'linia ciągła: mówi to kod · przerywana: odczytał to autor · kropkowana: pomysł · ?: bez potwierdzenia',
   },
 };
@@ -37,7 +37,7 @@ const VERB = { read_code: 'reads', search_code: 'searches', find_symbol: 'search
 
 let H = null; // the map's helpers
 const B = { open: false, d: null, step: -1, lang: 'en', nodes: new Map(), edges: [], tf: { x: 0, y: 0, k: 1 }, fitK: 1, size: { w: 0, h: 0 }, tall: false, hover: null, seq: 0,
-  lenses: [], drawings: [], stamp: '', seen: null, run: null, lit: [], playing: 0, el: {}, on: {}, cache: null };
+  lenses: [], drawings: [], stamp: '', seen: null, run: null, lit: [], playing: 0, torn: new Set(), el: {}, on: {}, cache: null };
 const T = (k, ...a) => (TEXT[B.lang] || TEXT.en)[k].replace(/\{(\d)\}/g, (_, i) => a[i] ?? '');
 const q = (s, r) => r.querySelector(s);
 const api = (path, p = {}) => fetch(path + '?' + new URLSearchParams({ ...(H.scope() || {}), lang: B.lang, ...p })).then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.error || r.statusText); return d; });
@@ -51,13 +51,17 @@ function nodeEl(n) {
   const e = H.el('button', `bn k-${n.kind}${/\//.test(n.label) ? ' route' : ''} p-${n.proof}${n.change ? ' c-' + n.change : ''}${n.warn ? ' warn' : ''}${n.end ? ' end' : ''}${n.start ? ' start' : ''}`);
   e.type = 'button';
   dress(e, n);
-  e.addEventListener('click', ev => { ev.stopPropagation(); if (!B.el.sheet._dragged) explain(n.id); });
+  e.addEventListener('click', ev => { ev.stopPropagation(); if (B.el.sheet._dragged) return; if (e.classList.contains('down')) reveal(); else explain(n.id); });
   e.addEventListener('pointerenter', () => { B.hover = n.id; mark(); });
   e.addEventListener('pointerleave', () => { B.hover = null; mark(); });
   return e;
 }
+/* the answer to the puzzle lies face down on the sheet until the story gets there, or until somebody turns it over */
+const story = d => d && (d.id || d.lens || d.title), hidden = d => !!d && d.nodes.some(n => n.cover) && !B.torn.has(story(d));
+const turnAt = d => d.steps.findIndex(s => s.aha), whole = () => !EMBED && !!B.d && !!B.d.kick && B.d.steps.length > 1; // the last look at the whole way is a step of its own
 function dress(e, n) {
-  const pic = picture(n);
+  const down = n.cover && hidden(B.d), pic = down ? '' : picture(n); e.classList.toggle('down', !!down); e.title = down ? T('covered') : '';
+  if (down) { e.classList.remove('pic'); e.innerHTML = '<span class="bn-t"><span class="bn-l">?</span></span>'; e.setAttribute('aria-label', T('covered')); return; }
   e.classList.toggle('pic', !!pic);
   e.innerHTML = `${pic}<span class="bn-t"><span class="bn-l">${soft(n.label)}</span>${n.note ? `<span class="bn-n">${H.esc(n.note)}</span>` : ''}</span>${n.change ? `<span class="bn-c">${{ added: '+', removed: '−', modified: '±' }[n.change]}</span>` : ''}${n.proof === 'none' ? '<span class="bn-q">?</span>' : ''}`;
   e.setAttribute('aria-label', `${n.label}. ${proofText(n)}`);
@@ -86,6 +90,17 @@ function proofText(x) {
   const text = x.proof === 'path' ? T('path', (x.names || []).slice(1, -1).join(' → ') || (x.names || []).join(' → ')) : T(x.proof);
   const how = x.back ? T('back') : x.proof === 'line' && TEXT.en[x.how] ? T(x.how) : '';
   return text + (how ? `, ${how}` : '') + (x.why ? `: ${why(x)}` : '');
+}
+
+/* the answer stands on top of the sheet from the first second; the question it leaves open stands beside it until it is answered */
+function kick() {
+  const d = B.d, el = B.el.kick; el.hidden = !d || !d.kick; if (el.hidden) return;
+  el.innerHTML = `<b>${H.esc(d.kick)}</b>${d.pull && (hidden(d) || !d.nodes.some(n => n.cover)) ? `<i>${H.esc(d.pull)}</i>` : ''}`; el.title = T('kick');
+}
+async function reveal() {
+  const d = B.d; if (!hidden(d)) return; B.torn.add(story(d)); closeNote();
+  for (const n of d.nodes) if (n.cover) { const x = B.nodes.get(n.id); if (!x) continue; dress(x.el, n); if (!H.still()) x.el.firstElementChild.parentElement.animate([{ scale: '0 1' }, { scale: '1.12 1' }, { scale: '1 1' }], { duration: 420, easing: 'steps(6)' }); }
+  kick(); edgeEls(d); await place(d); narration(); mark(); say('turned', d); light(false);
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -189,7 +204,7 @@ function routes(d, L, sizes) {
   });
 }
 function room() {
-  const c = B.el.center.getBoundingClientRect(), top = B.el.bar.hidden ? 10 : B.el.bar.offsetHeight + 8, head = B.el.top.offsetHeight || 44;
+  const c = B.el.center.getBoundingClientRect(), top = B.el.bar.hidden ? 10 : B.el.bar.offsetHeight + 8, head = (B.el.top.offsetHeight || 44) + B.el.kick.offsetHeight;
   const share = B.tall ? 1 : c.height < 560 ? .5 : .54;
   return { w: c.width - 24, h: Math.max(120, c.height * share - top - head), top, head, full: c };
 }
@@ -255,8 +270,9 @@ function edgeEls(d) {
     const hit = svgEl('path', { class: 'be-hit' }, g); svgEl('title', {}, hit).textContent = proofText(e);
     hit.addEventListener('click', ev => { ev.stopPropagation(); if (!B.el.sheet._dragged) explain(null, i); });
     let label = null, cross = null;
-    if (e.label) { label = H.el('button', `be-l${bad ? ' bad' : ''}${e.change ? ' c-' + e.change : ''}`, H.esc(e.label)); label.type = 'button'; label.title = proofText(e); label.addEventListener('click', ev => { ev.stopPropagation(); if (!B.el.sheet._dragged) explain(null, i); }); B.el.world.append(label); }
-    if (bad) { cross = H.el('span', 'be-x', absent ? '×' : '?'); cross.title = proofText(e); B.el.world.append(cross); }
+    const wait = hidden(d) && d.nodes.some(n => n.cover && (n.id === e.from || n.id === e.to));
+    if (wait) g.classList.add('wait'); else if (e.label) { label = H.el('button', `be-l${bad ? ' bad' : ''}${e.change ? ' c-' + e.change : ''}`, H.esc(e.label)); label.type = 'button'; label.title = proofText(e); label.addEventListener('click', ev => { ev.stopPropagation(); if (!B.el.sheet._dragged) explain(null, i); }); B.el.world.append(label); }
+    if (bad && !wait) { cross = H.el('span', 'be-x', absent ? '×' : '?'); cross.title = proofText(e); B.el.world.append(cross); }
     B.edges.push({ g, label, cross, e });
   });
 }
@@ -264,11 +280,13 @@ async function show(d, { step, draft = false, play = false } = {}) {
   if (!d || !Array.isArray(d.nodes)) return;
   if (!(d.nodes instanceof Array)) d = JSON.parse(JSON.stringify(d)); // it came from the page around this one, and the layout engine knows only arrays of its own window
   const same = B.open && B.d && (B.d.id || B.d.lens) === (d.id || d.lens) && (d.id || d.lens), first = !B.open;
+  if (!draft && step != null && turnAt(d) >= 0 && step > turnAt(d)) B.torn.add(story(d)); // somebody who enters behind the turn has the answer already
   B.d = d; B.draft = draft; B.open = true; closeNote();
   B.el.board.hidden = false; B.el.board.classList.toggle('draft', draft); document.body.classList.add('boarded');
   B.el.title.textContent = d.title; B.el.level.textContent = d.level && d.level !== d.title ? d.level : ''; B.el.level.hidden = !B.el.level.textContent;
   const good = d.count.line + d.count.path + (d.count.idea || 0), bad = d.count.none;
   B.el.proof.hidden = draft; B.el.proof.textContent = good === d.count.all ? T('all', d.count.all) : T('confirmed', good, d.count.all); B.el.proof.classList.toggle('bad', !!bad); B.el.proof.title = T('legend');
+  kick();
   B.el.remove.hidden = !(d.id && !d.lens && H.server) || draft || EMBED; B.el.board.classList.toggle('dense', d.edges.length > 16); B.el.remove.classList.remove('sure'); B.el.remove.textContent = T('remove');
   // things that stay keep their place and glide to the new one
   const keep = new Map(B.nodes); B.nodes = new Map();
@@ -282,7 +300,7 @@ async function show(d, { step, draft = false, play = false } = {}) {
   if (d.form === 'lanes') for (const lane of d.lanes) { const band = H.el('div', 'bd-band', `<span class="bd-lane" data-id="${H.esc(lane.id)}">${d.nodes.some(n => n.lane === lane.id && n.label === lane.title) ? '' : H.esc(lane.title)}</span>`); B.el.world.prepend(band); B.el.bands.push(band.firstChild); }
   edgeEls(d);
   if (!same || step != null) B.step = step ?? (d.steps.length ? 0 : -1);
-  B.step = Math.min(B.step, d.steps.length - 1);
+  B.step = Math.min(B.step, d.steps.length - 1 + (whole() && !draft ? 1 : 0));
   H.changed(first);
   const placed = await place(d);
   if (!placed && B.d !== d) return;
@@ -387,18 +405,23 @@ function explain(id, edge) {
 
 // ---------------------------------------------------------------------------------------------------------
 // the narration
+const parts = t => (String(t || '').match(/[^.!?…]+(?:[.!?…]+["”»)]*|$)(?:\s+|$)/g) || [String(t || '')]).map(x => x.trim()).filter(Boolean).reduce((a, x) => { if (a.length && (/^[\da-ząćęłńóśźż]/.test(x) || a[a.length - 1].length < 4)) a[a.length - 1] += ' ' + x; else a.push(x); return a; }, []);
 function narration() {
   const d = B.d, el = B.el.say, n = d ? d.steps.length : 0; el.hidden = EMBED || !B.open || !n || B.draft; if (el.hidden) return;
-  const s = d.steps[B.step] || d.steps[0], last = B.step >= n - 1;
-  el.innerHTML = `<div class="bs-n">${T('step', B.step + 1, n)}</div><h3>${H.esc(s.h)}</h3><p>${H.esc(s.say)}</p>${s.r ? `<p class="bs-r">${H.esc(s.r)}</p>` : ''}
+  const N = n + (whole() ? 1 : 0), end = B.step >= n, s = d.steps[B.step] || d.steps[end ? n - 1 : 0], last = B.step >= N - 1, down = s.aha && !end && hidden(d), said = parts(s.say), by = s.by && !end ? `<b class="bs-by">${T(s.by)}</b>` : '';
+  const text = end ? `<ol class="bs-w">${d.steps.map((x, i) => `<li${x.aha ? ' class="aha"' : ''}><button type="button" data-i="${i}">${x.by && i ? `<b class="bs-by">${T(x.by)}</b>` : ''}${H.esc(x.h)}</button></li>`).join('')}</ol>`
+    : down ? `<button type="button" class="bs-veil"><i>${T('pull')}</i><b>${H.esc(d.pull || '?')}</b><span>${T('turn')}</span></button>${said.length > 1 ? `<p>${H.esc(said.slice(0, -1).join(' '))}</p>` : ''}`
+      : `<h3>${H.esc(s.h)}</h3><p>${s.aha && said.length > 1 ? `${H.esc(said.slice(0, -1).join(' '))} <b>${H.esc(said[said.length - 1])}</b>` : H.esc(s.say)}</p>${s.r ? `<p class="bs-r">${H.esc(s.r)}</p>` : ''}`;
+  el.innerHTML = `<div class="bs-n">${end ? T('whole') : T('step', B.step + 1, N)}${by}</div>${text}
     <div class="bs-b"><button type="button" class="btn small bs-prev"${B.step ? '' : ' disabled'}>${T('prev')}</button><button type="button" class="btn small bs-play">${T(B.playing ? 'pause' : 'play')}</button><button type="button" class="btn small bs-next"${last ? ' disabled' : ''}>${T('next')}</button></div>
     ${last && d.next.length && H.server ? `<div class="bs-q">${d.next.map(x => `<button type="button">${H.esc(x)}</button>`).join('')}</div>` : ''}`;
-  q('.bs-prev', el).onclick = () => { stop(); go(B.step - 1); }; q('.bs-next', el).onclick = () => { stop(); go(B.step + 1); }; q('.bs-play', el).onclick = () => (B.playing ? stop() : start(B.step >= n - 1 ? 0 : B.step));
+  q('.bs-prev', el).onclick = () => { stop(); go(B.step - 1); }; q('.bs-next', el).onclick = () => { stop(); go(B.step + 1); }; q('.bs-play', el).onclick = () => (B.playing ? stop() : start(last ? 0 : B.step));
+  el.querySelectorAll('.bs-w button').forEach(b => { b.onclick = () => { stop(); go(+b.dataset.i); }; }); const veil = q('.bs-veil', el); if (veil) veil.onclick = () => reveal();
   el.querySelectorAll('.bs-q button').forEach(b => { b.onclick = () => ask(b.textContent); });
 }
 async function go(i, tell = true) {
   if (!B.open || !B.d.steps.length) return;
-  B.step = Math.max(0, Math.min(B.d.steps.length - 1, i)); closeNote(); narration(); mark(); frame();
+  const at = turnAt(B.d); B.step = Math.max(0, Math.min(B.d.steps.length - 1 + (whole() ? 1 : 0), i)); closeNote(); if (at >= 0 && B.step > at && hidden(B.d)) await reveal(); narration(); mark(); frame();
   if (tell) say('step', B.step);
   await light();
 }
@@ -407,9 +430,13 @@ async function start(i = 0) {
   const run = B.playing = B.turns = (B.turns || 0) + 1;
   for (; i < B.d.steps.length && B.playing === run; i++) {
     await go(i); if (B.playing !== run) return;
-    const s = B.d.steps[i]; await H.speak(`${s.h}. ${s.say}`, B.d.lang || B.lang, () => B.playing === run); if (B.playing !== run) return;
-    await new Promise(r => setTimeout(r, 380));
+    const s = B.d.steps[i], alive = () => B.playing === run, tell = t => H.speak(t, B.d.lang || B.lang, alive), said = parts(s.say), rest = ms => new Promise(r => setTimeout(r, ms));
+    if (s.aha && hidden(B.d)) { // the clues, a breath, and then the card turns over
+      if (said.length > 1) await tell(said.slice(0, -1).join(' ')); if (!alive()) return; await rest(900); if (!alive()) return; await reveal(); await rest(500); if (!alive()) return; await tell(said[said.length - 1] || s.h);
+    } else await tell(`${!i && B.d.kick ? B.d.kick + ' ' + (B.d.pull ? B.d.pull + ' ' : '') : ''}${s.h}. ${s.say}`);
+    if (!alive()) return; await rest(380);
   }
+  if (B.playing === run && whole()) { await go(B.d.steps.length); if (B.playing !== run) return; }
   if (B.playing === run) { B.playing = 0; narration(); }
 }
 function stop() { if (!B.playing) return; B.playing = 0; H.hush(); narration(); }
@@ -508,10 +535,10 @@ function mount(host) {
     <div class="lensbar" hidden><div class="lc-l"></div></div>
     <div class="bd-work" role="status" hidden></div>
     <section class="board" hidden><div class="bd-top"><b class="bd-title"></b><span class="bd-level"></span><span class="bd-proof"></span><span class="spacer"></span><button type="button" class="btn small bd-del"></button><button type="button" class="btn small bd-size" aria-label="size">⤢</button><button type="button" class="btn small bd-close" aria-label="close">×</button></div>
-      <div class="bd-sheet"><div class="bd-world"><svg class="bd-svg"></svg></div></div></section>
+      <div class="bd-kick" hidden></div><div class="bd-sheet"><div class="bd-world"><svg class="bd-svg"></svg></div></div></section>
     <aside class="bd-say" hidden></aside><div class="bd-note" hidden></div>`);
   c.append(box);
-  Object.assign(B.el, { root: box, threads: q('.threads', box), bar: q('.lensbar', box), chips: q('.lc-l', box), work: q('.bd-work', box), board: q('.board', box), top: q('.bd-top', box), title: q('.bd-title', box), level: q('.bd-level', box),
+  Object.assign(B.el, { root: box, threads: q('.threads', box), bar: q('.lensbar', box), chips: q('.lc-l', box), work: q('.bd-work', box), board: q('.board', box), top: q('.bd-top', box), title: q('.bd-title', box), kick: q('.bd-kick', box), level: q('.bd-level', box),
     proof: q('.bd-proof', box), remove: q('.bd-del', box), size: q('.bd-size', box), close: q('.bd-close', box), sheet: q('.bd-sheet', box), world: q('.bd-world', box), svg: q('.bd-svg', box), say: q('.bd-say', box), note: q('.bd-note', box), bands: [] });
   B.el.chips.addEventListener('click', ev => { const b = ev.target.closest('.lc'); if (!b) return; cancel(); stop(); if (b.dataset.id === current()) close(); else if (say('lens', b.dataset.id) !== true) lens(b.dataset.id); });
   B.el.chips.addEventListener('wheel', ev => { if (ev.deltaY && !ev.deltaX) B.el.chips.scrollLeft += ev.deltaY; }, { passive: true });
@@ -538,6 +565,6 @@ function key(ev) {
   else if (ev.key === 'p' || ev.key === 'P') { if (B.playing) stop(); else start(B.step); } else return false;
   ev.preventDefault(); return true;
 }
-return { mount, show, lens, ask, cancel, close, go, stop, load, poll, thread, relook, places, key, setLang, embed: EMBED, mapDrawn: () => { if (B.el.map) { shine(); thread(); } },
+return { mount, show, lens, ask, cancel, close, go, stop, reveal, load, poll, thread, relook, places, key, setLang, embed: EMBED, mapDrawn: () => { if (B.el.map) { shine(); thread(); } },
   get open() { return B.open; }, get state() { return B; }, on: (name, f) => { B.on[name] = f; } };
 })();

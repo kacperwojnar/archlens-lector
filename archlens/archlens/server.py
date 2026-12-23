@@ -19,7 +19,7 @@ from .usage import UsageError
 from .workspace import LIVE_SCOPES, Workspace, scope_of, worktree_stamp  # noqa: F401  (worktree_stamp and LIVE_SCOPES are imported from here)
 
 WEB = os.path.join(os.path.dirname(__file__), "web")
-STATIC = {"/app.js": "application/javascript", "/board.js": "application/javascript", "/press.js": "application/javascript", "/words.js": "application/javascript", "/app.css": "text/css",
+STATIC = {"/app.js": "application/javascript", "/board.js": "application/javascript", "/press.js": "application/javascript", "/mind.js": "application/javascript", "/words.js": "application/javascript", "/app.css": "text/css",
           "/looks.css": "text/css", "/vendor/elk.bundled.js": "application/javascript"}
 MAX_BODY = 2_000_000
 Answer = tuple[int, bytes, str]

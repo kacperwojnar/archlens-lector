@@ -96,3 +96,44 @@ def test_export_takes_the_lenses_and_leaves_drawings_out_unless_asked(ws, repo):
     assert alone["lenses"] and not alone["drawings"]
     both = render_html(model, export_board(model, str(repo)))
     assert "Quotes a private talk" in both and "private talk </script>" not in both
+
+
+def told(**more):
+    """A drawing that is told as a story: the answer first, a question left open, and the card that settles it face down."""
+    raw = changed(kick="The saga never hears of it.", pull="Who should have listened?", steps=[
+        {"h": "It is announced", "say": "The service tells everyone.", "show": ["a", "b"], "by": "but"},
+        {"h": "Nobody comes", "say": "The bell rings. The room is empty.", "show": ["b", "c"], "by": "but", "aha": True},
+        {"h": "What would help", "say": "Somebody pays back.", "show": ["d"], "by": "and"}])
+    raw["nodes"][2]["cover"] = True
+    raw.update(more)
+    return raw
+
+
+def test_a_story_has_a_first_sentence_a_question_and_one_turn():
+    d = drawings.normalize(told())
+    assert (d["kick"], d["pull"]) == ("The saga never hears of it.", "Who should have listened?")
+    assert [s.get("aha") for s in d["steps"]] == [None, True, None]
+    assert [s.get("by") for s in d["steps"]] == [None, "but", None]  # the first step follows nothing, and "and" explains nothing
+    assert [n["id"] for n in d["nodes"] if n.get("cover")] == ["c"]
+    assert drawings.normalize(d) == d  # a kept drawing reads back as it was
+
+
+def test_a_card_that_was_already_seen_is_not_turned_face_down():
+    raw = told()
+    raw["nodes"][1]["cover"] = True  # b is in the first step already
+    assert [n["id"] for n in drawings.normalize(raw)["nodes"] if n.get("cover")] == ["c"]
+
+
+def test_the_turn_is_found_from_the_covered_card_and_never_comes_first():
+    raw = told()
+    raw["steps"][1].pop("aha")
+    assert drawings.normalize(raw)["steps"][1]["aha"] is True
+    raw["steps"] = raw["steps"][1:]
+    d = drawings.normalize(raw)
+    assert not any(s.get("aha") for s in d["steps"]) and not any(n.get("cover") for n in d["nodes"])
+
+
+def test_a_drawing_without_a_story_stays_a_drawing():
+    d = drawings.normalize(changed())
+    assert "kick" not in d and "pull" not in d
+    assert not any("aha" in s or "by" in s for s in d["steps"]) and not any("cover" in n for n in d["nodes"])

@@ -104,7 +104,7 @@ There are no bars of settings around the content. The left side has your convers
 | **Trees** (`P`) | everything explained so far, by project: conversations, lessons, places to come back to |
 | **Settings** (`,`) | every setting, on one page |
 
-An open explanation has three faces of the same thing, always in the same corner: **World**, **Map** and **Tree**. Under them is one
+An open explanation has three faces of the same thing, always in the same corner: **World**, **Map** and **Thoughts**. Under them is one
 player and one field to ask further. Everything rare (another world, more depth, notes, delete) is under **⋯**. On a phone the left side
 is a drawer, and the explanation takes the whole screen.
 
@@ -154,9 +154,15 @@ builds a **world**: one particular place where every person and object stands fo
 
 ![The reply on the left, the scene that explains it on the right](../docs/images/lector-world.jpg)
 
-- The first scene gives the answer in plain words, **your move** if there is one, and who is who.
-- Each next scene is one event with a moving picture. The words of the agent it explains are highlighted, and a
-  dotted line leads from them to the scene. **In reality** says the same with the real names.
+- **The answer** comes first, in one sentence, while the rest is still being made. Beside it stands **the puzzle**: the one
+  surprising thing in the answer, as a question. It is there to pull you on, and nobody asks you to answer it.
+- The first page also shows **your move** if there is one, who is who, and the road you are about to walk.
+- Each next scene is one event at its own landmark, with a moving picture. *But*, *so*, *because* or *then* says how it follows from
+  the one before. The words of the agent it explains are highlighted, and a dotted line leads from them to the scene.
+- **The turn**: in one scene the picture and the headline are covered. The narrator lays out the clues, then the cover tears off
+  and the puzzle is settled. A click uncovers it sooner.
+- **In reality** says the same with the real names. `R` swaps the two, so the real names stand large and the picture small.
+- **The whole way in one look** ends the walk: all landmarks on one road, and what connects this with earlier explanations.
 - It plays by itself, with a voice if the browser has one for the language. The speed and the voice are beside the player.
 - **Another world** (under ⋯) tells the same in a different place, and **Explain in more depth** does it once more with the best model.
 - The conversation keeps its place and its cast, so the next explanation continues in the same world.
@@ -182,34 +188,41 @@ after it writes them.
   object, this change.
 - **What the code confirms.** Each node and arrow is looked up in the code. The heading says how many were confirmed, and the
   rest is marked. **In reality** gives the exact names; a click on a node goes to its place.
-- **Take me to an imagined place** turns the same step into a world, and **Tree** keeps both kinds of branches together.
+- **Take me to an imagined place** turns the same step into a world, and the **map of thoughts** keeps both kinds of explanations together.
 
 The map needs git and the parsers of archlens. When they are missing, Lector says so and installs them with one click, into
 `~/.archlens/lib`. The map opens only for repositories in which a conversation on this computer works.
 
-### The tree
+### The map of thoughts
 
-![The tree of a conversation: messages are the trunk, explanations are the branches](../docs/images/lector-tree.jpg)
+![The map of thoughts: the conversation in the middle, every explanation a card with its own picture, each branch a country of coloured paper](../docs/images/lector-tree.jpg)
 
-The messages of the conversation are the trunk and every explanation is a branch. Ask further, pick one of the suggested
-questions, or select words in a scene, and a new branch grows from where you are. **Tree** (`T`) shows them all.
+The conversation stands in the middle and every explanation is a card around it. A card keeps its place for good, has a
+picture of its own, and lies in a country of coloured paper with the rest of its branch. **Thoughts** (`T`) shows the map.
 
-- **Ask from here** starts a branch at any card, or at a message that has none yet.
-- The field under the tree asks about the **whole tree**: what matters most, what was not checked, a summary for the team.
-- After the last scene Lector asks whether it is clear. What you mark **Come back to** is counted beside *Trees*, and the tree
+- **Grow it**: ask further, select words in a scene, or click a dashed card. Those are the questions that nobody has asked yet.
+- **Connect two thoughts**: choose **Connect** on a card, then click another one. Lector explains what really
+  joins them, or says plainly that little does, and the answer becomes a card between them.
+- **Threads**: a solid line says what grew from what. A dotted line joins thoughts in which the same real thing comes back.
+- **Walk the map** goes through all of it in order, one sentence for each thought. **How it grew** plays it from the beginning.
+- Drag a card to put it where it makes sense to you. The place is remembered. Close up, a card shows its scenes, far away only its
+  picture and title.
+- The field under the map asks about **everything on it**: what matters most, what was not checked, a summary for the team.
+- After the last scene Lector asks whether it is clear. What you mark **Come back to** is counted beside *Trees*, and the map
   can show only those places.
-- **Notes** gives the tree as Markdown. A mark under each reply leads back to its branches.
+- **Notes** gives the map as Markdown. A mark under each reply leads back to its branches.
 
 **Copy for the agent** appears when you type in the field under the conversation. It puts your question on the clipboard, to paste
 into the agent's window. Its answer then appears here by itself.
 
 | key | action | key | action |
 | --- | --- | --- | --- |
-| `E` | explain the selected words, the paragraph under the mouse, or the last reply | `T` | the tree, and back |
+| `E` | explain the selected words, the paragraph under the mouse, or the last reply | `T` | the map of thoughts, and back |
 | `Space` | play / pause | `←` `→` | previous / next scene |
 | `Q` | ask a question | `F` | full screen |
 | `M` | voice on / off | `V` | dictate a question |
 | `Esc` | one step back | `G` | the code on the map, and back |
+| `R` | swap the picture and the reality | | |
 
 ## Settings
 
@@ -276,7 +289,7 @@ and the phone layout.
 
 - **Diagrams are printed.** A slide uses two inks out of twelve, with a third one as a large shape behind the drawing.
   The next slide gets another pair.
-- **Figures name things.** 63 engravings (an eye for a model, a shoal for a queue, a gateway for an API) are drawn and
+- **Figures name things.** 75 engravings (an eye for a model, a shoal for a queue, a gateway for an API) are drawn and
   animated in code, frame by frame. None is a copied picture.
 - **The page stays black on paper**, so colour always belongs to a drawing. The narration never names a colour, because
   the same slide can be printed in other inks.
@@ -422,7 +435,8 @@ not available (Claude Code without the artifacts connector), the skill prints th
 ## Trees, patterns and notes
 
 - **Trees** (`P`) is the library: conversations with explanations, grouped by project, and lessons. Search it, or show only what you
-  marked *Come back to*. Each project has a tile with the map of its code.
+  marked *Come back to*. Each project has a tile with the map of its code. **Map of everything** puts all of it on one map,
+  with dots between topics in which the same thing comes back.
 - **Patterns** (*Settings → Gallery of drawings → Drawings from your code*) collects every design pattern found in your code lessons
   and project atlases: where it occurs in *your* code and why, with **Explain this pattern** for a lesson on it.
 - **Delete** is under ⋯ in every explanation and lesson. Every deletion can be taken back with **Undo** for 10 seconds.
@@ -444,7 +458,8 @@ They are off. *Settings → Check questions* turns them on for lessons, all toge
 
 The slides themselves follow multimedia-learning principles: one idea per slide (segmenting), the spoken word
 and the part of the picture lit up together (signaling, temporal contiguity), narration instead of on-screen text
-(modality), and pictures that show the thing being said rather than decorate it (coherence).
+(modality), and pictures that show the thing being said rather than decorate it (coherence). The rest of the reasoning, with
+its sources and how sure we are of each, is in [How the explanations are built](../docs/learning.md).
 
 ## Voice and full screen
 
@@ -461,7 +476,7 @@ and the part of the picture lit up together (signaling, temporal contiguity), na
 ## Keyboard
 
 Everywhere: `N` new, `P` trees, `,` settings, `/` search, `M` voice on or off, `Esc` one step back. The keys of a conversation are in
-[its own table](#the-tree). In a lesson:
+[its own table](#the-map-of-thoughts). In a lesson:
 
 | key | action | key | action |
 | --- | --- | --- | --- |

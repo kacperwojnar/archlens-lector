@@ -1,6 +1,6 @@
 # Collage: the look of archlens and Lector
 
-![All 63 engraved figures, each in one of the 12 inks](images/collage-figures.jpg)
+![All 75 engraved figures, each in one of the 12 inks](images/collage-figures.jpg)
 
 Collage is the main look of both apps. It works like a small printing press: a sheet of cream paper, black engraved
 lines, and one or two flat inks printed slightly off the line, with grain and paper showing through. New screens and new
