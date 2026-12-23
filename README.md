@@ -179,7 +179,8 @@ lector/
   index.html              the whole Lector app (one file, published as a Claude artifact)
   sync_press.py           copies press.js, signin.py and shared.py from archlens after an edit
   serve.py                local server: Claude or Cursor as the usage source
-  chats.py, live.py       read conversations from Claude Code and Cursor, and stream the open one
+  chats.py, live.py       read conversations from Claude Code, Cursor and claude.ai, and stream the open one
+  kept.py, exports.py     keep claude.ai conversations whole, and take them from the file of Claude's Export data
   maps.py, packs.py       the archlens map beside a conversation, and what is sent from the map
   tolearn/                the /tolearn skill as a Claude plugin
   tests/                  pytest suite
