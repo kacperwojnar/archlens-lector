@@ -2307,7 +2307,7 @@ async function loadScope(params, { keepView = false, quiet = false } = {}) {
     if (quiet) toast('Files changed — map updated', '', 2000);
   } catch (err) {
     busy(false);
-    toast(err.message, 'error', 9000);
+    toast(S.model ? err.message : 'The map could not be loaded: ' + err.message, 'error', S.model ? 9000 : 36e5); // an empty map must not stay without a word
   }
 }
 function setModel(model, keepView = false) {

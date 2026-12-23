@@ -145,7 +145,12 @@ def walk_change(model: dict) -> list[dict]:
             "picture": picture,
         })
 
+    followed: set[str] = set()
+
     def follow(member: dict) -> None:
+        if member["id"] in followed or len(steps) >= 8:  # methods can call themselves, or each other in a circle
+            return
+        followed.add(member["id"])
         for call in member.get("calls") or []:
             callee = members.get(call[4]) if len(call) > 4 else None
             if callee and callee.get("status"):

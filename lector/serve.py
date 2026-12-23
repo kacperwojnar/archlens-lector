@@ -14,6 +14,7 @@ import socket
 import subprocess
 import tempfile
 import threading
+import time
 import urllib.error
 import urllib.request
 from datetime import date
@@ -25,8 +26,8 @@ import chats
 import live
 import maps
 import packs
-from signin import (CURSOR_LABEL, CURSOR_MODEL, NAMES, agent_argv, claude_status, cursor_status, find_agent, find_claude, login_view, providers,
-                    sign_in_state, start_login, submit_login_code)
+from signin import (CURSOR_LABEL, CURSOR_MODEL, NAMES, agent_argv, claude_status, cursor_status, find_agent, find_claude, lean, login_view, providers,
+                    refused, sign_in_state, start_login, stop, submit_login_code)
 
 ROOT = Path(__file__).resolve().parent
 INDEX = ROOT / "index.html"
@@ -125,7 +126,37 @@ class GenerateError(Exception):
     pass
 
 
-def run_cursor(prompt: str, write, cancelled: threading.Event) -> dict:
+# How long a program may say nothing at all. While it thinks it reports about once a second, so a longer silence is a hang.
+SILENCE = float(os.environ.get("LECTOR_SILENCE") or 120)
+AT_ONCE = ("\n\nA person is waiting in front of the screen and sees nothing until your first characters arrive. Begin the output "
+           "immediately with its first line; do not think about the content, drawings or wording before it. Everything you need to "
+           "work out, work out as you write, each line decided only when you reach it. A quick good answer beats a perfect late one.")
+
+
+class Quiet:
+    """Ends a program that has stopped answering. heard() after each line it says."""
+
+    def __init__(self, proc: subprocess.Popen) -> None:
+        self.proc, self.at, self.hung = proc, time.monotonic(), False
+        threading.Thread(target=self._watch, daemon=True).start()
+
+    def heard(self) -> None:
+        self.at = time.monotonic()
+
+    def _watch(self) -> None:
+        while self.proc.poll() is None:
+            if time.monotonic() - self.at > SILENCE:
+                self.hung = True
+                stop(self.proc)
+                return
+            time.sleep(min(1.0, SILENCE / 4))
+
+
+def no_tell(stage: str, **more: object) -> None:
+    """Nobody waits for the stages."""
+
+
+def run_cursor(prompt: str, write, cancelled: threading.Event, tell=no_tell) -> dict:
     status = cursor_status()
     if not status["available"]:
         raise GenerateError(status["reason"])
@@ -183,10 +214,12 @@ def run_cursor(prompt: str, write, cancelled: threading.Event) -> dict:
     text = ""
     usage = {"inputTokens": 0, "outputTokens": 0, "cost": 0.0}
     saw_result = False
+    quiet = Quiet(proc)
     try:
+        tell("start")
         for line in proc.stdout:
+            quiet.heard()
             if cancelled.is_set():
-                proc.kill()
                 raise GenerateError("Cancelled.")
             line = line.strip()
             if not line:
@@ -198,6 +231,8 @@ def run_cursor(prompt: str, write, cancelled: threading.Event) -> dict:
             if not isinstance(event, dict):
                 continue
             kind = event.get("type")
+            if not text and kind not in ("assistant", "result"):
+                tell("think")
             if kind == "assistant":
                 # Partial stream: only deltas with a timestamp and no model_call_id are new text.
                 if "timestamp_ms" in event and "model_call_id" not in event:
@@ -229,12 +264,13 @@ def run_cursor(prompt: str, write, cancelled: threading.Event) -> dict:
                     usage.update(got)
         code = proc.wait(timeout=30)
     finally:
-        if proc.poll() is None:
-            proc.kill()
+        stop(proc)
         shutil.rmtree(work, ignore_errors=True)
 
     if cancelled.is_set():
         raise GenerateError("Cancelled.")
+    if quiet.hung:
+        raise GenerateError(f"Cursor has said nothing for {SILENCE:.0f} seconds, so Lector stopped it. Try again.")
     if code != 0 and not text:
         detail = "".join(err_chunks).strip() or f"Cursor CLI exited with {code}."
         raise GenerateError(detail[:400])
@@ -251,14 +287,14 @@ def claude_model(tier: str) -> str:
     return CLAUDE_STANDARD
 
 
-def run_claude_cli(prompt: str, tier: str, write, cancelled: threading.Event) -> dict:
+def run_claude_cli(prompt: str, tier: str, write, cancelled: threading.Event, tell=no_tell) -> dict:
     cli = find_claude()
     if not cli:
         raise GenerateError("Claude Code is not installed. Use Sign in to Claude.")
     wrapped = (
         "Answer the Lector request below. Do not use tools. Do not read or change files. "
         "Do not run commands. Reply with only the answer the request asks for, with no preamble.\n\n"
-        "<<<LECTOR\n" + prompt + "\nLECTOR>>>"
+        "<<<LECTOR\n" + prompt + "\nLECTOR>>>" + AT_ONCE
     )
     work = tempfile.mkdtemp(prefix="lector-claude-")
     args = [
@@ -270,7 +306,9 @@ def run_claude_cli(prompt: str, tier: str, write, cancelled: threading.Event) ->
         "--disallowedTools", "mcp__*",
         "--permission-mode", "dontAsk",
         "--model", claude_model(tier),
+        *lean("medium" if tier == "best" else "low"),
     ]
+    env = {name: value for name, value in os.environ.items() if name != "CLAUDE_CODE_EFFORT_LEVEL"}  # it would win over --effort
     try:
         proc = subprocess.Popen(
             agent_argv(cli, args),
@@ -278,6 +316,7 @@ def run_claude_cli(prompt: str, tier: str, write, cancelled: threading.Event) ->
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             cwd=work,
+            env=env,
             text=True,
             encoding="utf-8",
             errors="replace",
@@ -293,7 +332,8 @@ def run_claude_cli(prompt: str, tier: str, write, cancelled: threading.Event) ->
         if proc.stderr:
             err_chunks.append(proc.stderr.read())
 
-    threading.Thread(target=drain_err, daemon=True).start()
+    drain = threading.Thread(target=drain_err, daemon=True)
+    drain.start()
 
     def feed() -> None:
         try:
@@ -306,10 +346,12 @@ def run_claude_cli(prompt: str, tier: str, write, cancelled: threading.Event) ->
 
     text = ""
     usage = {"inputTokens": 0, "outputTokens": 0, "cost": 0.0}
+    quiet = Quiet(proc)
     try:
+        tell("start")
         for line in proc.stdout:
+            quiet.heard()
             if cancelled.is_set():
-                proc.kill()
                 raise GenerateError("Cancelled.")
             line = line.strip()
             if not line:
@@ -322,6 +364,8 @@ def run_claude_cli(prompt: str, tier: str, write, cancelled: threading.Event) ->
                 continue
             kind = event.get("type")
             piece = ""
+            if not text and kind == "system" and event.get("subtype") == "api_retry":
+                tell("retry", turn=int(event.get("attempt") or 0), why=str(event.get("error") or "")[:80])
             if kind == "stream_event":
                 inner = event.get("event") if isinstance(event.get("event"), dict) else {}
                 delta = inner.get("delta") if isinstance(inner.get("delta"), dict) else {}
@@ -332,6 +376,9 @@ def run_claude_cli(prompt: str, tier: str, write, cancelled: threading.Event) ->
             if piece:
                 text += piece
                 write(piece)
+            elif kind in ("system", "stream_event"):
+                if not text and event.get("subtype") != "api_retry":
+                    tell("think")
             elif kind == "result":
                 if event.get("is_error"):
                     raise GenerateError(str(event.get("result") or event.get("error") or "Claude returned an error."))
@@ -350,12 +397,16 @@ def run_claude_cli(prompt: str, tier: str, write, cancelled: threading.Event) ->
                 usage["outputTokens"] = int(raw.get("outputTokens") or raw.get("output_tokens") or 0)
         code = proc.wait(timeout=30)
     finally:
-        if proc.poll() is None:
-            proc.kill()
+        stop(proc)
         shutil.rmtree(work, ignore_errors=True)
     if cancelled.is_set():
         raise GenerateError("Cancelled.")
+    if quiet.hung:
+        raise GenerateError(f"Claude has said nothing for {SILENCE:.0f} seconds, so Lector stopped it. Try again.")
     if code != 0 and not text:
+        drain.join(2)
+        if refused("".join(err_chunks)):
+            return run_claude_cli(prompt, tier, write, cancelled, tell)
         detail = "".join(err_chunks).strip() or f"Claude Code exited with {code}."
         raise GenerateError(detail[:400])
     if not text:
@@ -363,10 +414,10 @@ def run_claude_cli(prompt: str, tier: str, write, cancelled: threading.Event) ->
     return usage
 
 
-def run_claude(prompt: str, tier: str, write, cancelled: threading.Event) -> dict:
+def run_claude(prompt: str, tier: str, write, cancelled: threading.Event, tell=no_tell) -> dict:
     status = claude_status()
     if status.get("signedIn"):
-        return run_claude_cli(prompt, tier, write, cancelled)
+        return run_claude_cli(prompt, tier, write, cancelled, tell)
     key = os.environ.get("ANTHROPIC_API_KEY")
     if not key:
         raise GenerateError(status.get("reason") or "Claude is not signed in. Use Sign in to Claude.")
@@ -619,11 +670,20 @@ class Handler(BaseHTTPRequestHandler):
                 cancelled.set()
                 raise GenerateError("Cancelled.")
 
+        told = ("", 0.0)
+
+        def tell(stage: str, **more: object) -> None:
+            """What happens before the first word, about once a second. It also shows whether the page still waits."""
+            nonlocal told
+            if stage != told[0] or time.monotonic() - told[1] > 1:
+                told = (stage, time.monotonic())
+                write("@@WAIT " + json.dumps({"on": stage, **more}) + "\n")
+
         try:
             if provider == "cursor":
-                usage = run_cursor(prompt, write, cancelled)
+                usage = run_cursor(prompt, write, cancelled, tell)
             else:
-                usage = run_claude(prompt, tier, write, cancelled)
+                usage = run_claude(prompt, tier, write, cancelled, tell)
             usage["provider"] = provider
             if provider == "cursor":
                 usage["model"] = CURSOR_LABEL
@@ -637,7 +697,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if started:
                 try:
-                    self.wfile.write(("\n" + str(exc)).encode("utf-8"))
+                    self.wfile.write(("\n@@ERROR " + json.dumps({"error": str(exc)}) + "\n").encode("utf-8"))
                     self.wfile.flush()
                 except OSError:
                     pass
