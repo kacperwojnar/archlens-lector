@@ -97,3 +97,14 @@ def test_the_scripts_of_the_page_can_be_read(name, tmp_path):
     (tmp_path / "page.js").write_text(code, encoding="utf-8")
     out = subprocess.run([node, "--check", str(tmp_path / "page.js")], capture_output=True, text=True, encoding="utf-8", timeout=30)
     assert out.returncode == 0, out.stderr[-800:]
+
+
+def test_the_dots_between_two_thoughts_are_connected():
+    """The shortest way: a thread between two branches before the way back through the centre."""
+    direct, told, back, none = in_node("""
+      const N = [{ id: 'r', title: 'Root' }, { id: 'a', parent: 'r', title: 'A', via: 'money' }, { id: 'b', parent: 'r', title: 'B' }, { id: 'c', parent: 'a', title: 'C' }, { id: 'd', parent: 'b', title: 'D' }, { id: '?', parent: 'a', title: 'Why?', ghost: true }];
+      const way = (L, a, b) => Mind.dots(N, L, a, b).map(s => [s.id, s.by || '', s.how || ''].join(' ').trim());
+      console.log(JSON.stringify([way([{ a: 'c', b: 'd', how: 'a key', same: true }], 'a', 'b'), way([{ a: 'c', b: 'b', how: 'waits for' }], 'c', 'b'), way([], 'c', 'd'), way([], 'c', '?')]));""")
+    assert direct == ["a", "r from money", "b grew"] or direct == ["a", "c grew", "d same a key", "b from"]
+    assert told == ["c", "b link waits for"]
+    assert back == ["c", "a from", "r from money", "b grew", "d grew"] and none == []

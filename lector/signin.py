@@ -321,6 +321,8 @@ class Login:
         """Until the program itself says it is signed in. That it has ended proves nothing in either direction."""
         until, ended = time.monotonic() + WAIT, 0.0
         while time.monotonic() < until:
+            if not self.busy():  # ended from outside
+                return
             running = any(proc.poll() is None for proc in self.procs)
             if self.ready():
                 self.end("done", f"{NAMES[self.provider]} is signed in.")

@@ -106,9 +106,26 @@ const Mind = (() => {
     return out;
   }
 
+  /* The dots between two thoughts: the shortest way along the threads. What joins two branches directly is worth more than going
+     back through the centre, which joins everything and so says little. [{id, by: 'grew' | 'from' | 'link' | 'same', how}], the first without by */
+  function dots(nodes, links, a, b) {
+    const by = new Map(nodes.filter(n => !n.ghost).map(n => [n.id, n])), next = new Map([...by.keys()].map(id => [id, []])); if (!by.has(a) || !by.has(b)) return [];
+    const root = id => by.get(id).parent == null, put = (p, q, cost, kind, how) => { if (next.has(p) && next.has(q)) next.get(p).push({ to: q, cost: cost + (root(p) || root(q) ? 1.5 : 0), by: kind, how: how || '' }); };
+    by.forEach(n => { if (n.parent != null) { put(n.parent, n.id, 1, 'grew', n.via); put(n.id, n.parent, 1, 'from', n.via); } });
+    links.forEach(l => { put(l.a, l.b, l.same ? 1.2 : .9, l.same ? 'same' : 'link', l.how); put(l.b, l.a, l.same ? 1.2 : .9, l.same ? 'same' : 'link', l.how); });
+    const cost = new Map([[a, 0]]), came = new Map(), open = new Set([a]);
+    while (open.size) {
+      const at = [...open].reduce((x, y) => (cost.get(y) < cost.get(x) ? y : x)); open.delete(at); if (at === b) break;
+      for (const e of next.get(at)) { const c = cost.get(at) + e.cost; if (c < (cost.get(e.to) ?? Infinity)) { cost.set(e.to, c); came.set(e.to, { from: at, e }); open.add(e.to); } }
+    }
+    if (!cost.has(b)) return []; const out = [];
+    for (let id = b; ;) { const c = came.get(id); out.unshift(c && id !== a ? { id, by: c.e.by, how: c.e.how } : { id }); if (id === a || !c) return out; id = c.from; }
+  }
+  const plain = s => String(s || '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/\u0142/g, 'l');
+
   const WORDS = {
-    en: { walk: 'Walk the map', stop: 'Stop', fit: 'Show all of it', more: 'Closer', less: 'Further', tie: 'Connect', tieTo: 'Now pick the other thought', all: 'Map of thoughts', step: '{0} of {1}', ask: 'Question', next: 'Next', prev: 'Back', grew: 'How it grew' },
-    pl: { walk: 'Przejdź mapę', stop: 'Zatrzymaj', fit: 'Pokaż całość', more: 'Bliżej', less: 'Dalej', tie: 'Połącz', tieTo: 'Teraz wskaż drugą myśl', all: 'Mapa myśli', step: '{0} z {1}', ask: 'Pytanie', next: 'Dalej', prev: 'Wstecz', grew: 'Jak to rosło' },
+    en: { walk: 'Walk the map', stop: 'Stop', fit: 'Show all of it', more: 'Closer', less: 'Further', tie: 'Connect', tieTo: 'Now pick the other thought', all: 'Map of thoughts', step: '{0} of {1}', ask: 'Question', next: 'Next', prev: 'Back', grew: 'How it grew', find: 'Find a thought', none: 'Nothing here', way: 'The way to…', wayTo: 'Now pick the thought to get to', dGrew: 'This grew from it', dFrom: 'It grew from this', dLink: 'What joins them: {0}', dSame: 'Both speak of {0}', dots: 'The whole way', save: 'Save as a picture', file: 'map-of-thoughts' },
+    pl: { walk: 'Przejdź mapę', stop: 'Zatrzymaj', fit: 'Pokaż całość', more: 'Bliżej', less: 'Dalej', tie: 'Połącz', tieTo: 'Teraz wskaż drugą myśl', all: 'Mapa myśli', step: '{0} z {1}', ask: 'Pytanie', next: 'Dalej', prev: 'Wstecz', grew: 'Jak to rosło', find: 'Znajdź myśl', none: 'Nic takiego', way: 'Droga do…', wayTo: 'Teraz wskaż myśl, do której dojść', dGrew: 'Z tego wyrosło', dFrom: 'To wyrosło z tego', dLink: 'Łączy je: {0}', dSame: 'W obu jest {0}', dots: 'Cała droga', save: 'Zapisz jako obrazek', file: 'mapa-mysli' },
   };
   const css = `
 .mind{--mi-ink:var(--ink,#1a1917);--mi-bg:var(--bg,#f7f4ed);--mi-sheet:var(--field,#fffdf7);--mi-mute:var(--mute,#67625a);--mi-red:var(--red,#b23a1a);--mi-td:var(--td,var(--serif,Georgia,serif));--mi-tc:var(--tc,var(--cas,Georgia,serif));--mi-tr:var(--tr,var(--text,system-ui,sans-serif));--mi-to:var(--ti,var(--mi-bg));
@@ -154,6 +171,12 @@ position:relative;overflow:hidden;touch-action:none;cursor:grab;outline:0;color:
 .mind[data-z=far] :is(.mi-k,.mi-s,.mi-tag.same){display:none}.mind[data-z=far] .mi-n.mi-ghost .mi-t{font-size:20px;-webkit-line-clamp:3}.mind[data-z=far] .mi-tag{font-size:21px;max-width:260px}
 .mind.walking .mi-n:not(.on) .mi-card>:not(svg){opacity:.4}.mind.walking .mi-tag:not(.hot){opacity:.3}
 .mi-n.off{visibility:hidden}.mind.growing .mi-n .mi-card>:not(svg){opacity:1!important}.mind.growing .mi-cap h3{font-size:clamp(18px,1.7vw,24px)}
+.mi-n.miss .mi-card>:not(svg){opacity:.22}.mi-n.miss .sheet{fill:var(--mi-bg)}.mi-n.miss .edge{opacity:.4}.mi-n.miss .shade{opacity:.16}.mi-n.miss:hover .mi-card>:not(svg){opacity:.8}.mind.trail .mi-n:not(.miss) .mi-card>:not(svg){opacity:1}.trail .mi-tag:not(.hot){opacity:.18}.trail .mi-e:not(.way),.trail .mi-l:not(.hot){opacity:.2}
+.mi-find{position:absolute;left:16px;top:16px;z-index:12;display:flex;align-items:center;gap:10px;background:var(--mi-sheet);border:1.5px solid var(--mi-ink);padding:0 8px 0 14px;height:42px;max-width:calc(100% - 32px)}.mi-find[hidden]{display:none}
+.mi-find input{border:0;outline:0;background:none;color:inherit;font:400 16px/1.2 var(--mi-tr);width:210px;min-width:0;height:100%}.mi-find b{font:italic 400 14px/1 var(--mi-tc);color:var(--mi-mute);white-space:nowrap}
+.mi-find button{border:0;background:none;color:inherit;font:500 18px/1 var(--mi-tr);width:30px;height:34px;cursor:pointer}
+.mi-cap .chain{display:flex;flex-wrap:wrap;gap:4px 10px;margin:8px 0 0}.mi-cap .chain span{font:500 16.5px/1.35 var(--mi-tr)}.mi-cap .chain i::before{content:'→ '}.mi-cap .chain i{line-height:1.6}
+html:not([data-look=kolaz]) .mi-find{border-radius:12px}
 .mi-hud{position:absolute;right:16px;bottom:16px;display:flex;gap:7px;z-index:12;align-items:center}
 .mi-hud button{font:500 15px/1 var(--mi-tr);height:40px;min-width:40px;padding:0 12px;border:1.5px solid var(--mi-ink);background:var(--mi-bg);color:var(--mi-ink);border-radius:99px;cursor:pointer}
 .mi-hud button:hover{background:var(--mi-ink);color:var(--mi-to)}
@@ -188,11 +211,12 @@ html:not([data-look=kolaz]) :is(.mi-n .shade){display:none}html:not([data-look=k
     if (!document.getElementById('mind-css')) { const s = h('style'); s.id = 'mind-css'; s.textContent = css; document.head.append(s); }
     const M = { nodes: [], links: [], at: {}, fixed: {}, els: new Map(), tf: { x: 0, y: 0, k: 1 }, on: null, walk: 0, tie: '', drag: null, seen: null, pts: new Map(), id: 'mi' + (++serial) }, T = k => (o.words && o.words[k]) || (WORDS[typeof o.lang === 'function' ? o.lang() : o.lang] || WORDS.en)[k];
     host.replaceChildren(); host.classList.add('mind'); host.tabIndex = 0; host.setAttribute('role', 'group'); host.setAttribute('aria-label', T('all'));
-    const world = h('div', 'mi-world'), ground = S('svg', {}, world), lines = S('svg', {}, world), cards = h('div'), tags = h('div'), hud = h('div', 'mi-hud'), cap = h('div', 'mi-cap');
-    world.append(cards, tags); cap.hidden = true; cap.setAttribute('aria-live', 'polite'); host.append(world, cap, hud);
+    const world = h('div', 'mi-world'), ground = S('svg', {}, world), lines = S('svg', {}, world), cards = h('div'), tags = h('div'), hud = h('div', 'mi-hud'), cap = h('div', 'mi-cap'), look = h('div', 'mi-find');
+    world.append(cards, tags); cap.hidden = true; cap.setAttribute('aria-live', 'polite'); look.hidden = true; host.append(world, cap, look, hud);
     const but = (text, tip, run, cls) => { const b = h('button', cls || '', text); b.type = 'button'; b.title = tip; b.setAttribute('aria-label', tip); b.onclick = e => { e.stopPropagation(); run(); }; return b; };
     const walkB = but(T('walk'), T('walk'), () => (M.walking ? stop() : walk()), 'go');
-    const grewB = but('↻', T('grew'), () => evolve()); hud.append(walkB, grewB, but('−', T('less'), () => zoom(1 / 1.35)), but('+', T('more'), () => zoom(1.35)), but('⤢', T('fit'), () => fit()));
+    const grewB = but('↻', T('grew'), () => evolve()); const icon = (b, d) => { S('path', { d, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.9, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, S('svg', { viewBox: '0 0 24 24', width: 19, height: 19, style: 'display:block;margin:auto', 'aria-hidden': 'true' }, b)); return b; };
+    const findB = icon(but('', T('find') + ' (/)', () => (look.hidden ? seek() : unseek())), 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L20 20'), saveB = icon(but('', T('save'), () => save()), 'M12 4v11M7 10.5l5 5 5-5M5 20h14'); hud.append(walkB, grewB, findB, saveB, but('−', T('less'), () => zoom(1 / 1.35)), but('+', T('more'), () => zoom(1.35)), but('⤢', T('fit'), () => fit()));
 
     const box = () => host.getBoundingClientRect(), inkOf = i => { const L = (o.inks && o.inks()) || Object.values(Press.INK).filter(c => c !== Press.INK.red); return L[i % L.length]; };
     function apply() {
@@ -231,7 +255,7 @@ html:not([data-look=kolaz]) :is(.mi-n .shade){display:none}html:not([data-look=k
       }
       b.title = n.kick ? '' : n.title; b.setAttribute('aria-label', (n.ghost ? T('ask') + ': ' : '') + n.title + (n.kick ? '. ' + n.kick : ''));
       b.onclick = ev => { ev.stopPropagation(); if (M.moved) return; if (M.tie) { tieTo(n.id); return; } stop(); if (n.ghost) { if (o.grow) o.grow(n, M.at[n.id]); return; } const at = ev.target.closest('[data-stop]'); if (o.open) o.open(n.id, at ? +at.dataset.stop : null); };
-      const T0 = !n.ghost && o.tools ? o.tools(n) : []; if (!n.ghost && o.connect && n.parent != null) T0.push({ label: T('tie'), run: () => tie(n.id) });
+      const T0 = !n.ghost && o.tools ? o.tools(n) : []; if (!n.ghost && o.connect && n.parent != null) T0.push({ label: T('tie'), run: () => tie(n.id) }); if (!n.ghost && M.nodes.filter(x => !x.ghost).length > 2) T0.push({ label: T('way'), run: () => tie(n.id, trail, 'wayTo') });
       if (T0.length) { const d = h('div', 'mi-do'); T0.forEach(t => { const x = h('button', '', t.label); x.type = 'button'; if (t.on != null) x.setAttribute('aria-pressed', String(!!t.on)); x.onclick = ev => { ev.stopPropagation(); t.run(ev); }; d.append(x); }); e.append(d); }
       return e;
     }
@@ -247,7 +271,8 @@ html:not([data-look=kolaz]) :is(.mi-n .shade){display:none}html:not([data-look=k
     }
     function draw() {
       ground.replaceChildren(); lines.replaceChildren(); tags.replaceChildren(); const reach = [];
-      const fresh = M.seen, R = Object.fromEntries(M.nodes.map(n => [n.id, rectOf(n)])), way = new Set(), here = M.nodes.filter(n => !M.only || M.only.has(n.id)); for (let x = M.by.get(M.on), i = 0; x && i++ < 60; x = M.by.get(x.parent)) way.add(x.id);
+      const fresh = M.seen, R = Object.fromEntries(M.nodes.map(n => [n.id, rectOf(n)])), way = new Set(), here = M.nodes.filter(n => !M.only || M.only.has(n.id)); if (!M.trail) for (let x = M.by.get(M.on), i = 0; x && i++ < 60; x = M.by.get(x.parent)) way.add(x.id);
+      const step = (a, b) => !!M.trail && M.trail.some((s, i) => i && ((s.id === b && M.trail[i - 1].id === a) || (s.id === a && M.trail[i - 1].id === b)));
       /* a branch is a country of its own colour, so it is found again by its shape and place */
       const land = {}; here.forEach(n => { if (n.parent != null && !n.ghost) (land[n.top] = land[n.top] || []).push(n); });
       const defs = S('defs', {}, ground), inks = {};
@@ -257,17 +282,17 @@ html:not([data-look=kolaz]) :is(.mi-n .shade){display:none}html:not([data-look=k
         const H = hull(L.map(n => R[n.id]), 26), d = print() ? Press.cut(H, sd, 2.2, 30) : 'M' + H.map(p => p.map(v => v.toFixed(0)).join(' ')).join('L') + 'Z';
         S('path', { d, fill: print() ? `url(#${M.id}${key})` : hue, opacity: print() ? null : .2, stroke: print() ? null : hue, 'stroke-width': print() ? null : 14, 'stroke-linejoin': 'round' }, ground);
       });
-      for (const n of here) if (n.parent != null && M.at[n.parent]) S('path', { d: curve(n.parent, n.id, [.05, -.05], [n.id, n.parent]).d, class: 'mi-e' + (n.ghost ? ' g' : '') + (way.has(n.id) ? ' way' : '') }, lines);
+      for (const n of here) if (n.parent != null && M.at[n.parent]) S('path', { d: curve(n.parent, n.id, [.05, -.05], [n.id, n.parent]).d, class: 'mi-e' + (n.ghost ? ' g' : '') + (way.has(n.id) || step(n.parent, n.id) ? ' way' : '') }, lines);
       const busy = Object.values(R).concat();
       const tag = (text, c, cls, tip, run) => {
         const w = Math.min(172, 24 + text.length * 6.6), hh = text.length > 23 ? 44 : 26; let at = null;
         for (const t of [.5, .42, .58, .34, .66, .27, .73, .2, .8]) { const p = c.on(t), r = { x: p.x - w / 2, y: p.y - hh / 2, w, h: hh }; if (!busy.some(q => near(r, q, 4))) { at = p; busy.push(r); break; } }
         if (!at && cls.includes('same')) return; at = at || c.on(.5); const g = h('button', 'mi-tag' + cls, text.replace(/[a-z0-9](?=[A-Z])|[./_](?=\w)/g, '$&\u200b')); g.type = 'button'; g.style.left = at.x + 'px'; g.style.top = at.y + 'px'; g.title = tip; g.onclick = ev => { ev.stopPropagation(); if (!M.moved) run(); }; tags.append(g);
       };
-      for (const n of here) if (n.via && n.parent != null && M.by.get(n.parent)) tag(n.via, curve(n.parent, n.id, [.05, -.05], [n.id, n.parent]), ' via', M.by.get(n.parent).title + ' → ' + n.title, () => pair({ a: n.parent, b: n.id }));
+      for (const n of here) if (n.via && n.parent != null && M.by.get(n.parent)) tag(n.via, curve(n.parent, n.id, [.05, -.05], [n.id, n.parent]), ' via' + (step(n.parent, n.id) ? ' hot' : ''), M.by.get(n.parent).title + ' → ' + n.title, () => pair({ a: n.parent, b: n.id }));
       for (const l of M.links) {
         if (M.only && !(M.only.has(l.a) && M.only.has(l.b))) continue;
-        const c = curve(l.a, l.b, [.12, -.12, .24, -.24, .38, -.38, .55, -.55], [l.a, l.b]), hot = l.a === M.on || l.b === M.on; S('path', { d: c.d, class: 'mi-l' + (hot ? ' hot' : '') }, lines); for (const t of [.25, .5, .75]) { const p = c.on(t); reach.push({ x: p.x, y: p.y - 8, w: 0, h: 0 }); }
+        const c = curve(l.a, l.b, [.12, -.12, .24, -.24, .38, -.38, .55, -.55], [l.a, l.b]), hot = M.trail ? step(l.a, l.b) : l.a === M.on || l.b === M.on; S('path', { d: c.d, class: 'mi-l' + (hot ? ' hot' : '') }, lines); for (const t of [.25, .5, .75]) { const p = c.on(t); reach.push({ x: p.x, y: p.y - 8, w: 0, h: 0 }); }
         const A = M.by.get(l.a), B = M.by.get(l.b); if (l.how) tag(l.how, c, (l.same ? ' same' : '') + (hot ? ' hot' : '') + (fresh && !fresh.has(l.a + '|' + l.b) ? ' new' : ''), `${A.title} ↔ ${B.title}`, () => pair(l));
       }
       M.tieLine = S('path', { class: 'mi-l tie' }, lines); if (!M.only) M.reach = reach; // a thread that swings outside is still a part of the picture
@@ -279,7 +304,7 @@ html:not([data-look=kolaz]) :is(.mi-n .shade){display:none}html:not([data-look=k
     }
     /* data: {nodes: [{id, parent, title, kick, fig, note, mark, gen, ghost, stops: [{t, f}], xy}], links: [{a, b, how, same}], on} */
     function set(data) {
-      const nodes = data.nodes || []; if (M.only) stop(); M.by = new Map(nodes.map(n => [n.id, n])); M.nodes = nodes; M.links = (data.links || []).filter(l => M.by.has(l.a) && M.by.has(l.b) && l.a !== l.b);
+      const nodes = data.nodes || []; if (M.only || M.trail) stop(); M.by = new Map(nodes.map(n => [n.id, n])); M.nodes = nodes; M.links = (data.links || []).filter(l => M.by.has(l.a) && M.by.has(l.b) && l.a !== l.b);
       const known = {}; nodes.forEach(n => { const p = n.xy || M.fixed[n.id]; if (p) known[n.id] = p; }); M.at = layout(nodes, known);
       let hue = 0; nodes.forEach(n => { n.top = n.parent == null ? n.id : top(n); }); const hues = {}; nodes.forEach(n => { if (n.parent != null && !(n.top in hues) && !n.ghost) hues[n.top] = hue++; n.hue = n.parent == null ? 0 : hues[n.top] ?? 0; });
       const placed = {}; nodes.forEach(n => { if (!n.ghost) { M.fixed[n.id] = M.at[n.id]; if (!known[n.id]) placed[n.id] = M.at[n.id]; } });
@@ -291,7 +316,7 @@ html:not([data-look=kolaz]) :is(.mi-n .shade){display:none}html:not([data-look=k
       });
       M.els.forEach((e, id) => { if (!live.has(id)) { e.el.remove(); M.els.delete(id); } });
       M.on = null; if (data.on && M.by.has(data.on)) select(data.on, true); draw();
-      M.seen = new Set([...nodes.map(n => n.id), ...M.links.map(l => l.a + '|' + l.b)]); walkB.hidden = grewB.hidden = nodes.filter(n => !n.ghost).length < 2;
+      M.seen = new Set([...nodes.map(n => n.id), ...M.links.map(l => l.a + '|' + l.b)]); walkB.hidden = grewB.hidden = findB.hidden = saveB.hidden = nodes.filter(n => !n.ghost).length < 2; if (!look.hidden) hits(true);
       if (o.placed && Object.keys(placed).length) o.placed(placed);
       if (!M.free) view();
     }
@@ -300,9 +325,69 @@ html:not([data-look=kolaz]) :is(.mi-n .shade){display:none}html:not([data-look=k
     if (window.ResizeObserver) { const ro = new ResizeObserver(() => { if (!host.isConnected) { ro.disconnect(); return; } if (!M.free && M.by) view(); }); ro.observe(host); }
 
     /* ---- connecting two thoughts ---- */
-    function tie(id) { stop(); M.tie = id; host.classList.add('tying'); caption(T('tieTo'), M.by.get(id).title); }
+    function tie(id, run, word) { stop(); M.tie = id; M.tieRun = run || null; host.classList.add('tying'); caption(T(word || 'tieTo'), M.by.get(id).title); }
     function untie() { M.tie = ''; host.classList.remove('tying'); if (M.tieLine) M.tieLine.removeAttribute('d'); cap.hidden = true; }
-    function tieTo(id) { const a = M.tie; untie(); const n = M.by.get(id); if (!a || a === id || !n || n.ghost || n.parent == null) return; o.connect(a, id); }
+    function tieTo(id) { const a = M.tie, run = M.tieRun; untie(); const n = M.by.get(id); if (!a || a === id || !n || n.ghost) return; if (run) run(a, id); else if (n.parent != null) o.connect(a, id); }
+
+    /* ---- the way between two thoughts: every dot of it is told together with what joins it to the one before ---- */
+    async function trail(a, b) {
+      const L = dots(M.nodes, M.links, a, b); if (L.length < 2) return; stop(); const run = ++M.walk, alive = () => run === M.walk && host.isConnected, on = new Set(L.map(s => s.id));
+      M.trail = L; M.walking = true; host.classList.add('walking', 'trail'); walkB.textContent = T('stop'); walkB.classList.add('stop'); const dim = () => M.els.forEach((e, id) => e.el.classList.toggle('miss', !on.has(id))); dim(); draw();
+      const join = s => (s.by ? T({ grew: 'dGrew', from: 'dFrom', link: s.how ? 'dLink' : 'tie', same: 'dSame' }[s.by]).replace('{0}', s.how) + (s.how && (s.by === 'grew' || s.by === 'from') ? ': ' + s.how : '') : '');
+      M.jump = 0;
+      for (let i = 0; i < L.length && alive();) {
+        const s = L[i], n = M.by.get(s.id), word = join(s); select(n.id); dim(); caption([T('step').replace('{0}', i + 1).replace('{1}', L.length), word].filter(Boolean).join(' · '), n.title, n.kick); await focus(n.id, Math.min(1.1, Math.max(.62, box().width / 1250)), 900, .1); if (!alive()) return;
+        const text = [word, n.title, n.kick].filter(Boolean).join('. '), said = o.speak ? await o.speak(text, alive) : false; if (!alive()) return; if (!said) for (let t = Math.max(1700, text.length * 48); t > 0 && alive() && !M.jump; t -= 80) await sleep(80); else await sleep(260);
+        if (M.jump) { i = Math.max(0, i + M.jump); M.jump = 0; } else i++;
+      }
+      if (!alive()) return;
+      /* at the end the whole way lies on one screen, with its dots in one line */
+      const R = L.map(s => rectOf(M.by.get(s.id))), bx = box(), x0 = Math.min(...R.map(r => r.x)) - 50, x1 = Math.max(...R.map(r => r.x + r.w)) + 50, y0 = Math.min(...R.map(r => r.y)) - 40, y1 = Math.max(...R.map(r => r.y + r.h)) + 50, low = Math.min(190, bx.height * .3), k = Math.max(.16, Math.min(1.1, bx.width / (x1 - x0), (bx.height - low) / (y1 - y0)));
+      M.on = null; M.els.forEach(e => e.el.classList.remove('on')); draw(); const line = h('div', 'chain'); L.forEach(s => { if (s.by) line.append(h('i', '', join(s))); line.append(h('span', '', M.by.get(s.id).title)); }); caption(T('dots'), M.by.get(a).title + ' → ' + M.by.get(b).title); cap.append(line);
+      await to({ k, x: (bx.width - (x1 - x0) * k) / 2 - x0 * k, y: (bx.height - low - (y1 - y0) * k) / 2 - y0 * k });
+    }
+
+    /* ---- finding a thought by a word: the others step back, Enter goes from one to the next ---- */
+    const word = h('input'), many = h('b'); word.placeholder = T('find'); word.setAttribute('aria-label', T('find')); word.autocomplete = 'off'; look.append(word, many, but('×', T('stop'), () => unseek()));
+    function hits(quiet) {
+      const ws = plain(word.value).split(/\s+/).filter(Boolean), was = (M.hits || [])[M.hit]; M.hits = ws.length ? M.nodes.filter(n => { const s = plain([n.title, n.kick, n.via, n.words, ...(n.stops || []).map(x => x.t)].join(' ')); return ws.every(x => s.includes(x)); }).map(n => n.id) : []; M.hit = Math.max(0, M.hits.indexOf(was));
+      const on = new Set(M.hits); M.els.forEach((e, id) => e.el.classList.toggle('miss', !!ws.length && !on.has(id))); many.textContent = !ws.length ? '' : M.hits.length ? `${M.hit + 1} / ${M.hits.length}` : T('none'); if (!quiet && M.hits.length) go(0);
+    }
+    function go(d) { if (!M.hits || !M.hits.length) return; M.free = true; M.hit = (M.hit + d + M.hits.length) % M.hits.length; many.textContent = `${M.hit + 1} / ${M.hits.length}`; select(M.hits[M.hit]); focus(M.hits[M.hit], Math.max(.7, Math.min(1.1, M.tf.k)), 420); }
+    function seek(text) { stop(); look.hidden = false; if (text != null) word.value = text; word.focus(); word.select(); hits(); }
+    function unseek() { look.hidden = true; word.value = ''; hits(true); host.focus({ preventScroll: true }); }
+    word.addEventListener('input', () => hits());
+    word.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Escape') { ev.preventDefault(); unseek(); } else if (ev.key === 'Enter' || ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); if (ev.key === 'Enter' && ev.ctrlKey && M.on) { M.els.get(M.on).el.querySelector('.mi-card').click(); return; } go(ev.key === 'ArrowUp' || ev.shiftKey ? -1 : 1); } });
+
+    /* ---- the whole map as one picture to keep, in the letters and inks of the page ---- */
+    async function poster(scale = 2) {
+      const L = M.nodes.filter(n => !n.ghost && M.at[n.id]), R = L.map(rectOf), m = 70, x0 = Math.min(...R.map(r => r.x)) - m, y0 = Math.min(...R.map(r => r.y)) - m, x1 = Math.max(...R.map(r => r.x + r.w)) + m, y1 = Math.max(...R.map(r => r.y + r.h)) + m, W = x1 - x0, H = y1 - y0;
+      const s = Math.min(scale, 7000 / Math.max(W, H)), cv = document.createElement('canvas'); cv.width = Math.round(W * s); cv.height = Math.round(H * s); const g = cv.getContext('2d'), st = getComputedStyle(host), v = k => st.getPropertyValue(k).trim(), ink = v('--mi-ink'), ground0 = v('--mi-bg'), sheet = v('--mi-sheet');
+      const face = c => { const e = host.querySelector('.' + c); return e ? getComputedStyle(e).fontFamily : 'serif'; }, title = face('mi-t'), body = face('mi-k'), slip = tags.querySelector('.mi-tag') ? getComputedStyle(tags.querySelector('.mi-tag')).fontFamily : title;
+      const pic = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+      const paint = async (name, px, color, x, y) => { if (!name) return; try { const i = await pic('data:image/svg+xml,' + encodeURIComponent(`<svg xmlns='${NS}' xmlns:xlink='http://www.w3.org/1999/xlink' width='${px * 3}' height='${px * 3}' viewBox='0 0 ${px} ${px}'>${Press.figure(name, px / 2, px / 2, px * .94, { color, line: print() ? '#1a1917' : ink, res: 2 })}</svg>`)); if (i) g.drawImage(i, x, y, px, px); } catch (e) { /* an unknown figure stays empty */ } };
+      const write = (text, x, y, w, font, line, most, center) => {
+        g.font = font; const out = []; let row = ''; for (const t of String(text).split(/\s+/)) { const next = row ? row + ' ' + t : t; if (row && g.measureText(next).width > w) { out.push(row); row = t; } else row = next; } if (row) out.push(row);
+        if (out.length > most) { out.length = most; let l = out[most - 1]; while (l && g.measureText(l + '…').width > w) l = l.slice(0, -1); out[most - 1] = l.trimEnd() + '…'; }
+        out.forEach((l, i) => g.fillText(l, center ? x + (w - g.measureText(l).width) / 2 : x, y + line * (i + .8))); return out.length * line;
+      };
+      g.scale(s, s); g.fillStyle = ground0; g.fillRect(0, 0, W, H); g.translate(-x0, -y0);
+      for (const p of ground.querySelectorAll(':scope > path')) { const u = /url\(["']?#([^"')]+)/.exec(p.getAttribute('fill') || ''), im = u && ground.querySelector('#' + CSS.escape(u[1]) + ' image'), i = im && await pic(im.getAttribute('href')); g.globalAlpha = +(p.getAttribute('opacity') || 1); if (i) { const c = document.createElement('canvas'); c.width = c.height = 170; c.getContext('2d').drawImage(i, 0, 0, 170, 170); g.fillStyle = g.createPattern(c, 'repeat'); } else g.fillStyle = p.getAttribute('fill'); g.fill(new Path2D(p.getAttribute('d'))); g.globalAlpha = 1; }
+      g.strokeStyle = ink; g.lineCap = 'round';
+      for (const p of lines.querySelectorAll('path[d]')) { if (p.classList.contains('g') || p.classList.contains('tie')) continue; const l = p.classList.contains('mi-l'); g.lineWidth = l ? 3.4 : 2.2; g.setLineDash(l ? [.1, 9] : []); g.stroke(new Path2D(p.getAttribute('d'))); } g.setLineDash([]);
+      for (const n of L) {
+        const r = rectOf(n), svg = M.els.get(n.id).el.querySelector('.mi-card > svg'), q = k => { const e = svg.querySelector(k); return e && new Path2D(e.getAttribute('d')); }, root = n.parent == null, f = root ? 96 : n.hub ? 62 : 74, px = root ? 14 : 12, py = root ? 16 : 13, tx = px + f + (root ? 14 : 12), tw = r.w - tx - 16;
+        g.save(); g.translate(r.x, r.y); const sh = q('.shade'); if (sh) { g.fillStyle = ink; g.fill(sh); } g.fillStyle = sheet; g.fill(q('.sheet')); g.lineWidth = 1.7; g.strokeStyle = ink; g.stroke(q('.edge')); await paint(n.fig, f, inkOf(n.hue), px, py); g.fillStyle = ink;
+        const t = root ? 23.5 : String(n.title).length > 32 ? 17.5 : 20, used = write(n.title, tx, py, tw, `400 ${t}px ${title}`, t * 1.13, root ? 4 : 3); if (n.kick) write(n.kick, tx, py + used + 6, tw, `400 13.5px ${body}`, 18.4, Math.max(1, Math.floor((r.h - py - used - 6 - (n.stops && n.stops.length ? 42 : 12)) / 18.4)));
+        let i = 0; for (const x of (n.stops || []).slice(0, 7)) await paint(x.f, 27, inkOf(n.hue + 1), px + 34 * i++, r.h - 40); g.restore();
+      }
+      for (const e of tags.children) { const w = e.offsetWidth, hh = e.offsetHeight, x = parseFloat(e.style.left) - w / 2, y = parseFloat(e.style.top) - hh / 2, same = e.classList.contains('same'); if (!w) continue; g.fillStyle = same ? sheet : ink; g.fillRect(x, y, w, hh); g.fillStyle = same ? ink : v('--mi-to'); write(e.textContent.replace(/\u200b/g, ''), x + 10, y + 5, w - 18, `italic 400 13.5px ${slip}`, 16.5, 3, true); }
+      return cv;
+    }
+    async function save() {
+      stop(); saveB.disabled = true;
+      try { const cv = await poster(), blob = await new Promise(ok => cv.toBlob(ok, 'image/png')), a = h('a'), root = M.nodes.find(n => n.parent == null); a.href = URL.createObjectURL(blob); a.download = (plain(root && root.title).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || T('file')) + '.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); } finally { saveB.disabled = false; }
+    }
 
     /* ---- the walk: the camera goes from thought to thought, always the same way, and a voice says the heart of each ---- */
     function caption(small, title, text) { cap.replaceChildren(h('i', '', small), h('h3', '', title)); if (text) cap.append(h('p', '', text)); cap.hidden = false; }
@@ -324,12 +409,12 @@ html:not([data-look=kolaz]) :is(.mi-n .shade){display:none}html:not([data-look=k
       for (const n of order) { if (!alive()) return; M.only.add(n.id); M.els.forEach((e, id) => { e.el.classList.toggle('off', !M.only.has(id)); e.el.classList.toggle('new', id === n.id); }); draw(); caption((order.indexOf(n) + 1) + ' / ' + order.length + (n.kick ? ' · ' + n.title : ''), n.kick || n.title); await sleep(pace); }
       if (alive()) { await sleep(500); stop(); }
     }
-    function stop() { if (M.only) { M.only = null; host.classList.remove('growing'); M.els.forEach(e => e.el.classList.remove('off', 'new')); if (M.by) draw(); } if (!M.walking) return; M.walk++; M.walking = false; host.classList.remove('walking'); walkB.textContent = T('walk'); walkB.classList.remove('stop'); cap.hidden = true; if (o.hush) o.hush(); }
+    function stop() { if (M.trail) { M.trail = null; host.classList.remove('trail'); M.els.forEach(e => e.el.classList.remove('miss')); if (M.by) draw(); if (!look.hidden) hits(true); } if (M.only) { M.only = null; host.classList.remove('growing'); M.els.forEach(e => e.el.classList.remove('off', 'new')); if (M.by) draw(); } if (!M.walking) return; M.walk++; M.walking = false; host.classList.remove('walking'); walkB.textContent = T('walk'); walkB.classList.remove('stop'); cap.hidden = true; if (o.hush) o.hush(); }
 
     /* ---- hands ---- */
     host.addEventListener('wheel', ev => { ev.preventDefault(); stop(); M.free = true; const b = box(); zoom(Math.exp(-ev.deltaY * (ev.ctrlKey ? .01 : .0016)), ev.clientX - b.left, ev.clientY - b.top); }, { passive: false });
     host.addEventListener('pointerdown', ev => {
-      if (ev.button || ev.target.closest('.mi-hud,.mi-do,.mi-cap')) return; M.pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY }); M.moved = false;
+      if (ev.button || ev.target.closest('.mi-hud,.mi-do,.mi-cap,.mi-find')) return; M.pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY }); M.moved = false;
       if (M.pts.size === 2) { const [a, b] = [...M.pts.values()]; M.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), k: M.tf.k }; M.drag = null; return; }
       const c = ev.target.closest('.mi-n'), n = c && M.by.get(c.dataset.id); M.fly = (M.fly || 0) + 1;
       /* a card can be put elsewhere, and what grew from it goes along */
@@ -355,6 +440,7 @@ html:not([data-look=kolaz]) :is(.mi-n .shade){display:none}html:not([data-look=k
     function key(ev) {
       if (ev.altKey || ev.ctrlKey || ev.metaKey) return false; const way = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.key];
       if (ev.key === 'Escape') { if (M.tie) { untie(); return true; } if (M.walking) { stop(); return true; } return false; }
+      if (ev.key === '/') { seek(); return true; }
       if (ev.key === ' ') { if (M.walking) stop(); else walk(M.on); return true; }
       if (ev.key === '+' || ev.key === '=') { zoom(1.3); return true; } if (ev.key === '-') { zoom(1 / 1.3); return true; } if (ev.key === '0') { fit(); return true; }
       if (M.walking && way && way[0]) { M.jump = way[0]; if (o.hush) o.hush(); return true; }
@@ -363,9 +449,9 @@ html:not([data-look=kolaz]) :is(.mi-n .shade){display:none}html:not([data-look=k
       M.nodes.forEach(n => { if (n.id === M.on) return; const p = M.at[n.id], dx = p.x - from.x, dy = p.y - from.y, f = dx * way[0] + dy * way[1], s = Math.abs(dx * way[1] + dy * way[0]); if (f < 40) return; const c = f + s * 1.7; if (!best || c < best.c) best = { c, id: n.id }; });
       if (best) { select(best.id); const e = M.els.get(best.id), b = e && e.el.querySelector('.mi-card'); if (b) b.focus({ preventScroll: true }); focus(best.id, M.tf.k); } return true;
     }
-    host.addEventListener('keydown', ev => { if (ev.target.closest('.mi-do,.mi-hud,.mi-tag') && (ev.key === 'Enter' || ev.key === ' ')) return; if (key(ev)) { ev.preventDefault(); ev.stopPropagation(); } });
+    host.addEventListener('keydown', ev => { if (ev.target.closest('.mi-find')) return; if (ev.target.closest('.mi-do,.mi-hud,.mi-tag') && (ev.key === 'Enter' || ev.key === ' ')) return; if (key(ev)) { ev.preventDefault(); ev.stopPropagation(); } });
     apply();
-    return { set, fit, focus, walk, evolve, stop, select, key, tie, pair, get walking() { return !!M.walking; }, get tying() { return !!M.tie; }, get tf() { return M.tf; }, set tf(t) { M.tf = t; apply(); }, get at() { return M.at; }, forget() { M.fixed = {}; M.seen = null; M.free = false; }, get nodes() { return M.nodes; }, destroy() { stop(); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); host.replaceChildren(); host.classList.remove('mind'); } };
+    return { set, fit, focus, walk, evolve, trail, seek, unseek, poster, save, stop, select, key, tie, pair, get walking() { return !!M.walking; }, get tying() { return !!M.tie; }, get tf() { return M.tf; }, set tf(t) { M.tf = t; apply(); }, get at() { return M.at; }, forget() { M.fixed = {}; M.seen = null; M.free = false; }, get nodes() { return M.nodes; }, destroy() { stop(); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); host.replaceChildren(); host.classList.remove('mind'); } };
   }
-  return { mount, layout, shared, own, route, hull, size, css };
+  return { mount, layout, shared, dots, own, route, hull, size, css };
 })();
