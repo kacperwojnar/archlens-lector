@@ -76,6 +76,7 @@
       <div class="seg" role="group" data-tip="Face">
         <button type="button" id="viewMap" aria-pressed="true"><svg class="i" aria-hidden="true"><use href="#i-map"/></svg><span data-t="Map"></span></button>
         <button type="button" id="viewFlow" aria-pressed="false" data-t="Flow"></button>
+        <button type="button" id="viewIdeas" aria-pressed="false" data-t="Ideas"></button>
       </div>
       <div id="lenses" hidden><span class="cap" data-t="Highlight"></span><div id="lensSlot"></div></div>
       <span class="spacer"></span>
@@ -98,6 +99,7 @@
           <div id="flowbar"><span id="flowTitle" class="flow-title"></span></div>
           <div id="flowview"><div id="flowworld"></div></div>
         </div>
+        <div id="ideas" hidden></div>
         <div id="hud">
           <button type="button" id="zoomIn" class="ib" data-tip="Zoom in"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
           <button type="button" id="zoomOut" class="ib" data-tip="Zoom out"><svg class="i" aria-hidden="true"><use href="#i-minus"/></svg></button>
@@ -129,6 +131,7 @@
 <script src="vendor/elk.bundled.js"></script>
 <!--ARCHLENS:MODEL-->
 <script src="press.js"></script>
+<script src="mind.js"></script>
 <script src="words.js"></script>
 <script src="board.js"></script>
 <script src="app.js"></script>

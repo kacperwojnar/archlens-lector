@@ -29,10 +29,13 @@ from .look import Look, simple
 
 KINDS = ("state", "event", "role", "object", "step", "store", "service", "screen", "gate", "gap", "outside", "idea")
 FREE = ("idea", "outside", "gap")  # may stand without a place in the code
+BY = ("but", "so", "because", "then")  # how one step follows from another
 MAX_NODES, MAX_EDGES, MAX_STEPS, MAX_LANES = 24, 48, 10, 8
 
 FORMAT = """{
   "title": "what the drawing shows, 2 to 6 words",
+  "kick": "the whole answer in ONE sentence of at most 14 words, in real terms, for a person who reads nothing else; it stands on top in large letters",
+  "pull": "the one thing here that surprises, as a question of at most 14 words that the kick leaves open; the step marked aha answers it",
   "level": "the level of abstraction in 1 to 4 words, your own choice: states of a saga, who may do what, the life of an invoice, money, trust, time",
   "question": "the question it answers, one sentence",
   "summary": "the answer in one or two plain sentences",
@@ -46,7 +49,8 @@ FORMAT = """{
     "lane": "l1",
     "note": "what it is or does here, at most 14 words",
     "at": ["where it lives: a type or member id, Type, Type.member or path:line; one to six places"],
-    "quote": "the line of code that shows it best, copied letter for letter; may be left out"
+    "quote": "the line of code that shows it best, copied letter for letter; may be left out",
+    "cover": "true for the one or two nodes that give away the answer to \"pull\": they lie face down until the step marked aha; leave it out everywhere else"
   }],
   "edges": [{
     "from": "n1", "to": "n2",
@@ -56,7 +60,9 @@ FORMAT = """{
     "missing": "true only for a connection that should be there and is not; archlens checks that the code really has none"
   }],
   "steps": [{
-    "h": "headline, at most 7 words",
+    "by": "but, so, because or then: how this step follows from the one before; empty in the first",
+    "aha": "true in exactly one step, in the second half: its last sentence is the one in which the clues fall together",
+    "h": "headline, at most 7 words: one thing doing something to another",
     "say": "2 or 3 spoken sentences for a person who has not read the code",
     "r": "what it is in the code, one precise sentence with the real names",
     "show": ["n1", "n2"],
@@ -73,6 +79,25 @@ def _text(value, size: int) -> str:
 
 def _list(value) -> list:
     return value if isinstance(value, list) else [value] if isinstance(value, (str, dict)) and value else []
+
+
+def _turn(nodes: list[dict], steps: list[dict]) -> None:
+    """One step is the turn of the story. What it uncovers lies face down until then, so it may not appear earlier."""
+    covered = {n["id"] for n in nodes if n.get("cover")}
+    turn = next((i for i, s in enumerate(steps) if s.get("aha")), None)
+    if turn is None:
+        turn = next((i for i, s in enumerate(steps) if covered & set(s["show"])), None)
+    for i, step in enumerate(steps):
+        step.pop("aha", None)
+        if i == turn and i:
+            step["aha"] = True
+    early = {x for s in steps[:turn] for x in s["show"]} if turn else covered
+    late = set(steps[turn]["show"]) if turn else set()
+    hidden = 0
+    for node in nodes:
+        if node.pop("cover", None) and node["id"] in late and node["id"] not in early and hidden < 3:
+            node["cover"] = True
+            hidden += 1
 
 
 def normalize(raw: dict) -> dict:
@@ -100,8 +125,8 @@ def normalize(raw: dict) -> dict:
         for key, size in (("lane", 60), ("quote", 300), ("f", 24)):
             if node.get(key):
                 item[key] = str(node[key]).strip()[:size]
-        for key in ("start", "end", "warn"):
-            if node.get(key):
+        for key in ("start", "end", "warn", "cover"):
+            if node.get(key) in (True, "true", 1):
                 item[key] = True
         nodes.append(item)
     known = {lane["id"] for lane in lanes}
@@ -131,15 +156,23 @@ def normalize(raw: dict) -> dict:
                 "show": [str(x) for x in _list(step.get("show")) if str(x) in ids]}
         if step.get("quote"):
             item["quote"] = str(step["quote"]).strip()[:300]
+        if steps and str(step.get("by") or "").strip().lower() in BY:
+            item["by"] = str(step["by"]).strip().lower()
+        if step.get("aha") in (True, "true", 1):
+            item["aha"] = True
         if isinstance(step.get("v"), dict) and len(json.dumps(step["v"])) < 4000:
             item["v"] = step["v"]  # a moving picture for Lector, drawn there and never read here
         if item["h"] or item["say"]:
             steps.append(item)
+    _turn(nodes, steps)
     lanes = [lane for lane in lanes if any(n.get("lane") == lane["id"] for n in nodes)] or []
     out = {"title": _text(raw.get("title") or "Drawing", 80), "level": _text(raw.get("level"), 48), "question": _text(raw.get("question"), 240),
            "summary": _text(raw.get("summary"), 420), "lang": re.sub(r"[^A-Za-z-]", "", str(raw.get("lang") or "en"))[:12] or "en",
            "form": "lanes" if lanes and raw.get("form") != "flow" else "flow", "lanes": lanes, "nodes": nodes, "edges": edges, "steps": steps,
            "next": [_text(q, 120) for q in _list(raw.get("next")) if isinstance(q, str) and q.strip()][:3]}
+    for key, size in (("kick", 160), ("pull", 160)):
+        if raw.get(key):
+            out[key] = _text(raw[key], size)
     for key in ("id", "by", "made", "scope", "lens", "chat"):
         if raw.get(key):
             out[key] = raw[key] if key == "chat" and isinstance(raw[key], dict) else str(raw[key])[:200]

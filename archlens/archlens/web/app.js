@@ -1216,7 +1216,7 @@ function showList(name) {
 }
 function openRail(on) { $('#left').classList.toggle('open', on); $('#scrim').hidden = !on; if (on) $('#listChanges').focus({ preventScroll: true }); }
 function wireLeft() {
-  const goto = (id, member) => { openRail(false); if (S.view === 'flow') setView('map'); if (member) selectMember(member, { center: true }); else selectType(id, { center: true }); };
+  const goto = (id, member) => { openRail(false); if (S.view !== 'map') setView('map'); if (member) selectMember(member, { center: true }); else selectType(id, { center: true }); };
   $('#left').addEventListener('click', ev => {
     const grp = ev.target.closest('[data-group]'), finding = ev.target.closest('[data-finding]'), mem = ev.target.closest('[data-member]'), go = ev.target.closest('[data-goto]'), mod = ev.target.closest('[data-module]'), list = ev.target.closest('[data-list]');
     if (list) showList(list.dataset.list);
@@ -1327,8 +1327,11 @@ function setView(v) {
   S.view = v;
   $('#viewMap').setAttribute('aria-pressed', String(v === 'map'));
   $('#viewFlow').setAttribute('aria-pressed', String(v === 'flow'));
+  $('#viewIdeas').setAttribute('aria-pressed', String(v === 'ideas'));
   $('#viewport').hidden = v !== 'map';
   $('#flowport').hidden = v !== 'flow';
+  $('#ideas').hidden = v !== 'ideas'; $('#hud').hidden = v === 'ideas';
+  if (v === 'ideas') { if (Board.open) Board.close(); drawIdeas(); } else if (ideas) ideas.stop();
   if (popped() === 'view') renderView();
   scheduleNotes();
   if (v === 'flow') {
@@ -1338,6 +1341,65 @@ function setView(v) {
     }
     layoutFlow();
   }
+}
+/* the third face: what is thought about this code, on a map of its own. In the middle stands what the change is for; round
+   it the notes of the review, the findings and the drawings, each with the picture of what it speaks about. Dots join two
+   thoughts that point at the same code, and a dashed slip is a question nobody has followed yet */
+let ideas = null;
+const placesKey = () => 'archlens.ideas.' + S.model.meta.repo + '|' + (S.model.meta.label || '');
+function ideaData() {
+  const M = S.model, data = noteData(), items = ((data && data.notes) || []).map((n, i) => ({ n, i, targets: (n.targets || []).map(resolveRef).filter(Boolean) })), drawn = Board.state.drawings, ready = Board.state.lenses, all = [], links = [], real = new Map(), at = (() => { try { return JSON.parse(localStorage.getItem(placesKey()) || '{}'); } catch (_) { return {}; } })();
+  const put = n => { if (at[n.id]) n.xy = { x: at[n.id][0], y: at[n.id][1] }; all.push(n); return n; };
+  const fig = (text, id) => Press.named(text) || Press.pick(text, null, Press.hash(id)), names = targets => targets.map(t => nameOf(t.type));
+  const goal = (data && data.goal) || (M.goal && (M.goal.title || M.goal.text)) || '', written = data && !data.auto, root = goal || (written && data.title) || (S.ix.hasChanges ? said(M.meta.label) : M.meta.repo);
+  put({ id: 'root', parent: null, title: root, kick: (written && data.summary) || (goal ? '' : S.ix.hasChanges ? M.meta.repo : count(M.modules.length, 'module')), fig: fig(root, 'root') });
+  const notes = items.filter(it => !it.n.finding), groups = written && M.notes && Array.isArray(M.notes.groups) ? M.notes.groups : [], hubOf = id => (groups.some(g => g.id === id) ? 'g:' + id : 'h:notes');
+  const hub = (id, title, text) => put({ id, parent: 'root', hub: true, title, kick: text || '', fig: fig(title + ' ' + (text || ''), id) });
+  if (notes.length) {
+    const used = [...new Set(notes.map(it => hubOf(it.n.group)))];
+    if (used.length > 1) for (const id of used) { const g = groups.find(x => 'g:' + x.id === id); hub(id, g ? g.title || g.id : tr('What changed'), g && g.summary); }
+    notes.slice(0, 16).forEach(it => { const n = it.n, id = 'n:' + (n.id || it.i); real.set(id, names(it.targets));
+      put({ id, parent: used.length > 1 ? hubOf(n.group) : 'root', title: n.title || '', kick: n.text || n.after || '', note: it.targets[0] ? nameOf(it.targets[0].type) : '', fig: fig((n.title || '') + ' ' + names(it.targets).join(' '), id), when: it.i, run: () => showNote(it) }); });
+    ((data && data.links) || []).forEach(l => { if (all.some(x => x.id === 'n:' + l.from) && all.some(x => x.id === 'n:' + l.to)) links.push({ a: 'n:' + l.from, b: 'n:' + l.to, how: l.label === tr('then') ? '' : l.label || '' }); });
+  }
+  const finds = items.filter(it => it.n.finding);
+  if (finds.length) { hub('h:finds', tr('Worth checking')); finds.slice(0, 8).forEach(it => { const id = 'f:' + it.i; real.set(id, names(it.targets)); put({ id, parent: 'h:finds', title: it.n.title, kick: it.n.why || '', fig: fig(it.n.title, id), when: 100 + it.i, run: () => showNote(it) }); }); }
+  const pictures = d => d.steps.map(s => { const n = d.nodes.find(x => s.show[0] === x.id) || {}; return { t: s.h, f: Press.named(n.label || '') || Press.pick(s.h, null, Press.hash(s.h)) }; });
+  if (drawn.length) {
+    hub('h:drawn', tr('Drawings'));
+    drawn.slice(0, 14).forEach(d => { const id = 'd:' + d.id; real.set(id, d.nodes.flatMap(n => (n.places || []).slice(0, 1).map(p => nameOf(p.t))).filter(Boolean));
+      put({ id, parent: 'h:drawn', title: d.title, kick: d.kick || d.summary || '', fig: fig(d.title + ' ' + (d.kick || ''), id), stops: pictures(d), when: 200 + Date.parse(d.made || 0) / 1e12, run: k => { setView('map'); Board.lens(d.id, { step: k || 0 }); } });
+      if (SERVER) (d.next || []).slice(0, 2).forEach((q, i) => { if (!drawn.some(x => x.title === q || x.question === q)) put({ id: '?' + d.id + i, parent: id, ghost: true, title: q, from: d.id }); }); });
+  }
+  const views = [...ready].sort((a, b) => !!b.changed - !!a.changed).slice(0, all.length > 4 ? 3 : 7);
+  if (views.length) { hub('h:views', tr('Ready views')); views.forEach(v => { const id = 'v:' + v.id; put({ id, parent: 'h:views', title: v.title, hub: true, fig: fig(v.title, id), note: '', when: 50, run: () => { setView('map'); Board.lens(v.id); } }); }); }
+  if (SERVER && all.filter(n => n.ghost).length < 2) [S.ix.hasChanges ? 'What does this change do, and why is it needed?' : 'What does this project do, and what are its main parts?', S.ix.hasChanges ? 'Which place here is the riskiest, and why?' : 'What is the life of the most important object here?'].forEach((q, i) => put({ id: '?r' + i, parent: 'root', ghost: true, title: tr(q) }));
+  Mind.own(all, n => (n.stops || []).map(s => s.f).concat(Press.pick(n.title, null, Press.hash(n.id + 'b'))));
+  return { nodes: all, links: links.concat(Mind.shared(all, n => real.get(n.id), links, 6)) };
+}
+/* a note is shown where it belongs: on the map, at its place in the code */
+async function showNote(it) {
+  setView('map'); if (!S.opts.notes) await toggleNotes(true);
+  const steps = N.items.filter(o => !o.n.finding), k = steps.indexOf(it), now = N.items[it.i] || it; if (k >= 0) S.storyStep = k;
+  if (!now.el) return; N.hover = now.i; N.items.forEach(o => o.el.classList.toggle('dimstep', o !== now));
+  const t = now.targets[0]; if (t) { if (t.member) selectMember(t.member, { inspect: false, center: true }); else selectType(t.type, { inspect: false, center: true }); }
+  scheduleNotes();
+}
+function drawIdeas() {
+  if (!S.model || S.view !== 'ideas') return;
+  const box = $('#ideas'), node = id => ideas.nodes.find(n => n.id === id), key = placesKey();
+  if (ideas && ideas.key !== key) { ideas.map.destroy(); ideas = null; }
+  if (!ideas) {
+    const keep = at => { try { const was = JSON.parse(localStorage.getItem(key) || '{}'); for (const id in at) was[id] = [Math.round(at[id].x), Math.round(at[id].y)]; localStorage.setItem(key, JSON.stringify(was)); } catch (_) { /* no storage */ } };
+    ideas = { key, nodes: [], stop: () => ideas.map.stop() };
+    ideas.map = Mind.mount(box, { lang: () => Words.lang, placed: keep, moved: keep,
+      open: (id, k) => { const n = node(id); if (n && n.run) n.run(k); else { ideas.map.select(id); ideas.map.focus(id); } },
+      grow: n => { setView('map'); Board.ask(n.title, n.from ? { start: n.from } : { start: '' }); },
+      tools: n => (n.id.startsWith('d:') ? [{ label: tr('Tell it'), run: () => { setView('map'); Board.lens(n.id.slice(2), { step: 0, play: true }); } }] : []),
+      connect: SERVER ? (a, b) => { const A = node(a), B = node(b); setView('map'); Board.ask(tr('What joins "{0}" and "{1}"? Where does one meet the other, and what do we learn when we look at both at once?', A.title, B.title), { start: '' }); } : null,
+      speak: (text, alive) => { const run = Play.run; return speak(text, Words.lang, run).then(() => alive()); }, hush: () => { if (window.speechSynthesis) speechSynthesis.cancel(); } });
+  }
+  const got = ideaData(); ideas.nodes = got.nodes; ideas.map.set(got);
 }
 function openFlow(ids) { S.flow.roots = ids.filter(id => S.ix.members.has(id)); S.flow.tf = null; setView('flow'); }
 function consumerEntry(typeId) {
@@ -1585,20 +1647,19 @@ function autoNotes() {
   });
   return { title: said(S.model.meta.label), summary: tr('This is a list of what changed, not an explanation yet. Ask below, or run /explain-changes in Claude Code.'), notes, links: [], auto: true };
 }
+/* what is known about the change: the notes of the review, or a list of what changed, and after them the findings of the rules */
+function noteData() {
+  if (!S.model) return null;
+  const data = Array.isArray((S.model.notes || {}).notes) && S.model.notes.notes.length ? S.model.notes : autoNotes(), findings = S.model.ruleNotes && S.model.ruleNotes.notes || [];
+  if (!findings.length) return data;
+  const base = data || { title: said(S.model.meta.label), summary: '', notes: [], links: [], auto: true };
+  return { ...base, notes: [...(base.notes || []), ...findings.map(n => ({ ...n, title: said(n.text || n.title).replace(/\.$/, ''), text: '', why: said(n.why), finding: true }))] };
+}
 function prepareNotes() {
   const layer = $('#notes');
   layer.querySelectorAll('.note, .story, .link-label').forEach(e => e.remove());
   N.items = [];
-  const reviewer = S.opts.notes
-    ? (S.model && S.model.notes && Array.isArray(S.model.notes.notes) && S.model.notes.notes.length ? S.model.notes : autoNotes())
-    : null;
-  const findings = S.opts.notes && S.model && S.model.ruleNotes && S.model.ruleNotes.notes || [];
-  let data = reviewer;
-  if (findings.length) {
-    const base = data || { title: said(S.model.meta.label), summary: '', notes: [], links: [], auto: true };
-    data = { ...base, notes: [...(base.notes || []), ...findings.map(n => ({ ...n, title: said(n.text || n.title).replace(/\.$/, ''), text: '', why: said(n.why), finding: true }))] };
-  }
-  N.data = data;
+  const data = N.data = S.opts.notes ? noteData() : null;
   for (const c of S.dom.cards.values()) c.classList.remove('noted');
   if (!data) { scheduleNotes(); return; }
   data.notes.forEach((n, i) => {
@@ -1971,7 +2032,7 @@ function toggleNotes(on = !S.opts.notes) {
   S.opts.notes = on; saveOpts();
   if (popped() === 'view') renderView();
   S._fitted = false;
-  layoutMap();
+  return layoutMap();
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -2154,7 +2215,7 @@ async function drawAnswer() {
   if (Board.state.run) { Board.cancel(); return; }
   const now = subject(), q = $('#askQ').value.trim(), names = now.name || [...now.items.values()].slice(0, 3).map(pickLabel).join(', ');
   if (Sets.cfg && !planReady(provider())) { await refreshCfg(); if (!planReady(provider())) { openSets(tr('Connect {0} first, then ask again.', provider() === 'cursor' ? 'Cursor' : 'Claude')); return; } }
-  if (S.view === 'flow') setView('map');
+  if (S.view !== 'map') setView('map');
   $('#askQ').value = '';
   Board.ask(q || (now.kind === 'change' ? tr('What does this change do, and how do its parts work together?') : now.kind === 'none' ? tr('What does this project do, and what are its main parts?') : tr('What does {0} do here, and what depends on it?', names)), { picks: pickedIds() });
 }
@@ -2373,7 +2434,7 @@ function setModel(model, keepView = false) {
   if (!keepView) showList(S.ix.hasChanges || !SERVER && model.summary ? 'changes' : 'code');
   if (popped() === 'view') renderView();
   if (S.sel.type || S.sel.module) renderInspector();
-  if (S.view === 'flow') layoutFlow();
+  if (S.view === 'flow') layoutFlow(); drawIdeas();
   S.laid = layoutMap().then(() => Board.load());
   showWhen();
 }
@@ -2460,7 +2521,7 @@ async function chooseLook(id) {
   if (collage()) await printFonts();
   S._fitted = false;
   await layoutMap();
-  if (S.view === 'flow') { S.flow.tf = null; await layoutFlow(); }
+  if (S.view === 'flow') { S.flow.tf = null; await layoutFlow(); } if (S.view === 'ideas') drawIdeas();
   if (!$('#right').hidden) renderInspector();
   await Board.relook();
 }
@@ -2478,6 +2539,8 @@ function wire() {
   $('#closeInspector').addEventListener('click', clearSelection);
   $('#viewMap').addEventListener('click', () => setView('map'));
   $('#viewFlow').addEventListener('click', () => setView('flow'));
+  $('#viewIdeas').addEventListener('click', () => setView('ideas'));
+  Board.on('lenses', () => drawIdeas());
   // resizable inspector
   let rs = null;
   $('#rightResize').addEventListener('pointerdown', ev => { rs = { x: ev.clientX, w: $('#right').getBoundingClientRect().width }; ev.preventDefault(); });
@@ -2487,15 +2550,17 @@ function wire() {
     if ($('#sets').open) return;
     if (ev.key === 'Escape' && (popup(null) || $('#left').classList.contains('open'))) { openRail(false); ev.preventDefault(); return; }
     if (ev.target.matches('input, select, textarea') || ev.ctrlKey || ev.metaKey || ev.altKey || Board.key(ev)) return;
+    if (ev.key === 'm' || ev.key === 'M') { setView(S.view === 'ideas' ? 'map' : 'ideas'); return; }
+    if (S.view === 'ideas' && !ev.target.matches('button') && ideas && ideas.map.key(ev)) { ev.preventDefault(); return; }
     if (ev.key === '/') { ev.preventDefault(); popup('search'); }
-    else if (ev.key === 'f' || ev.key === 'F') { if (S.view === 'map') fit(); else { S.flow.tf = null; layoutFlow(); } }
+    else if (ev.key === 'f' || ev.key === 'F') { if (S.view === 'ideas') ideas.map.fit(); else if (S.view === 'map') fit(); else { S.flow.tf = null; layoutFlow(); } }
     else if (ev.key === 'c' || ev.key === 'C') { if (S.ix && S.ix.hasChanges) chooseView(viewName() === 'change' ? 'read' : 'change'); }
     else if (ev.key === 'n' || ev.key === 'N') toggleNotes();
     else if (ev.key === 'a' || ev.key === 'A') { ev.preventDefault(); $('#askQ').focus(); }
     else if (ev.key === 'p' || ev.key === 'P') { if (Play.on) stopPlay(); else startPlay(); }
     else if (ev.key === 'ArrowRight' && N.story) { ev.preventDefault(); N.story.querySelector('.next').click(); }
     else if (ev.key === 'ArrowLeft' && N.story) { ev.preventDefault(); N.story.querySelector('.prev').click(); }
-    else if (ev.key === 'Escape') { if (Play.on) stopPlay(); else if (S.view === 'flow') setView('map'); else { S.storyStep = null; N.items.forEach(it => it.el.classList.remove('dimstep')); clearSelection(); scheduleNotes(); } }
+    else if (ev.key === 'Escape') { if (Play.on) stopPlay(); else if (S.view !== 'map') setView('map'); else { S.storyStep = null; N.items.forEach(it => it.el.classList.remove('dimstep')); clearSelection(); scheduleNotes(); } }
   });
   window.addEventListener('resize', () => { N.placedK = null; if (S.view === 'map' && !S.sel.type && !Board.open) fit(); scheduleNotes(); });
   wireInspector(); wireLeft(); wireSearch(); wireView(); wireAsk(); wireSets();
@@ -2514,7 +2579,7 @@ async function relang() {
   if (popped() === 'view') renderView();
   if (!$('#right').hidden) renderInspector();
   await layoutMap();
-  if (S.view === 'flow') await layoutFlow();
+  if (S.view === 'flow') await layoutFlow(); drawIdeas();
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -2652,7 +2717,7 @@ function mountBoard() {
     openCode: p => { if (p.m && S.ix.members.has(p.m)) selectMember(p.m); else if (S.ix.types.has(p.t)) selectType(p.t); },
     picks: () => [...Pick.items.values()].filter(p => p.id).map(p => p.id),
     provider, tier: () => (Sets.quality === 'fast' ? 'standard' : 'best'), slot: Board.embed ? null : $('#lensSlot'), asking: renderAsk, why: said,
-    changed: () => { if (S.view === 'flow' && Board.open) setView('map'); scheduleNotes(); },
+    changed: () => { if (S.view !== 'map' && Board.open) setView('map'); scheduleNotes(); },
     speak: (text, lang) => speak(text, lang, Play.run), hush: () => { if (window.speechSynthesis) speechSynthesis.cancel(); },
   });
 }

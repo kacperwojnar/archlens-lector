@@ -130,6 +130,10 @@ stays unconfirmed:
 - red with ×: something is missing, and archlens confirmed that the code has no such connection;
 - red with ?: the code does not show it.
 
+A drawing is told as a story. **The answer** stands above the sheet in one sentence, with the question it leaves open. *But*, *so*
+or *because* joins the steps. The card that settles the question lies face down, marked **?**, until the story reaches it or you
+click it, and the last step shows the whole way at once. [Why it goes like this](../docs/learning.md).
+
 Drawings are kept in `.git/archlens/drawings`, so they never appear in a commit, and they are checked again each time they
 are opened. `archlens export --drawings` puts them in the exported file; without the option they stay out, because they may
 quote a conversation.
@@ -252,10 +256,16 @@ copied:
   A member shows its body, or a diff when it changed, plus the calls it makes and its callers.
 - **Flow**: a call graph from a member. It walks through the calls, crosses message hops to consumers, and
   shows callers and the publishers of the consumed message. Double-click any member to start from it.
+- **Ideas** (`M`): the change as a map of thoughts. The goal stands in the middle; around it lie the notes by theme, what is worth
+  checking, the drawings, the lenses, and dashed cards with questions that nobody has asked yet. Dots join what speaks of the same
+  type. Click a card to go to its place in the code, drag it to where it makes sense to you, or press **Walk the map**.
+
+  ![The ideas of a change: notes, drawings, lenses and open questions on one map](../docs/images/archlens-ideas.jpg)
+
 - **Voice**: the microphone in the search and in the question field (Chrome or Edge). Say a name and it is joined
   into one word, so "worktree snapshot" finds `WorktreeSnapshot`.
 - **On a phone or a tablet** the list opens from ☰, and the panel covers the map.
-- Keys: `/` search, `F` fit, `C` change or reading, `N` notes on or off, `P` tell them, `A` ask, `Esc` clear what is picked.
+- Keys: `/` search, `F` fit, `C` change or reading, `N` notes on or off, `P` tell them, `M` ideas, `A` ask, `Esc` clear what is picked.
 
 ## The look
 

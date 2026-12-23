@@ -42,8 +42,17 @@ slides rarely look alike.
 Opened from its local server, Lector shows the conversation you are having with Claude Code or Cursor as it happens:
 what the agent answers, what it is doing now, when it waits for your decision. When a reply is hard to follow, choose
 **Explain this** on it, on one paragraph or on a few words. You are taken to a place where the same thing happens in
-front of you, tied to the agent's exact words. Every question you add grows the conversation's tree.
-[How it works](lector/README.md#conversations-with-agents-live).
+front of you, tied to the agent's exact words. [How it works](lector/README.md#conversations-with-agents-live).
+
+- **The answer first**: one sentence you could repeat to somebody, and beside it the one question it leaves open.
+- **A walk with a turn**: each scene has its own landmark, joined to the last one by *but* or *so*. The scene that settles the
+  question stays covered until the clues are told.
+- **A map of thoughts**: everything explained keeps its own place on one map. Walk it, connect two thoughts and ask what
+  joins them, or click a question that nobody has asked yet.
+
+![The map of thoughts: every explanation is a card with its own picture, each branch a country of coloured paper, dotted threads where the same thing comes back](docs/images/lector-tree.jpg)
+
+Which research this rests on, and how sure we are of each finding: [How the explanations are built](docs/learning.md).
 
 ## Together: the change you talk about, told on the map
 
@@ -73,6 +82,7 @@ added, yellow modified, red removed, a lilac edge for code that depends on somet
 - **Any scope**: uncommitted, staged, branch, pull request, or any range of commits.
 - **The change, step by step**: numbered notes follow the story across modules, with the changed lines and the reason.
 - **Flow**: what a method calls and publishes, and which consumers handle the message.
+- **Ideas**: the notes, the drawings, what is worth checking and the open questions of a change as one map of thoughts.
 - **Review**: goal, blast radius and rule findings, for example a message nobody consumes or a missing migration.
 - **Questions**: ask on the map, or from any chat through the MCP server with 21 tools.
 - **To share**: one self-contained HTML file, a pull-request description, or a short brief for chat.
@@ -171,13 +181,14 @@ archlens/                 the map: Python backend (tree-sitter, git) + vanilla J
   archlens/web/           the viewer: index.html, app.js, app.css, vendored ELK
     words.js              every text of the page in Polish and English
     board.js              lenses and drawings over the map
-    press.js              the printing press of Collage: 63 figures, 12 inks, printed diagrams
+    press.js              the printing press of Collage: 75 figures, 12 inks, printed diagrams
+    mind.js               the map of thoughts, for a change in archlens and for a conversation in Lector
     looks.css             Collage and the side looks
   tests/                  pytest suite
   .claude/commands/       /explain-changes, /explain-in-chat, /review-changes and /to-lector for Claude Code
 lector/
   index.html              the whole Lector app (one file, published as a Claude artifact)
-  sync_press.py           copies press.js, signin.py and shared.py from archlens after an edit
+  sync_press.py           copies press.js, mind.js, signin.py and shared.py from archlens after an edit
   serve.py                local server: Claude or Cursor as the usage source
   chats.py, live.py       read conversations from Claude Code, Cursor and claude.ai, and stream the open one
   kept.py, exports.py     keep claude.ai conversations whole, and take them from the file of Claude's Export data

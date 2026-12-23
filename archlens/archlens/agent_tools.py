@@ -186,15 +186,15 @@ _ITEM = {"type": "object", "additionalProperties": True}
 DRAW_SCHEMA = {
     "type": "object",
     "properties": {
-        "id": {**S, "description": "only to replace an earlier drawing"}, "title": S, "level": S, "question": S, "summary": S, "lang": S,
+        "id": {**S, "description": "only to replace an earlier drawing"}, "title": S, "kick": S, "pull": S, "level": S, "question": S, "summary": S, "lang": S,
         "form": {"type": "string", "enum": ["flow", "lanes"]},
         "lanes": {"type": "array", "items": _ITEM},
         "nodes": {"type": "array", "items": {"type": "object", "additionalProperties": True, "required": ["id", "label"], "properties": {
-            "id": S, "label": S, "kind": S, "lane": S, "note": S, "at": {"type": "array", "items": S}, "quote": S}}},
+            "id": S, "label": S, "kind": S, "lane": S, "note": S, "at": {"type": "array", "items": S}, "quote": S, "cover": {"type": "boolean"}}}},
         "edges": {"type": "array", "items": {"type": "object", "additionalProperties": True, "required": ["from", "to"], "properties": {
             "from": S, "to": S, "label": S, "at": {"type": "array", "items": S}, "quote": S, "missing": {"type": "boolean"}}}},
         "steps": {"type": "array", "items": {"type": "object", "additionalProperties": True, "properties": {
-            "h": S, "say": S, "r": S, "show": {"type": "array", "items": S}, "quote": S,
+            "by": S, "aha": {"type": "boolean"}, "h": S, "say": S, "r": S, "show": {"type": "array", "items": S}, "quote": S,
             "v": {"type": "object", "additionalProperties": True, "description": "only when you were asked for moving pictures: the picture of this step"}}}},
         "next": {"type": "array", "items": S},
     },

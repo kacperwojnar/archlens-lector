@@ -128,6 +128,17 @@ The map is your stage and you choose what to play on it. Pick the level of abstr
 through, messages and who hears them, what each kind of user may do, the life of one domain object across the whole application, the road of money, of trust, of time,
 of a mistake, who has to wait for whom, what was possible before and what is possible now. Invent a level of your own when it explains more. One idea per drawing.
 
+The craft, in order of importance:
+- Answer first. "kick" is the whole answer in one sentence that the person could repeat to somebody else. The drawing only makes that sentence believable.
+- Open a gap, then close it. "pull" names the one thing here that is surprising or goes against what most people would guess. It is a pull, not a test: never ask the person to answer.
+- Cause, not list. Between two steps stands "but" or "so" ("by"), not "and then". If two steps could swap places, the story has no spine yet.
+- One click. The steps before "aha" lay out the clues; its last sentence is the one in which they fall together. The nodes that would give it away get "cover": they lie face down
+  on the sheet until then. Do not give the answer to "pull" away in an earlier step or in another node's note.
+- Contrast. When it helps, draw the same way with and without the thing that matters, everything else equal: before and now, a good day and a bad day.
+- One thing acts on another. A label and a headline say who does what to what. What stays in the mind is a doing that IS the mechanism.
+- From the case to the rule. Begin with one concrete case and its real values, end with the rule in words that also work elsewhere.
+- Little at once. At most 4 new things. What is interesting but not needed to understand costs more than it gives.
+
 You are free in what you show and strict in what you claim. Every node and every arrow points at its place in the code, and archlens checks them. A node that is your own
 image or something outside this repository gets kind "idea" or "outside". Never draw as a fact what you did not see in the code."""]
     if ask.get("context"):
