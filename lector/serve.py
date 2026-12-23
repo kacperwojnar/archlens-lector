@@ -23,6 +23,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import chats
+import exports
 import live
 import maps
 import packs
@@ -44,6 +45,7 @@ CLAUDE_RATES = {
     CLAUDE_BEST: (4.0, 20.0),
 }
 
+EXPORT_MAX = 4_000_000_000
 USAGE_PATH = Path(os.environ.get("LECTOR_USAGE") or (Path.home() / ".lector" / "usage.json"))
 _usage_lock = threading.Lock()
 
@@ -519,6 +521,31 @@ class Handler(BaseHTTPRequestHandler):
         except OSError:
             return
 
+    def take_export(self, name: str) -> None:
+        """A file with all conversations from Claude, as the page sends it. It is not kept, only what is in it."""
+        self.close_connection = True
+        if self.headers.get("Origin") and urlparse(self.headers["Origin"]).netloc != self.headers.get("Host"):
+            self.send_json(403, {"error": "this request came from another page"})
+            return
+        left = int(self.headers.get("Content-Length") or 0)
+        if not 0 < left <= EXPORT_MAX:
+            self.send_json(413 if left else 400, {"error": "other"})
+            return
+        name = name.replace("\\", "/").rsplit("/", 1)[-1][:200]
+        with tempfile.TemporaryDirectory(prefix="lector-export-") as folder:
+            path = Path(folder) / ("export" + (Path(name).suffix.lower() if name.lower().endswith((".zip", ".json", ".jsonl")) else ".zip"))
+            with path.open("wb") as file:
+                while left > 0:
+                    piece = self.rfile.read(min(left, 1 << 20))
+                    if not piece:
+                        return
+                    file.write(piece)
+                    left -= len(piece)
+            try:
+                self.send_json(200, {"ok": True, **exports.take(path, name)})
+            except exports.NotAnExport as exc:
+                self.send_json(400, {"error": str(exc)})
+
     def do_GET(self) -> None:  # noqa: N802
         url = urlparse(self.path)
         if url.path in ("/", "/index.html"):
@@ -624,6 +651,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             self.send_json(200, {"ok": True, "setup": maps.install()})
             return
+        if url.path == "/api/claude/export":
+            self.take_export((parse_qs(url.query).get("name") or [""])[0])
+            return
         if url.path.startswith("/map/"):
             answer = maps.post(self, url.path, url.query)
             if answer:
@@ -724,6 +754,7 @@ def main() -> None:
             print(f"{NAMES[name]}: " + (ready["reason"] or ("API key is set." if ready.get("via") == "api" else "signed in.")), flush=True)
 
     threading.Thread(target=tell, daemon=True).start()
+    exports.watch()
     try:
         server.serve_forever()
     except KeyboardInterrupt:
