@@ -117,6 +117,12 @@ def test_a_cowork_session_is_read_from_its_own_record(computer):
         {"type": "user", "_audit_timestamp": "2026-01-01T10:00:00Z", "message": {"role": "user", "content": "Sort them by year"}}), encoding="utf-8")
     assert by_id()["local_abc"]["title"] == "Sort the photos"
     assert chats.read_chat("claude", "local_abc")["turns"][0]["text"] == "Sort them by year"
+    watch = chats.Watch("claude", "local_abc")
+    assert len(watch.read()["turns"]) == 1
+    with (folder / "local_abc" / "audit.jsonl").open("a", encoding="utf-8") as fh:
+        fh.write("\n" + json.dumps({"type": "assistant", "message": {"role": "assistant", "content": [{"type": "text", "text": "Done."}]}}))
+    watch.cost = 0
+    assert [turn["text"] for turn in watch.read()["turns"]] == ["Sort them by year", "Done."]
 
 
 def test_an_archived_claude_ai_chat_is_listed(computer):

@@ -2479,7 +2479,8 @@ def _cache_from_store(store) -> dict:
                         have.add(chat_id)
                         older.append(query)
         versions += 1
-        if versions >= OLD_VERSIONS:
+        # a large value lies in a file of its own, and the reader gives every version the newest file: nothing older there
+        if versions >= OLD_VERSIONS or getattr(record, "external_value_path", None):
             break
     if not older:
         return newest
@@ -3364,7 +3365,10 @@ class Watch:
             self.claude = _safe_file("claude", chat_id)
             self.desktop = _desktop_meta() if self.claude else {}
             self.paths = [self.claude[1]] if self.claude else []
-            self.web = not self.claude  # claude.ai, or a session of which only the history is left
+            self.web = not self.claude  # claude.ai, or a session of the Claude app or of the history without a transcript
+            if self.web:
+                self.paths = [path.with_suffix("") / "audit.jsonl" for path in _desktop_files()
+                              if chat_id in (path.stem, _desktop_entry(path).get("cliSessionId"))]
         elif source == "cursor" and ID_RE.match(chat_id):
             self.paths = self._cursor_paths(chat_id)
 
@@ -3394,7 +3398,7 @@ class Watch:
         return []
 
     def read(self) -> dict | None:
-        key = (*map(_web_key, _web_stores()), kept.stamp()) if self.web else _stat_key(*self.paths)
+        key = (*map(_web_key, _web_stores()), kept.stamp(), *_stat_key(*self.paths)) if self.web else _stat_key(*self.paths)
         if self.key is not None and (key == self.key or time.monotonic() - self.at < self.cost * 6):
             return None
         begun = time.monotonic()
@@ -3414,7 +3418,7 @@ class Watch:
         """The agent can also finish by falling silent, which changes no file."""
         if self.claude:
             return _settled(_claude_summary(self.claude[1])["state"], _quiet(self.claude[1]))
-        if len(self.paths) == 1 and self.paths[0].suffix == ".jsonl":
+        if not self.web and len(self.paths) == 1 and self.paths[0].suffix == ".jsonl":
             return "working" if _quiet(self.paths[0]) < 12 else "done"
         return ""
 
