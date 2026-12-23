@@ -28,6 +28,9 @@ MODELS = {"standard": os.environ.get("ARCHLENS_CLAUDE_MODEL") or usage.CLAUDE_MO
           "best": os.environ.get("ARCHLENS_CLAUDE_BEST") or "claude-opus-5-6"}
 
 
+RETRY_AFTER = float(os.environ.get("ARCHLENS_RETRY_AFTER") or 1.5)  # seconds before the one more try
+
+
 class Cancelled(Exception):
     pass
 
@@ -248,13 +251,22 @@ class Run:
     def go(self, provider: str, tier: str = "standard", mcp_url: str = "") -> dict:
         """Draw. Returns the finished drawing."""
         signed = provider == "claude" and usage.claude_status().get("signedIn")
-        if signed and mcp_url:
-            spent = self._with_tools(tier, mcp_url)
-        else:
-            spent = self._without_tools(provider)
-        usage.add_usage(provider, spent)
-        if not self.last:
-            raise usage.UsageError("The agent finished without a drawing.")
+        for more in (True, False):  # one more try when the program or the way to it stumbled; the person would only press the button again
+            try:
+                spent = self._with_tools(tier, mcp_url) if signed and mcp_url else self._without_tools(provider)
+                usage.add_usage(provider, spent)
+                if not self.last:
+                    raise usage.UsageError("The agent finished without a drawing.")
+                break
+            except usage.UsageError as exc:
+                if self.last:  # it had drawn before it stumbled
+                    spent = {"inputTokens": 0, "outputTokens": 0}
+                    break
+                if not more or not exc.passing:
+                    raise
+                self.send({"retry": str(exc)})
+                if self.cancelled.wait(RETRY_AFTER):
+                    raise Cancelled() from None
         self.send({"done": True, "drawing": self.last, "usage": spent})
         return self.last
 
@@ -322,7 +334,7 @@ class Run:
                 proc.kill()
             shutil.rmtree(work, ignore_errors=True)
         if not self.last and (failed or code):
-            raise usage.UsageError((failed or "".join(errors).strip() or f"Claude Code exited with {code}.")[:400])
+            raise usage.UsageError((failed or "".join(errors).strip() or f"Claude Code exited with {code}."))
         return spent
 
     def _watch(self, proc: subprocess.Popen) -> None:

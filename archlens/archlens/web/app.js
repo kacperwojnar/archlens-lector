@@ -33,10 +33,11 @@ function el(tag, cls, html) {
   if (html != null) e.innerHTML = html;
   return e;
 }
-function toast(msg, kind = '', ms = 3500, link = null) {
+function toast(msg, kind = '', ms = 3500, link = null, act = null) {
   const t = $('#toast');
   t.textContent = msg;
   if (link) { const a = document.createElement('a'); a.href = link.url; a.target = 'lector'; a.textContent = link.text; t.append(' ', a); }
+  if (act) { const b = document.createElement('button'); b.type = 'button'; b.className = 'pill sm'; b.textContent = act.text; b.onclick = () => { t.hidden = true; act.run(); }; t.append(' ', b); }
   t.className = 'toast ' + kind; t.hidden = false;
   clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, ms);
 }

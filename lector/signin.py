@@ -89,6 +89,35 @@ def refused(said: str) -> bool:
     return True
 
 
+LIMIT = re.compile(r"(?:usage|session|weekly|5-hour|opus|plan|rate|spend(?:ing)?)[ -]limit|limit reached|hit your .{0,20}limit|out of (?:extra )?(?:usage|credits)|quota", re.I)
+AGAIN_AT = re.compile(r"resets?\s+(?:at\s+|in\s+)?([^.|\n]{2,60})", re.I)
+SIGNED_OUT = re.compile(r"/login|not logged in|not signed in|invalid (?:api key|authentication|bearer)|oauth|authentication_error|\b401\b", re.I)
+CROWDED = re.compile(r"overloaded|\b529\b|\b50[0234]\b|internal server error|api_error|service unavailable", re.I)
+OFFLINE = re.compile(r"econnre|enotfound|etimedout|eai_again|socket hang up|fetch failed|connection (?:error|reset|refused|closed)|network (?:error|is unreachable)|getaddrinfo|unable to connect", re.I)
+HICCUP = re.compile(r"no stdin data|timed? ?out|exited with (?:-|1\b|143|137)|empty answer|without a drawing|aborted|stream (?:closed|ended)", re.I)
+
+
+def cause(said: object, name: str = "Claude") -> tuple[str, bool]:
+    """Why an answer did not come, in one sentence a person can act on, and whether the same question may work a moment later.
+    A sentence that is not known stays as the program said it, without its warnings."""
+    text = ANSI_RE.sub("", str(said or "")).strip()
+    if LIMIT.search(text):
+        at = re.search(r"\|(\d{10})\b", text)
+        when = time.strftime("%H:%M", time.localtime(int(at.group(1)))) if at else (AGAIN_AT.search(text) or ["", ""])[1].strip(" ·∙")
+        return (f"Usage limit reached. It starts again {when}." if when else "Usage limit reached. Try again in a while."), False
+    if re.search(r"prompt is too long|context (?:window|length)", text, re.I):
+        return "This is too long for the model. Ask about a smaller part.", False
+    if "Use Sign in to" not in text and SIGNED_OUT.search(text):
+        return f"{name} is not signed in. Use Sign in to {name}.", False
+    if CROWDED.search(text):
+        return "The model has too much to do right now. Try again in a minute.", True
+    if OFFLINE.search(text):
+        return "The model could not be reached. Check the internet connection.", True
+    lines = [line for line in (line.strip() for line in text.splitlines()) if line]
+    clear = [line for line in lines if not re.match(r"(?:\(node:\d+\) )?\w*warning\b|at .+:\d+:\d+\)?$", line, re.I)] or lines
+    return "\n".join(clear)[:400], bool(HICCUP.search(text))
+
+
 def stop(proc: subprocess.Popen) -> None:
     """End a program together with what it started. On Windows the real one runs under cmd and PowerShell."""
     if proc.poll() is not None:

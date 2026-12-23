@@ -37,6 +37,13 @@ def main() -> None:
         print(json.dumps({"loggedIn": True, "authMethod": "claude.ai"}))
         return
     prompt = read_question()
+    fails = os.environ.get("FAKE_ARTIST_FAILS")  # a file with one line for every time it should stumble
+    if fails and open(fails, encoding="utf-8").read().strip():
+        first, *rest = open(fails, encoding="utf-8").read().strip().splitlines()
+        with open(fails, "w", encoding="utf-8") as fh:
+            fh.write("\n".join(rest))
+        say({"type": "result", "is_error": True, "result": first})
+        return
     with open(args[args.index("--mcp-config") + 1], encoding="utf-8") as fh:
         url = json.load(fh)["mcpServers"]["archlens"]["url"]
     if os.environ.get("FAKE_ARTIST_LOG"):

@@ -18,7 +18,7 @@ import urllib.request
 from datetime import date
 from pathlib import Path
 
-from .signin import CURSOR_LABEL, CURSOR_MODEL, agent_argv, claude_status, cursor_status, find_agent, find_claude, lean, login_view, providers, refused
+from .signin import CURSOR_LABEL, CURSOR_MODEL, agent_argv, cause, claude_status, cursor_status, find_agent, find_claude, lean, login_view, providers, refused
 
 CLAUDE_MODEL = os.environ.get("ARCHLENS_CLAUDE_MODEL") or "claude-sonnet-5-6"
 USAGE_PATH = Path(os.environ.get("ARCHLENS_USAGE") or (Path.home() / ".archlens" / "usage.json"))
@@ -27,7 +27,11 @@ _usage_lock = threading.Lock()
 
 
 class UsageError(Exception):
-    pass
+    """An answer that did not come. It says why in one sentence; passing: the same question may work a moment later."""
+
+    def __init__(self, said: object, name: str = "Claude"):
+        text, self.passing = cause(said, name)
+        super().__init__(text)
 
 
 def config() -> dict:
@@ -137,7 +141,7 @@ def run_cursor(prompt: str) -> tuple[str, dict]:
             text += _text_of(event.get("message"))
         elif kind == "result":
             if event.get("is_error"):
-                raise UsageError(str(event.get("result") or event.get("error") or "Cursor returned an error."))
+                raise UsageError(str(event.get("result") or event.get("error") or "Cursor returned an error."), "Cursor")
             final = event.get("result")
             if isinstance(final, str) and final:
                 text = final
@@ -146,7 +150,7 @@ def run_cursor(prompt: str) -> tuple[str, dict]:
             usage["outputTokens"] = int(raw.get("outputTokens") or raw.get("output_tokens") or 0)
     if proc.returncode != 0 and not text:
         detail = (proc.stderr or "").strip() or f"Cursor CLI exited with {proc.returncode}."
-        raise UsageError(detail[:400])
+        raise UsageError(detail, "Cursor")
     if not text.strip():
         raise UsageError("Cursor returned an empty answer.")
     return text.strip(), usage
@@ -212,7 +216,7 @@ def run_claude_cli(prompt: str) -> tuple[str, dict]:
             usage["outputTokens"] = int(raw.get("outputTokens") or raw.get("output_tokens") or 0)
     if proc.returncode != 0 and not text:
         detail = (proc.stderr or "").strip() or f"Claude Code exited with {proc.returncode}."
-        raise UsageError(detail[:400])
+        raise UsageError(detail)
     if not text.strip():
         raise UsageError("Claude returned an empty answer.")
     return text.strip(), usage

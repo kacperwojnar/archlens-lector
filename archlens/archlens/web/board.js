@@ -14,7 +14,7 @@ const TEXT = {
     absent: 'checked: the code has no such connection', back: 'the code goes the other way', gone: 'was here before the change',
     call: 'a call', http: 'a request to this address', publish: 'publishes the message', message: 'joined by a message', consume: 'listens to the message', inherits: 'inherits', implements: 'implements', uses: 'uses', part: 'is part of it', quote: 'this line says it', named: 'written here',
     added: 'added', modified: 'changed', removed: 'removed', starts: 'The agent looks round the map', reads: 'reads', looks: 'looks at', searches: 'searches for', draws: 'The agent is drawing', again: 'The agent checked it with the code and corrects the drawing', checks: 'checks', drew: 'New drawing: {0}',
-    failed: 'The drawing did not come out.', offline: 'Open this page through archlens serve to have something drawn.', lane: 'map', scope: 'on the map', step: '{0} of {1}', nolens: 'This view shows nothing any more.', left: 'and {0} more', missing: 'missing', kick: 'In one sentence', pull: 'The puzzle', turn: 'Turn it over', covered: 'It lies face down: the answer to the puzzle. Click to turn it over', whole: 'The whole way in one look', but: 'but', so: 'so', because: 'because', then: 'then',
+    failed: 'The drawing did not come out.', retry: 'Try again', stumbled: 'Trying once more.', offline: 'Open this page through archlens serve to have something drawn.', lane: 'map', scope: 'on the map', step: '{0} of {1}', nolens: 'This view shows nothing any more.', left: 'and {0} more', missing: 'missing', kick: 'In one sentence', pull: 'The puzzle', turn: 'Turn it over', covered: 'It lies face down: the answer to the puzzle. Click to turn it over', whole: 'The whole way in one look', but: 'but', so: 'so', because: 'because', then: 'then',
     legend: 'solid: the code says it · dashed: the author’s reading · dotted: an idea · ?: not confirmed',
   },
   pl: {
@@ -24,7 +24,7 @@ const TEXT = {
     absent: 'sprawdzone: w kodzie nie ma takiego połączenia', back: 'w kodzie idzie to w drugą stronę', gone: 'było tu przed zmianą',
     call: 'wywołanie', http: 'żądanie pod ten adres', publish: 'wysyła tę wiadomość', message: 'łączy je wiadomość', consume: 'słucha tej wiadomości', inherits: 'dziedziczy', implements: 'realizuje', uses: 'używa', part: 'jest tego częścią', quote: 'mówi o tym ta linia', named: 'zapisane tutaj',
     added: 'nowe', modified: 'zmienione', removed: 'usunięte', starts: 'Agent rozgląda się po mapie', reads: 'czyta', looks: 'ogląda', searches: 'szuka', draws: 'Agent rysuje', again: 'Agent sprawdził rysunek z kodem i go poprawia', checks: 'sprawdza', drew: 'Nowy rysunek: {0}',
-    failed: 'Rysunek się nie udał.', offline: 'Otwórz tę stronę przez archlens serve, żeby coś narysować.', lane: 'mapa', scope: 'na mapie', step: '{0} z {1}', nolens: 'Ten widok nic już nie pokazuje.', left: 'i jeszcze {0}', missing: 'brakuje', kick: 'W jednym zdaniu', pull: 'Zagadka', turn: 'Odkryj', covered: 'Leży zakryte: to odpowiedź na zagadkę. Kliknij, żeby odkryć', whole: 'Cała droga na jeden rzut oka', but: 'ale', so: 'więc', because: 'bo', then: 'potem',
+    failed: 'Rysunek się nie udał.', retry: 'Spróbuj ponownie', stumbled: 'Próbuję jeszcze raz.', offline: 'Otwórz tę stronę przez archlens serve, żeby coś narysować.', lane: 'mapa', scope: 'na mapie', step: '{0} z {1}', nolens: 'Ten widok nic już nie pokazuje.', left: 'i jeszcze {0}', missing: 'brakuje', kick: 'W jednym zdaniu', pull: 'Zagadka', turn: 'Odkryj', covered: 'Leży zakryte: to odpowiedź na zagadkę. Kliknij, żeby odkryć', whole: 'Cała droga na jeden rzut oka', but: 'ale', so: 'więc', because: 'bo', then: 'potem',
     legend: 'linia ciągła: mówi to kod · przerywana: odczytał to autor · kropkowana: pomysł · ?: bez potwierdzenia',
   },
 };
@@ -510,10 +510,11 @@ async function ask(question, extra = {}) {
   if (B.run !== run) return;
   B.run = null; B.reading = null; working('');
   if (done) { B.seen && B.seen.set(done.id, done.made); await load(); bar(); }
-  else if (failed) { H.toast(`${T('failed')} ${H.why(failed)}`, 'error', 9000); if (B.open && B.draft) close(); else { shine(); thread(); } }
+  else if (failed) { H.toast(`${T('failed')} ${H.why(failed)}`, 'error', 20000, null, { text: T('retry'), run: () => ask(question, { ...extra, start, picks: body.picks, direct: true }) }); if (B.open && B.draft) close(); else { shine(); thread(); } }
   bar(); say('done', done, failed); return done;
 }
 async function event(e, run) {
+  if (e.retry) { working(`${T('stumbled')} ${H.why(e.retry)}`); return; }
   if (e.step) {
     const p = e.step.places || []; say('work', e.step);
     working(`${T('starts')}: ${T(VERB[e.step.tool] || 'checks')} ${e.step.about || ''}`);

@@ -23,7 +23,7 @@ def test_when_the_words_of_a_lesson_show(chosen, sound, lesson, voice, shown):
         pytest.skip("node is not installed")
     rule = re.search(r"^function ccOn\(\)\{.*\}$", PAGE, re.M).group(0)
     script = f"const cfg={json.dumps({'cc': chosen, 'sound': sound, 'lang': 'pl'})},L={json.dumps({'lang': lesson})},canVoice=()=>{json.dumps(voice)};{rule};console.log(ccOn())"
-    out = subprocess.run([node, "-e", script], capture_output=True, text=True, timeout=30)
+    out = subprocess.run([node, "-e", script], capture_output=True, text=True, encoding="utf-8", timeout=30)
     assert out.stdout.strip() == json.dumps(shown), out.stderr[-400:]
 
 

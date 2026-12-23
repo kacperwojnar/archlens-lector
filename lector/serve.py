@@ -31,7 +31,7 @@ import packs
 import shared
 import version
 from hosts import OwnNames
-from signin import (CURSOR_LABEL, CURSOR_MODEL, NAMES, agent_argv, claude_status, cursor_status, find_agent, find_claude, lean, login_view, providers,
+from signin import (CURSOR_LABEL, CURSOR_MODEL, NAMES, agent_argv, cause, claude_status, cursor_status, find_agent, find_claude, lean, login_view, providers,
                     refused, sign_in_state, start_login, stop, submit_login_code)
 
 ROOT = Path(__file__).resolve().parent
@@ -132,10 +132,15 @@ def usage_of(event: dict) -> dict | None:
 
 
 class GenerateError(Exception):
-    pass
+    """An answer that did not come. It says why in one sentence; passing: the same question may work a moment later."""
+
+    def __init__(self, said: object, name: str = "Claude"):
+        text, self.passing = cause(said, name)
+        super().__init__(text)
 
 
 # How long a program may say nothing at all. While it thinks it reports about once a second, so a longer silence is a hang.
+RETRY_AFTER = float(os.environ.get("LECTOR_RETRY_AFTER") or 1.5)  # seconds before the one more try after a passing failure
 SILENCE = float(os.environ.get("LECTOR_SILENCE") or 120)
 AT_ONCE = ("\n\nA person is waiting in front of the screen and sees nothing until your first characters arrive. Begin the output "
            "immediately with its first line; do not think about the content, drawings or wording before it. Everything you need to "
@@ -257,7 +262,7 @@ def run_cursor(prompt: str, write, cancelled: threading.Event, tell=no_tell) -> 
             elif kind == "result":
                 saw_result = True
                 if event.get("is_error"):
-                    raise GenerateError(str(event.get("result") or event.get("error") or "Cursor returned an error."))
+                    raise GenerateError(str(event.get("result") or event.get("error") or "Cursor returned an error."), "Cursor")
                 final = event.get("result")
                 if isinstance(final, str) and final:
                     if not text:
@@ -282,7 +287,7 @@ def run_cursor(prompt: str, write, cancelled: threading.Event, tell=no_tell) -> 
         raise GenerateError(f"Cursor has said nothing for {SILENCE:.0f} seconds, so Lector stopped it. Try again.")
     if code != 0 and not text:
         detail = "".join(err_chunks).strip() or f"Cursor CLI exited with {code}."
-        raise GenerateError(detail[:400])
+        raise GenerateError(detail, "Cursor")
     if not text:
         raise GenerateError("Cursor returned an empty answer." if saw_result else "Cursor returned no answer.")
     return usage
@@ -417,7 +422,7 @@ def run_claude_cli(prompt: str, tier: str, write, cancelled: threading.Event, te
         if refused("".join(err_chunks)):
             return run_claude_cli(prompt, tier, write, cancelled, tell)
         detail = "".join(err_chunks).strip() or f"Claude Code exited with {code}."
-        raise GenerateError(detail[:400])
+        raise GenerateError(detail)
     if not text:
         raise GenerateError("Claude returned an empty answer.")
     return usage
@@ -718,8 +723,12 @@ class Handler(OwnNames, BaseHTTPRequestHandler):
             self.end_headers()
             started = True
 
+        spoke = False
+
         def write(piece: str) -> None:
+            nonlocal spoke
             begin()
+            spoke = spoke or not piece.startswith("@@WAIT ")
             try:
                 self.wfile.write(piece.encode("utf-8"))
                 self.wfile.flush()
@@ -737,10 +746,16 @@ class Handler(OwnNames, BaseHTTPRequestHandler):
                 write("@@WAIT " + json.dumps({"on": stage, **more}) + "\n")
 
         try:
-            if provider == "cursor":
-                usage = run_cursor(prompt, write, cancelled, tell)
-            else:
-                usage = run_claude(prompt, tier, write, cancelled, tell)
+            def ask() -> dict:
+                return run_cursor(prompt, write, cancelled, tell) if provider == "cursor" else run_claude(prompt, tier, write, cancelled, tell)
+
+            try:
+                usage = ask()
+            except GenerateError as exc:
+                if not exc.passing or spoke or cancelled.wait(RETRY_AFTER):
+                    raise
+                tell("retry", turn=1, why=str(exc)[:80])  # the program or the way to it stumbled before the first word
+                usage = ask()
             usage["provider"] = provider
             if provider == "cursor":
                 usage["model"] = CURSOR_LABEL

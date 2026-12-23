@@ -180,6 +180,27 @@ def test_a_big_repository_does_not_keep_the_agent_waiting(app, site, monkeypatch
     assert not [e for e in events if e.get("error")] and events[-1]["done"], events
 
 
+def draw_with(site, monkeypatch, tmp_path_factory, *stumbles):
+    fails = tmp_path_factory.mktemp("fails") / "fails.txt"
+    fails.write_text("\n".join(stumbles), encoding="utf-8")
+    monkeypatch.setenv("ARCHLENS_CLAUDE", str(Path(__file__).with_name("fake_artist.py")))
+    monkeypatch.setenv("FAKE_ARTIST_FAILS", str(fails))
+    monkeypatch.setattr(artist, "RETRY_AFTER", 0.01)
+    return [json.loads(line) for line in open_url(site + "/api/draw", {"question": "Explain it", "scope": WORK, "provider": "claude"})[1].splitlines()]
+
+
+def test_a_passing_failure_is_tried_once_more(site, monkeypatch, tmp_path_factory):
+    events = draw_with(site, monkeypatch, tmp_path_factory, "API Error: 529 overloaded_error")
+    assert events[0] == {"retry": "The model has too much to do right now. Try again in a minute."} and events[-1]["done"]
+
+
+def test_a_failure_that_stays_is_told_and_a_limit_is_not_tried_again(site, monkeypatch, tmp_path_factory):
+    events = draw_with(site, monkeypatch, tmp_path_factory, "Connection error.", "Connection error.", "never reached")
+    assert [list(e) for e in events] == [["retry"], ["error"]]
+    events = draw_with(site, monkeypatch, tmp_path_factory, "You've hit your limit · resets 3pm (Europe/Warsaw)", "never reached")
+    assert events == [{"error": "Usage limit reached. It starts again 3pm (Europe/Warsaw)."}]
+
+
 def test_a_question_that_cannot_be_written_says_why(app, site, monkeypatch):
     monkeypatch.setenv("ARCHLENS_CLAUDE", str(Path(__file__).with_name("fake_artist.py")))
     monkeypatch.setenv("FAKE_ARTIST_WAITS", "1")
