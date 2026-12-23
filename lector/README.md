@@ -234,7 +234,7 @@ conversation.
 | section | what you choose |
 | --- | --- |
 | **Imagination** | one place per conversation, per project, or always a new one; worlds you know (theatre, railway, your own…), which Lector then prefers; how many real names you see beside the scene. A preview shows the result. |
-| **Narrator** | voice, speed, whether scenes change by themselves |
+| **Narrator** | voice, speed, captions in lessons, whether scenes change by themselves |
 | **Conversations** | follow me, a notification when the agent waits for your decision, where conversations come from, [check questions](#check-questions-optional) in lessons |
 | **Model and account** | whose plan, quality, accounts, usage |
 | **Look and language** | English or Polish for the page, the explanations and the voice; [the look](#the-look); the gallery of drawings |
@@ -457,8 +457,8 @@ They are off. *Settings → Check questions* turns them on for lessons, all toge
 | **Adapt level** | After 8 answers, the level moves up when you are right about 90% of the time and down at 50% or less, to stay near 85%. | the "85% rule" for optimal difficulty |
 
 The slides themselves follow multimedia-learning principles: one idea per slide (segmenting), the spoken word
-and the part of the picture lit up together (signaling, temporal contiguity), narration instead of on-screen text
-(modality), and pictures that show the thing being said rather than decorate it (coherence). The rest of the reasoning, with
+and the part of the picture lit up together (signaling, temporal contiguity), narration beside the picture
+(modality; the captions can be turned off), and pictures that show the thing being said rather than decorate it (coherence). The rest of the reasoning, with
 its sources and how sure we are of each, is in [How the explanations are built](../docs/learning.md).
 
 ## Voice and full screen
@@ -469,7 +469,8 @@ its sources and how sure we are of each, is in [How the explanations are built](
 - **Ask by voice**: the microphone beside every field you can type into. In a lesson, `V` asks about the line being
   read right now ("why is there a CancellationToken here?"); the answer is spoken, then the lesson picks up the
   sentence it stopped at. Questions go as soon as you stop speaking; searches filter while you speak.
-- **The words of a lesson** show under the slide when nobody reads them aloud, or when the lesson is in another language than the page.
+- **Captions** (`C`): the words of a lesson stand under the slide, with the current sentence highlighted. Turned off, they still show when
+  nobody reads them aloud, or when the lesson is in another language than the page.
 - **Full screen** (`F`): only the explanation stays. In a lesson the text grows and the bar comes back when the mouse goes to
   the bottom of the screen. On AR glasses: choose that look, open Lector in its own tab, press F11, then F.
 
@@ -484,6 +485,7 @@ Everywhere: `N` new, `P` trees, `,` settings, `/` search, `M` voice on or off, `
 | `Q` | type a question | `V` | ask by voice about the current line |
 | `E` / `S` | go deeper / quick answer (with a selection) | `T` | the tree, and back |
 | `B`, `Backspace` | up one branch | `F` | full screen |
+| `C` | captions on / off | | |
 
 During a question: `1`–`4` rate it (or pick a prediction), `Enter` checks or continues, `M` dictates, `Esc` skips.
 

@@ -291,6 +291,8 @@ body.focus .slide.hascode #code{font-size:clamp(14px,1.1vw,19px)}
 .capoff{display:none}
 #rvBox{display:grid;gap:12px}
 #cap{margin:18px 0 0;font-size:clamp(18px,1.7vw,24px);line-height:1.45;color:#5d6675;min-height:3em;max-width:1100px}
+/* what is being said stays on screen: in a low window the slide goes under it instead of pushing it out of sight */
+#cap{position:sticky;bottom:0;flex:none;background:var(--bg);box-shadow:0 20px 0 var(--bg)}
 #cap span.on{color:var(--ink)}
 #cap span.done{color:#a3acb9}
 .crumbs{display:flex;flex-wrap:wrap;gap:2px 6px;align-items:center;font-size:14px;color:var(--mute);margin:0 0 6px}
@@ -2166,14 +2168,14 @@ let T=null,Smp=null,D=null,BE,DB=null,dictOn=false,dictBase='',dictUsed=false;
 
 /* ---------- settings: one page, one object, kept in this browser ---------- */
 const RATES=[.8,1,1.25,1.5];
-const CFG0={lang:'pl',place:'talk',worlds:[],real:'names',sound:true,voice:{pl:'',en:''},rate:1,auto:true,follow:true,bell:false,claude:true,cursor:true,quiz:false,plan:'talk',quality:'auto',level:'beginner'};
+const CFG0={lang:'pl',place:'talk',worlds:[],real:'names',sound:true,cc:true,voice:{pl:'',en:''},rate:1,auto:true,follow:true,bell:false,claude:true,cursor:true,quiz:false,plan:'talk',quality:'auto',level:'beginner'};
 const cfg=(()=>{
   const c=get('cfg',null);if(c)return Object.assign({},CFG0,c,{voice:Object.assign({},CFG0.voice,c.voice)});
   /* what was chosen in the old bars and rows stays chosen */
   const s=get('set',{}),l=get('learn',{}),r=+s.rate||1,o=Object.assign({},CFG0,{voice:{pl:'',en:''}});
   if(get('talkLang','')==='en')o.lang='en';o.rate=RATES.reduce((a,b)=>Math.abs(b-r)<Math.abs(a-r)?b:a);
   if(s.voice)o.voice[s.lang==='pl'?'pl':'en']=s.voice;if(s.provider==='cursor')o.plan='cursor';if(s.tier==='complex')o.quality='best';
-  if(['beginner','intermediate','advanced'].includes(s.lvl))o.level=s.lvl;if(l.auto==='off')o.auto=false;if(get('talkSound',true)===false)o.sound=false;
+  if(['beginner','intermediate','advanced'].includes(s.lvl))o.level=s.lvl;if(l.auto==='off')o.auto=false;if(l.cc==='off')o.cc=false;if(get('talkSound',true)===false)o.sound=false;
   return o})();
 function setCfg(k,v,told){cfg[k]=v;put('cfg',cfg);const f=CFG_ON[k];if(f)f();if(!told)shareSet(k,v)}
 /* four settings hold in archlens too. They lie in one file on this computer, because the two pages cannot see each other */
@@ -2191,6 +2193,7 @@ async function readShared(first){
 const CFG_ON={
   lang(){words();fillVoices();quiet(()=>{const a=mp.frame&&mp.frame.contentWindow.Archlens;if(a)a.board.setLang(cfg.lang)});tkRelang()},
   sound(){showSound();applyCC();if(!cfg.sound&&!wo.on&&playing&&phase==='speak'){playFrom(cur,curLine);return}if(wo.on&&wo.playing)woPlay(wo.i,wo.k)},
+  cc(){applyCC()},
   rate(){showRate();if(T&&T.setRate)quiet(()=>T.setRate(cfg.rate))},
   real(){document.body.dataset.real=cfg.real},
   follow(){tk.paused='';tkFollow()},
@@ -2476,7 +2479,7 @@ function hl(id){
   if(/^w\d+$/.test(String(id))){woLine(+String(id).slice(1));return}
   const m=/^s(\d+)$/.exec(String(id));if(!m)return;const k=+m[1];curLine=k;
   [...$('cap').children].forEach((sp,j)=>{sp.className=j<k?'done':j===k?'on':''});
-  if(kolaz()){const c=$('cap'),sp=c.children[k];if(sp)c.scrollTop=Math.max(0,sp.offsetTop-c.offsetTop-parseFloat(getComputedStyle(c).lineHeight)*.9)}
+  if(kolaz()){const c=$('cap'),sp=c.children[k];if(sp)c.scrollTop=Math.max(0,sp.offsetTop-parseFloat(getComputedStyle(c).lineHeight)*.9)}
   const s=L.slides[cur],l=s&&s.lines[k];if(l){step(l.s);markK(l);codeFocus(l.c,l.n);if(l.v)liveShow(l.v)}
 }
 
@@ -3681,7 +3684,7 @@ nwH:'Co chcesz zrozumieć?',nwSub:'Wklej rozmowę, kod albo zmianę. Możesz te�
 sImag:'Wyobraźnia',preview:'Podgląd',sPlace:'Miejsce akcji',sPlaceD:'Stałe miejsce buduje pamięć: te same osoby wracają w tych samych rolach.',sPlaceTalk:'Jedno na rozmowę',sPlaceProject:'Jedno na projekt',sPlaceNew:'Zawsze nowe',place_talk:'Jesteś tutaj:',place_project:'Znów tutaj:',place_new:'Tym razem:',
 sWorlds:'Światy, które znasz',sWorldsD:'Lector chętniej sięgnie po miejsca, które rozumiesz bez tłumaczenia. Bez wyboru dobiera sam.',ownWorld:'Dodaj swój świat',sReal:'Ile rzeczywistości',sRealD:'Treść się nie zmienia. Zmienia się to, ile prawdziwych nazw widzisz obok sceny.',sRealWorld:'Sam świat',sRealNames:'Świat i nazwy',sRealCode:'Blisko kodu',
 w_opera:['Teatr i opera','Garderoba przed premierą','Kostium wydany dwa razy','Garderobiana wydaje kostium na kwit. Gdy przychodzi drugi raz ten sam kwit, pokazuje kostium, który już wisi na aktorze.','klucz idempotencji sprawia, że powtórzony zwrot nie idzie drugi raz.'],w_port:['Porty i morze','Port nocą','Ten sam list przewozowy','Celnik stempluje list przewozowy. Gdy łódź wraca z tym samym listem, odsyła ją do towaru, który już stoi na nabrzeżu.','klucz idempotencji sprawia, że powtórzony zwrot nie idzie drugi raz.'],w_rail:['Kolej','Nastawnia przed świtem','Jeden rozkaz jazdy','Dyżurny zapisuje numer rozkazu. Gdy telefon dzwoni drugi raz z tym samym numerem, czyta to, co już wpisał, i nie rusza zwrotnicy.','klucz idempotencji sprawia, że powtórzony zwrot nie idzie drugi raz.'],w_shop:['Warsztat','Warsztat zegarmistrza','Kwit na stole','Zegarmistrz przypina kwit do zegara. Gdy klient przychodzi z tym samym kwitem, dostaje ten sam zegar, a nie drugą naprawę.','klucz idempotencji sprawia, że powtórzony zwrot nie idzie drugi raz.'],w_stadium:['Stadion','Bramka przed meczem','Bilet odbity raz','Bramkarz odbija bilet. Gdy ten sam bilet wraca, wskazuje miejsce, które już na niego czeka, i nie wpuszcza drugiej osoby.','klucz idempotencji sprawia, że powtórzony zwrot nie idzie drugi raz.'],w_market:['Targ','Targ rybny o piątej','Waga pamięta kartkę','Sprzedawca kładzie kartkę przy wadze. Gdy kupiec podaje ją drugi raz, dostaje tę samą paczkę, a nie nową porcję.','klucz idempotencji sprawia, że powtórzony zwrot nie idzie drugi raz.'],
-sNar:'Narrator',sVoice:'Głos',sVoiceD:'Czyta sceny i lekcje na głos. Bez głosu tekst sam się podświetla.',sVoiceNone:'Ta przeglądarka nie ma głosu w tym języku. Tekst sam się podświetla.',voiceAuto:'Najlepszy dostępny',voiceMine:'Mój głos',hear:'Posłuchaj',hearText:'Tak brzmi narrator w Lectorze.',sRate:'Tempo',sRateD:'Możesz je zmienić także w trakcie słuchania.',sAuto:'Sceny zmieniają się same',sAutoD:'Bez tego każda scena czeka na Twój ruch.',
+sNar:'Narrator',sCc:'Napisy',sCcD:'Pod slajdem lekcji widać czytane słowa. Wyłączone pojawiają się tylko wtedy, gdy nikt nie czyta. Klawisz C.',ccYes:'Napisy włączone',ccNo:'Napisy tylko wtedy, gdy nikt nie czyta',sVoice:'Głos',sVoiceD:'Czyta sceny i lekcje na głos. Bez głosu tekst sam się podświetla.',sVoiceNone:'Ta przeglądarka nie ma głosu w tym języku. Tekst sam się podświetla.',voiceAuto:'Najlepszy dostępny',voiceMine:'Mój głos',hear:'Posłuchaj',hearText:'Tak brzmi narrator w Lectorze.',sRate:'Tempo',sRateD:'Możesz je zmienić także w trakcie słuchania.',sAuto:'Sceny zmieniają się same',sAutoD:'Bez tego każda scena czeka na Twój ruch.',
 sFollow:'Podążaj za mną',sFollowD:'Lector otwiera rozmowę, w której właśnie piszesz do agenta.',sBell:'Daj znać, gdy agent czeka',sBellD:'Powiadomienie, gdy agent potrzebuje Twojej decyzji, a Ty patrzysz gdzie indziej.',sBellNo:'Przeglądarka nie pozwala tej stronie na powiadomienia. Zmienisz to w jej ustawieniach.',bellT:'Agent czeka na Twoją decyzję',sSrc:'Skąd brać rozmowy',sSrcD:'Lector tylko czyta. Rozmowy zostają na Twoim komputerze.',sQuiz:'Pytania sprawdzające',sQuizD:'Lekcje zadają pytania, a te trudne wracają po kilku dniach.',
 sModel:'Model i konto',sPlan:'Z czyjego planu',sPlan_talk:'Rozmowę z Cursora wyjaśnia Cursor, a rozmowę z Claude Code wyjaśnia Claude.',sPlan_claude:'Wszystko wyjaśnia Claude.',sPlan_cursor:'Wszystko wyjaśnia Cursor.',sPlanTalk:'Tak jak rozmowa',sQual:'Jakość',sQualFast:'Szybciej',sQualAuto:'Dobierz sam',sQualBest:'Dokładniej',sQual_fast:(h,s)=>'Krótkie pytania: '+h+'. Cała reszta: '+s+'.',sQual_auto:(h,s,o)=>'Krótkie pytania: '+h+'. Odpowiedzi agenta: '+s+'. Całe rozmowy i mapy: '+o+'.',sQual_best:(h,s,o)=>'Zawsze '+o+'. Wolniej i więcej z planu.',sQualCursor:l=>'W Cursorze pracuje jeden model'+(l?': '+l:'')+'. Ten wybór dotyczy tylko Claude’a.',
 sAcc:'Konta',accOn:'połączony',accOff:'niepołączony',accClaude:'Strona działa na Twoim planie Claude.',accNone:'Tej strony nie otworzono w Claude, więc nie ma modelu.',connect_claude:'Połącz Claude',connect_cursor:'Połącz Cursor',sUse:'Zużycie',sUseWait:'Liczę…',sUseD:(a,b)=>'Dzisiaj: '+tt('told',a)+'. W tym miesiącu: '+b+'.',sUseT:(a,b)=>'dzisiaj '+a+' tokenów, w tym miesiącu '+b,
@@ -3721,7 +3724,7 @@ nwH:'What do you want to understand?',nwSub:'Paste a conversation, code or a cha
 sImag:'Imagination',preview:'Preview',sPlace:'The place',sPlaceD:'A fixed place builds memory: the same people come back in the same roles.',sPlaceTalk:'One per conversation',sPlaceProject:'One per project',sPlaceNew:'Always new',place_talk:'You are here:',place_project:'Here again:',place_new:'This time:',
 sWorlds:'Worlds you know',sWorldsD:'Lector prefers places that you understand without an explanation. With no choice it picks one itself.',ownWorld:'Add your own world',sReal:'How much reality',sRealD:'The content stays the same. What changes is how many real names you see beside the scene.',sRealWorld:'World only',sRealNames:'World and names',sRealCode:'Close to the code',
 w_opera:['Theatre and opera','The wardrobe before the premiere','One costume, asked for twice','The dresser hands out a costume against a slip. When the same slip comes back, she points to the costume the actor already wears.','the idempotency key keeps a repeated refund from going out twice.'],w_port:['Ports and the sea','The port at night','The same waybill','The customs officer stamps a waybill. When a boat returns with the same one, he sends it to the goods already on the quay.','the idempotency key keeps a repeated refund from going out twice.'],w_rail:['Railway','The signal box before dawn','One train order','The signalman writes down the order number. When the phone rings with the same number again, he reads what he wrote and leaves the points alone.','the idempotency key keeps a repeated refund from going out twice.'],w_shop:['Workshop','A watchmaker’s workshop','The slip on the bench','The watchmaker pins a slip to the watch. When a customer brings the same slip, they get the same watch, not a second repair.','the idempotency key keeps a repeated refund from going out twice.'],w_stadium:['Stadium','The gate before the match','A ticket stamped once','The steward stamps a ticket. When the same ticket comes back, he points to the seat already waiting and lets no second person in.','the idempotency key keeps a repeated refund from going out twice.'],w_market:['Market','The fish market at five','The scales remember the note','The seller puts a note by the scales. When the buyer hands it over again, they get the same parcel, not another portion.','the idempotency key keeps a repeated refund from going out twice.'],
-sNar:'Narrator',sVoice:'Voice',sVoiceD:'Reads scenes and lessons aloud. Without the voice the text lights up by itself.',sVoiceNone:'This browser has no voice for this language. The text lights up by itself.',voiceAuto:'Best available',voiceMine:'My voice',hear:'Listen',hearText:'This is how the narrator sounds in Lector.',sRate:'Speed',sRateD:'You can also change it while you listen.',sAuto:'Scenes change by themselves',sAutoD:'Without it every scene waits for you.',
+sNar:'Narrator',sCc:'Captions',sCcD:'The spoken words stand under the slide of a lesson. Off, they show only when nobody reads them aloud. Key C.',ccYes:'Captions on',ccNo:'Captions only when nobody reads aloud',sVoice:'Voice',sVoiceD:'Reads scenes and lessons aloud. Without the voice the text lights up by itself.',sVoiceNone:'This browser has no voice for this language. The text lights up by itself.',voiceAuto:'Best available',voiceMine:'My voice',hear:'Listen',hearText:'This is how the narrator sounds in Lector.',sRate:'Speed',sRateD:'You can also change it while you listen.',sAuto:'Scenes change by themselves',sAutoD:'Without it every scene waits for you.',
 sFollow:'Follow me',sFollowD:'Lector opens the conversation in which you are writing to an agent.',sBell:'Tell me when the agent waits',sBellD:'A notification when the agent needs your decision and you are looking elsewhere.',sBellNo:'The browser does not let this page send notifications. You can change that in its settings.',bellT:'The agent is waiting for your decision',sSrc:'Where conversations come from',sSrcD:'Lector only reads. The conversations stay on your computer.',sQuiz:'Check questions',sQuizD:'Lessons ask questions, and the hard ones come back after a few days.',
 sModel:'Model and account',sPlan:'Whose plan',sPlan_talk:'Cursor explains a conversation from Cursor, and Claude explains one from Claude Code.',sPlan_claude:'Claude explains everything.',sPlan_cursor:'Cursor explains everything.',sPlanTalk:'Same as the conversation',sQual:'Quality',sQualFast:'Faster',sQualAuto:'Choose for me',sQualBest:'More precise',sQual_fast:(h,s)=>'Short questions: '+h+'. Everything else: '+s+'.',sQual_auto:(h,s,o)=>'Short questions: '+h+'. Replies of the agent: '+s+'. Whole conversations and maps: '+o+'.',sQual_best:(h,s,o)=>'Always '+o+'. Slower, and it uses more of the plan.',sQualCursor:l=>'Cursor works with one model'+(l?': '+l:'')+'. This choice is only for Claude.',
 sAcc:'Accounts',accOn:'connected',accOff:'not connected',accClaude:'This page works on your Claude plan.',accNone:'This page was not opened in Claude, so there is no model.',connect_claude:'Connect Claude',connect_cursor:'Connect Cursor',sUse:'Usage',sUseWait:'Counting…',sUseD:(a,b)=>'Today: '+tt('told',a)+'. This month: '+b+'.',sUseT:(a,b)=>'today '+a+' tokens, this month '+b,
@@ -5010,7 +5013,7 @@ function renderSets(){
   const vb=el('div','st-ctl'),vs=el('select');vs.id='voice';vs.setAttribute('aria-label',tt('sVoice'));fillVoices(vs);vs.onchange=()=>{setCfg('voice',Object.assign({},cfg.voice,{[cfg.lang]:vs.value}))};
   const hear=icoB('play',tt('hear'),()=>{stopSp();const was=cfg.sound;cfg.sound=true;quiet(()=>Promise.resolve(say([{text:tt('hearText'),id:'t'}],cfg.lang)).catch(()=>{}));cfg.sound=was});vb.append(vs,hear,setSw(tt('sVoice'),cfg.sound,pick('sound')));
   const none=!T&&!langVoices(cfg.lang).length;
-  const nar=setSec(tt('sNar'),setRow(tt('sVoice'),tt(none?'sVoiceNone':'sVoiceD'),vb),setRow(tt('sRate'),tt('sRateD'),seg('rate',RATES.map(r=>[r,rateText(r)]),tt('sRate')),true),setRow(tt('sAuto'),tt('sAutoD'),sw('auto',tt('sAuto'))));
+  const nar=setSec(tt('sNar'),setRow(tt('sVoice'),tt(none?'sVoiceNone':'sVoiceD'),vb),setRow(tt('sRate'),tt('sRateD'),seg('rate',RATES.map(r=>[r,rateText(r)]),tt('sRate')),true),setRow(tt('sCc'),tt('sCcD'),sw('cc',tt('sCc'))),setRow(tt('sAuto'),tt('sAutoD'),sw('auto',tt('sAuto'))));
   /* the conversations */
   const src=el('div','st-src');[['claude','Claude Code'],['cursor','Cursor']].forEach(([k,n])=>{const s=el('span','',n);s.append(setSw(n,cfg[k],pick(k)));src.append(s)});
   const bellNo=!('Notification'in window)||Notification.permission==='denied';
@@ -5648,8 +5651,8 @@ const LS={checks:'some',guess:'on',bets:'on',explain:'junior',adapt:'on',live:'o
 const gamesOn=()=>!!cfg.quiz;
 function applyGames(){document.body.classList.toggle('nogames',!gamesOn())}
 applyGames();
-/* the words under a slide are there when nobody reads them aloud, or when the lesson is in another language than the page */
-function ccOn(){return !cfg.sound||!!L&&(L.lang!==cfg.lang||!canVoice(L.lang))}
+/* the words under a slide are a choice; without it they are still there when nobody reads them aloud, or when the lesson is in another language than the page */
+function ccOn(){return cfg.cc||!cfg.sound||!!L&&(L.lang!==cfg.lang||!canVoice(L.lang))}
 function applyCC(){$('cap').classList.toggle('capoff',!ccOn())}
 
 /* FSRS-4.5 with its default weights: predicts forgetting and schedules the next review at 90% recall */
@@ -6030,6 +6033,7 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='ArrowLeft'){if(L.slides.length)playFrom(Math.max(0,cur-1))}
   else if(e.key==='q'||e.key==='Q'){e.preventDefault();$('q').focus()}
   else if(e.key==='f'||e.key==='F')fs();
+  else if((e.key==='c'||e.key==='C')&&view==='slides'){setCfg('cc',!cfg.cc);note(tt(cfg.cc?'ccYes':'ccNo'))}
   else if(e.key==='t'||e.key==='T')view==='tree'?closeTree():openTree();
   else if(e.key==='b'||e.key==='B'||e.key==='Backspace'){e.preventDefault();goUp()}
 });
@@ -6177,7 +6181,7 @@ html[data-look="kolaz"] .slide.hascode #st{font-size:clamp(28px,calc(3.7vw - var
 html[data-look="kolaz"] .slide.hascode #pts li{font-size:clamp(16px,1.2vw,20px);padding-top:.4em;padding-bottom:.4em}
 html[data-look="kolaz"] .slide.hascode #rcol>.vwrap{max-height:none;margin:18px 0 0;flex:0 1 auto;min-height:190px}
 html[data-look="kolaz"] .slide.hascode .live{height:25vh;max-height:25vh;margin-top:16px}
-html[data-look="kolaz"] .slide.hascode~#cap{max-height:4.65em;max-width:96ch}
+html[data-look="kolaz"] .slide.hascode~#cap{max-height:4.65em;max-width:96ch;box-shadow:0 20px 0 var(--bg),40vw 0 0 var(--bg),40vw 20px 0 var(--bg)}
 /* questions */
 html[data-look="kolaz"] .coach{background:none;border:0;border-top:3px double #1a1917;border-radius:0;padding:18px 0 6px;max-width:none}
 html[data-look="kolaz"] .ck{font:italic 400 17px var(--cas);color:var(--mute)}
