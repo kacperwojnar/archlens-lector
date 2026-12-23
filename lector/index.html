@@ -291,6 +291,8 @@ body.focus .slide.hascode #code{font-size:clamp(14px,1.1vw,19px)}
 .capoff{display:none}
 #rvBox{display:grid;gap:12px}
 #cap{margin:18px 0 0;font-size:clamp(18px,1.7vw,24px);line-height:1.45;color:#5d6675;min-height:3em;max-width:1100px}
+/* what is being said stays on screen: in a low window the slide goes under it instead of pushing it out of sight */
+#cap{position:sticky;bottom:0;flex:none;background:var(--bg);box-shadow:0 20px 0 var(--bg)}
 #cap span.on{color:var(--ink)}
 #cap span.done{color:#a3acb9}
 .crumbs{display:flex;flex-wrap:wrap;gap:2px 6px;align-items:center;font-size:14px;color:var(--mute);margin:0 0 6px}
@@ -2476,7 +2478,7 @@ function hl(id){
   if(/^w\d+$/.test(String(id))){woLine(+String(id).slice(1));return}
   const m=/^s(\d+)$/.exec(String(id));if(!m)return;const k=+m[1];curLine=k;
   [...$('cap').children].forEach((sp,j)=>{sp.className=j<k?'done':j===k?'on':''});
-  if(kolaz()){const c=$('cap'),sp=c.children[k];if(sp)c.scrollTop=Math.max(0,sp.offsetTop-c.offsetTop-parseFloat(getComputedStyle(c).lineHeight)*.9)}
+  if(kolaz()){const c=$('cap'),sp=c.children[k];if(sp)c.scrollTop=Math.max(0,sp.offsetTop-parseFloat(getComputedStyle(c).lineHeight)*.9)}
   const s=L.slides[cur],l=s&&s.lines[k];if(l){step(l.s);markK(l);codeFocus(l.c,l.n);if(l.v)liveShow(l.v)}
 }
 
@@ -6177,7 +6179,7 @@ html[data-look="kolaz"] .slide.hascode #st{font-size:clamp(28px,calc(3.7vw - var
 html[data-look="kolaz"] .slide.hascode #pts li{font-size:clamp(16px,1.2vw,20px);padding-top:.4em;padding-bottom:.4em}
 html[data-look="kolaz"] .slide.hascode #rcol>.vwrap{max-height:none;margin:18px 0 0;flex:0 1 auto;min-height:190px}
 html[data-look="kolaz"] .slide.hascode .live{height:25vh;max-height:25vh;margin-top:16px}
-html[data-look="kolaz"] .slide.hascode~#cap{max-height:4.65em;max-width:96ch}
+html[data-look="kolaz"] .slide.hascode~#cap{max-height:4.65em;max-width:96ch;box-shadow:0 20px 0 var(--bg),40vw 0 0 var(--bg),40vw 20px 0 var(--bg)}
 /* questions */
 html[data-look="kolaz"] .coach{background:none;border:0;border-top:3px double #1a1917;border-radius:0;padding:18px 0 6px;max-width:none}
 html[data-look="kolaz"] .ck{font:italic 400 17px var(--cas);color:var(--mute)}
