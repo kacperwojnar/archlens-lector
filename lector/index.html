@@ -260,7 +260,7 @@ body.focus .slide.hascode #code{font-size:clamp(14px,1.1vw,19px)}
 <input id="chatQ" autocomplete="off">
 <div class="tk-filters" id="tkFilters" hidden><select id="chatSource"></select><select id="chatProject"></select><select id="chatWhen"></select></div>
 <div class="tk-list" id="tkList"></div>
-<button type="button" class="tk-link tk-pasteb" id="tkPasteB"></button>
+<button type="button" class="tk-link tk-pasteb" id="tkFullB" hidden></button><button type="button" class="tk-link tk-pasteb" id="tkPasteB"></button>
 </aside>
 <section class="tk-main" id="tkMain">
 <div class="signin" id="signBox" hidden><p id="signText"></p><p><a id="signLink" href="#" target="_blank" rel="noopener">Open the sign-in page</a></p><form id="signCode" hidden><input id="signCodeIn" autocomplete="off" placeholder="Paste the code from the browser" aria-label="Sign-in code"><button class="btn">Send code</button></form></div>
@@ -273,6 +273,7 @@ body.focus .slide.hascode #code{font-size:clamp(14px,1.1vw,19px)}
 <button type="button" class="tk-pill" id="tkNew" hidden></button>
 <form class="tk-ask" id="tkAsk" hidden><button type="button" class="btn" id="tkWhole"></button><input id="tkQ" placeholder=" " autocomplete="off"><button class="sm" id="tkQgo"></button><button type="button" class="tk-link" id="tkQcopy"></button></form>
 <form class="tk-paste" id="tkPaste" hidden><p id="tkPasteT"></p><textarea id="tkPasteIn" spellcheck="false"></textarea><div><button class="btn" id="tkPasteGo"></button><button type="button" class="sm" id="tkPasteNo"></button></div></form>
+<section class="tk-paste tk-none tk-fullp" id="tkFull" hidden></section>
 </section>
 <section class="wo" id="wo" hidden>
 <div class="wo-top"><b id="woPlace"></b><button type="button" class="tk-link" id="woAgain"></button><button type="button" class="tk-link" id="woMapB" hidden></button><button type="button" class="tk-link" id="woTreeB" aria-pressed="false"></button><button type="button" class="tk-link" id="woFull"></button><button type="button" class="tk-link" id="woClose"></button></div>
@@ -3157,8 +3158,12 @@ $('signCode').addEventListener('submit',async e=>{
    any words in it, can be explained: "Wytłumacz to" opens a world, an imagined place where the real things of the
    conversation are played by people and objects. What was explained is kept as a tree that grows from the chat. */
 const TT={
-pl:{talk:'Rozmowa',talks:'Rozmowy',lessons:'Lekcje',filters:'Filtry',search:'Szukaj w rozmowach',allSrc:'Claude Code i Cursor',webSrc:'claude.ai',bareSrc:'Tylko tytuły',bareN:n=>'Bez treści na tym komputerze: '+n,allProj:'Wszystkie projekty',anyTime:'Kiedykolwiek',d1:'Dzisiaj',d7:'Ostatnie 7 dni',d30:'Ostatnie 30 dni',paste:'Wklej rozmowę',
-now:'Teraz',today:'Dzisiaj',yesterday:'Wczoraj',week:'W tym tygodniu',older:'Wcześniej',more:'Pokaż więcej',none:'Nic nie pasuje do filtrów.',looking:'Szukam rozmów…',opening:'Otwieram rozmowę…',bareH:'Na tym komputerze jest tylko tytuł tej rozmowy',bareWeb:'Claude trzyma w przeglądarce listę wszystkich rozmów, ale treść tylko tych, które były ostatnio otwarte. Otwórz ją w Claude, w przeglądarce lub w aplikacji na tym komputerze: gdy się tam wczyta, pojawi się tutaj sama.',bareP:'Program, w którym powstała, nie zostawił tu jej treści. Możesz wkleić jej fragment.',openWeb:'Otwórz w Claude',
+pl:{talk:'Rozmowa',talks:'Rozmowy',lessons:'Lekcje',filters:'Filtry',search:'Szukaj w rozmowach',allSrc:'Wszystkie rozmowy',webSrc:'claude.ai',titleOnly:'tylko tytuł',allProj:'Wszystkie projekty',anyTime:'Kiedykolwiek',d1:'Dzisiaj',d7:'Ostatnie 7 dni',d30:'Ostatnie 30 dni',paste:'Wklej rozmowę',
+now:'Teraz',today:'Dzisiaj',yesterday:'Wczoraj',week:'W tym tygodniu',older:'Wcześniej',more:'Pokaż więcej',none:'Nic nie pasuje do filtrów.',looking:'Szukam rozmów…',opening:'Otwieram rozmowę…',bareH:'Treści tej rozmowy jeszcze tu nie ma',bareP:'Program, w którym powstała, nie zostawił tu jej treści. Możesz wkleić jej fragment.',
+fullB:n=>n?'Wczytaj całe rozmowy z Claude ('+n+')':'Wczytaj rozmowy z Claude',fullH:'Wszystkie rozmowy z Claude w całości',fullP:'Claude trzyma treść rozmów na swoich serwerach, a na komputerze zostawia głównie tytuły. Wydaje ją jednym plikiem, od razu dla wszystkich rozmów. Robisz to raz, a potem czytasz i wizualizujesz je tutaj.',
+full1:'W ustawieniach prywatności Claude kliknij „Export data”.',full1A:'Otwórz te ustawienia',full2:'Przyjdzie mail z linkiem. Pobierz z niego plik na ten komputer, a jeśli jest ich kilka, to wszystkie. Link działa 24 godziny.',full3:'Lector sam znajdzie plik w Pobranych i wczyta rozmowy. Możesz go też tu upuścić albo wskazać.',fullPick:'Wskaż plik',
+fullNext:'Rozmowy, które potem otworzysz w Claude na tym komputerze, dopiszą się same.',expSend:p=>'Przesyłam plik: '+p+'%',expBusy:n=>'Wczytuję rozmowy: '+n,expDone:n=>'Wczytane rozmowy w całości: '+n,expSame:'Wszystkie rozmowy z tego pliku już tu są.',expManifest:'To tylko lista linków. Otwórz ją i pobierz z niej pliki ZIP, po jednym.',expOther:'W tym pliku nie ma rozmów z Claude.',expFail:'Nie udało się przesłać pliku. Spróbuj jeszcze raz.',
+behind:d=>'W Claude ta rozmowa trwała dłużej. Tutaj jest do '+d+'.',behindB:'Wczytaj resztę',
 follow:'Podąża za Tobą',followOff:'Podążaj za mną',followT:'Pokazuje zawsze tę rozmowę, w której właśnie piszesz do agenta',tree:n=>'Drzewo · '+n,whole:'Zwizualizuj rozmowę',wholeMore:'Dorysuj ciąg dalszy',wholeBack:'Wróć do wizualizacji',moreT:'Ciąg dalszy',lang:'English',menu:'Rozmowy',
 you:'Ty',explain:'Wytłumacz to',copy:'Kopiuj',copied:'Skopiowane.',more1:'Pokaż całość',less1:'Zwiń',newer:'Nowa odpowiedź ↓',earlier:'Pokaż wcześniejsze',steps:n=>n+(n===1?' krok':n%10>1&&n%10<5&&(n%100<10||n%100>20)?' kroki':' kroków')+' agenta',
 stopped:'Przerwane.',summary:'Tu agent streścił dotychczasową rozmowę, bo skończyła mu się pamięć',
@@ -3177,8 +3182,12 @@ mapNone:'Ta wiadomość nie nazywa żadnego miejsca na mapie',mapQuiet:'Ta rozmo
 mapMaking:'Agent rysuje na mapie',mapStarts:'Czyta rozmowę i zmiany w kodzie…',mapReads:'Czyta:',mapDraws:'Rysuje…',mapFixes:'Poprawia to, czego kod nie potwierdza…',mapReady:'Rysunek gotowy: ',mapDrew:n=>'Agent narysował na mapie: '+n,mapAgain:'Narysuj inaczej',mapAgainT:'Pokazuje to samo na zupełnie innym poziomie',
 toDream:'Zabierz do wyobraźni',dreamQ:n=>'Jak to sobie wyobrazić: '+n+'?',backMap:'Wróć do mapy',askMap:'Zapytaj o kod, agent to narysuje',mapNo:'Tu nie ma jeszcze mapy',mapInstall:'Zainstaluj',mapInstalls:'Instaluję…',
 no_off:'Serwer Lectora nie odpowiada.',no_gone:'Tej rozmowy nie ma już na dysku.',no_folder:d=>'Folderu tej rozmowy nie ma na tym komputerze'+(d?': '+d:'')+'.',no_git:d=>'Ten folder nie jest repozytorium git, więc nie ma z czym porównać zmian'+(d?': '+d:'')+'.',no_archlens:'Obok Lectora nie ma folderu archlens. Pobierz całe repozytorium.',no_parsers:'Mapa potrzebuje jeszcze bibliotek, które czytają kod (tree-sitter, około 20 MB). Trafią do folderu .archlens w Twoim katalogu.',no_broken:'Mapa nie wczytała się. Spróbuj otworzyć ją jeszcze raz.',mins:n=>n+' min',hours:n=>n+' godz.',justNow:'teraz',cut:'(fragment)'},
-en:{talk:'Conversation',talks:'Conversations',lessons:'Lessons',filters:'Filters',search:'Search conversations',allSrc:'Claude Code and Cursor',webSrc:'claude.ai',bareSrc:'Titles only',bareN:n=>'Without text on this computer: '+n,allProj:'All projects',anyTime:'Any time',d1:'Today',d7:'Last 7 days',d30:'Last 30 days',paste:'Paste a conversation',
-now:'Now',today:'Today',yesterday:'Yesterday',week:'This week',older:'Earlier',more:'Show more',none:'Nothing matches the filters.',looking:'Looking for conversations…',opening:'Opening the conversation…',bareH:'Only the title of this conversation is on this computer',bareWeb:'Claude keeps the list of all conversations in the browser, but the text only of those that were open lately. Open it in Claude, in a browser or in the app on this computer: once it has loaded there, it appears here by itself.',bareP:'The program it was held in has not left its text here. You can paste a piece of it.',openWeb:'Open in Claude',
+en:{talk:'Conversation',talks:'Conversations',lessons:'Lessons',filters:'Filters',search:'Search conversations',allSrc:'All conversations',webSrc:'claude.ai',titleOnly:'title only',allProj:'All projects',anyTime:'Any time',d1:'Today',d7:'Last 7 days',d30:'Last 30 days',paste:'Paste a conversation',
+now:'Now',today:'Today',yesterday:'Yesterday',week:'This week',older:'Earlier',more:'Show more',none:'Nothing matches the filters.',looking:'Looking for conversations…',opening:'Opening the conversation…',bareH:'The text of this conversation is not here yet',bareP:'The program it was held in has not left its text here. You can paste a piece of it.',
+fullB:n=>n?'Load whole Claude conversations ('+n+')':'Load Claude conversations',fullH:'All Claude conversations, whole',fullP:'Claude keeps the text of conversations on its servers and leaves mostly titles on the computer. It gives the text out as one file, for all conversations at once. You do this once, then read and visualise them here.',
+full1:'In Claude\'s privacy settings, click “Export data”.',full1A:'Open these settings',full2:'You get an e-mail with a link. Download the file to this computer, and if there are several, all of them. The link works for 24 hours.',full3:'Lector finds the file in Downloads by itself and loads the conversations. You can also drop it here or choose it.',fullPick:'Choose the file',
+fullNext:'Conversations that you open in Claude on this computer later are added by themselves.',expSend:p=>'Sending the file: '+p+'%',expBusy:n=>'Loading conversations: '+n,expDone:n=>'Conversations loaded whole: '+n,expSame:'All conversations from this file are here already.',expManifest:'This is only a list of links. Open it and download the ZIP files from it, one at a time.',expOther:'There are no Claude conversations in this file.',expFail:'The file could not be sent. Try again.',
+behind:d=>'This conversation went on in Claude. Here it goes up to '+d+'.',behindB:'Load the rest',
 follow:'Following you',followOff:'Follow me',followT:'Always shows the conversation in which you are writing to an agent now',tree:n=>'Tree · '+n,whole:'Visualise the conversation',wholeMore:'Draw what came next',wholeBack:'Back to the visualisation',moreT:'What came next',lang:'Polski',menu:'Conversations',
 you:'You',explain:'Explain this',copy:'Copy',copied:'Copied.',more1:'Show all',less1:'Show less',newer:'New reply ↓',earlier:'Show earlier',steps:n=>n+(n===1?' step':' steps')+' by the agent',
 stopped:'Interrupted.',summary:'Here the agent summed up the conversation so far, because its memory was full',
@@ -3301,6 +3310,7 @@ function tkStream(on){
   on1('chat',d=>{if(d.id===tk.id||tkKeyOf(d)===tk.src+'|'+tk.id)tkTurns(d)});
   on1('state',d=>{if(tk.chat){tk.chat.state=d.state;tkPaint()}});
   on1('gone',()=>{tk.gone=true;tk.got=true;tkPaint()});
+  on1('export',tkExport);
   on1('ping',()=>{});
   es.onerror=()=>{if(tk.es!==es)return;tkOff(true);if(es.readyState===2){tk.es=null;tk.esKey=null;tk.retry=setTimeout(()=>tkStream(view==='chats'),2500)}};
 }
@@ -3320,7 +3330,7 @@ function tkFollow(){
   tkOpen(n.source,n.id,{auto:true})}
 const tkTreeId=(s,id)=>'chat-'+s+'-'+String(id).replace(/[^\w-]/g,'_').slice(0,90);
 async function tkOpen(src,id,o={}){
-  document.querySelector('.talk').classList.remove('drawer');
+  tkDrawerShut();$('tkFull').hidden=true;
   if(src===tk.src&&id===tk.id&&!o.force)return;
   if(!o.auto){const n=tkNewest();if(tk.follow&&(!n||tkKeyOf(n)!==src+'|'+id))tk.follow=false}
   if(wo.on)woClose(true);
@@ -3336,14 +3346,14 @@ async function tkOpen(src,id,o={}){
 function tkTurns(d){
   const first=!tk.got;tk.got=true;tk.gone=false;
   if(d.from>=0||first)tk.turns=tk.turns.filter(t=>t.n<d.from&&t.n>=d.first).concat(d.turns);
-  tk.chat=Object.assign({},tk.chat,{source:d.source,id:d.id,title:d.title||tk.chat.title,project:d.project||tk.chat.project,updated:d.updated,state:d.state,link:d.link||'',bare:!!d.bare});
+  tk.chat=Object.assign({},tk.chat,{source:d.source,id:d.id,title:d.title||tk.chat.title,project:d.project||tk.chat.project,updated:d.updated,state:d.state,link:d.link||'',bare:!!d.bare,behind:d.behind||''});
   const me=tk.chats.find(c=>c.bare&&!d.bare&&tkKeyOf(c)===tkKeyOf(d));if(me){me.bare=false;tkRail()}
   tkHead();tkPaint(!first);mapTurns()}
 
 /* ---------- the list of conversations ---------- */
 function tkShown(){
   const q=$('chatQ').value.trim().toLowerCase().split(/\s+/).filter(Boolean),s=$('chatSource').value,p=$('chatProject').value,w=+$('chatWhen').value,since=w?Date.now()-w*864e5:0;
-  return get('pasted',[]).map(x=>({source:'paste',id:x.id,title:x.title,project:'',updated:x.updated,state:'done'})).concat(tk.chats).sort((a,b)=>String(b.updated||'').localeCompare(String(a.updated||''))).filter(c=>(s==='bare'?c.bare:!c.bare&&(s==='web'?c.link:!c.link&&(!s||c.source===s)))&&(!p||c.project===p)&&(!since||Date.parse(c.updated)>=since)&&q.every(x=>(c.title+' '+(c.project||'')).toLowerCase().includes(x)))}
+  return get('pasted',[]).map(x=>({source:'paste',id:x.id,title:x.title,project:'',updated:x.updated,state:'done'})).concat(tk.chats).sort((a,b)=>String(b.updated||'').localeCompare(String(a.updated||''))).filter(c=>(!s||(s==='web'?c.link:c.source===s&&!c.link))&&(!p||c.project===p)&&(!since||Date.parse(c.updated)>=since)&&q.every(x=>(c.title+' '+(c.project||'')).toLowerCase().includes(x)))}
 function tkRail(){
   if(view!=='chats')return;
   const box=$('tkList'),all=tkShown(),d0=new Date();d0.setHours(0,0,0,0);
@@ -3353,19 +3363,19 @@ function tkRail(){
     const h=grp(c);if(h!==g){g=h;let e=tk.rows.get('#'+h);if(!e){e=el('div','tk-group');tk.rows.set('#'+h,e)}if(e.textContent!==tt(h))e.textContent=tt(h);want.push(e);live.add('#'+h)}
     const k=tkKeyOf(c);let r=tk.rows.get(k);
     if(!r){r=el('button','tk-row');r.type='button';r.append(el('i','tk-dot'),el('b'),el('span'));r.onclick=()=>tkOpen(c.source,c.id);tk.rows.set(k,r)}
-    const [dot,b,sp]=r.children,meta=[tkFrom(c),tkAgo(c.updated)].filter(Boolean).join(' · '),st=c.state||'done',on=k===tk.src+'|'+tk.id;
+    const [dot,b,sp]=r.children,meta=[tkFrom(c),tkAgo(c.updated),c.bare?tt('titleOnly'):''].filter(Boolean).join(' · '),st=c.state||'done',on=k===tk.src+'|'+tk.id;
     if(dot.dataset.s!==st){dot.dataset.s=st;r.title=st==='working'?tt('working'):st==='asks'?tt('asks'):''}
     if(b.textContent!==c.title)b.textContent=c.title;if(sp.textContent!==meta)sp.textContent=meta;
     if(r.classList.contains('on')!==on){r.classList.toggle('on',on);if(on)r.setAttribute('aria-current','true');else r.removeAttribute('aria-current')}
     want.push(r);live.add(k)}
   if(all.length>tk.max){const m=btn(tt('more'),()=>{tk.max+=200;tkRail()},'tk-link');want.push(m)}
-  const bare=tk.chats.filter(c=>c.bare).length,cut=['chatQ','chatSource','chatProject','chatWhen'].some(id=>$(id).value);
+  const cut=['chatQ','chatSource','chatProject','chatWhen'].some(id=>$(id).value);
   if(!all.length)want.push(el('div','tk-group',BE===undefined||BE&&!tk.whole?tt('looking'):cut?tt('none'):''));
-  if(bare&&!cut)want.push(btn(tt('bareN',bare),()=>{$('chatSource').value='bare';$('tkFilters').hidden=false;$('tkFilt').setAttribute('aria-expanded','true');tkRail()},'tk-link tk-bare'));
   for(const k of tk.rows.keys())if(!live.has(k))tk.rows.delete(k);
   want.forEach((e,i)=>{if(box.children[i]!==e)box.insertBefore(e,box.children[i]||null)});while(box.children.length>want.length)box.lastChild.remove();
-  const ps=[...new Set(tk.chats.filter(c=>!c.bare&&!c.link).map(c=>c.project).filter(Boolean))].sort((a,b)=>a.localeCompare(b)),sel=$('chatProject'),sg=tkLang+ps.join('|');
+  const ps=[...new Set(tk.chats.map(c=>c.project).filter(Boolean))].sort((a,b)=>a.localeCompare(b)),sel=$('chatProject'),sg=tkLang+ps.join('|');
   if(sel.dataset.k!==sg){const v=sel.value;sel.dataset.k=sg;sel.replaceChildren(new Option(tt('allProj'),''),...ps.map(p=>new Option(p,p)));sel.value=ps.includes(v)?v:''}
+  tkExp();
 }
 setInterval(()=>{if(view==='chats'&&!document.hidden){tkRail();tkHead()}},3e4);
 
@@ -3434,7 +3444,7 @@ function tkPaint(live){
       a.replaceChildren(...kids);if(live)grew=true}
     else if(a===held&&a.dataset.sig!==sig)tk.later=true;
     prev=a});
-  [...box.children].forEach(x=>{if(!keep.has(x.dataset.k)&&x!==old)x.remove()});
+  const more=tkBehind();[...box.children].forEach(x=>{if(!keep.has(x.dataset.k)&&x!==old&&x!==more)x.remove()});
   if(tkBlock&&!tkBlock.isConnected)tkStarAt(null);tkLive();tkHead();tkDots();
   if(first){
     const us=box.querySelectorAll('.tk-u'),u=us[us.length-1];
@@ -3470,12 +3480,48 @@ function tkEmpty(){
   if(box.dataset.e===k&&box.querySelector('.tk-none'))return;box.dataset.e=k;
   const d=el('div','tk-none');
   if(st==='load'||st==='open')d.append(el('p','',tt(st==='open'?'opening':'looking')));
-  else if(st==='bare'){const row=el('div','tk-do');
-    if(web){const a=el('a','btn',tt('openWeb'));a.href=web;a.target='_blank';a.rel='noopener';row.append(a)}
-    row.append(btn(tt('paste'),tkPasteOpen,web?'sm':'btn'));d.append(figEl('talk',{size:200,move:true}),el('h2','',tt('bareH')),el('p','',tt(web?'bareWeb':'bareP')),row)}
+  else if(st==='bare'){d.append(figEl('talk',{size:web?130:200,move:true}),el('h2','',tt('bareH')));
+    if(web)d.append(...tkFullBox());else{const row=el('div','tk-do');row.append(btn(tt('paste'),tkPasteOpen,'btn'));d.append(el('p','',tt('bareP')),row)}}
   else if(st==='gone')d.append(figEl('shell',{size:200,move:true}),el('p','',tt('gone')));
   else{d.append(figEl('talk',{size:200,move:true}),el('h2','',tt(st==='art'?'artH':'emptyH')),el('p','',tt(st==='art'?'artP':'emptyP')));if(st==='art')d.append(btn(tt('paste'),tkPasteOpen,'btn'))}
-  box.replaceChildren(d)}
+  box.replaceChildren(d);tkExp()}
+
+/* ---------- whole conversations from claude.ai: the file of its own Export data ---------- */
+function tkFullBox(){
+  const o=el('ol','tk-full'),l=el('a','',tt('full1A'));l.href='https://claude.ai/settings/data-privacy-controls';l.target='_blank';l.rel='noopener';
+  const one=el('li','',tt('full1')+' ');one.append(l);o.append(one,el('li','',tt('full2')),el('li','',tt('full3')));
+  const row=el('div','tk-do'),pick=el('input');pick.type='file';pick.accept='.zip,.json,.jsonl';pick.multiple=true;pick.hidden=true;pick.onchange=()=>{tkFullSend([...pick.files]);pick.value=''};
+  const say=el('span','tk-exp');say.setAttribute('role','status');row.append(btn(tt('fullPick'),()=>pick.click(),'btn'),pick,say);
+  return[el('p','',tt('fullP')),o,row,el('p','tk-fine',tt('fullNext'))]}
+function tkFullOpen(){const b=$('tkFull');tkDrawerShut();if(!(tk.exp||{}).busy&&tk.sent==null){tk.expErr='';tk.expOk=null}b.replaceChildren(el('h2','',tt('fullH')),...tkFullBox());b.lastChild.before(b.lastChild.previousSibling);const x=btn(tt('close'),()=>{b.hidden=true},'sm');b.querySelector('.tk-do').append(x);b.hidden=false;tkExp();b.querySelector('.tk-do button').focus()}
+/* what is happening to the file, wherever it is shown */
+function tkExp(){
+  const x=tk.exp||{},n=tk.chats.filter(c=>c.link&&c.bare).length,said=tk.sent!=null&&!x.busy?tt('expSend',tk.sent):x.busy?tt('expBusy',x.chats):tk.expErr?tt(tk.expErr):tk.expOk?tk.expOk():'',b=$('tkFullB');
+  b.hidden=!(BE&&x.can);b.textContent=x.busy||tk.sent!=null?said:tt('fullB',n);
+  document.querySelectorAll('.tk-exp').forEach(e=>{if(e.textContent!==said)e.textContent=said;e.classList.toggle('bad',!x.busy&&tk.sent==null&&!!tk.expErr)})}
+function tkExport(d){
+  const was=tk.exp;tk.exp=d;
+  if(d.busy){tk.expErr='';tk.expOk=null}
+  else if(was&&was.n!==d.n&&d.n){if(d.error)tkExpBad(d.error);else{const m=d.new,all=d.chats;tk.expErr='';tk.expOk=()=>m?tt('expDone',all):tt('expSame');note(tk.expOk())}}
+  tkExp()}
+function tkExpBad(why){tk.expOk=null;tk.expErr=why==='manifest'?'expManifest':why==='other'?'expOther':'expFail'}
+async function tkFullSend(files){
+  if(tk.sent!=null||!BE)return;
+  for(const f of files){
+    tk.sent=0;tk.expErr='';tk.expOk=null;tkExp();
+    const why=await new Promise(done=>{const r=new XMLHttpRequest();r.open('POST','api/claude/export?name='+tkEsc(f.name));r.upload.onprogress=e=>{if(e.lengthComputable){tk.sent=Math.round(e.loaded/e.total*100);tkExp()}};
+      r.onload=()=>{let a={};try{a=JSON.parse(r.responseText)}catch(x){}done(r.status===200?'':a.error||'fail')};r.onerror=()=>done('fail');r.send(f)});
+    tk.sent=null;if(why)tkExpBad(why);tkExp()}}
+{const box=$('chatView'),file=e=>e.dataTransfer&&[...e.dataTransfer.types].includes('Files')&&BE;
+box.addEventListener('dragover',e=>{if(file(e)){e.preventDefault();box.classList.add('drop')}});
+box.addEventListener('dragleave',e=>{if(!box.contains(e.relatedTarget))box.classList.remove('drop')});
+box.addEventListener('drop',e=>{box.classList.remove('drop');if(!file(e))return;e.preventDefault();if(!document.querySelector('#tkTurns .tk-exp')||!$('tkFull').hidden)tkFullOpen();tkFullSend([...e.dataTransfer.files])})}
+$('tkFullB').addEventListener('click',tkFullOpen);
+/* under the last message, when claude.ai has newer ones */
+function tkBehind(){
+  const box=$('tkTurns'),d=tk.chat&&tk.chat.behind,k=d+tkLang;let e=box.querySelector('.tk-behind');if(!d){if(e)e.remove();return null}
+  if(!e||e.dataset.k!==k){if(e)e.remove();e=el('p','tk-behind',tt('behind',new Date(d).toLocaleString(tkLang==='pl'?'pl-PL':'en-GB',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))+' ');e.dataset.k=k;e.append(btn(tt('behindB'),tkFullOpen,'tk-link'))}
+  if(box.lastChild!==e)box.append(e);return e}
 
 /* ---------- picking what to explain ---------- */
 const tkTurnOf=n=>{const a=n&&(n.nodeType===1?n:n.parentNode).closest('.tk-t');return a?tk.turns.find(t=>t.id===a.dataset.id&&'t-'+t.n+'-'+t.id===a.dataset.k):null};
@@ -3517,7 +3563,8 @@ addEventListener('resize',()=>{if(wo.on)woThread()});
 $('tkNew').addEventListener('click',()=>{if(tk.jump){const j=tk.jump;tk.jump=null;tkPasteShut();tkOpen(j.source,j.id,{auto:true});return}tk.fresh=false;tkNewPill();const us=$('tkTurns').querySelectorAll('.tk-a'),a=us[us.length-1];if(a)a.scrollIntoView({block:'start',behavior:reduceMo()?'auto':'smooth'})});
 
 /* ---------- a pasted conversation ---------- */
-function tkPasteOpen(){$('tkPaste').hidden=false;$('tkPasteIn').focus()}
+const tkDrawerShut=()=>document.querySelector('.talk').classList.remove('drawer');
+function tkPasteOpen(){tkDrawerShut();$('tkPaste').hidden=false;$('tkPasteIn').focus()}
 function tkPasteShut(){$('tkPaste').hidden=true;$('tkPasteIn').value=''}
 function tkParse(s){
   const re=/^\s*(?:#{1,4}\s*|\*\*|>\s*)?(user|human|you|ja|ty|me|użytkownik|assistant|claude|agent|ai|cursor|chatgpt|gpt|gemini)(?:\*\*)?\s*(?::|：|$)(?:\*\*)?\s*/i,out=[];
@@ -3956,7 +4003,7 @@ function tkWords(){
   ph('tkQ','ask');s('tkQgo','askGo');s('tkQcopy','toAgent','toAgentT');s('tkPasteT','pasteT');s('tkPasteGo','pasteGo');s('tkPasteNo','cancel');s('tkPopGo','explain');s('tkPopMap','mapPick');s('tkMapB','map');s('tkPopCopy','copy');$('tkStar').title=tt('explain');$('tkStar').setAttribute('aria-label',tt('explain'));
   s('woAgain','again','againT');s('woFull','full');s('woClose','close');s('woSound','sound');ph('woQ','askW');s('woQgo','askGo');s('woTreeT','treeT');s('woTreeI','treeI');s('woDel','del');$('woPrev').setAttribute('aria-label',tt('prev'));$('woNextB').setAttribute('aria-label',tt('next'));woNames();$('chatView').lang=tkLang;$('tkLangB').lang=tkLang==='pl'?'en':'pl';
   const o=(id,list)=>{const e=$(id),v=e.value;e.replaceChildren(...list.map(([a,b])=>new Option(b,a)));e.value=v||''};
-  o('chatSource',[['',tt('allSrc')],['claude','Claude Code'],['cursor','Cursor'],['web',tt('webSrc')],['bare',tt('bareSrc')]]);o('chatWhen',[['',tt('anyTime')],['1',tt('d1')],['7',tt('d7')],['30',tt('d30')]]);['chatSource','chatProject','chatWhen'].forEach(x=>$(x).setAttribute('aria-label',tt('filters')));
+  o('chatSource',[['',tt('allSrc')],['claude','Claude Code'],['cursor','Cursor'],['web',tt('webSrc')]]);o('chatWhen',[['',tt('anyTime')],['1',tt('d1')],['7',tt('d7')],['30',tt('d30')]]);['chatSource','chatProject','chatWhen'].forEach(x=>$(x).setAttribute('aria-label',tt('filters')));
 }
 function tkShow(on){
   document.body.classList.toggle('intalk',on);$('chatsBtn').textContent=on?tt('lessons'):'Chats';
@@ -3966,7 +4013,7 @@ function tkKey(e){
   const t=e.target,tn=t&&t.tagName,k=e.key.length===1?e.key.toLowerCase():e.key;
   if(tn==='INPUT'||tn==='SELECT'||tn==='TEXTAREA'){if(k==='Escape')t.blur();return true}
   if(e.ctrlKey||e.metaKey||e.altKey)return true;
-  if(k==='Escape'){const d=document.querySelector('.talk');if(!$('exportView').hidden)return false;if(!$('tkPaste').hidden)tkPasteShut();else if(!$('tkPop').hidden){getSelection().removeAllRanges();tkPopHide()}else if(d.classList.contains('drawer'))d.classList.remove('drawer');else if(wo.on){if(d.classList.contains('wofull'))woFullSet(false);else if(wo.face==='tree'&&(woN(wo.node)||isMap(wo.node)))woFace(false);else woClose()}return true}
+  if(k==='Escape'){const d=document.querySelector('.talk');if(!$('exportView').hidden)return false;if(!$('tkPaste').hidden)tkPasteShut();else if(!$('tkFull').hidden)$('tkFull').hidden=true;else if(!$('tkPop').hidden){getSelection().removeAllRanges();tkPopHide()}else if(d.classList.contains('drawer'))d.classList.remove('drawer');else if(wo.on){if(d.classList.contains('wofull'))woFullSet(false);else if(wo.face==='tree'&&(woN(wo.node)||isMap(wo.node)))woFace(false);else woClose()}return true}
   if(k==='e'){e.preventDefault();if(tkSel)$('tkPopGo').click();else if(tkBlock)$('tkStar').click();else{const a=[...tk.turns].reverse().find(x=>x.role==='assistant');if(a&&!(tk.chat.state==='working'||tk.chat.state==='writing'))woExplain({turn:a})}return true}
   if(k==='t'){if(wo.on&&wo.face==='tree')woFace(false);else if(tk.tree)woFace(true);return true}
   if(k==='g'){if(wo.on)$('woMapB').hidden||woSide(e);else if(mapCan())mapSpots({});return true}
@@ -5536,6 +5583,8 @@ body.intalk form.go>#parkBtn{display:inline-flex;align-items:center}
 @keyframes tkturn{to{transform:rotate(120deg)}}
 @keyframes tkbeat{50%{transform:scale(1.45)}}
 .tk-pasteb{align-self:flex-start;margin-top:6px}
+.tk-pasteb+.tk-pasteb{margin-top:0}
+.talk #tkFullB{white-space:normal;text-align:left;font-variant-numeric:tabular-nums}
 
 /* the open conversation */
 .tk-main{display:flex;flex-direction:column;min-height:0;position:relative}
@@ -5631,6 +5680,14 @@ body.intalk form.go>#parkBtn{display:inline-flex;align-items:center}
 .tk-none .fg{width:190px;height:190px}
 .tk-none h2{font:400 34px/1.15 var(--td)}
 .tk-none p{font:400 18px/1.55 var(--tc);max-width:52ch}
+.tk-full{display:grid;gap:12px;max-width:60ch;margin:0;padding-left:1.4em;font:400 17px/1.5 var(--tc)}
+.tk-full li::marker{font:400 19px/1 var(--td)}
+.tk-full a{color:inherit;text-underline-offset:3px}
+.tk-exp{font:500 15px/1.3 var(--tr);align-self:center}.tk-exp.bad{color:var(--red)}
+.talk .tk-none .tk-fine{font-size:15px;color:var(--mute)}
+.talk .tk-fullp{overflow:auto;display:grid;align-content:start;padding:clamp(28px,7vh,72px) clamp(16px,4vw,64px) 40px}.talk .tk-fullp[hidden]{display:none}
+.talk.drop .tk-main{outline:3px dashed var(--ink);outline-offset:-8px}
+.tk-behind{font:italic 400 16px/1.5 var(--tc);color:var(--mute);margin:22px 0 8px}
 .tk-none .tk-do{margin-top:0}.tk-none a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .tk-older{display:block;margin:0 0 18px}
 .tk-pop{position:fixed;z-index:30;display:flex;gap:6px;padding:6px;background:var(--sheet);border:2px solid var(--ink)}

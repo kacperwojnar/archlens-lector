@@ -1,0 +1,14 @@
+import pytest
+
+import chats
+import kept
+
+
+@pytest.fixture(autouse=True)
+def nothing_of_this_computer(tmp_path_factory, monkeypatch):
+    """No test reads or writes the conversations that are kept on the computer it runs on."""
+    folder = tmp_path_factory.mktemp("kept")
+    monkeypatch.setenv("LECTOR_KEPT", str(folder / "claude-chats.db"))
+    monkeypatch.setenv("LECTOR_DOWNLOADS", str(folder / "Downloads"))
+    monkeypatch.setattr(kept, "_heads", ((), {}))
+    monkeypatch.setattr(chats, "_web", {})

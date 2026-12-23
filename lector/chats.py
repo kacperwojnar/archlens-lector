@@ -23,8 +23,11 @@ from pathlib import Path
 from urllib.parse import urlparse
 from urllib.request import url2pathname
 
+import kept
+
 ID_RE = re.compile(r"^[A-Za-z0-9._~-]{1,160}$")
-MAX_TURNS = 4000
+MAX_TURNS = 20_000
+TEXT_MAX = 400_000  # one message; only a guard, a conversation is shown whole
 EDIT_LINES = 10
 EDITING = re.compile(r"edit|write|patch|replace|create_?file|delete_?file", re.I)
 NOT_EDITING = re.compile(r"todo|stdin|memory|plan", re.I)
@@ -307,7 +310,7 @@ def _clean_user(text: str) -> str:
     text = re.sub(r"\n{3,}", "\n\n", text).strip()
     if not text or text.startswith("<"):
         return ""
-    return text[:20000]
+    return text[:TEXT_MAX]
 
 
 def _looks_like_id(text: str) -> bool:
@@ -361,7 +364,7 @@ def _add_text(turn: dict, piece: str) -> None:
 
 
 def _push_user(turns: list[dict], text: str, **more: str) -> None:
-    turns.append({"role": "user", "text": text[:20000], "tools": [], **{k: v for k, v in more.items() if v}})
+    turns.append({"role": "user", "text": text[:TEXT_MAX], "tools": [], **{k: v for k, v in more.items() if v}})
 
 
 def _push_reply(turns: list[dict], text: str, steps: list[dict], **more: str) -> None:
@@ -369,7 +372,7 @@ def _push_reply(turns: list[dict], text: str, steps: list[dict], **more: str) ->
     if not turns or turns[-1]["role"] != "assistant":
         turns.append({**_new_reply(), **{k: v for k, v in more.items() if v}})
     turn = turns[-1]
-    text = text.strip()[:20000]
+    text = text.strip()[:TEXT_MAX]
     if text:
         _add_text(turn, text)
     for step in steps:
@@ -1283,7 +1286,7 @@ def _safe_file(source: str, chat_id: str) -> tuple[str, Path] | None:
     return None
 
 
-PUBLIC = ("id", "source", "project", "title", "updated", "turns", "asked", "state", "link", "bare")
+PUBLIC = ("id", "source", "project", "title", "updated", "turns", "asked", "state", "link", "bare", "behind")
 
 
 def _public(item: dict) -> dict:
@@ -1572,9 +1575,9 @@ def _cli_history_turns(path: Path) -> list[dict]:
         if role == "user":
             text = _clean_user(text)
             if text:
-                turns.append({"role": "user", "text": text[:20000], "tools": []})
+                turns.append({"role": "user", "text": text[:TEXT_MAX], "tools": []})
         elif text.strip() or tools:
-            turns.append({"role": "assistant", "text": text.strip()[:20000], "tools": tools})
+            turns.append({"role": "assistant", "text": text.strip()[:TEXT_MAX], "tools": tools})
     return turns
 
 
@@ -2009,10 +2012,10 @@ def _molten_bodies(con: sqlite3.Connection, session_key: object) -> list[dict]:
     for turn in sorted(grouped):
         slot = grouped[turn]
         if slot["user"]:
-            turns.append({"role": "user", "text": _clean_user(slot["user"])[:20000], "tools": []})
+            turns.append({"role": "user", "text": _clean_user(slot["user"])[:TEXT_MAX], "tools": []})
         agent = "\n\n".join(slot["agent"]).strip()
         if agent:
-            turns.append({"role": "assistant", "text": agent[:20000], "tools": []})
+            turns.append({"role": "assistant", "text": agent[:TEXT_MAX], "tools": []})
     return turns
 
 
@@ -2063,12 +2066,12 @@ def _molten_turns(path: Path, chat_id: str) -> list[dict]:
         else:
             user_text = _molten_text(user)
         if user_text:
-            turns.append({"role": "user", "text": _clean_user(user_text)[:20000], "tools": []})
+            turns.append({"role": "user", "text": _clean_user(user_text)[:TEXT_MAX], "tools": []})
         if isinstance(steps, bytes):
             continue
         step_text, tools = _molten_steps(steps)
         if step_text or tools:
-            turns.append({"role": "assistant", "text": step_text[:20000], "tools": tools})
+            turns.append({"role": "assistant", "text": step_text[:TEXT_MAX], "tools": tools})
     return [turn for turn in turns if turn.get("text") or turn.get("tools")]
 
 
@@ -2152,7 +2155,7 @@ def _read_search(chat_id: str) -> dict | None:
         body = _search_body(chat_id)
         turns = []
         if body:
-            turns.append({"role": "assistant", "text": body[:20000], "tools": []})
+            turns.append({"role": "assistant", "text": body[:TEXT_MAX], "tools": []})
         return {
             "id": chat_id,
             "source": "cursor",
@@ -2263,29 +2266,19 @@ def _ignore_idb_error(key, data) -> None:
 
 
 def _cache_from_store(store) -> dict:
-    found = {}
-    for live_only in (True, False):
+    """The newest version of what claude.ai keeps. The store holds older ones too, in the order in which they were written."""
+    raw = store._raw_db
+    values = raw.make_prefix(store._dbid_no, store._obj_store_id, 1)
+    # the newest value first; everything else, the list of large values too, with the newest last, because there the last one counts
+    raw._fetched_records.sort(key=lambda record: -record.seq if record.key.startswith(values) else record.seq)
+    for record in store.iterate_records(bad_deserializer_data_handler=_ignore_idb_error):
         try:
-            records = store.iterate_records(
-                live_only=live_only,
-                bad_deserializer_data_handler=_ignore_idb_error,
-            )
+            data = _plain(record.value) if record.key is not None and record.key.value == "react-query-cache" else None
         except Exception:
             continue
-        for record in records:
-            try:
-                key = record.key.value if record.key is not None else None
-                if key != "react-query-cache":
-                    continue
-                data = _plain(record.value)
-            except Exception:
-                continue
-            if isinstance(data, dict) and data:
-                if live_only:
-                    return data
-                if not found:
-                    found = data
-    return found
+        if isinstance(data, dict) and data:
+            return data
+    return {}
 
 
 def _decode_payload(raw: bytes) -> list[bytes]:
@@ -2496,7 +2489,7 @@ def _claude_list_rows(cache: dict) -> list[dict]:
             plain = _plain(part)
             if isinstance(plain, dict):
                 filt = plain
-        if filt.get("starred") is True or filt.get("archived") is True:
+        if filt.get("archived") is True:
             continue
         data = _plain((query.get("state") or {}).get("data") if isinstance(query.get("state"), dict) else None)
         if isinstance(data, list):
@@ -2531,48 +2524,92 @@ def _claude_trees(cache: dict) -> dict[str, dict]:
     return found
 
 
-def _claude_message_text(message: dict) -> tuple[str, list[str]]:
-    tools: list[str] = []
-    content = message.get("content")
-    parts: list[str] = []
-    if isinstance(content, list):
-        for block in content:
-            if not isinstance(block, dict):
-                continue
-            if block.get("type") == "text" and isinstance(block.get("text"), str):
-                parts.append(block["text"])
-            elif block.get("type") == "tool_use" and isinstance(block.get("name"), str):
-                tools.append(block["name"][:80])
-    text = "\n".join(parts).strip()
-    if not text and isinstance(message.get("text"), str):
-        text = message["text"].strip()
-    return text, tools
+def _fenced(title: str, text: str, language: str = "") -> str:
+    ticks = "`" * max(3, 1 + max((len(run) for run in re.findall(r"`+", text)), default=0))
+    return (f"**{title}**\n\n" if title else "") + f"{ticks}{language}\n{text}\n{ticks}"
+
+
+def _claude_made(block: dict) -> str:
+    """What Claude made beside the conversation, an artifact or a file, belongs to what it said."""
+    data = block.get("input")
+    if not isinstance(data, dict):
+        return ""
+    text = data.get("content") if block.get("name") == "artifacts" else data.get("file_text") if block.get("name") == "create_file" else None
+    if not isinstance(text, str) or not text.strip():
+        return ""
+    path = str(data.get("path") or "")
+    kind = str(data.get("language") or "") or {"image/svg+xml": "svg", "text/html": "html", "text/markdown": "markdown", "application/vnd.ant.react": "jsx",
+                                               "application/vnd.ant.mermaid": "mermaid"}.get(str(data.get("type")), path.rsplit(".", 1)[-1] if "." in path else "")
+    return _fenced(str(data.get("title") or _leaf(path) or "")[:200], text.strip(), re.sub(r"[^\w+#-]", "", kind)[:20])
+
+
+def _claude_attached(message: dict) -> str:
+    """Pasted text that claude.ai turned into an attachment, and the names of files and pictures."""
+    out, named = [], set()
+    for item in message.get("attachments") or []:
+        if isinstance(item, dict):
+            name = str(item.get("file_name") or "").strip()
+            named.add(name)
+            text = item.get("extracted_content")
+            out.append((f"[{name}]\n" if name else "") + (text.strip() if isinstance(text, str) else ""))
+    for item in [*(message.get("files") or []), *(message.get("files_v2") or [])]:
+        name = str(item.get("file_name") or "").strip() if isinstance(item, dict) else ""
+        if name and name not in named:
+            named.add(name)
+            out.append(f"[{name}]")
+    return "\n\n".join(piece.strip() for piece in out if piece.strip())
+
+
+def _claude_path(tree: dict) -> list[dict]:
+    """The messages as claude.ai shows them. After an edited question or another try it keeps the older versions too; they stay out."""
+    messages = [item for item in tree.get("chat_messages") or tree.get("messages") or [] if isinstance(item, dict)]
+    known = {item["uuid"]: item for item in messages if isinstance(item.get("uuid"), str)}
+    if not messages or not any(item.get("parent_message_uuid") in known for item in messages):
+        return messages
+    at, path, seen = known.get(tree.get("current_leaf_message_uuid")) or messages[-1], [], set()
+    while at and at.get("uuid") not in seen:
+        seen.add(at.get("uuid"))
+        path.append(at)
+        at = known.get(at.get("parent_message_uuid"))
+    return path[::-1]
 
 
 def _claude_tree_turns(tree: dict) -> list[dict]:
-    messages = tree.get("chat_messages")
-    if not isinstance(messages, list):
-        return []
-    turns = []
-    for message in messages:
-        if not isinstance(message, dict):
-            continue
-        sender = message.get("sender")
-        role = "user" if sender == "human" else "assistant" if sender == "assistant" else ""
-        if not role:
-            continue
-        text, tools = _claude_message_text(message)
-        if role == "user":
-            text = _clean_user(text)
+    turns: list[dict] = []
+    for message in _claude_path(tree):
+        sender = message.get("sender") or message.get("role")
+        content = message.get("content")
+        blocks = [block for block in content if isinstance(block, dict)] if isinstance(content, list) else []
+        whole = next((value for value in (message.get("text"), content) if isinstance(value, str) and value.strip()), "")
+        said = [block["text"] for block in blocks if block.get("type") == "text" and isinstance(block.get("text"), str) and block["text"].strip()]
+        more = {"at": str(message.get("created_at") or "")}
+        if sender in ("human", "user"):
+            text = "\n\n".join(piece for piece in ("\n".join(said).strip() or whole.strip(), _claude_attached(message)) if piece)
             if text:
-                turns.append({"role": "user", "text": text[:20000], "tools": []})
-        elif text or tools:
-            turns.append({"role": "assistant", "text": text[:20000], "tools": tools})
-    return turns
+                _push_user(turns, text, **more)
+        elif sender == "assistant":
+            if not said and whole:
+                _push_reply(turns, whole, [], **more)
+            for block in blocks:
+                if block.get("type") == "text" and isinstance(block.get("text"), str):
+                    _push_reply(turns, block["text"], [], **more)
+                elif block.get("type") == "tool_use" and isinstance(block.get("name"), str):
+                    _push_reply(turns, _claude_made(block), [_step(block["name"], block.get("input"))], **more)
+    return [turn for turn in turns if turn.get("text") or turn.get("tools")]
+
+
+def claude_talk(tree: dict) -> tuple[str, str, str, list[dict]] | None:
+    """(id, title, updated, turns) of one conversation of claude.ai, from the browser or from an export."""
+    chat_id = str(tree.get("uuid") or tree.get("id") or "")
+    turns = _claude_tree_turns(tree)
+    if not ID_RE.match(chat_id) or not turns:
+        return None
+    title = next((tree[key] for key in ("name", "title") if isinstance(tree.get(key), str)), "")
+    return chat_id, _display_title(title) or _title(turns, ""), str(tree.get("updated_at") or tree.get("created_at") or ""), turns
 
 
 # claude.ai keeps the titles of all conversations in the browser, but the text only of those it had open lately, and drops it
-# again after a while. What was read once is remembered here for as long as Lector runs. Reading a store can take seconds.
+# again after a while. What was read once stays in kept.py. Reading a store can take seconds.
 WEB_LINK = "https://claude.ai/chat/"
 WEB_KEPT = 400
 WEB_LOOK = 20.0
@@ -2612,12 +2649,21 @@ def _web_store(store: Path, fresh: bool) -> dict:
         if known and known["key"] == key:
             return known
         cache = (_claude_web_fixture() or {}) if os.environ.get("LECTOR_CLAUDE_WEB") else _read_idb_cache(store)
-        turns = {chat_id: read for chat_id, read in ((i, _claude_tree_turns(tree)) for i, tree in _claude_trees(cache).items()) if read}
-        kept = {chat_id: read for chat_id, read in (known["turns"] if known else {}).items() if chat_id not in turns}
-        while len(kept) + len(turns) > WEB_KEPT and kept:
-            kept.pop(next(iter(kept)))
+        rows = _claude_list_rows(cache) or (known["rows"] if known else [])
+        dated = {str(row.get("uuid") or ""): row for row in rows}
+        talks = []
+        for chat_id, tree in _claude_trees(cache).items():
+            row = dated.get(chat_id) or {}
+            talk = claude_talk({**tree, "uuid": chat_id, "name": tree.get("name") or row.get("name"), "updated_at": tree.get("updated_at") or row.get("updated_at")})
+            if talk:
+                talks.append((talk, tree.get("is_temporary")))
+        kept.keep([talk for talk, passing in talks if not passing])  # an incognito chat is not written down
+        turns = {talk[0]: talk[3] for talk, _ in talks}
+        older = {chat_id: read for chat_id, read in (known["turns"] if known else {}).items() if chat_id not in turns}
+        while len(older) + len(turns) > WEB_KEPT and older:
+            older.pop(next(iter(older)))
         # a browser that writes at this moment can hide the text, so a store without any is looked into again
-        got = {"key": key if turns else None, "rows": _claude_list_rows(cache) or (known["rows"] if known else []), "turns": {**kept, **turns}}
+        got = {"key": key if turns else None, "rows": rows, "turns": {**older, **turns}}
         _web[name] = got
         return got
 
@@ -2638,38 +2684,45 @@ def _web_all(fresh: bool) -> tuple[dict[str, dict], dict[str, list[dict]]]:
     return rows, turns
 
 
-def _web_chat(chat_id: str, row: dict, turns: list[dict]) -> dict:
-    return {
+def _web_chat(chat_id: str, row: dict, turns: list[dict], head: dict) -> dict:
+    """head: what kept.py knows about the conversation. behind: since when claude.ai may have more than is known here."""
+    listed = row.get("updated_at") if isinstance(row.get("updated_at"), str) else ""
+    known = head.get("updated") or ""
+    chat = {
         "id": chat_id,
         "source": "claude",
         "project": "Claude",
-        "title": _display_title(row.get("name") if isinstance(row.get("name"), str) else "") or _title(turns, ""),
-        "updated": row.get("updated_at") if isinstance(row.get("updated_at"), str) else "",
+        "title": _display_title(row.get("name") if isinstance(row.get("name"), str) else "") or head.get("title") or _title(turns, ""),
+        "updated": listed if kept.when(listed) >= kept.when(known) else known,
         "link": WEB_LINK + chat_id,
-        "bare": not turns,
+        "bare": not turns and not head.get("count"),
     }
+    if known and kept.when(listed) - kept.when(known) > 90:
+        chat["behind"] = known
+    return chat
 
 
 def _claude_web_chats() -> list[dict]:
     rows, turns = _web_all(fresh=True)
+    heads = kept.heads()
     items = []
-    for chat_id, row in rows.items():
-        read = turns.get(chat_id) or []
-        item = _web_chat(chat_id, row, read)
-        if item["title"]:
-            items.append({**item, "turns": len(read)})
+    for chat_id in {**rows, **heads}:
+        read, head = turns.get(chat_id) or [], heads.get(chat_id) or {}
+        items.append({**_web_chat(chat_id, rows.get(chat_id) or {}, read, head), "turns": head.get("count") or len(read)})
     return items
 
 
 def _read_claude_web(chat_id: str, fresh: bool = True) -> dict | None:
     """One conversation. Without fresh, text that is already known is given back at once."""
+    head = kept.heads().get(chat_id) or {}
     rows, turns = _web_all(fresh=False) if not fresh else ({}, {})
-    if chat_id not in turns:
+    if chat_id not in turns and (fresh or not head):
         rows, turns = _web_all(fresh=True)
-    if chat_id not in rows and chat_id not in turns:
+        head = kept.heads().get(chat_id) or {}
+    if chat_id not in rows and chat_id not in turns and not head:
         return None
-    read = [dict(turn) for turn in turns.get(chat_id) or []]
-    return {**_web_chat(chat_id, rows.get(chat_id) or {}, read), "turns": read}
+    read = [dict(turn) for turn in kept.turns(chat_id) or turns.get(chat_id) or []]
+    return {**_web_chat(chat_id, rows.get(chat_id) or {}, read, head), "turns": read}
 
 
 def _cursor_summary(path: Path) -> dict:
@@ -2820,6 +2873,12 @@ def _group(name: str, make, live: bool, watching: bool, quick: bool) -> list[dic
     with _groups_lock:
         _groups[name] = (ended, ended - begun, rows)
     return rows
+
+
+def look_again(name: str) -> None:
+    """The next list reads this source at once."""
+    with _groups_lock:
+        _groups.pop(name, None)
 
 
 def list_chats(watching: bool = False, quick: bool = False) -> list[dict]:
@@ -3065,7 +3124,7 @@ class Watch:
         return []
 
     def read(self) -> dict | None:
-        key = tuple(map(_web_key, _web_stores())) if self.web else _stat_key(*self.paths)
+        key = (*map(_web_key, _web_stores()), kept.stamp()) if self.web else _stat_key(*self.paths)
         if self.key is not None and (key == self.key or time.monotonic() - self.at < self.cost * 6):
             return None
         begun = time.monotonic()

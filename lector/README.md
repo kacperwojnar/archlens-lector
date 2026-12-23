@@ -93,23 +93,38 @@ The server answers `GET api/config`, streaming `POST api/generate`, `GET api/usa
 
 ## Conversations with agents, live
 
-This part needs the local server, because it reads the files that Claude Code and Cursor keep on your computer. It
+This part needs the local server, because it reads the files that Claude Code, Cursor and claude.ai keep on your computer. It
 only reads them. Lector never types into your agent's session.
 
 **The conversation**
-- The list on the left has your conversations with agents: Claude Code (CLI and desktop) and Cursor (editor, agent and CLI).
+- The list on the left has all your conversations: Claude Code (CLI and desktop), Cursor (editor, agent and CLI) and claude.ai.
   A resumed session is shown once. Subagent logs, tool dumps and the requests of Lector and archlens stay out. You can
   search it and filter by source, project and time.
 - The whole conversation is there, also what you sent while the agent was working. Scroll up to go back to its beginning.
-- Sessions that run in the cloud are not on this computer, so their text cannot be shown. **Without text on this computer**,
-  at the end of the list, has the titles that Cursor and claude.ai keep of such chats. Chats from claude.ai that a browser or
-  the Claude app has opened lately are under **Filters**, *claude.ai*.
+- Of a claude.ai conversation the browser or the Claude app often keeps only the title. **Load whole Claude conversations** below
+  the list gets the text of all of them, see [below](#whole-conversations-from-claudeai).
+- Cursor's cloud agents keep their text in Cursor's cloud. They are in the list too, marked *title only*.
 - What you write to the agent and what it answers appear here, usually within half a second. While it works you see what
   it is doing (reading, writing, running a command) and for how long, and a bell when it **waits for your decision**.
   Its steps stay folded in one line above the reply.
 - **Following you** switches to the conversation you are writing in. Choosing one by hand stops that. If you have
   scrolled up or an explanation is open, Lector only tells you that something new came.
 - **Paste a conversation** works for chats that are not on this computer, and in the artifact.
+
+### Whole conversations from claude.ai
+
+Claude keeps the text of conversations on its servers and gives it out as one file. You do this once:
+
+1. In Claude, on the web or in the desktop app, open [Settings, Privacy](https://claude.ai/settings/data-privacy-controls) and
+   click **Export data**. The phone apps do not have it. In a Team or Enterprise plan an owner has to allow it.
+2. You get an e-mail with a link that works for 24 hours. Download the file to this computer. If there are several, download all.
+3. Lector looks into your Downloads folder every few seconds, finds the file by what is in it, and loads the conversations. You can
+   also drop the file on the page or choose it.
+
+After that every conversation is whole: all messages, pasted attachments, and the artifacts Claude wrote. Original uploaded files are
+not in Claude's export, so only their names are shown. Conversations that you open in Claude on this computer later are added by
+themselves. When claude.ai has newer messages than Lector, a line under the last message says up to when the text goes. An
+incognito chat is shown while the browser has it, but it is not written down.
 
 **Explain this**
 
@@ -430,7 +445,8 @@ answer begins sooner. **Best** lets it think longer. An older Claude Code that d
 | --- | --- |
 | lessons (`trees/<id>` and `trees/<id>/nodes/<node>`), projects (`projects/<id>`), inbox (`inbox/<id>`) | the artifact's database, readable and writable only by you |
 | project code | this browser's IndexedDB; never stored in the database |
-| conversations | read from the files of Claude Code and Cursor on your computer, never copied or changed |
+| conversations with agents | read from the files of Claude Code and Cursor on your computer, never copied or changed |
+| conversations from claude.ai | `~/.lector/claude-chats.db` on your computer, once their text was read from the browser or from Claude's export. A chat that you delete in Claude stays there; delete the file to forget them all |
 | explanations of conversations and their trees | this browser's `localStorage` (the 40 newest conversations); when Lector runs as an artifact, its database |
 | drawings on the map | `.git/archlens/drawings` of the repository, and the conversation's tree |
 | what archlens sends | `~/.archlens/outbox`, and `outbox/sent` once a Lector has taken it |

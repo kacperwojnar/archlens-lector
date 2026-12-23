@@ -9,6 +9,7 @@ import json
 import time
 
 import chats
+import exports
 
 TICK = 0.4
 LIST_EVERY = 1.5
@@ -35,12 +36,14 @@ def stream(source: str, chat_id: str, send, sleep=time.sleep) -> None:
           from number "from" on replace what the page holds. The first one carries the whole window.
     state: {"state": ...}, when only what the agent is doing has changed.
     gone: {}, when the asked conversation is not on this computer.
+    export: what exports.view() says, whenever it changes: the reading of a file with all conversations from Claude.
     """
     watch = chats.Watch(source, chat_id) if chat_id else None
     turns: list[dict] | None = None
     state = ""
     listed = ""
     whole = False
+    told: dict = {}
     list_at = 0.0
     ping_at = time.monotonic()
 
@@ -73,6 +76,7 @@ def stream(source: str, chat_id: str, send, sleep=time.sleep) -> None:
             "state": state,
             "link": chat.get("link") or "",
             "bare": bool(chat.get("bare")),
+            "behind": chat.get("behind") or "",
             "first": turns[0]["n"] if turns else 0,
             "total": turns[-1]["n"] + 1 if turns else 0,
             "from": start,
@@ -82,6 +86,10 @@ def stream(source: str, chat_id: str, send, sleep=time.sleep) -> None:
     while True:
         if watch:
             look()
+        export = exports.view()
+        if export != told:
+            told = export
+            send("export", told)
         now = time.monotonic()
         if now - list_at >= LIST_EVERY:
             # The first list leaves out slow sources, so the page has something to show at once.

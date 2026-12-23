@@ -1,6 +1,7 @@
 """Conversations from claude.ai: the browser has every title, but the text only of those opened lately."""
 import json
 import os
+import time
 
 import pytest
 
@@ -75,9 +76,10 @@ def test_an_open_page_gets_the_text_once_the_conversation_is_opened_in_claude(st
 
     def sleep(_):
         ticks.append(1)
+        time.sleep(0.02)  # the watch rests after each reading
         if len(ticks) == 3:
             stores("chrome", ROWS, {A: 2, B: 2})
-        if len(ticks) > 6:
+        if len(sent) > 1 or len(ticks) > 200:
             raise OSError("the page went away")
 
     chats._groups.clear()
@@ -97,3 +99,16 @@ def test_the_claude_app_from_an_installer_package_is_found(tmp_path, monkeypatch
     os.makedirs(store)
     assert chats._claude_idb_dirs() == [store]
     assert app / "claude-code-sessions" in chats.claude_desktop_roots()
+
+
+def test_the_newest_version_of_the_browser_store_is_read():
+    from types import SimpleNamespace as Some
+
+    def version(seq, value):
+        return Some(key=b"value" if value != "large" else b"list", seq=seq, value=value)
+
+    raw = Some(make_prefix=lambda db, store, index: b"value", _fetched_records=[version(1, {"n": 1}), version(2, "large"), version(5, {}), version(3, {"n": 3}), version(4, "large")])
+    store = Some(_raw_db=raw, _dbid_no=1, _obj_store_id=1, iterate_records=lambda **_: (
+        Some(key=Some(value="react-query-cache"), value=record.value) for record in raw._fetched_records if record.key == b"value"))
+    assert chats._cache_from_store(store) == {"n": 3}  # 5 is empty: the browser was just clearing it
+    assert [record.seq for record in raw._fetched_records if record.key == b"list"] == [2, 4]
