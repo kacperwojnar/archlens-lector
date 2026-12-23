@@ -23,8 +23,8 @@ def computer(tmp_path, monkeypatch):
 
 
 def talk(computer, name, *turns, hours=1):
-    # each conversation gets a time of its own: the clock of Windows can stand still between two calls, and two conversations
-    # with the same words at the same time are taken for a session and its copy
+    # each conversation gets a time of its own: the clock of Windows can stand still between two calls, and the same words at
+    # the same time are taken for a session and its copy
     at = datetime.now(timezone.utc) - timedelta(hours=hours) + timedelta(seconds=next(LATER))
     path = computer / "claude" / "-code-shop" / (name + ".jsonl")
     path.parent.mkdir(exist_ok=True)
@@ -117,6 +117,7 @@ def test_one_unreadable_conversation_hides_no_other(computer, monkeypatch):
         return real(source, chat_id)
 
     monkeypatch.setattr(chats, "read_chat", read)
+    assert {item["id"] for item in chats.list_chats()} == {"bad", "good"}
     assert set(look("lighthouse")["found"]) == {"claude|good"}
 
 

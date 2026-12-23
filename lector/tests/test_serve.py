@@ -325,14 +325,14 @@ def _claude_line(kind, text, session="sess"):
     return json.dumps({
         "type": kind,
         "sessionId": session,
-        "cwd": "C:/work/eisenberg",
+        "cwd": "C:/work/shop",
         "message": {"role": kind, "content": text if kind == "user" else [{"type": "text", "text": text}]},
     })
 
 
 def test_claude_chats_skip_copies_and_keep_each_session(server, tmp_path, monkeypatch):
     root = tmp_path / "claude"
-    project = root / "C--work-eisenberg"
+    project = root / "C--work-shop"
     project.mkdir(parents=True)
     first = "Please explain the archive cancel flow in this project"
     (project / "sess-old.jsonl").write_text(
@@ -373,7 +373,7 @@ def test_claude_chats_skip_copies_and_keep_each_session(server, tmp_path, monkey
     (meta_dir / "local_desk.json").write_text(json.dumps({
         "cliSessionId": "cli-desk",
         "title": "Desktop session list",
-        "cwd": "C:/work/eisenberg",
+        "cwd": "C:/work/shop",
         "lastActivityAt": 1_700_000_100_000,
     }), encoding="utf-8")
 
@@ -508,7 +508,7 @@ def test_agent_sessions_and_claude_web_chats_are_listed(server, tmp_path, monkey
         "sessionId": "agent-scope-1",
         "title": "Agent UI aesthetic and graphics",
         "updatedAtMs": 1_700_000_200_000,
-        "workspacePaths": ["C:/work/eisenberg"],
+        "workspacePaths": ["C:/work/shop"],
         "latestRootBlobIdHex": root_id,
     }), encoding="utf-8")
 
@@ -581,7 +581,7 @@ def test_grok_cli_sessions_are_listed(server, tmp_path, monkeypatch):
     session.mkdir(parents=True)
     (session / "summary.json").write_text(json.dumps({
         "generated_title": "Pull request analysis plan",
-        "cwd": "C:/work/eisenberg",
+        "cwd": "C:/work/shop",
     }), encoding="utf-8")
     (session / "chat_history.jsonl").write_text(
         json.dumps({"role": "user", "content": "Pull request analysis plan"}) + "\n"

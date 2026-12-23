@@ -138,6 +138,7 @@ only reads them. Lector never types into your agent's session.
 
 - Left out are only what nobody wrote as a conversation: subagent logs, empty "new chats", and the requests of Lector and
   archlens. A session that was resumed is shown once, when the older file is a whole copy of the beginning of the newer one.
+  Two conversations in which the same words were said are always two.
 - A file or database that cannot be read never hides the others. The list says so under the numbers, with the place and why,
   and keeps what it had read from it before.
 - Claude Code deletes transcripts after 30 days (its setting `cleanupPeriodDays`). Such a conversation is still listed, with

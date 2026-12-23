@@ -109,6 +109,33 @@ def test_two_sessions_that_begin_alike_are_both_listed(computer):
     assert set(by_id()) == {"one", "two"}
 
 
+def session(project, name, rows):
+    """rows: (role, text, uuid, time, id of the answer)"""
+    (project / f"{name}.jsonl").write_text("\n".join(json.dumps(
+        {"type": role, "sessionId": name, "uuid": uuid, "timestamp": at, "message": {"role": role, "content": text if role == "user" else [{"type": "text", "text": text}], **({"id": mid} if mid else {})}}
+    ) for role, text, uuid, at, mid in rows), encoding="utf-8")
+
+
+def test_the_same_words_said_twice_are_two_conversations(computer):
+    project = computer / "claude" / "projects" / "-work-shop"
+    project.mkdir()
+    session(project, "monday", [("user", "Start the project", "u1", "2026-03-02T08:00:00.000Z", "")])
+    session(project, "tuesday", [("user", "Start the project", "u2", "2026-03-03T08:00:00.000Z", "")])
+    session(project, "friday", [("user", "Start the project", "u3", "2026-03-06T08:00:00.000Z", ""), ("assistant", "It runs.", "a3", "2026-03-06T08:00:09.000Z", "msg_3")])
+    assert set(by_id()) == {"monday", "tuesday", "friday"}
+
+
+@pytest.mark.parametrize("copied", [("u1", "2026-03-02T08:00:00.000Z", "a1", "2026-03-02T08:00:05.000Z"), ("n1", "2026-03-09T08:00:00.000Z", "n2", "2026-03-09T08:00:00.000Z")])
+def test_a_resumed_session_is_listed_once(computer, copied):
+    """The copy keeps the ids and times of the rows, or at least the id that the answer got from Claude."""
+    project = computer / "claude" / "projects" / "-work-shop"
+    project.mkdir()
+    first, first_at, answer, answer_at = copied
+    session(project, "old", [("user", "Where is the retry?", "u1", "2026-03-02T08:00:00.000Z", ""), ("assistant", "In the worker.", "a1", "2026-03-02T08:00:05.000Z", "msg_1")])
+    session(project, "new", [("user", "Where is the retry?", first, first_at, ""), ("assistant", "In the worker.", answer, answer_at, "msg_1"), ("user", "And the timeout?", "u9", "2026-03-09T08:01:00.000Z", "")])
+    assert set(by_id()) == {"new"}
+
+
 def test_a_cowork_session_is_read_from_its_own_record(computer):
     folder = computer / "desktop" / "local-agent-mode-sessions" / "acct" / "org"
     (folder / "local_abc").mkdir(parents=True)
