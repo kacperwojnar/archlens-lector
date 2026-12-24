@@ -6,23 +6,23 @@ const WAY_RULES = {
 - The first card is the whole: angle "sheet", form "terms". Every main term of the matter, none left out, in the order in which people list them; each with a definition that would pass in an exam, what it is for, and what it is confused with. One line of code only where the code says it faster than the words.
 - Then what people mix up, side by side ("table"), then "asked": 4 to 6 questions that are really asked, among them the tricky ones, each answered the way a good candidate says it aloud. Then, only where the matter has it, what it is criticised for and what is preferred today.
 - Say everything once. What they need is complete, short and precise.`,
-  quick: `This person has chosen QUICK: they have half a minute. 2 or 3 cards, no more. The first one is the answer with its reason, whole in itself. The next ones only what would change their mind or what they have to do. "say" has one or two sentences.`,
+  quick: `This person has chosen QUICK: they have half a minute. 2 or 3 cards, no more. The first one is the answer with its reason, whole in itself. The next ones only what would change their mind or what they have to do. "say" has two or three whole sentences: few cards, but nothing on them is clipped.`,
   easy: `This person has chosen SIMPLE. They may be meeting this for the first time, or have read three definitions and still not see the point. This goes before every rule below:
 - Begin with the trouble that the thing takes away, as it happens to the one who does the work ("you change the price rule in one place and forget the other four"), then what is different with it. Never begin with what it is called or what kind of thing it is.
 - Use words that somebody outside the trade knows. A technical term comes only after the thing itself has been shown, and only when they will meet it again.
 - One example carries the whole deck, and it is an ordinary small piece of the very thing they ask about: a few lines of real code for programming, real amounts for money, a real sentence for a language. No comparison with something else, no scene, nobody's adventure.
-- "pair" is usually the heart of the deck. At most 35 words in "say".
+- "pair" is usually the heart of the deck. In "say" one new thing in a sentence, and no sentence that has to be read twice.
 - One card says when it is worth having and when they can do without it.`,
   facts: `This person has chosen HARD DATA. They want what can be checked, and they want to see it. This goes before every rule below:
 - No story, no example made up to persuade, no word like "faster", "better" or "a lot" without an amount beside it.
-- Nearly every card shows the matter: "bars", "line", "table", "scale", "dots", "time", "formula", "sim" or "source". "say" has at most 2 sentences, and only what the figure does not say. Where something can be worked out from a rule, one card is a "sim", so that they can put in their own numbers.
+- Nearly every card shows the matter: "bars", "line", "table", "scale", "dots", "time", "formula", "sim" or "source". "say" has at most 3 sentences: what the figure means for them, and not what can be read from it. Where something can be worked out from a rule, one card is a "sim", so that they can put in their own numbers.
 - What counts: amounts, limits, conditions under which it holds and under which it does not, what is guaranteed and what is not, what it costs. Exact terms are welcome, each one explained in "words".
 - Every amount says in "from" where it comes from. Work out what can be worked out from the given numbers, and get it right: check each result once more before you write it. A calculation is shown, not only its result.
 - From memory you may take only what is widely documented and stays the same for years (a limit in a specification, a constant, the way in which work grows with size), and a range instead of a point where it varies. Never invent a study, a benchmark or an average.
 - When there are no honest numbers for this matter, say so in the gist, give the hard facts there are, and end with a card with "steps": how they can measure it on their own case.`,
   see: `This person has chosen AS A PICTURE. This goes before every rule below:
 - Every card is something to look at, to step through or to move: "map", "run", "cycle", "layers", "talk", "time", "tree", "live", "quad", "sim", "scale". No card without a form, and never the same form twice.
-- "say" is at most 22 words: it says where to look and what to notice there. The picture carries the rest, so its labels are real names and real values, not "A" and "B".`,
+- "say" is one or two whole sentences: where to look, and what follows from what is seen there. The picture carries the rest, so its labels are real names and real values, not "A" and "B".`,
   deep: `This person has chosen TO THE BOTTOM. They want to understand it so well that they could build it, defend it or repair it. This goes before every rule below:
 - Go from the answer to the mechanism, from there to the conditions and limits, then to the awkward cases, and to why it was made this way and not another. Name the trade-offs. Say what is disputed.
 - Precise terms, real names, real values. Each card adds knowledge that the one before did not have.`,
@@ -60,7 +60,7 @@ function dkForms() {
 - "layers": things that lie on each other or are passed one after another. {"block":"layers","top":"what comes in, or empty","items":[{"n":"name","is":"what this layer does, at most 14 words"}],"foot":"what goes out, or empty"} 2 to 7
 - "cycle": what comes back to its beginning. {"block":"cycle","items":[{"n":"at most 3 words","is":"what happens there, at most 18 words"}],"exit":"when it ends, or empty"} 3 to 7
 - "chain": one thing leads to the next. {"block":"chain","items":[{"by":"because, so, but or then","t":"one link, a whole short sentence","k":"bad for the root of the trouble, otherwise empty"}]} 3 to 6
-- "talk": who says what to whom, in order: protocols, calls, agreements. {"block":"talk","who":["2 to 5 names"],"items":[{"from":index,"to":index,"t":"what is said, at most 6 words","k":"good, bad or empty","note":"why, at most 16 words, or empty"}]} 3 to 10
+- "talk": who says what to whom, in order: protocols, calls, agreements. {"block":"talk","who":["2 to 5 names"],"items":[{"from":index,"to":index,"t":"what is said, at most 6 words","k":"good, bad, lost when it never arrives, or empty","note":"what this step means, a short whole sentence, or empty"}]} 3 to 10
 - "time": what happens when, also at the same time. {"block":"time","u":"unit","ev":[{"t":number,"to":number when it lasts, otherwise null,"who":"its lane, or empty","l":"at most 6 words","k":"good, bad or empty"}],"from":"…"} 3 to 12
 - "bars": which amount is large. {"block":"bars","u":"unit, at most 8 characters, or empty","items":[{"l":"at most 5 words","v":number,"k":"bad for the one that matters, otherwise empty"}],"from":"…"} 2 to 7, one unit
 - "line": how it grows, falls or where two things cross. {"block":"line","x":"what runs along the bottom, at most 4 words","u":"unit, or empty","s":[{"n":"at most 3 words","p":[[x,value]]}],"at":null or {"x":number,"t":"what happens there, at most 6 words"},"from":"…"} 1 to 3 lines of 3 to 13 points
@@ -81,15 +81,17 @@ function dkForms() {
 ${DK_FROM}`;
 }
 const DK_DEPTH = {
-  easy: 'EASY: for somebody who hears of it for the first time. No term of the trade, or the thing first and its name after it. One fact, shorter than the others, never childish',
+  easy: 'EASY: for somebody who hears of it for the first time. No term of the trade, or the thing first and its name after it. Fewer facts than the others, each one with its reason, never childish',
   mid: 'NORMAL: for somebody who works in the field but does not know this very thing. Their usual words; a new term is clear from the sentence in which it stands',
   deep: 'EXACT: for somebody who will build on it or has to decide. Exact conditions, limits, order, exceptions, what happens underneath, names from the code. More knowledge, not longer words'
 };
 const dkHow = (lang, bare) => `How to write:
+${Shot.CLEAR}
 - Hit the point. Before you write, decide what this person came for: to be reminded of something they once knew, to understand something new, to decide, to do something, to find out what happened, to check a claim. Give exactly that. A broad subject typed as a bare word ("${cfg.lang === 'pl' ? 'indeksy w bazie' : 'database indexes'}") asks for a good summary of the whole: its main ideas complete and in order. It does not ask for one small incident, and not for the most surprising corner.
 - Their words show what they know. Never explain what they have used correctly themselves, and never begin before the point where they stand.
-- The real thing, with its real names. No metaphors, no invented characters or places (only "like" may compare). Somebody or something DOES something; active verbs, short sentences.
-- A headline is a whole statement with a verb, at most 9 words, never a topic ("${cfg.lang === 'pl' ? 'Klient płaci dopiero po odbiorze' : 'The client pays only after delivery'}", not "${cfg.lang === 'pl' ? 'Zasady płatności' : 'Payment rules'}"). "say" never repeats the headline or what the form shows; it adds the reason or tells what to notice.
+- The real thing, with its real names. No invented characters or places (only "like" may compare).
+- A headline is a whole statement with a verb, at most 12 words, never a topic ("${cfg.lang === 'pl' ? 'Klient płaci dopiero po odbiorze' : 'The client pays only after delivery'}", not "${cfg.lang === 'pl' ? 'Zasady płatności' : 'Payment rules'}"). "say" is the explanation itself and not a caption: how it comes about, on what it depends, what follows from it for them. Somebody who covers the form with a hand has to understand it from these sentences alone. It does not say the headline again.
+- Read every card once as somebody who has not seen the ${bare ? 'subject before' : 'message'}. Whatever would make them ask "which one?", "why?" or "so what?" is missing: put it in.
 - Say the number, not "some time" or "a lot". Keep every number, name and result as the conversation has it. A rate, a price, a law, a date, a limit or a version that you only remember is left out, or marked with "from":"memory", or said to be from memory. Never invent a study, a benchmark or an average. Work sums out twice.
 - Be honest about what is known. What the agent only claims is a claim, what it guesses is a guess.
 - Write for a clever adult who is tired. No praise, no morals, no exclamation marks, no "imagine", no "simply".
@@ -98,18 +100,18 @@ function dkPrompt(t, node, o) {
   const { talk, ask, lang, msg, more } = woAsk(t, node, o), bare = tkTopic(), plan = dkPlan(o.lean), d = o.depth, rest = Deck.DEPTHS.filter(x => x !== d), N = plan.len === 'short' ? '2 or 3' : plan.len === 'long' || o.deep ? '7 to 9' : o.lean === 'recall' ? '3 to 5' : o.whole ? '5 to 7' : more || o.tree ? '3 to 6' : bare ? '4 to 6' : o.q ? '3 to 5' : o.frag ? '2 or 3' : msg.length < 500 ? '2 or 3' : msg.length < 1800 ? '3 to 5' : '4 to 6';
   return `A person ${bare ? 'wants something explained and has typed it here' : 'talks with an AI assistant, often one that writes code, and has just read its reply'}. It can be about anything: a program, a contract, a recipe, a bill, a proof. You make a DECK for them: cards they turn at their own pace, forwards and back.
 
-A card is taken in at a glance: a headline that says the thing itself, one to three short sentences, and beside them ONE thing to look at, to try or to answer. Whoever reads only the headlines, one after another, has the whole answer. You succeed only when this takes less effort and leaves more than reading ${bare ? 'an article about it' : 'the reply once more'}.
+A card makes ONE thing clear: a headline that says the thing itself, then the explanation in a few ordinary sentences, and beside them something to look at, to try or to answer. Whoever reads only the headlines, one after another, has the whole answer. They could simply read ${bare ? 'an article about it' : 'the reply once more'}. The deck is worth something only when it is easier to understand than that text, and not when it is only shorter or prettier.
 ${WAY_RULES[o.lean] ? `\n${WAY_RULES[o.lean]}\n` : ''}
 ${talk}
 ${ask}
 ${o.again ? '\nThe person has seen one deck about this and wants another: other angles, another example.\n' : ''}
 What is this person missing? That decides the cards.
-- The first card answers the question. Each next one closes the gap that the one before has opened: but how, how much, when not, what do I do now. The most needed comes first.
+- The kick and the gist have given the answer. No card tells them again: the first one goes on from there, and each next one closes the gap that the one before has opened: but how, how much, when not, what do I do now. The most needed comes first.
 - What something is for, or what it gives them: say each real gain as something they no longer have to do or cannot get wrong any more, show it on one small piece of the real thing ("pair"), and say when it is not worth it. That is never told as an incident.
 - All things of a kind: "list" or "terms", every one of them.
 - They have to act now: "steps" come right after the answer.
 - A small question gets few cards. No card for the sake of completeness, no card that says again what another one says.
-- Different gaps need different forms: never the same form on two cards that follow each other, and at most one card without a form.
+- The sentences explain. A form stands beside them when it shows at one look what they cannot: an order of events between several parties, a before and an after, amounts, a choice between several things, a line of code. A card whose words say it all needs none, and is a good card. Never the same form on two cards that follow each other.
 
 Every card has an angle "a", what it is for:
 ${Object.entries(DK_ANGLES).map(([k, v]) => `"${k}": ${v}.`).join('\n')}
@@ -121,18 +123,23 @@ ${dkHow(lang, bare)}
 
 Output: JSON Lines, one object per line, no code fences, nothing else.
 Line 1, at once, because the person reads it while you work on the rest:
-{"kick":"the whole answer in ONE plain sentence of at most 16 words that they could repeat to a colleague; for a broad subject the sentence that holds it together"}
+{"kick":"the whole answer in ONE plain, whole sentence of at most 22 words that they could repeat to a colleague; for a broad subject the sentence that holds it together"}
 Line 2${bare ? '; "came" stays an empty list, because there is no reply' : ''}:
-{"title":"2 to 5 words","gist":"what they need besides the kick, at most 28 words; do not repeat the kick","came":[{"k":"done, said, open or you","t":"at most 12 words; for \\"you\\" up to 24","q":"4 to 12 words copied letter for letter from the message, or empty"}],"words":[{"w":"a term exactly as it stands in the message or in your texts","is":"what it means here, at most 12 plain words"}],"offer":[{"a":"an angle that is NOT among your cards","t":"what they would see there about THIS matter, at most 9 words"}],"links":[{"to":number of an explanation from the list above,"how":"what joins them, 2 to 5 words"}],"goal":"what the person is after in the whole conversation, one sentence","now":"where the conversation stands at its end, one sentence"}
+{"title":"2 to 5 words","gist":"what makes the kick clear to somebody who has not followed: how it comes about, and what it means for them. 2 to 4 ordinary sentences, at most 70 words; do not say the kick again","came":[{"k":"done, said, open or you","t":"at most 12 words; for \\"you\\" up to 24","q":"4 to 12 words copied letter for letter from the message, or empty"}],"words":[{"w":"a term exactly as it stands in the message or in your texts","is":"what it means here, at most 12 plain words"}],"offer":[{"a":"an angle that is NOT among your cards","t":"what they would see there about THIS matter, at most 9 words"}],"links":[{"to":number of an explanation from the list above,"how":"what joins them, 2 to 5 words"}],"goal":"what the person is after in the whole conversation, one sentence","now":"where the conversation stands at its end, one sentence"}
 ${bare ? '' : `- "came": 2 to 5 entries, so that nothing in the reply is missed. "done": done and checked by a test, a run or a measurement. "said": the agent claims it, but nothing shows that it was checked. "open": not done, not known, or a risk that stays, also one that you see and the message does not mention. "you": what the message leaves to the person to do or decide, at most 2 entries, a decision whole: what is recommended, the other way out, and its price. No entry repeats the kick or the gist.
 `}- "words": 1 to 5 terms that this person may not know${o.lean === 'recall' ? '; an empty list here, they know the terms' : ''}. "offer": 4 to 6, the most useful first. "links": 0 to 2, only real ones.
 Then ${N} cards, one line each, written for this depth: ${DK_DEPTH[d]}.
-{"a":"angle","h":"the headline","say":"one to three sentences, at most 45 words","q":"4 to 12 words copied letter for letter from the message that this card makes clear, or empty","at":"file and function or line it is about, or empty","block":"form", … what this form holds}
+{"a":"angle","h":"the headline","say":"the explanation, 2 to 5 whole sentences, at most 90 words","q":"4 to 12 words copied letter for letter from the message that this card makes clear, or empty","at":"file and function or line it is about, or empty","block":"form", … what this form holds}
 Then this line:
 {"rule":"what is worth keeping from all this, one sentence of at most 16 words","not":"the wrong conclusion people easily draw here, and what is true instead, at most 26 words; empty when there is none","next":["3 questions of at most 9 words that this person would ask next"]}
 Then the same cards at the two other depths, so that the person can go up and down on any card without waiting. First every card ${DK_DEPTH[rest[0]].split(':')[0]}, then every card ${DK_DEPTH[rest[1]].split(':')[0]}, one line each:
 {"card":its number, counted from 1,"level":"${rest[0]} or ${rest[1]}","h":"headline, when it has to be different","say":"the text at this depth"} and, only when this depth needs another thing to look at, "block" with what it holds. No "run" here.
-${rest.map(x => DK_DEPTH[x] + '.').join('\n')}`;
+${rest.map(x => DK_DEPTH[x] + '.').join('\n')}${o.q ? `
+
+Once more what all of this has to answer, in their own words:
+<<<QUESTION
+${tkSafe(o.q)}
+QUESTION>>>` : ''}`;
 }
 /* one more angle, one card said differently, or the depths that are missing, for a deck that is there */
 function dkMorePrompt(t, n, o, j) {
@@ -156,5 +163,5 @@ ${dkForms()}
 ${dkHow(lang, bare)}
 
 Output: JSON Lines, one object per line, no code fences, nothing else.
-${j.level ? `{"card":its number in the list above,"level":"${j.level}","h":"headline, when it has to be different","say":"the text at this depth, at most 60 words"} and, only when this depth needs another thing to look at, "block" with what it holds. No "run".` : `{"a":"${j.a || (c ? c.a : 'own')}","h":"the headline","say":"one to three sentences, at most 45 words","q":"","at":"","block":"form", … what this form holds}`}`;
+${j.level ? `{"card":its number in the list above,"level":"${j.level}","h":"headline, when it has to be different","say":"the explanation at this depth, whole sentences, at most 90 words"} and, only when this depth needs another thing to look at, "block" with what it holds. No "run".` : `{"a":"${j.a || (c ? c.a : 'own')}","h":"the headline","say":"the explanation, 2 to 5 whole sentences, at most 90 words","q":"","at":"","block":"form", … what this form holds}`}`;
 }
