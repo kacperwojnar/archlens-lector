@@ -234,3 +234,16 @@ def test_the_map_is_served_beside_the_conversation(talk, repo, monkeypatch):
 def test_the_packages_to_install_are_the_ones_archlens_lists():
     names = " ".join(maps.parsers())
     assert "tree-sitter" in names and "mcp" not in names.split()
+
+
+def test_looking_at_a_repository_never_stands_in_the_way_of_a_commit(repo):
+    """Git writes its index again, and locks it, when a file has a new date and the same text."""
+    index, file = repo / ".git" / "index", repo / "same.py"
+    file.write_text("a = 1\n", encoding="utf-8")
+    git(repo, "add", "same.py")
+    git(repo, "commit", "-q", "-m", "same")
+    os.utime(file, (1_700_000_000, 1_700_000_000))
+    before = (index.read_bytes(), index.stat().st_mtime_ns)
+    maps._git(str(repo), "status", "--porcelain")
+    maps._git(str(repo), "diff", "-U3", "HEAD")
+    assert (index.read_bytes(), index.stat().st_mtime_ns) == before
