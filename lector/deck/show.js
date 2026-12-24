@@ -81,10 +81,11 @@ function dkCame(n, j) { if (wo.on && wo.node === n && wo.spot && wo.spot.id === 
 function dkGo(n, id) { const i = dkStops(n).findIndex(s => s.id === id); if (i >= 0) { if (wo.face === 'tree') woFace(false, true); woGo(i); } }
 
 /* ---------- the bar: depth, angles, view ---------- */
+/* Above the cards stands what is needed while reading: how deep. The rest (another way, the angles, slides or a page) waits behind one button */
 function dkBar(n) {
   const bar = $('dkBar'), on = wo.on && wo.face === 'world' && woDeck(n); bar.hidden = !on; if (!on) { bar.dataset.k = ''; return; }
   const st = dkOf(n), list = dkStops(n), s = list[wo.i] || list[0], own = s.c && (s.c.re ? st.cards.find(c => c.id === s.c.re) || s.c : s.c), angles = [...new Set(st.cards.filter(c => !c.re).map(c => c.a))], off = Deck.offers(st.cards, st.offer), jobs = jobsOf(n), gen = genSet.has(n.id), now = s.k === 'card' ? own.a : s.k === 'wait' ? s.job.a : '';
-  const k = JSON.stringify([n.id, dkDepth(), dkView(n), leanOf(n), now, angles, off.map(x => x.a).join(), jobs.map(j => [j.id, j.err, j.got]), gen, cfg.lang]); if (bar.dataset.k === k) return; bar.dataset.k = k;
+  const k = JSON.stringify([n.id, !!cfg.bar, dkDepth(), dkView(n), leanOf(n), now, angles, off.map(x => x.a).join(), jobs.map(j => [j.id, j.err, j.got]), gen, cfg.lang]); if (bar.dataset.k === k) return; bar.dataset.k = k;
   const depth = segEl(Deck.DEPTHS.map(d => [d, dw(d)]), dkDepth(), dkSetDepth, dw('depth')); depth.classList.add('dk-depth'); [...depth.children].forEach((b, i) => { b.title = dw(Deck.DEPTHS[i] + 'T') + ' (↑ ↓)'; });
   const rail = el('div', 'dk-rail'); rail.setAttribute('role', 'group'); rail.setAttribute('aria-label', dw('angles'));
   angles.forEach(a => { const first = st.cards.find(c => c.a === a && !c.re), b = btn(a === 'own' ? short(first.own || dw('own'), 26) : dw(a), () => dkGo(n, first.id), 'dk-a'); b.title = dkAt(first).h; b.setAttribute('aria-pressed', String(a === now)); rail.append(b); });
@@ -92,7 +93,7 @@ function dkBar(n) {
   const free = off.filter(x => !jobs.some(j => j.a === x.a && !j.re)); if (!gen) free.filter((x, i) => x.t || i < 2).slice(0, 3).forEach(x => { const b = btn('+ ' + dw(x.a), () => dkWant({ a: x.a, t: x.t }), 'dk-a add'); b.title = x.t || dw(x.a + '_d'); rail.append(b); });
   const more = btn(gen ? '+' : dw('more'), () => dkMenu(n), 'dk-a add'); more.id = 'dkMore'; more.title = dw('moreT'); more.setAttribute('aria-haspopup', 'true'); more.setAttribute('aria-expanded', 'false'); rail.append(more);
   const see = segEl([['slides', dw('slides')], ['page', dw('page')]], dkView(n), v => { if (dkView(n) === v) return; setCfg('view', v); wo.shown = ''; woPause(); dkShow(n, wo.i, 'view'); woAll(); woBar(); }, dw('view')); see.classList.add('dk-view'); [['slides', '<rect x="1.5" y="1.5" width="16" height="12"/>'], ['page', '<rect x="1.5" y="1" width="16" height="5"/><rect x="1.5" y="9" width="16" height="5"/>']].forEach(([v, x], i) => { const b = see.children[i]; b.title = dw(v) + ': ' + dw(v + 'T'); b.setAttribute('aria-label', dw(v)); b.innerHTML = '<svg viewBox="0 0 19 15" aria-hidden="true">' + x + '</svg>'; });
-  const at = bar.querySelector('.dk-rail'), left = at ? at.scrollLeft : 0, had = document.activeElement && bar.contains(document.activeElement) ? [...bar.querySelectorAll('button')].indexOf(document.activeElement) : -1; const way = btn('', () => dkWays(n), 'dk-way'); way.id = 'dkWay'; way.append(el('b', '', tt('way_' + (leanOf(n) || 'show')))); way.title = dw('way') + ': ' + dw('wayT'); way.setAttribute('aria-label', dw('way') + ': ' + way.textContent); way.setAttribute('aria-haspopup', 'true'); way.setAttribute('aria-expanded', 'false'); bar.replaceChildren(way, depth, rail, see); rail.scrollLeft = left; if (had >= 0) { const b = bar.querySelectorAll('button')[had]; if (b) b.focus({ preventScroll: true }); }
+  const at = bar.querySelector('.dk-rail'), left = at ? at.scrollLeft : 0, had = document.activeElement && bar.contains(document.activeElement) ? [...bar.querySelectorAll('button')].indexOf(document.activeElement) : -1; const way = btn('', () => dkWays(n), 'dk-way'); way.id = 'dkWay'; way.append(el('b', '', tt('way_' + (leanOf(n) || 'show')))); way.title = dw('way') + ': ' + dw('wayT'); way.setAttribute('aria-label', dw('way') + ': ' + way.textContent); way.setAttribute('aria-haspopup', 'true'); way.setAttribute('aria-expanded', 'false'); const tune = btn(dw('tune') + (cfg.bar ? ' ▴' : ' ▾'), () => setCfg('bar', !cfg.bar), 'tk-link dk-tune'); tune.id = 'dkTune'; tune.title = dw('barT'); tune.setAttribute('aria-expanded', String(!!cfg.bar)); bar.replaceChildren(...(cfg.bar ? [way, depth, rail, see] : [depth, el('i')]), tune); rail.scrollLeft = left; if (had >= 0) { const b = bar.querySelectorAll('button')[had]; if (b) b.focus({ preventScroll: true }); }
   const cur = rail.querySelector('[aria-pressed=true]'); if (cur && (cur.offsetLeft < rail.scrollLeft || cur.offsetLeft + cur.offsetWidth > rail.scrollLeft + rail.clientWidth)) rail.scrollLeft = cur.offsetLeft - 30;
 }
 function dkMenu(n) {
@@ -246,10 +247,12 @@ async function dkRun(n, j) {
 
 /* ---------- the choice before somebody asks ---------- */
 let dkTune = false;
-function dkWayPick(after) {
+let dkAlways = false;
+function dkWayPick(after, all) {
   const box = el('div', 'dk-pick'), ways = el('div', 'dk-ways'), tune = btn(dw('tune') + (dkTune ? ' ▴' : ' ▾'), () => { dkTune = !dkTune; after(); }, 'tk-link'); ways.setAttribute('role', 'group'); ways.setAttribute('aria-label', tt('wayH')); tune.title = dw('tuneT'); tune.setAttribute('aria-expanded', String(dkTune));
   /* an answer in place comes first; the ways that always open slides or a story stand behind it, under their own name */
-  WAYS.forEach(w => { const b = btn(tt('way_' + w), () => { dkSetWay(w); if (w === 'own') dkTune = true; after(); const on = document.querySelector('.dk-ways [aria-pressed=true]'); if (on) on.focus({ preventScroll: true }); }, 'dk-a'); b.title = tt('wayD_' + w); b.setAttribute('aria-pressed', String(w === cfg.tell)); if (w === 'show') ways.append(el('i', 'dk-or', tt('wayOr'))); ways.append(b); });
+  const more = all || dkAlways || !nrBrief(); WAYS.filter(w => more || w === 'aim' || w === 'quick').forEach(w => { const b = btn(tt('way_' + w), () => { dkSetWay(w); if (w === 'own') dkTune = true; after(); const on = document.querySelector('.dk-ways [aria-pressed=true]'); if (on) on.focus({ preventScroll: true }); }, 'dk-a'); b.title = tt('wayD_' + w); b.setAttribute('aria-pressed', String(w === cfg.tell)); if (w === 'show') ways.append(el('i', 'dk-or', tt('wayOr'))); ways.append(b); });
+  if (!more) { const b = btn(tt('wayOr').replace(':', '…'), () => { dkAlways = true; after(); }, 'tk-link'); b.setAttribute('aria-expanded', 'false'); ways.append(b); }
   box.append(ways, el('p', '', tt('wayD_' + cfg.tell))); if (!nrBrief()) { box.append(tune); if (dkTune && cfg.tell !== 'world') box.append(dkMixer(after)); } return box;
 }
 function dkMixer(after) {

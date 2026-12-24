@@ -18,6 +18,23 @@ function nrMore() {
 /* an engraving stands beside a name only when it shows that thing; the first one at hand would only be in the way */
 const nrFig = (name, size) => { const a = Press.pick(name, null, 'a'), b = Press.pick(name, null, 'b'), c = Press.pick(name, null, 'c'); return a === b && b === c ? figEl(a, { size }) : null; };
 
+/* the figures of a picture to remember, in the two inks of this conversation */
+const nrArt = (name, size, i) => figEl(name, { size, ...(kolaz() ? { color: tkInks()[i % 2] } : {}) });
+/* "from now on always ...": it is kept, and what it says about the page itself is done at once. Undo brings everything back */
+function nrEver(q) {
+  const a = Aim.read(q); if (!a.always) return null; const s = Aim.norm(q), to = {}, is = r => r.test(s);
+  if (a.size === 'wide' && nrBrief()) to.tell = 'show'; else if (!nrBrief() && is(/krotk|krocej|szybk|zwiezl|short|brief|quick/)) to.tell = 'aim';
+  if (is(/po angielsku|in english/)) to.lang = 'en'; else if (is(/po polsku|in polish/)) to.lang = 'pl'; if (is(/bez glosu|nie czytaj|without (?:a |the )?voice|no voice/)) to.sound = false; Object.keys(to).forEach(k => { if (cfg[k] === to[k]) delete to[k]; });
+  if (!Object.keys(to).length || s.split(' ').length > 6) { const w = Shot.ever(cfg.wish, q); if (w) to.wish = w; } const keys = Object.keys(to); if (!keys.length) return null;
+  const was = Object.fromEntries(keys.map(k => [k, cfg[k]])); keys.forEach(k => setCfg(k, to[k])); return () => { keys.forEach(k => setCfg(k, was[k])); if (view === 'sets') renderSets(); };
+}
+/* marking things on the cards of an explanation, beside its question field */
+let nrMk = null;
+function nrMarker() {
+  if (!nrMk) { nrMk = Shot.marker({ word: k => Shot.word(cfg.lang, k), hosts: () => wo.on && wo.face === 'world' && view === 'chats' ? [$('woStage')] : [], go: q => woAskQ(q) }); $('woAsk').prepend(nrMk.button); $('woAsk').before(nrMk.bar); }
+  nrMk.button.textContent = Shot.word(cfg.lang, 'mark'); nrMk.button.title = Shot.word(cfg.lang, 'mark_t'); nrMk.button.hidden = wo.face !== 'world' || !wo.node || !wo.node.world; if (nrMk.button.hidden && nrMk.on) nrMk.clear();
+}
+
 /* the box of tools in the settings: folded, because the choice is the model's. What is switched off is not even named to it */
 let nrBoxOpen = false;
 function nrBox(after) {
@@ -29,6 +46,7 @@ function nrBox(after) {
 /* does this question belong here? One that asks for the whole matter, for each thing of a kind or for a story opens what is made for that */
 const nrWide = a => ({ tell: a.as === 'world' ? 'world' : 'show', lean: a.as === 'world' ? undefined : a.want === 'remind' ? 'recall' : a.plain ? 'easy' : a.want === 'numbers' ? 'facts' : a.want === 'show' ? 'see' : '' });
 function nrTakes(o) {
+  if (o.want) return true; if (o.q) { const undo = nrEver(o.q); if (undo) note(tt('nrEver'), { run: undo }); }
   if (!nrBrief() || o.tell || o.lean !== undefined || o.again || o.deep || o.swap || o.tree || o.joins || o.parent || wo.on && wo.face === 'tree') return false;
   if (!o.q) return true; if (asksAll(o.q)) return false;
   const a = Aim.read(o.q); if (a.as !== 'world' && (a.size !== 'wide' || cfg.tell !== 'aim')) return true;
@@ -36,7 +54,7 @@ function nrTakes(o) {
 }
 /* A question inside an open explanation. Who reads a card and asks about one thing on it wants that thing, and not more cards */
 function nrInside(q, n) {
-  if (!nrBrief() || wo.face !== 'world' || asksAll(q)) return false; const a = Aim.read(q), d = nrDeck(), x = d && nr.live.get(d.id);
+  const undo = nrEver(q); if (undo) note(tt('nrEver'), { run: undo }); if (!nrBrief() || wo.face !== 'world' || asksAll(q)) return false; const a = Aim.read(q), d = nrDeck(), x = d && nr.live.get(d.id);
   if (a.as === 'world' || a.size === 'wide') { if (x && !d.shut && x.api.card) { x.H.wide({ q, card: x.api.card, as: a.as }); return true; } return false; } nrGo({ q, node: n }); return true;
 }
 
@@ -69,14 +87,14 @@ async function nrKnow(t, d, req) {
   if (x && x.facts === undefined) { x.facts = ''; x.wait = woFacts(o).then(s => { x.facts = s; }, () => {}); } if (x) await Promise.race([x.wait, new Promise(r => setTimeout(r, 1300))]);
   const msg = turn ? tkTell(turn, d.frag ? 3600 : 5600) : '';
   if (d.node) return { talk: tkSafe(title + nrTalk(turn, q) + (turn ? `\n\nThe message that the explanation is about:\n${tkTell(turn, 3000)}` : '')), facts: x && x.facts || '', here: tkSafe(nrCard(wo.on && nrHome(wo.node) === d.node ? wo.node : t.nodes[d.node]) || msg), about: 'They are reading an explanation that was made for them, and asked this about the card that is open. <looking_at> is that card, and a short word in the question points at it.' };
-  return { talk: tkSafe(title + (d.whole ? tkClip(tkContext(null), 8600) : nrTalk(turn, q))), facts: x && x.facts || '', here: tkSafe(d.whole ? '' : d.frag ? `They marked these words:\n«${d.frag}»\n\nin this message:\n${msg}` : msg), about: d.whole ? 'They ask about the whole conversation: what they were after, what is done and has been checked, what is only claimed, what is open, and what waits for them.' : req.q && nrLoose(d, turn) ? 'They typed the question. It may be about any part of the conversation; <looking_at> is only the last message.' : '' };
+  return { talk: tkSafe(title + (d.whole ? tkClip(tkContext(null), 8600) : nrTalk(turn, q))), facts: x && x.facts || '', frag: d.frag || (turn && !req.q ? tkAnswer(turn) : ''), points: d.points || 0, here: tkSafe(d.whole ? '' : d.frag ? `They marked these words:\n«${d.frag}»\n\nin this message:\n${msg}` : msg), about: d.whole ? 'They ask about the whole conversation: what they were after, what is done and has been checked, what is only claimed, what is open, and what waits for them.' : req.q && nrLoose(d, turn) ? 'They typed the question. It may be about any part of the conversation; <looking_at> is only the last message.' : '' };
 }
 
 /* ---------- one answer and its place ---------- */
 function nrMount(t, d) {
   let x = nr.live.get(d.id); if (x) return x; x = { t, d }; nr.live.set(d.id, x); const src = tk.src;
   const fix = () => { const p = providerOf(src); return BE && !provReady(p) ? btn(tt('connect_' + p), () => beginSign(p), 'btn') : null; };
-  const H = x.H = { lang: cfg.lang, more: nrMore(), get off() { return nrOff(); }, fig: nrFig, copy: s => tkCopy(s, tt('copied')), help: fix, material: r => nrKnow(t, d, r), save: () => { if (d.cards.length) saveTree(t, t.rootId); },
+  const H = x.H = { lang: cfg.lang, more: nrMore(), get off() { return nrOff(); }, get wish() { return cfg.wish; }, get memo() { return cfg.memo; }, get adapt() { return cfg.tell === 'aim'; }, always: nrEver, fig: nrFig, art: nrArt, copy: s => tkCopy(s, tt('copied')), help: fix, material: r => nrKnow(t, d, r), save: () => { if (d.cards.length) saveTree(t, t.rootId); },
     run: async (p, o) => { try { const r = await callAI(p, { signal: o.signal, src, kind: 'shot', onWait: w => { if (o.onWait) o.onWait(w.on === 'retry' ? tt('nrRetry') : ''); }, onText: ({ text }) => { if (o.onText) o.onText(text); } }); addUsage(t, r, p); return r.text; } catch (e) { if (o.signal.aborted) { const a = new Error(''); a.name = 'AbortError'; throw a; } throw new Error(why(e)); } },
     wide: r => { x.api.shut(); const n = d.node && t.nodes[d.node], c = r.card, q = Shot.subject(r.q, c && c.q, d.q), at = tk.turns.find(y => y.id === (n ? n.turn : d.turn)) || null, turn = tkTopic() || q && nrLoose(d, at) ? null : at, a = Aim.read(r.q || q), short = Shot.said(c);
       if (n) { const way = r.as === 'world' || n.world && !woEach(n) && tellOf(n) === 'world' ? 'world' : 'show'; woExplain({ q: q || r.q || d.q, parent: n.id, turn, short, ...nrWide({ ...a, as: way === 'world' ? way : '' }) }); return; }
@@ -108,7 +126,7 @@ function nrIn() {
 function nrPlace() {
   const t = tk.tree, box = $('tkTurns'), list = t && t.shots || []; if (!box) return;
   nr.live.forEach((x, id) => { if (x.t !== t) { x.slot.remove(); if (x.li) x.li.remove(); if (!x.api.busy) nrDrop(id); } });
-  nrIn(); list.forEach(d => { if (d.node) return; const a = [...box.children].find(x => x.dataset.id === d.turn); if (!a) return; const x = nrMount(t, d); if (!a.contains(x.slot)) nrPut(a, x); });
+  nrIn(); nrMarker(); list.forEach(d => { if (d.node) return; const a = [...box.children].find(x => x.dataset.id === d.turn); if (!a) return; const x = nrMount(t, d); if (!a.contains(x.slot)) nrPut(a, x); });
   if (nr.focus) { const f = nr.focus; nr.focus = null; if (f.isConnected) f.focus({ preventScroll: true }); }
 }
 /* the answer comes to the eyes: all of it when there is room, else from its beginning */
@@ -126,9 +144,9 @@ function nrGo(o) {
   /* a question typed below goes on in the answer that is before their eyes; the same place asked twice is one answer */
   let d = nrSeen(open) ? open.d : n ? t.shots.find(x => x.node === home) : t.shots.find(x => !x.node && x.turn === turn.id && x.frag === frag && !!x.whole === whole);
   if (d && !o.q && (d.size !== size || whole && d.end !== ts.length)) { nrDrop(d.id); t.shots = t.shots.filter(x => x !== d); d = null; } // the message has gone on since
-  const fresh = !d; if (fresh) { d = { id: 'n' + shortId(), turn: turn.id, node: home, frag, q: o.q || '', whole, ask: !!o.q && !o.turn, size, end: ts.length, at: Date.now(), now: '', shut: false, cards: [] }; t.shots.push(d); while (t.shots.length > NRMOST) { const k = t.shots.findIndex(x => x !== d); nrDrop(t.shots[k].id); t.shots.splice(k, 1); } }
+  const fresh = !d; if (fresh) { d = { id: 'n' + shortId(), turn: turn.id, node: home, frag, points: +o.points || 0, q: o.q || '', whole, ask: !!o.q && !o.turn, size, end: ts.length, at: Date.now(), now: '', shut: false, cards: [] }; t.shots.push(d); while (t.shots.length > NRMOST) { const k = t.shots.findIndex(x => x !== d); nrDrop(t.shots[k].id); t.shots.splice(k, 1); } }
   const i = ts.indexOf(turn); if (!n && i >= 0 && i < tk.low) { tk.low = i; tkPaint(); } const x = nrMount(t, d); nrPlace(); x.follow = !o.self; if (!o.self && !n) { nr.last = d.id; tk.stick = false; }
-  if (fresh || !d.cards.length && !x.api.busy) x.api.ask(whole && !o.q ? { want: 'sum', q: '', key: 'point', bare: false } : Shot.start(o.q)); else { x.api.open(); if (o.q) x.api.type(o.q); }
+  if (fresh || !d.cards.length && !x.api.busy) x.api.ask(o.want ? { want: o.want, q: o.q || '', key: o.q ? 'point' : o.want, bare: !o.q } : whole && !o.q ? { want: 'sum', q: '', key: 'point', bare: false } : Shot.start(o.q)); else { x.api.open(); if (o.want && !o.q) x.api.pick(o.want); else if (o.q) x.api.type(o.q); }
   if (!o.self) { nrSee(x); x.api.root.focus({ preventScroll: true }); } return x;
 }
 /* when it was asked for in the settings: the agent has just finished a longer reply, and its point is there before they have read it */
@@ -139,5 +157,5 @@ function nrSelf() {
 /* what was kept with the conversation, read with care; everything comes back folded */
 const nrKept = l => (Array.isArray(l) ? l : []).map(x => { const d = Shot.tidy(x, nrMore()); return d && d.turn ? { ...d, node: typeof x.node === 'string' ? x.node.slice(0, 40) : '', whole: x.whole === true, ask: x.ask === true, size: +x.size || 0, end: +x.end || 0, shut: true } : null; }).filter(Boolean).slice(-NRMOST);
 const nrDoc = t => (t.shots || []).filter(d => d.cards.length && (!d.node || t.nodes[d.node])).slice(-NRMOST).map(d => ({ ...d, cards: d.cards.slice(-9) }));
-/* keys that work without a click into the answer: 1 to 5 and Esc */
-function nrKey(k) { const d = nrDeck(), x = !wo.on ? nrOn() : d && !d.shut && nr.live.get(d.id); if (!x || !wo.on && !nrSeen(x)) return false; if (k === 'Escape') { x.api.shut(); return true; } if (k >= '1' && k <= String(Shot.TABS.length)) { x.follow = true; x.api.pick(Shot.TABS[k - 1]); return true; } return false; }
+/* keys that work without a click into the answer: 1 to 6 and Esc, which first leaves marking */
+function nrKey(k) { if (k === 'Escape' && nrMk && nrMk.on) { nrMk.clear(); return true; } const d = nrDeck(), x = !wo.on ? nrOn() : d && !d.shut && nr.live.get(d.id); if (!x || !wo.on && !nrSeen(x)) return false; if (k === 'Escape') { x.api.shut(); return true; } if (k >= '1' && k <= String(Shot.TABS.length)) { x.follow = true; x.api.pick(Shot.TABS[k - 1]); return true; } return false; }

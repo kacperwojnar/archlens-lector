@@ -117,6 +117,7 @@ button.pl { padding: 9px 12px; font-size: 15px; } .tab-body > .pl, details > .pl
 #lensSlot .lc { height: 36px; border: 1.5px solid var(--edge); border-radius: 99px; padding: 0 14px; font-size: 14px; font-weight: 500; }
 #lensSlot .lc:hover { background: var(--tint); } #lensSlot .lc.on { background: var(--key); border-color: var(--key); color: var(--key-ink); } #lensSlot .lc { max-width: 300px; }
 #lensSlot .lc-l { gap: 8px; }
+@media (min-width: 901px) { #lensSlot .lc-l { flex-wrap: wrap; height: 36px; overflow: hidden; padding-right: 0; -webkit-mask-image: none; mask-image: none; } } /* as many suggestions as fit, and none cut in the middle of a word */
 .pop { position: absolute; right: 24px; top: calc(100% + 8px); width: min(330px, calc(100vw - 28px)); max-height: calc(100dvh - 100px); overflow: auto; padding: 12px 20px 14px; background: var(--paper); border: 1.5px solid var(--edge); border-radius: var(--round); box-shadow: 0 14px 34px #0003; }
 .pop h3 { margin: 0; font: var(--f-h3); } .pop-h { display: flex; align-items: center; gap: 8px; margin: 0 0 4px -8px; } .pop-h .ib { border-color: transparent; }
 .pop hr { border: 0; border-top: 1px solid var(--border); margin: 8px 0; }

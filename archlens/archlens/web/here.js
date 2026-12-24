@@ -74,7 +74,8 @@ const keyOf = s => s.kind + ':' + (s.kind === 'change' || s.kind === 'none' ? ''
 const print = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return s.length + '.' + h; };
 function make(s, key, sum) {
   const d = { id: 'h' + Date.now().toString(36), q: '', cards: [], now: '', shut: false }, x = { d, key, sum, kind: s.kind, items: new Map(s.items), name: s.label };
-  x.api = Shot.mount(d, { lang: H.lang(), say: { wait: H.tr('Reading the code for the point…'), wide: H.tr('Draw on the map'), wide_t: H.tr('The whole matter, step by step, on the map') }, material: r => material(x, r), run,
+  x.api = Shot.mount(d, { lang: H.lang(), say: { wait: H.tr('Reading the code for the point…'), wide: H.tr('Draw on the map'), wide_t: H.tr('The whole matter, step by step, on the map') }, material: r => material(x, r), run, get wish() { return H.sets().wish; }, get memo() { return H.sets().memo; }, get off() { return H.sets().toolsOff; }, always: q => H.ever(q),
+    art: (f, size, i) => { const e = document.createElement('span'); e.setAttribute('aria-hidden', 'true'); e.innerHTML = `<svg viewBox="0 0 ${size} ${size}" width="100%" height="100%" style="display:block;overflow:visible">${Press.figure(f, size / 2, size / 2, size * .94, { color: Object.values(Press.INK)[[1, 5, 2, 0][i % 4]], res: 1.6 })}</svg>`; return e; },
     copy: s2 => H.copy(s2), help: () => H.help(), wide: r => { const c = r.card; hide(); H.wide(Shot.subject(r.q, c && c.q, d.q) || c && c.key !== 'point' && c.got || '', r.as || '', [...x.items.values()]); }, close: () => { if (!d.cards.length) made.delete(key); hide(); } });
   made.set(key, x); while (made.size > MOST) { const [k, old] = made.entries().next().value; if (old === on) break; old.api.drop(); made.delete(k); } return x;
 }
@@ -86,7 +87,7 @@ function show(x) {
 function hide() { if (!on) return; on = null; box.hidden = true; box.replaceChildren(); H.shown(false); }
 /* asked: with words, or only for the place that is picked */
 function ask(q = '') {
-  const s = H.subject(), a = q ? Aim.read(q) : null; if (a && (a.as || a.size === 'wide' && !Aim.bare(q))) { H.wide(q, a.as, [...s.items.values()]); return; }
+  const s = H.subject(), a = q ? Aim.read(q) : null; if (a && a.always) H.ever(q); if (a && (a.as || a.size === 'wide' && !Aim.bare(q))) { H.wide(q, a.as, [...s.items.values()]); return; }
   const key = keyOf(s), sum = print(s.items.size ? H.pack(s.items, ROOM) : 'none'); let x = made.get(key);
   if (x && x.sum !== sum && (x !== on || !q)) { x.api.drop(); made.delete(key); x = null; } // the code there is not the same any more
   if (!x) { x = make(s, key, sum); x.d.q = q; show(x); x.api.ask(Shot.start(q)); } else { if (x !== on) show(x); if (q) x.api.type(q); else x.api.open(); }

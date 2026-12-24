@@ -29,6 +29,8 @@ WISHES = [  # typed as people type: without accents, with a letter wrong
     ("bez przykładów, powiedz czemu", "why", False, "shot"), ("która opcja lepsza", "choose", False, "shot"), ("ile to kosztuje", "numbers", False, "shot"), ("kto może zatwierdzić fakturę", "rules", False, "shot"),
     ("explain in depth how the cache works", "how", False, "wide"), ("ELI5", "", True, ""), ("what does this error mean", "error", False, "shot"), ("how do I run it", "do", False, "shot"), ("pokaż różnicę", "diff", False, "shot"),
     ("przypomnij mi SOLID przed rozmową kwalifikacyjną", "remind", False, "shot"), ("w tabeli", "diff", False, "shot"), ("Popraw to w kodzie.", "", False, ""), ("justify the text", "", False, ""), ("sprawdź mnie", "check", False, "shot"),
+    ("zapamietaj mi to", "keep", False, "shot"), ("daj mi mnemotechnike na te porty", "keep", False, "shot"), ("help me remember this", "keep", False, "shot"),
+    ("Wyjaśnij razem: «daj przykład» · «dlaczego»", "", False, ""),
 ]
 
 
@@ -47,6 +49,44 @@ def test_a_wish_about_the_form_is_about_what_is_on_the_screen():
 def test_a_long_paste_is_a_matter_and_not_an_order():
     middle = "daj przykład porównaj narysuj "
     assert in_node("console.log(JSON.stringify(Aim.read(%s)));" % json.dumps("słowo " * 40 + middle + "słowo " * 40, ensure_ascii=False))["want"] == ""
+
+
+EDGE = """Handle edge cases
+Typowe: pusta lista, null, pusty string;
+jeden element;
+duplikaty;
+liczby ujemne, zero, bardzo duże wartości;
+brak rozwiązania;
+już posortowane albo odwrotnie posortowane dane;
+cykl w grafie, drzewo z jednym węzłem."""
+
+
+def test_a_passage_to_be_pictured_is_one_to_be_remembered():
+    """"Picture this" with the text behind it is not a question about how something works; "draw it" alone still is a drawing."""
+    texts = ["zobrazuj mi to na jednym slajdzie: " + EDGE, "Visualise this for me: " + EDGE, "zobrazuj to", "narysuj, jak idzie zwrot"]
+    assert [r["want"] for r in in_node("console.log(JSON.stringify(%s.map(x => Aim.read(x))));" % json.dumps(texts, ensure_ascii=False))] == ["keep", "keep", "show", "show"]
+
+
+@pytest.mark.parametrize("text, always", [
+    ("od teraz zawsze dawaj przykłady w Pythonie", True), ("tłumacz mi zawsze krótko", True), ("nigdy nie używaj metafor", True), ("from now on explain in short", True), ("od teraz po angielsku", True),
+    ("dlaczego worker zawsze czeka", False), ("czy od teraz mail idzie przez kolejkę?", False), ("why does it always show an error", False), ("ten test nigdy nie przechodzi", False), ("daj przykład", False),
+])
+def test_an_order_for_every_time_is_told_from_a_question_with_always_in_it(text, always):
+    assert in_node("console.log(JSON.stringify(Aim.read(%s)));" % json.dumps(text, ensure_ascii=False))["always"] is always
+
+
+def test_wishes_for_every_time_are_joined_and_do_not_grow_for_ever():
+    got = in_node("""const a = Shot.ever('', 'od teraz krótko'), b = Shot.ever(a, 'Zawsze przykład w Pythonie.'), c = Shot.ever(b, 'OD TERAZ KRÓTKO'); let d = b; for (let i = 0; i < 40; i++) d = Shot.ever(d, 'zawsze pamiętaj o rzeczy numer ' + i);
+        console.log(JSON.stringify([a, b, c, d]));""")
+    assert got[:3] == ["od teraz krótko.", "od teraz krótko. Zawsze przykład w Pythonie.", ""]
+    assert len(got[3]) <= 600 and got[3].endswith("numer 39.") and got[3].startswith("zawsze")
+
+
+def test_what_they_go_on_to_three_times_out_of_four_comes_at_once():
+    seen = lambda *k: in_node("console.log(JSON.stringify(Shot.habit(%s)));" % json.dumps([{"id": str(i), "k": x} for i, x in enumerate(k)]))
+    assert [seen("example", "example", "", "example"), seen("example", "", "example", ""), seen("why", "example", "example", "example"), seen("keep", "keep", "keep", "keep"), seen()] == ["example", "", "example", "", ""]
+    first, asked = in_node("""const o = { lang: 'pl', here: 'x', want: '', habit: 'example' }; console.log(JSON.stringify([Shot.prompt(o), Shot.prompt({ ...o, q: 'dlaczego?' })]));""")
+    assert "asked for an example nearly every time" in first and "nearly every time" not in asked
 
 
 # ---------- the box of tools ----------
@@ -86,6 +126,29 @@ def test_a_wish_for_an_example_is_only_given_tools_that_give_one():
         names = in_node(f"console.log(JSON.stringify([Kit.serve('{want}', {{}}, []), Kit.serve('{want}', {{}}, []).filter(n => '{want}' && !Kit.TOOLS[n].for.includes('{want}'))]));")
         assert len(names[0]) >= 3 and not names[1]
     assert "code" not in in_node("console.log(JSON.stringify(Kit.serve('example', {}, ['code'])));")  # switched off in the settings
+
+
+def test_a_word_to_remember_by_has_to_spell_the_things():
+    """The letters are checked and not believed: a word that does not fit would be learned wrong."""
+    item = lambda *names: [{"n": n, "f": "door", "t": "x"} for n in names]
+    solid = {"tool": "memo", "by": "word", "word": "SOLID", "items": item("Single responsibility", "Open/closed", "Liskov", "Interface", "Dependency")}
+    phrase = {"tool": "memo", "by": "word", "word": "Łoś idzie nad staw", "items": item("łącze", "IP", "nagłówek", "sesja")}
+    wrong = {**solid, "word": "SOLAR"}
+    groups = {"tool": "memo", "by": "groups", "items": [{"n": "a", "g": "x"}, {"n": "b", "g": "y"}, {"n": "c", "g": "x"}]}
+    a, b, c, d, e = clean(solid, phrase, wrong, groups, {**groups, "items": item("a", "b")})
+    assert [x["by"] for x in (a, b, c, d, e)] == ["word", "word", "scene", "groups", "scene"] and c["word"] == ""
+    assert [x["n"] for x in d["items"]] == ["a", "c", "b"]
+
+
+def test_a_picture_to_remember_is_drawn_only_for_who_wants_one():
+    everything, wanted, off = in_node("console.log(JSON.stringify([Kit.serve(''), Kit.serve('keep'), Shot.prompt({ lang: 'pl', here: 'x', want: 'keep', points: 7, memo: 'places' })]));")
+    assert "memo" not in everything and wanted == ["memo"]
+    assert "exactly 7 items" in off and '"by":"places" best' in off and "FIGURES: " in off
+
+
+def test_the_points_of_a_passage_are_counted():
+    texts = [EDGE, "- a\n- b\n- c", "1. a\n2. b", "Wyjaśnij: «a» · «b»", "tylko jedno zdanie; i drugie", "nic do liczenia"]
+    assert in_node("console.log(JSON.stringify(%s.map(x => Shot.points(x))));" % json.dumps(texts, ensure_ascii=False)) == [7, 3, 2, 2, 0, 0]
 
 
 def test_nothing_that_a_model_wrote_is_read_as_markup():

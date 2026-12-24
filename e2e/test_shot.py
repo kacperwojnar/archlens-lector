@@ -132,10 +132,10 @@ def test_a_topic_without_a_conversation_gets_its_answer_too(apps, visit):
 def test_the_settings_say_which_tools_there_are_and_a_tool_can_be_left_out(apps, visit):
     page = talk(apps, visit)
     page.locator("#setsB").click()
-    expect(page.get_by_role("heading", name="Narzędzia: 45")).to_be_visible()
-    page.locator(".st-row", has_text="Narzędzia: 45").get_by_role("button", name="Szczegóły").click()
+    expect(page.get_by_role("heading", name="Narzędzia: 46")).to_be_visible()
+    page.locator(".st-row", has_text="Narzędzia: 46").get_by_role("button", name="Szczegóły").click()
     page.get_by_role("button", name="Droga i miejsce awarii").click()
-    expect(page.get_by_role("heading", name="Narzędzia: 44")).to_be_visible()
+    expect(page.get_by_role("heading", name="Narzędzia: 45")).to_be_visible()
     expect(page.get_by_role("switch", name="Sedno bez pytania")).to_have_attribute("aria-checked", "false")  # it uses the plan, so it waits for a decision
     page.keyboard.press("Escape")
     page.locator("#tkList .tk-row").filter(has_text="Dlaczego zwrot").first.click()
@@ -143,6 +143,100 @@ def test_the_settings_say_which_tools_there_are_and_a_tool_can_be_left_out(apps,
     shot = explain(page)
     expect(shot.locator("h3")).to_be_visible()
     assert '- "path"' not in asked[0] and '- "chain"' in asked[0]
+
+
+SELECT = """words => { const all = [...document.querySelectorAll('#tkTurns [data-ans] p')], p = all.find(e => e.textContent.includes(words)), r = document.createRange(); r.selectNodeContents(p); p.scrollIntoView({ block: 'center' });
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r); }"""
+
+
+@pytest.mark.parametrize("wide, high", [(1440, 900), (390, 844)])
+def test_a_passage_becomes_one_picture_and_the_names_can_be_covered(apps, visit, wide, high):
+    page = talk(apps, visit, wide, high)
+    asked = told(page)
+    page.evaluate(SELECT, "Zapisz go przed wysłaniem")
+    page.locator("#tkPopKeep").click()
+    picture = page.locator("#tkTurns .kt-memo")
+    expect(picture.locator(".m")).to_have_count(3)
+    expect(picture.locator(".word")).to_have_count(0)  # KOT does not spell these three, so nobody has to learn it
+    expect(picture.locator(".f").nth(2).locator(".fg")).to_have_count(2)  # two doors, because the point is that there is a second one
+    assert len(asked) == 1 and "KEEP IT IN THE HEAD" in asked[0] and "They marked these words" in asked[0] and "FIGURES: " in asked[0]
+    page.get_by_role("button", name="Zakryj nazwy").click()
+    expect(picture.locator(".n").first).to_be_hidden()
+    for i in range(3):
+        picture.locator(".m").nth(i).click()
+    expect(page.locator("#tkTurns .kt-walk")).to_contain_text("Masz wszystkie.")
+    assert len(asked) == 1 and page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+def test_a_pasted_list_is_no_code_and_can_be_remembered_at_once(apps, visit):
+    page = visit(apps.lector + "/", 1440, 900, storage=CFG)
+    asked = told(page)
+    page.keyboard.press("n")
+    page.locator("#nwIn").fill("Typowe przypadki brzegowe:\npusta lista, null, pusty string;\njeden element;\nduplikaty.")
+    expect(page.locator("#nwKind")).not_to_contain_text("Kod")
+    page.locator("#nwKeep").click()
+    expect(page.locator("#tkTurns .kt-memo")).to_be_visible()
+    assert "exactly 3 items" in asked[0]
+
+
+def test_several_things_are_marked_and_explained_together(apps, visit):
+    page = talk(apps, visit)
+    asked = told(page)
+    shot = explain(page)
+    expect(shot.locator(".kt-path")).to_be_visible()
+    shot.get_by_role("button", name="Zaznacz").click()
+    shot.locator(".kt-path li").nth(0).click()
+    shot.locator(".kt-path li").nth(2).click()
+    marks = shot.locator(".sx-marks")
+    expect(marks.locator(".sx-tab")).to_have_count(4)  # the two things, and what can be done with them
+    expect(marks).to_be_in_viewport()
+    page.keyboard.press("Escape")  # leaves marking, and not the answer
+    expect(marks).to_be_hidden()
+    expect(shot.locator("h3")).to_be_visible()
+    shot.locator(".kt-path li").nth(0).click(modifiers=["Control"])  # the same without the button
+    shot.locator("h3").click()
+    shot.locator(".sx-ask input").fill("dlaczego?")
+    shot.locator(".sx-ask input").press("Enter")
+    expect(shot.locator(".kt-chain")).to_be_visible()
+    assert len(asked) == 2 and "dlaczego? (chodzi o: «sklep" in asked[1] and "» · «Bramka pamięta numer" in asked[1] and "they marked on their screen" in asked[1]
+
+
+def test_things_on_a_card_are_asked_about_without_leaving_it(apps, visit):
+    page = talk(apps, visit)
+    page.locator("#tkQ").fill("wytłumacz dokładnie, jak idzie zwrot")
+    page.locator("#tkQ").press("Enter")
+    toc = page.locator("#woStage .dk-toc li")
+    expect(toc.first).to_be_visible()
+    asked = told(page)
+    page.locator("#woAsk").get_by_role("button", name="Zaznacz").click()
+    toc.nth(0).click()
+    expect(page.locator("#woCount")).to_have_text("1 z 6")  # it marks, and does not turn the page
+    page.locator(".wo-foot > .sx-marks").get_by_role("button", name="Wytłumacz razem").click()
+    near = page.locator("#woNear .sx")
+    expect(near.locator("h3")).to_be_visible()
+    assert len(asked) == 1 and asked[0].startswith("SHOT") and "Wyjaśnij razem: «" in asked[0] and "reading an explanation that was made for them" in asked[0]
+    page.keyboard.press("Escape")
+    expect(near.locator(".sx-fold")).to_be_visible()
+    expect(toc.first).to_be_visible()
+
+
+def test_an_order_for_every_time_is_kept_and_can_be_taken_back(apps, visit):
+    page = talk(apps, visit)
+    asked = told(page)
+    page.locator("#tkQ").fill("od teraz zawsze dawaj przykłady w Pythonie")
+    page.locator("#tkQ").press("Enter")
+    expect(page.locator("#toast")).to_contain_text("od teraz tak tłumaczę")
+    shot = page.locator("#tkTurns .sx")
+    expect(shot.locator(".kt-io")).to_be_visible()
+    shot.locator(".sx-ask input").fill("a po restarcie?")
+    shot.locator(".sx-ask input").press("Enter")
+    expect(shot.locator(".kt-path")).to_be_visible()
+    assert "always want" in asked[1] and "od teraz zawsze dawaj przykłady w Pythonie." in asked[1]
+    page.locator("#toast").get_by_role("button", name="Cofnij").click()
+    shot.locator(".sx-ask input").fill("a dwa serwery?")
+    shot.locator(".sx-ask input").press("Enter")
+    page.wait_for_timeout(300)
+    assert len(asked) == 3 and "always want" not in asked[2]
 
 
 @pytest.mark.parametrize("on, long", [(True, True), (True, False), (False, True)])
@@ -229,6 +323,21 @@ def test_the_whole_change_is_one_click_and_a_question_is_answered_here(apps, vis
     say.locator("input").press("Enter")
     expect(say.locator(".kt-chain")).to_be_visible()
     assert "THE REASON" in asked[1] and page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+def test_marking_and_remembering_work_beside_the_map_too(apps, visit):
+    page = the_map(apps, visit)
+    asked = told(page, "/api/shot")
+    page.locator("#askSend").click()
+    say = page.locator("#say")
+    expect(say.locator(".kt-path")).to_be_visible()
+    say.get_by_role("button", name="Zaznacz").click()
+    say.locator(".kt-path li").nth(0).click()
+    say.locator(".kt-path li").nth(1).click()
+    say.locator(".sx-marks").get_by_role("button", name="Zapamiętaj").click()
+    expect(say.locator(".kt-memo svg image").first).to_be_attached()  # the same engravings as in Lector
+    expect(say.locator(".kt-memo .m")).to_have_count(3)
+    assert "KEEP IT IN THE HEAD" in asked[1] and "Zapamiętaj (chodzi o: «sklep" in asked[1]
 
 
 def test_who_wants_the_whole_matter_gets_a_drawing_on_the_map(apps, visit):

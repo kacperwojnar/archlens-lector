@@ -147,6 +147,7 @@ def test_a_card_answers_and_the_answer_stands_right_behind_it(apps, visit):
     assert len(asked) == 1 and "want an example" in asked[0] and 'They stand on card 2, "Bramka pyta' in asked[0]
     page.keyboard.press("ArrowLeft")
     expect(sheet.locator("h2")).to_have_text("Bramka pyta sama siebie, zanim zapyta bank")
+    page.locator("#dkTune").click()  # the angles stand behind one button
     page.locator("#dkBar").get_by_role("button", name="Pułapki").click()  # an angle that nobody has written yet
     expect(sheet.locator("h2")).to_have_text("Zamówienie 1042 wraca po pięciu sekundach")
     expect(page.locator("#woCount")).to_have_text("7 z 8")
@@ -215,6 +216,7 @@ def test_a_question_that_does_not_run_in_time_gets_the_forms_it_needs(apps, visi
     expect(sheet.locator("h2")).to_have_text("Co ma przetrwać restart, musi leżeć na dysku.")
     expect(page.locator("#woNextB")).to_be_disabled()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.locator("#dkTune").click()
     if wide < 500:
         page.locator(".dk-view button").last.evaluate("e => e.click()")
     else:
@@ -284,6 +286,7 @@ def test_a_typed_topic_is_explained_in_the_way_picked_beforehand(apps, visit, wi
     sheet = page.locator("#woStage .wo-sc.dk")
     expect(sheet.locator(".dk-toc li")).to_have_count(2)  # a comparison with one side is not drawn
     expect(sheet.locator(".sh-came")).to_have_count(0)  # nobody replied, so there is nothing to sort
+    page.locator("#dkTune").click()
     expect(page.locator("#dkWay")).to_contain_text("Prosto")
     card(page, "Ta sama wypłata")
     expect(sheet.locator(".bk-pair figure")).to_have_count(2)

@@ -2279,7 +2279,7 @@ async function answerHere() {
 }
 function mountHere() {
   Here.mount({ box: $('#say'), tr, said, subject: () => { const s = subject(), list = [...s.items.values()]; return { ...s, label: s.name || (list.length ? list.slice(0, 3).map(pickLabel).join(', ') + (list.length > 3 ? ' +' + (list.length - 3) : '') : S.model.meta.repo) }; },
-    ix: () => S.ix, state: () => ({ model: S.model, ix: S.ix }), scope: () => S.scope || {}, lang: () => Words.lang, provider, tier: () => (Sets.quality === 'best' ? 'best' : 'standard'),
+    ix: () => S.ix, state: () => ({ model: S.model, ix: S.ix }), scope: () => S.scope || {}, lang: () => Words.lang, provider, sets: () => Sets, ever: keepWish, tier: () => (Sets.quality === 'best' ? 'best' : 'standard'),
     pack: (items, most) => buildPack('', items, most).replace(/^\/\/ Question:[^\n]*\n/, ''),
     go: id => { if (S.ix.members.has(id)) selectMember(id, { center: S.view === 'map' }); else if (S.ix.types.has(id)) selectType(id, { center: S.view === 'map' }); },
     copy: text => { if (navigator.clipboard) navigator.clipboard.writeText(text); toast(tr('Copied.'), '', 1500); },
@@ -2669,7 +2669,7 @@ async function relang() {
 
 // ---------------------------------------------------------------------------------------------------------
 // settings: the ones both apps share lie in one file on this computer, so what is chosen here holds in Lector too
-const Sets = { plan: 'talk', quality: 'auto', cfg: null };
+const Sets = { plan: 'talk', quality: 'auto', memo: 'auto', wish: '', toolsOff: [], cfg: null };
 const LOOKS = [['kolaz', 'Collage'], ['grafit', 'Night'], ['current', 'AR glasses']];
 const PLANS = { talk: 'Claude explains the map. If only Cursor is connected, Cursor does.', claude: 'Claude explains everything.', cursor: 'Cursor explains everything.' };
 const QUALITY = { fast: 'Drawings come sooner and are simpler.', auto: 'The model fits the question: a stronger one draws the map, a quick one answers short questions in Lector.', best: 'The strongest model every time. It takes longer.' };
@@ -2678,6 +2678,7 @@ const provider = () => (Sets.plan !== 'talk' ? Sets.plan : !planReady('claude') 
 async function useSets(got) {
   if (['talk', 'claude', 'cursor'].includes(got.plan)) Sets.plan = got.plan;
   if (['fast', 'auto', 'best'].includes(got.quality)) Sets.quality = got.quality;
+  for (const k of ['memo', 'wish', 'toolsOff']) if (k in got) Sets[k] = got[k];
   if (got.look && got.look !== lookNow()) await chooseLook(got.look);
   if (got.lang && got.lang !== Words.lang) await Board.setLang(got.lang);
   if ($('#sets').open) renderSets();
@@ -2694,6 +2695,11 @@ async function putSet(key, value) {
     if (!r.ok) throw new Error((await r.json()).error || r.statusText);
   } catch (err) { setsNote(tr('The setting could not be saved: {0}', err.message)); }
 }
+/* "from now on always ..." in a question: kept for both apps, and one click takes it back */
+function keepWish(q) {
+  const was = Sets.wish, now = Shot.ever(was, q); if (!now) return null;
+  const undo = () => putSet('wish', was); putSet('wish', now); toast(tr('Noted, from now on I explain like this.'), '', 9000, null, { text: tr('Undo'), run: undo }); return undo;
+}
 const setsNote = text => { Sets.note = text; if ($('#sets').open) renderSets(); };
 function openSets(note = '') { Sets.note = note; renderSets(); if (!$('#sets').open) $('#sets').showModal(); openRail(false); if (SERVER) refreshCfg(); }
 function renderSets() {
@@ -2707,6 +2713,7 @@ function renderSets() {
     ${row('Look', '', segment('look', 'Look', looks, lookNow()))}
     ${SERVER ? row('Whose plan', tr(PLANS[Sets.plan]), segment('plan', 'Whose plan', [['talk', 'Same as the conversation'], ['claude', 'Claude'], ['cursor', 'Cursor']], Sets.plan))
       + row('Quality', provider() === 'cursor' ? tr('Cursor answers with its own model: {0}.', ((Sets.cfg && Sets.cfg.providers && Sets.cfg.providers.cursor) || {}).label || 'Cursor') : tr(QUALITY[Sets.quality]), segment('quality', 'Quality', [['fast', 'Faster'], ['auto', 'Choose for me'], ['best', 'More precise']], Sets.quality))
+      + row('Always keep in mind', '', `<input class="line" id="setWish" data-act="wish" maxlength="600" value="${esc(Sets.wish)}" placeholder="${esc(tr('e.g. Examples in Python'))}" aria-label="${esc(tr('Always keep in mind'))}">`)
       + row('Accounts', '', `<div class="accs">${account('claude')}${account('cursor')}</div>`) + signBox(typed)
       + (Fresh.state() ? row('Version', Fresh.text(), Fresh.button() ? `<button type="button" class="pill sm k" data-act="fresh">${esc(Fresh.button())}</button>` : '') : '')
       + `<footer><p>${esc(tr('These settings are shared with Lector.'))}</p><button type="button" class="pill sm" data-act="lector">${esc(tr('All settings in Lector'))}</button></footer>` : ''}`;
@@ -2730,6 +2737,7 @@ function wireSets() {
     else if (act === 'sign') startSignIn(p);
     else if (act === 'fresh') Fresh.act();
   });
+  box.addEventListener('change', ev => { if (ev.target.id === 'setWish') putSet('wish', ev.target.value.trim()); });
   box.addEventListener('submit', ev => { ev.preventDefault(); const code = $('#signCode').value.trim(); if (code) { postJson('api/login', { provider: Sign.on, code }).catch(err => setsNote(err.message)); $('#signCode').value = ''; } });
 }
 const postJson = (path, body) => fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.error || r.statusText); return d; });
@@ -2828,6 +2836,7 @@ function renderProjects() {
   box.value = projects.here; box.title = projects.here;
   $('#projectPath').hidden = true;
   $('#projectFirst').setAttribute('aria-checked', String(projects.isDefault));
+  $('#projectFirst').parentNode.hidden = projects.projects.length + projects.beside.length < 2; // with one project there is nothing to put first
   $('#projectBar').hidden = false; $('#repoName').hidden = true;
 }
 async function openProject(folder) {
