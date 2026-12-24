@@ -8,6 +8,7 @@ from archlens import signin, usage
 def test_cursor_answer_uses_the_pinned_model(tmp_path, monkeypatch):
     fake = Path(__file__).with_name("fake_agent.py")
     monkeypatch.setenv("ARCHLENS_CURSOR_AGENT", str(fake))
+    monkeypatch.setenv("FAKE_ARGV", str(tmp_path / "argv.json"))
     monkeypatch.setenv("ARCHLENS_USAGE", str(tmp_path / "usage.json"))
     monkeypatch.setattr(usage, "USAGE_PATH", tmp_path / "usage.json")
     signin.clear_status()
@@ -18,7 +19,7 @@ def test_cursor_answer_uses_the_pinned_model(tmp_path, monkeypatch):
 
     text = usage.complete("cursor", "What changed?")
     assert text == "The cancel flow is the change."
-    argv = json.loads(Path(__file__).with_name("fake_agent_argv.json").read_text(encoding="utf-8"))
+    argv = json.loads((tmp_path / "argv.json").read_text(encoding="utf-8"))
     assert argv[argv.index("--model") + 1] == "grok-4.7[context=256k,effort=low,fast=false]"
     assert argv[argv.index("--mode") + 1] == "ask"
     view = usage.usage_view("cursor")

@@ -6,18 +6,22 @@ import os
 import sys
 from pathlib import Path
 
-LOG = Path(__file__).with_name("fake_agent_argv.json")
+
+def keep(args: list[str]) -> None:
+    """What it was asked with, for the test that wants to know. Tests run side by side, so each one names a file of its own."""
+    if os.environ.get("FAKE_ARGV"):
+        Path(os.environ["FAKE_ARGV"]).write_text(json.dumps(args), encoding="utf-8")
 
 
 def main() -> None:
     args = sys.argv[1:]
-    LOG.write_text(json.dumps(args), encoding="utf-8")
     if args[:1] == ["status"]:
         print("Logged in as test")
         return
     if args[:1] == ["login"]:
         print("Open https://cursor.com/login-test", flush=True)
         return
+    keep(args)
     models = os.environ.get("FAKE_CURSOR_MODELS")
     if models is not None:  # like the real one: it knows its models by names of its own, and names them when it refuses
         asked = args[args.index("--model") + 1]

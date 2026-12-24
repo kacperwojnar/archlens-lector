@@ -26,6 +26,7 @@ def use_claude(monkeypatch, program):
 def server(tmp_path, monkeypatch):
     fake = Path(__file__).with_name("fake_agent.py")
     monkeypatch.setenv("LECTOR_CURSOR_AGENT", str(fake))
+    monkeypatch.setenv("FAKE_ARGV", str(tmp_path / "argv.json"))
     monkeypatch.setenv("LECTOR_USAGE", str(tmp_path / "usage.json"))
     monkeypatch.setattr(serve, "USAGE_PATH", tmp_path / "usage.json")
     use_claude(monkeypatch, None)
@@ -174,7 +175,7 @@ def test_config_pins_cursor_model(server):
     assert cursor["label"] == "Grok 4.7 · Low · 256k"
 
 
-def test_cursor_generate_streams_text_and_records_usage(server):
+def test_cursor_generate_streams_text_and_records_usage(server, tmp_path):
     status, body = post(server, "/api/generate", {"prompt": "Say hello", "provider": "cursor"})
     assert status == 200
     assert "Hello from Cursor" in body
@@ -186,7 +187,7 @@ def test_cursor_generate_streams_text_and_records_usage(server):
     assert usage["outputTokens"] == 4
     assert usage["model"] == "Grok 4.7 · Low · 256k"
 
-    argv = json.loads(Path(__file__).with_name("fake_agent_argv.json").read_text(encoding="utf-8"))
+    argv = json.loads((tmp_path / "argv.json").read_text(encoding="utf-8"))
     assert argv[argv.index("--model") + 1] == "grok-4.7[context=256k,effort=low,fast=false]"
     assert "--mode" in argv and argv[argv.index("--mode") + 1] == "ask"
 
@@ -261,12 +262,12 @@ def test_claude_cli_generate_uses_the_signed_in_plan(server, tmp_path, monkeypat
     assert usage["inputTokens"] == 5
     assert usage["outputTokens"] == 3
     assert usage["cost"] == 0
-    argv = json.loads(Path(__file__).with_name("fake_claude_argv.json").read_text(encoding="utf-8"))
+    argv = json.loads((tmp_path / "argv.json").read_text(encoding="utf-8"))
     assert argv[argv.index("--model") + 1] == serve.CLAUDE_QUICK
     assert argv[argv.index("--tools") + 1] == ""
     # the working model asks for the best model, without long thinking first
     status, body = post(server, "/api/generate", {"prompt": "Show it", "provider": "claude", "tier": "clear"})
-    argv = json.loads(Path(__file__).with_name("fake_claude_argv.json").read_text(encoding="utf-8"))
+    argv = json.loads((tmp_path / "argv.json").read_text(encoding="utf-8"))
     assert status == 200 and argv[argv.index("--model") + 1] == serve.CLAUDE_BEST and argv[argv.index("--effort") + 1] == "low"
 
 
