@@ -470,7 +470,8 @@ def test_a_scene_of_the_world_is_drawn_and_its_moving_picture_stays_one_click_aw
     page.keyboard.press("ArrowRight")
     pic = page.locator("#woStage .wo-pic").last
     expect(pic.locator(".wd svg text").first).to_be_visible()
-    assert asked[0].startswith("SKETCH") and "Garderoba przed premierą" in asked[0] and "stands for" in asked[0]
+    drawn = [x for x in asked if x.startswith("SKETCH")]  # a slow computer may still have sent the question for the World itself
+    assert drawn and all("Garderoba przed premierą" in x and "stands for" in x for x in drawn)
     expect(pic.locator(".wo-play")).to_be_hidden()
     pic.get_by_role("button", name="Ruchomy obrazek").click()
     expect(pic.locator(".wo-play")).to_be_visible()

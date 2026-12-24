@@ -5,6 +5,7 @@ import json
 import os
 import sys
 import threading
+import time
 import urllib.request
 
 
@@ -44,6 +45,16 @@ def main() -> None:
             fh.write("\n".join(rest))
         say({"type": "result", "is_error": True, "result": first})
         return
+    if "--mcp-config" not in args:  # without tools: the drawing is the answer
+        drawing = {"title": "Cancelling", "nodes": [{"id": "a", "label": "Cancel", "kind": "step", "at": ["InvoiceService.Cancel"]}, {"id": "b", "label": "InvoiceCancelled", "kind": "event", "at": ["InvoiceCancelled"]}],
+                   "edges": [], "steps": [{"h": "Announced", "say": "Everyone is told.", "r": "Publish", "show": ["a", "b"]}]}
+        text = json.dumps(drawing)
+        for part in (text[: text.index('"edges"')], text[text.index('"edges"'):]):
+            say({"type": "stream_event", "event": {"type": "content_block_delta", "delta": {"type": "text_delta", "text": part}}})
+        say({"type": "result", "is_error": False, "result": text, "usage": {"input_tokens": 3, "output_tokens": 2}})
+        return
+    if os.environ.get("FAKE_ARTIST_SILENT"):  # it waits for tools that never come
+        time.sleep(60)
     with open(args[args.index("--mcp-config") + 1], encoding="utf-8") as fh:
         url = json.load(fh)["mcpServers"]["archlens"]["url"]
     if os.environ.get("FAKE_ARTIST_LOG"):

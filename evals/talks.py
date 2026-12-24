@@ -95,6 +95,14 @@ ASK += [
     {"id": "w-karty-indeks", "way": "cards", "talk": "raport", "q": "jak ten indeks przyspiesza raport", "must": ["czyta tylko jednego klienta i jeden miesiąc", "48 s i 0,9 s"]},
 ]
 
+# beside the map of the invented shop
+ASK += [
+    {"id": "m-zmiana", "map": True, "talk": "", "q": "", "must": ["co zmiana daje aplikacji: zwrot idzie raz", "numery są tylko w pamięci"]},
+    {"id": "m-klasa", "map": True, "talk": "", "pick": "OrderService", "q": "", "must": ["do czego ta klasa służy w sklepie", "z czym współpracuje"]},
+    {"id": "m-pytanie", "map": True, "talk": "", "pick": "PaymentGateway", "q": "co sie stanie jak dwa zwroty przyjda naraz", "must": ["co zrobi self.done przy tym samym numerze", "czy to bezpieczne w dwóch procesach"]},
+    {"id": "m-rysuj", "map": True, "draw": True, "talk": "", "q": "narysuj na mapie jak idzie zwrot pieniędzy", "must": ["droga zwrotu przez klasy po kolei"]},
+]
+
 # lessons from the beginning: from a message, from marked words, from a topic that is typed without any conversation
 LEARN = [
     {"id": "l-outbox", "talk": "faktury", "q": "", "must": ["zdarzenie i faktura zapisane w jednej transakcji", "osobny proces wysyła później", "bez tego: faktura jest, zdarzenia nie ma", "może wysłać dwa razy, więc odbiorca pamięta, co już obsłużył"]},

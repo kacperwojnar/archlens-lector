@@ -72,12 +72,12 @@ class Page:
             self.page.locator("#tkTurns .tk-a").nth(len(talks.TALKS[talk][1]) - 1).wait_for()
 
     def begun(self, r):
-        if r.url.endswith("/api/generate"):
+        if r.url.endswith(("/api/generate", "/api/shot")):
             self.open += 1
             self.said.append({"tier": json.loads(r.post_data).get("tier"), "prompt": json.loads(r.post_data)["prompt"]})
 
     def done(self, r):
-        if r.url.endswith("/api/generate"):
+        if r.url.endswith(("/api/generate", "/api/shot")):
             self.open -= 1
             self.last = time.time()
 
@@ -158,9 +158,48 @@ def told(p, case, name):
     return seconds, "\n\n----\n\n".join(said)
 
 
+def mapped(url, case):
+    """A question beside the map of the invented shop: a type that is picked, the whole change, or a drawing on the map."""
+    p = Page(url, "", high=1000)
+    page, got, before = p.page, [], 0
+    try:
+        page.wait_for_function("document.querySelector('#world').textContent.includes('PaymentGateway')")
+        begun = time.time()
+        if case.get("pick"):
+            page.evaluate("n => Archlens.select([...Archlens.model.types].find(t => t.name === n).id)", case["pick"])
+        say = page.locator("#say")
+        if case.get("draw"):
+            page.locator("#askQ").fill(case["q"])
+            page.locator("#askDraw").click()
+            page.wait_for_timeout(2500)
+            page.wait_for_function("document.body.classList.contains('boarded') && !document.querySelector('.board.draft, #board.draft')", timeout=95000)
+            page.wait_for_timeout(2500)
+            text = page.locator("#board, .board").first.inner_text()
+        else:
+            (page.locator("#inspector").get_by_role("button", name="Wytłumacz", exact=True).first if case.get("pick") else page.locator("#askSend")).click()
+            p.settle(before)
+            if case["q"]:
+                before = len(p.said)
+                say.locator("textarea").fill(case["q"])
+                say.locator("textarea").press("Enter")
+                p.settle(before)
+            text = say.inner_text()
+        page.screenshot(path=str(OUT / f"{case['id']}.png"))
+        got.append({"id": case["id"], "talk": "", "q": case["q"] or "(Wytłumacz: " + case.get("pick", "cała zmiana") + ")", "must": case["must"], "seconds": round(time.time() - begun, 1), "tier": "map", "text": text})
+    except Exception as exc:
+        page.screenshot(path=str(OUT / f"{case['id']}.png"))
+        got.append({"id": case["id"], "talk": "", "q": case["q"], "must": case["must"], "text": "", "error": f"{type(exc).__name__}: {exc}"[:900]})
+    if p.errors:
+        got[-1]["error"] = " | ".join(p.errors)
+    p.close()
+    return got
+
+
 def one(job):
     """One question and what follows it. Gives back what stood on the screen."""
     url, case = job
+    if case.get("map"):
+        return mapped(url, case)
     p, got = Page(url, case["talk"], **({"tell": case["way"]} if case.get("way") in ("world", "all") else {})), []
     try:
         if case.get("way"):
@@ -280,7 +319,7 @@ def main():
     apps = computer(Path(tempfile.mkdtemp(prefix="lector-eval-")))
     try:
         with ProcessPoolExecutor(o.j) as pool:
-            rows = [row for rows in pool.map(one, [(apps.lector + "/", c) for c in cases]) for row in rows]
+            rows = [row for rows in pool.map(one, [((apps.archlens if c.get("map") else apps.lector) + "/", c) for c in cases]) for row in rows]
     finally:
         apps.stop()
     for row in rows:

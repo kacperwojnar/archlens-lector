@@ -55,7 +55,8 @@ function material(x, req) {
   else { about = `They look at a map of the code and have picked ${x.name} on it. <looking_at> is that place: its code, what it is connected with, and what the current change did to it. Say what it is for in this application, or what they ask about it. Do not retell the code line by line.`; if (said.size && items.size < 8) items = new Map([...items, ...said]); }
   items = new Map([...items].filter(([, p]) => (p.kind === 'm' ? ix.members.has(p.id) : p.kind === 'e' ? ix.types.has(p.s) && ix.types.has(p.t) : ix.types.has(p.id))));
   const here = items.size ? H.pack(items, ROOM) : project();
-  return { here, room: ROOM + 500, large: x.kind === 'change' && items.size > 4, about: about + ' There is no conversation with an agent here; the code is what counts. Write the names of types and functions in `backticks`, exactly as in the code: they lead to the map.' };
+  const task = x.kind === 'change' || x.kind === 'none' ? '' : 'They asked nothing in words: they picked a place in the code and pressed "explain". The first line says what it is for in this application, in everyday words. Below it: when it comes into play, what it then does step by step with real values, and which of its neighbours it needs or serves. A mistake that you see in it stands last, in one or two sentences under a line of its own in **bold**, and never in the first line.\n';
+  return { here, task, room: ROOM + 500, large: x.kind === 'change' && items.size > 4, about: about + ' There is no conversation with an agent here; the code is what counts. Write the names of types and functions in `backticks`, exactly as in the code: they lead to the map.' };
 }
 
 /* the words of the browser for a server that is gone say nothing to a person */

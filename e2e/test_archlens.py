@@ -35,6 +35,21 @@ def test_a_drawing_that_failed_says_why_and_can_be_asked_for_again(apps, visit):
     assert len(asked) == 2 and asked[0]["question"] == asked[1]["question"] and asked[0]["picks"] == asked[1]["picks"]
 
 
+@pytest.mark.parametrize("wide, high", [(1440, 900), (390, 844)])
+def test_what_the_agent_does_while_it_draws_can_be_read(apps, visit, wide, high):
+    """The line lay under the switch of the levels, so a drawing that took a minute looked like nothing at all."""
+    page = visit(apps.archlens + "/", wide, high)
+    expect(page.locator("#lift")).to_be_visible()
+    page.route("**/api/draw", lambda route: None)  # it goes on drawing
+    page.locator("#askQ").fill("Skąd wiadomo, że zwrot już był?")
+    page.locator("#askDraw").click()
+    line = page.locator(".bd-work")
+    expect(line).to_contain_text("Agent rozgląda się po mapie")
+    assert line.evaluate("""e => { const r = e.getBoundingClientRect(); return [.1, .5, .9].every(x => e.contains(document.elementFromPoint(r.left + r.width * x, r.top + r.height / 2))) }""")
+    page.locator("#askDraw").click()
+    expect(line).to_be_hidden()
+
+
 def scene(page, name):
     page.locator("#lensSlot").get_by_role("button", name=name).click()
     expect(page.locator("#scene")).to_be_visible()
