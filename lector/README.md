@@ -210,7 +210,7 @@ The answer stands under the words it is about. No panel opens, and there are no 
 and the whole answer with an example after about four.
 
 - **Ask for it anywhere**: the button under a reply, the star beside a paragraph, any words you select, a question typed at the bottom, or
-  **The conversation in short**.
+  **Conversation in short**.
 - **One key further**: `1` the point, `2` an example, `3` simpler, `4` show me, `5` why, `6` remember. The example is written together with the
   first answer, so it is there at once.
 - **Go deeper** makes a deck of cards of it. It starts from what the short answer already said.
@@ -700,7 +700,8 @@ its sources and how sure we are of each, is in [How the explanations are built](
 ## Keyboard
 
 Everywhere: `N` new, `D` days, `P` trees, `,` settings, `/` search, `M` voice on or off, `Esc` one step back. The keys of a conversation are in
-[its own table](#the-map-of-thoughts). In a lesson:
+[its own table](#the-map-of-thoughts). The Back button of the browser, and the gesture on a phone, go back through the pages, conversations, days and
+explanations you have opened. In a lesson:
 
 | key | action | key | action |
 | --- | --- | --- | --- |

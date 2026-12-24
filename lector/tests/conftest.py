@@ -1,6 +1,7 @@
 import pytest
 
 import chats
+import find
 import kept
 
 
@@ -14,3 +15,7 @@ def nothing_of_this_computer(tmp_path_factory, monkeypatch):
     monkeypatch.setenv("LECTOR_DOWNLOADS", str(folder / "Downloads"))
     monkeypatch.setattr(kept, "_heads", ((), {}))
     monkeypatch.setattr(chats, "_web", {})
+    yield
+    reader = find._reading  # what a test has started to read must not go on into the next one
+    if reader is not None:
+        reader.join(30)

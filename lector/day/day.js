@@ -39,7 +39,7 @@ async function dyOpen(my){
   if(on!==dy.on||my!==undefined&&my!==dy.gen||view!=='days')return;
   if(d&&(!dy.job||dy.job.day!==on)&&d.map)d.map=dyClean(d.map);
   if(d)dy.day=d;dyDraw()}
-function dyPick(day){if(dy.on===day&&dy.day)return;if(dy.mind)dy.mind.stop();dy.on=day;dy.day=null;dy.see='';dy.err='';dyDraw();dyOpen()}
+function dyPick(day){if(dy.on===day&&dy.day)return;if(dy.mind)dy.mind.stop();dy.on=day;dy.day=null;dy.see='';dy.err='';dyDraw();dyOpen();wayMark()}
 const dyMapNow=()=>dy.job&&dy.job.day===dy.on?dy.job.map:dy.day&&dy.day.day===dy.on&&dy.day.map||null;
 function dySave(day,map){return fetch('api/day',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({day,map})}).then(r=>{if(!r.ok)throw 0}).catch(()=>note(tr('Could not save the tree ({0}).','api/day')))}
 

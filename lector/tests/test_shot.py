@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from sync_press import PAGE
 from test_press import in_node
 
 CASES = json.loads(Path(__file__).with_name("kit_cases.json").read_text(encoding="utf-8"))
@@ -40,6 +41,38 @@ def test_the_wish_is_read_from_the_words_and_nothing_is_guessed():
         assert (r["want"], r["size"]) == (want, size) and (plain is None or r["plain"] == plain), (text, r)
 
 
+MATTER = [  # words of the trade that look like a wish. A lesson, a story or a picture to remember in answer to these would only be in the way
+    ("jakie jest rozwiązanie tego problemu", "", ""), ("jak rozwiązać ten problem", "", ""), ("co w szczególności zmieniłeś", "diff", "shot"), ("na czym polega szczególny przypadek", "", ""),
+    ("szerokość kolumny jest zła, czemu?", "why", "shot"), ("głębokość rekurencji, ile?", "numbers", "shot"), ("rozwijana lista nie działa", "error", "shot"), ("czy dokładnie jeden raz to się wykona", "", ""),
+    ("tablica od zera indeksowana, czemu", "why", "shot"), ("gdzie dokładnie to jest", "where", "shot"), ("co dokładnie zmieniłeś", "diff", "shot"), ("co to jest lekcja w tej aplikacji", "what", "shot"),
+    ("why does expand fail", "why", "shot"), ("why is memory usage so high", "why", "shot"), ("memory leak, where", "where", "shot"), ("cpu usage", "", ""), ("what is a refresh token", "what", "shot"),
+    ("co ściąga ten skrypt z serwera", "", ""), ("kiedy odświeża się strona", "", ""), ("czy redis zapamiętuje klucz", "", ""), ("a co jeśli na przykład serwer padnie", "risk", "shot"), ("co to jest wyjątek", "what", "shot"),
+    ("w której tabeli leżą zamówienia", "", ""), ("dodaj kolumnę do tabeli", "", ""), ("co robi tabela orders", "what", "shot"), ("opowiedz o historii zmian", "", ""), ("visual studio code setup", "", ""),
+    # and the same words where they are a wish
+    ("dokładniej", "", "wide"), ("więcej szczegółów", "", "wide"), ("opisz szczegółowo zwroty", "", "wide"), ("jak dokładnie to działa", "how", "wide"), ("rozwiń temat kolejek", "", "wide"), ("lekcja o kolejkach", "", "wide"),
+    ("zrób z tego lekcję", "", "wide"), ("explain it in more detail", "", "wide"), ("krócej", "sum", "shot"), ("za długo", "sum", "shot"), ("co dalej", "do", "shot"), ("odśwież mi wiedzę o SOLID", "remind", "shot"),
+    ("pomóż mi to zapamiętać", "keep", "shot"), ("zrób z tego jeden slajd", "show", "shot"),
+]
+
+
+def test_a_word_of_the_trade_is_no_wish_and_a_small_question_opens_no_lesson():
+    got = in_node("console.log(JSON.stringify(%s.map(x => Aim.read(x))));" % json.dumps([w[0] for w in MATTER], ensure_ascii=False))
+    assert [(w[0], r["want"], r["size"], r["as"]) for w, r in zip(MATTER, got)] == [(*w, "") for w in MATTER]
+
+
+def test_a_table_of_a_database_is_not_a_form():
+    texts = ["w której tabeli leżą zamówienia", "co jest w tabeli orders", "czy tabela ma klucz", "porównaj w tabeli", "pokaż w tabeli różnice między TCP i UDP", "zrób tabelkę", "daj w tabelce", "in a table"]
+    assert [r["form"] for r in in_node("console.log(JSON.stringify(%s.map(x => Aim.read(x))));" % json.dumps(texts, ensure_ascii=False))] == ["", "", ""] + ["table"] * 5
+
+
+def test_a_list_with_a_line_for_each_is_only_for_who_asks_about_each():
+    page = PAGE.read_text(encoding="utf-8")
+    code = page[page.index("const evWords="):page.index("/* a message is told one by one")]
+    yes = ["wytłumacz mi wszystkich 15 consumerów", "co robi każdy consumer", "jakie są endpointy", "opisz te 5 endpointów", "opisz moduły", "podsumuj każdy moduł", "explain the 4 workers"]
+    no = ["co robi linia 42 w pliku orders", "co znaczy 500 z endpointu refunds", "podsumuj wszystkie zmiany", "wszystkie zmiany w skrócie", "porównaj 2 opcje", "która z 3 opcji lepsza", "wszystkie testy przechodzą?", "dlaczego wszystkie testy padają"]
+    assert in_node(code + "console.log(JSON.stringify([%s.filter(x => !asksAll(x)), %s.filter(asksAll)]));" % (json.dumps(yes, ensure_ascii=False), json.dumps(no, ensure_ascii=False))) == [[], []]
+
+
 def test_a_wish_about_the_form_is_about_what_is_on_the_screen():
     """"Simpler" asks nothing new. "An example with a queue" does."""
     texts = ["prościej", "daj prosty przykład", "a jeszcze prostszy przykład proszę", "give me an example", "przykład z kolejką", "co po restarcie?"]
@@ -67,9 +100,16 @@ def test_a_passage_to_be_pictured_is_one_to_be_remembered():
     assert [r["want"] for r in in_node("console.log(JSON.stringify(%s.map(x => Aim.read(x))));" % json.dumps(texts, ensure_ascii=False))] == ["keep", "keep", "show", "show"]
 
 
+def test_the_lines_of_a_pasted_list_are_no_wishes():
+    """Negative numbers on the list ask for no numbers, and an example on it for no example."""
+    rows = "\n- pusta lista\n- jeden element\n- przykład bez końca\n- zero i liczby ujemne"
+    texts = ["Zobrazuj mi to na jednym slajdzie:" + rows, "Wytłumacz mi to prosto:" + rows, "Porównaj:" + rows, rows, "Co z tego wynika?" + rows, "1. pierwszy błąd\n2. drugi\n3. trzeci"]
+    assert [(r["want"], r["plain"]) for r in in_node("console.log(JSON.stringify(%s.map(x => Aim.read(x))));" % json.dumps(texts, ensure_ascii=False))] == [("keep", False), ("", True), ("diff", False), ("", False), ("", False), ("", False)]
+
+
 @pytest.mark.parametrize("text, always", [
     ("od teraz zawsze dawaj przykłady w Pythonie", True), ("tłumacz mi zawsze krótko", True), ("nigdy nie używaj metafor", True), ("from now on explain in short", True), ("od teraz po angielsku", True),
-    ("dlaczego worker zawsze czeka", False), ("czy od teraz mail idzie przez kolejkę?", False), ("why does it always show an error", False), ("ten test nigdy nie przechodzi", False), ("daj przykład", False),
+    ("dlaczego worker zawsze czeka", False), ("czy od teraz mail idzie przez kolejkę?", False), ("why does it always show an error", False), ("ten test nigdy nie przechodzi", False), ("od teraz nie działa logowanie", False), ("daj przykład", False),
 ])
 def test_an_order_for_every_time_is_told_from_a_question_with_always_in_it(text, always):
     assert in_node("console.log(JSON.stringify(Aim.read(%s)));" % json.dumps(text, ensure_ascii=False))["always"] is always
