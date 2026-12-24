@@ -14,6 +14,7 @@ import os
 import re
 import shutil
 import sqlite3
+import subprocess
 import sys
 import tempfile
 import threading
@@ -54,6 +55,51 @@ UUID_RE = re.compile(
 )
 
 
+def _linux_homes() -> list[Path]:
+    """The homes in the Linux systems that run inside this Windows (WSL). One that is switched off is not started for this."""
+    said = subprocess.run(["wsl.exe", "--list", "--running", "--quiet"], capture_output=True, timeout=6, creationflags=0x08000000).stdout
+    names = said.decode("utf-16-le" if b"\0" in said else "utf-8", "replace").replace("\ufeff", "").splitlines()
+    return [home for name in map(str.strip, names) if name and not name.startswith("docker-desktop") for root in [Path(rf"\\wsl.localhost\{name}")] for home in [root / "root", *(root / "home").iterdir()]]
+
+
+def _windows_homes() -> list[Path]:
+    """The homes of Windows, seen from a Linux inside it."""
+    if "microsoft" not in Path("/proc/version").read_text(encoding="utf-8", errors="replace").lower():
+        return []
+    return [home for disk in Path("/mnt").iterdir() if len(disk.name) == 1 for home in (disk / "Users").glob("*") if home.name not in ("Public", "Default", "All Users", "Default User")]
+
+
+_homes: tuple[float, list[Path]] = (0.0, [])
+HOMES_LOOK = 60.0
+
+
+def other_homes() -> list[Path]:
+    """Agents are often used on both sides of one computer, in Windows and in the Linux inside it. Each side has a home of its own."""
+    global _homes
+    override = os.environ.get("LECTOR_HOMES")
+    if override is not None:
+        return [Path(item) for item in override.split(os.pathsep) if item]
+    if _isolated():
+        return []
+    if not _homes[0] or time.monotonic() - _homes[0] > HOMES_LOOK:
+        found = []
+        try:
+            for home in _linux_homes() if os.name == "nt" else _windows_homes() if sys.platform == "linux" else []:
+                try:
+                    if any((home / name).is_dir() for name in (".claude", ".cursor", "AppData/Roaming/Cursor", ".config/Cursor")):
+                        found.append(home)
+                except OSError:
+                    continue
+        except (OSError, subprocess.SubprocessError):
+            pass
+        _homes = (time.monotonic(), found)
+    return _homes[1]
+
+
+def cursor_roots() -> list[Path]:
+    return [cursor_root(), *(home / ".cursor" / "projects" for home in other_homes())]
+
+
 def cursor_root() -> Path:
     override = os.environ.get("LECTOR_CURSOR_PROJECTS")
     if override:
@@ -78,6 +124,7 @@ def claude_project_roots() -> list[Path]:
     if config:
         roots.append(Path(config) / "projects")
     roots.append(Path.home() / ".claude" / "projects")
+    roots.extend(home / ".claude" / "projects" for home in other_homes())
     found: list[Path] = []
     seen: set[str] = set()
     for root in roots:
@@ -665,7 +712,7 @@ DB_AGE = 30.0
 
 def _sql(db: Path, table: str, query: str, args: tuple = ()) -> list[tuple]:
     """The rows of a query on one table; none when the database has no such table. Raises when it cannot be read now."""
-    con = sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True, timeout=3)
+    con = sqlite3.connect(_db_uri(db), uri=True, timeout=3)
     try:
         con.execute("PRAGMA query_only=ON")
         if not con.execute("SELECT 1 FROM sqlite_master WHERE name = ?", (table,)).fetchone():
@@ -781,6 +828,8 @@ def cursor_dbs() -> list[Path]:
         Path.home() / "Library" / "Application Support" / "Cursor" / "User",
         Path.home() / "Library" / "Application Support" / "Grok Build" / "User",
     ])
+    for home in other_homes():
+        roots.extend([home / "AppData" / "Roaming" / "Cursor" / "User", home / ".config" / "Cursor" / "User"])
     for root in roots:
         found.append(root / "globalStorage" / "state.vscdb")
         workspace = root / "workspaceStorage"
@@ -795,10 +844,15 @@ def cursor_dbs() -> list[Path]:
     return [path for path in found if path.is_file()]
 
 
+def _db_uri(path: Path) -> str:
+    """Read only. A file on a share (\\\\wsl.localhost\\...) has its server written as a part of the path: SQLite refuses it as a host."""
+    uri = path.resolve().as_uri()
+    return (uri if uri.startswith("file:///") else "file:////" + uri.removeprefix("file://")) + "?mode=ro"
+
+
 def _open_db(path: Path) -> sqlite3.Connection | None:
     try:
-        uri = path.resolve().as_uri() + "?mode=ro"
-        con = sqlite3.connect(uri, uri=True, timeout=2)
+        con = sqlite3.connect(_db_uri(path), uri=True, timeout=2)
         con.execute("PRAGMA query_only=ON")
         return con
     except sqlite3.Error:
@@ -1074,14 +1128,13 @@ def cursor_cli_root() -> Path:
 
 
 def _cli_sessions() -> list[tuple[str, str, Path]]:
-    root = cursor_cli_root()
     found = []
-    if not root.is_dir():
-        return found
-    try:
-        buckets = list(root.iterdir())
-    except OSError:
-        return found
+    buckets: list[Path] = []
+    for root in [cursor_cli_root(), *(home / ".cursor" / "chats" for home in other_homes())]:
+        try:
+            buckets.extend(root.iterdir() if root.is_dir() else [])
+        except OSError:
+            continue
     for bucket in buckets:
         if not bucket.is_dir():
             continue
@@ -1132,14 +1185,13 @@ def _cli_turns(session: Path) -> list[dict]:
 
 
 def _cursor_files() -> list[tuple[str, str, Path]]:
-    root = cursor_root()
     found: list[tuple[str, str, Path]] = []
-    if not root.is_dir():
-        return found
-    try:
-        projects = list(root.iterdir())
-    except OSError:
-        return found
+    projects: list[Path] = []
+    for root in cursor_roots():
+        try:
+            projects.extend(root.iterdir() if root.is_dir() else [])
+        except OSError:
+            continue
     for project in projects:
         folder = project / "agent-transcripts"
         if _own(project.name) or not folder.is_dir():
@@ -1209,6 +1261,8 @@ def _project_dirs() -> list[Path]:
 
     for root in claude_project_roots():
         add(root)
+    if kept.cloud():
+        add(kept.cloud())
     for root in claude_desktop_roots():
         if root.name == "local-agent-mode-sessions":
             for folder in _walk_dirs(root):
@@ -1497,7 +1551,7 @@ def _safe_file(source: str, chat_id: str) -> tuple[str, Path] | None:
     return None
 
 
-PUBLIC = ("id", "source", "project", "title", "updated", "turns", "asked", "state", "link", "bare", "behind", "archived", "prompts")
+PUBLIC = ("id", "source", "project", "title", "updated", "turns", "asked", "state", "link", "bare", "behind", "archived", "prompts", "there")
 
 
 def _public(item: dict) -> dict:
@@ -2888,7 +2942,8 @@ def _web_store(store: Path, fresh: bool) -> dict:
 
 def _web_all(fresh: bool) -> tuple[dict[str, dict], dict[str, list[dict]]]:
     """Every conversation once, although two browsers may know it: the newest title and the longest text."""
-    rows: dict[str, dict] = {}
+    rows: dict[str, dict] = {chat_id: {"uuid": chat_id, "name": head.get("title"), "updated_at": head.get("updated"), "_archived": head.get("archived")}
+                             for chat_id, head in kept.listed("chat").items()}  # what the add-on for the browser says there is
     turns: dict[str, list[dict]] = {}
     for store in _web_stores():
         got = _web_store(store, fresh)
@@ -3046,8 +3101,30 @@ def _claude_file_item(chat_id: str, project: str, path: Path, desktop: dict) -> 
         "turns": read["count"],
         "_marks": read["marks"],
         "_origin": read["origin"],
+        **_there(chat_id, path),
         **({"archived": True} if meta.get("isArchived") is True else {}),
     }
+
+
+# Sessions that run in the cloud. The add-on for the browser brings them, and cloud.py writes them down as Claude Code writes its own.
+CODE_LINK = "https://claude.ai/code/"
+
+
+def _there(chat_id: str, path: Path) -> dict:
+    root = kept.cloud()
+    return {"there": CODE_LINK + chat_id} if root and root in path.parents else {}
+
+
+def _online_chats() -> list[dict]:
+    """Every session in the cloud by its title, also those whose text is not here yet."""
+    return [{
+        "id": chat_id, "source": "claude", "project": head.get("repo") or "Claude Code", "title": _display_title(head.get("title") or ""),
+        "updated": head.get("updated") or "", "turns": 0, "there": CODE_LINK + chat_id, **({"archived": True} if head.get("archived") else {}),
+    } for chat_id, head in kept.listed("code").items()]
+
+
+def _read_online(chat_id: str) -> dict | None:
+    return next(({**item, "turns": [], "bare": True} for item in _online_chats() if item["id"] == chat_id), None)
 
 
 def _claude_file_chats() -> list[dict]:
@@ -3079,6 +3156,7 @@ GROUPS = (
     ("cursor", _cursor_file_chats, True),
     ("cli", _cursor_cli_chats, True),
     ("claude", _claude_file_chats, True),
+    ("online", _online_chats, True),
     ("cowork", _cowork_chats, True),
     ("web", _claude_web_chats, False),
     ("history", _history_chats, True),
@@ -3144,8 +3222,9 @@ def _together(found_by: dict[str, list[dict]]) -> list[dict]:
                 # one place knew only the title; the place with the text also knows the project and what the agent does
                 merged["updated"] = max(known.get("updated") or "", item.get("updated") or "")
             merged["title"] = known.get("title") or item.get("title") or ""
-            if known.get("archived") or item.get("archived"):
-                merged["archived"] = True
+            for more in ("archived", "there"):
+                if known.get(more) or item.get(more):
+                    merged[more] = known.get(more) or item.get(more)
             found[key] = merged
     items = sorted(found.values(), key=lambda item: item.get("updated") or "", reverse=True)
     return [_public(item if item.get("turns") else {**item, "bare": True}) for item in items]
@@ -3217,7 +3296,7 @@ def _read_claude(chat_id: str) -> dict | None:
         web = _read_claude_web(chat_id)
         if web and web["turns"]:
             return web
-        return _read_cowork(chat_id) or _read_history(chat_id) or web
+        return _read_cowork(chat_id) or _read_history(chat_id) or web or _read_online(chat_id)
     project, path = located
     return _claude_chat(chat_id, project, path)
 
@@ -3236,6 +3315,7 @@ def _claude_chat(chat_id: str, project: str, path: Path, desktop: dict | None = 
         "asked": read["asked"],
         "state": _settled(read["state"], _quiet(path)),
         "turns": read["turns"],
+        **_there(chat_id, path),
     }
 
 
@@ -3332,6 +3412,20 @@ def _cursor_place(chat_id: str) -> tuple[list[str], str]:
     return [], ""
 
 
+def _same_name(located: tuple[str, Path]) -> list[str]:
+    """A session in the cloud worked on a copy. The same repository is often on this computer too: the folder with its name in
+    which another conversation works, the one used last first."""
+    if not _there("", located[1]):
+        return []
+    found: dict[str, str] = {}
+    for _, path in _best_claude_files().values():
+        read = _claude_summary(path)
+        for folder in read["folders"]:
+            if _leaf(folder).lower() == located[0].lower() and Path(folder).is_dir():
+                found[folder] = max(found.get(folder, ""), read["stamp"])
+    return sorted(found, key=found.__getitem__, reverse=True)
+
+
 def place_of(source: str, chat_id: str) -> dict | None:
     """Where on this disk a conversation works and when: the folders it was started in, newest first, and its edits by turn."""
     chat = read_chat(source, chat_id)
@@ -3342,7 +3436,7 @@ def place_of(source: str, chat_id: str) -> dict | None:
         located = _safe_file("claude", chat_id)
         if located:
             read = _claude_summary(located[1])
-            folders, begun = read["folders"], read["begun"]
+            folders, begun = read["folders"] or _same_name(located), read["begun"]
     else:
         folders, begun = _cursor_place(chat_id)
     edits = {
@@ -3435,7 +3529,7 @@ class Watch:
 
 def _places() -> list[str]:
     """Where this computer was looked at, only what is there."""
-    places = [*cursor_dbs(), *molten_indexes(), *claude_project_roots(), *claude_desktop_roots(), cursor_root(), cursor_cli_root(), *_web_stores()]
+    places = [*cursor_dbs(), *molten_indexes(), *claude_project_roots(), *claude_desktop_roots(), *cursor_roots(), cursor_cli_root(), *([kept.cloud()] if kept.cloud() else []), *_web_stores()]
     return [str(path) for path in dict.fromkeys(places) if path.exists()]
 
 

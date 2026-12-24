@@ -76,9 +76,13 @@ class OwnNames:
             return False
         if not self.answers_to(self.headers.get("Host") or ""):
             return self._refuse(f"This server answers only to 127.0.0.1 and localhost. To open it under another name, start it with that name in {self.names_from}")
-        if self.command not in ONLY_READ and not same_site(self.headers):
+        if self.command not in ONLY_READ and not same_site(self.headers) and not self.friend():
             return self._refuse("this request came from another page")
         return True
+
+    def friend(self) -> bool:
+        """True for a request from an address that is not a page of this server and may change something all the same."""
+        return False
 
     def _refuse(self, why: str) -> bool:
         # Left unread, the body would be taken for the next request on this connection, with headers of its own choice. The

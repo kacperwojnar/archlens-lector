@@ -16,6 +16,7 @@ from pathlib import Path
 ELSEWHERE = ("LECTOR_CLAUDE_WEB", "LECTOR_CURSOR_DB", "LECTOR_CURSOR_PROJECTS", "LECTOR_CURSOR_CHATS", "LECTOR_CLAUDE_PROJECTS")
 _lock = threading.Lock()
 _heads: tuple[tuple, dict[str, dict]] = ((), {})
+_listed: dict[str, tuple[tuple, dict[str, dict]]] = {}
 
 
 def place() -> Path | None:
@@ -26,6 +27,12 @@ def place() -> Path | None:
     if any(os.environ.get(name) for name in ELSEWHERE):
         return None
     return Path.home() / ".lector" / "claude-chats.db"
+
+
+def cloud() -> Path | None:
+    """Where the sessions of Claude Code in the cloud are written (cloud.py), one folder for each project."""
+    path = place()
+    return path.parent / "cloud" if path else None
 
 
 def when(value: object) -> float:
@@ -39,14 +46,17 @@ def when(value: object) -> float:
     return (read if read.tzinfo else read.replace(tzinfo=timezone.utc)).timestamp()
 
 
-def stamp() -> tuple:
-    """Changes whenever something new was kept."""
-    path = place()
+def stat_of(path: Path | None) -> tuple:
     try:
         stat = path.stat() if path else None
     except OSError:
         stat = None
     return (stat.st_mtime_ns, stat.st_size) if stat else ()
+
+
+def stamp() -> tuple:
+    """Changes whenever something new was kept."""
+    return stat_of(place())
 
 
 def _open(write: bool = False) -> sqlite3.Connection | None:
@@ -60,6 +70,7 @@ def _open(write: bool = False) -> sqlite3.Connection | None:
     if write:
         con.execute("CREATE TABLE IF NOT EXISTS chats (id TEXT PRIMARY KEY, title TEXT, updated TEXT, count INTEGER, turns TEXT)")
         con.execute("CREATE TABLE IF NOT EXISTS files (name TEXT PRIMARY KEY, key TEXT)")
+        con.execute("CREATE TABLE IF NOT EXISTS listed (id TEXT PRIMARY KEY, kind TEXT, head TEXT)")
     return con
 
 
@@ -153,3 +164,38 @@ def file_done(name: str, key: str) -> None:
                 con.execute("INSERT OR REPLACE INTO files VALUES (?, ?)", (name, key))
         finally:
             con.close()
+
+
+def listed(kind: str) -> dict[str, dict]:
+    """What the add-on for the browser says there is on Claude's servers, "chat" or "code": {id: what is known without the text}."""
+    now = stamp()
+    known = _listed.get(kind)
+    if known and known[0] == now:
+        return known[1]
+    found: dict[str, dict] = {}
+    try:
+        con = _open()
+        if con is not None:
+            try:
+                for chat_id, head in con.execute("SELECT id, head FROM listed WHERE kind = ?", (kind,)):
+                    found[chat_id] = json.loads(head)
+            finally:
+                con.close()
+    except (sqlite3.Error, ValueError):  # kept by a Lector that had no such list
+        return found
+    _listed[kind] = (now, found)
+    return found
+
+
+def list_in(kind: str, heads_of: dict[str, dict]) -> None:
+    if not heads_of or place() is None:
+        return
+    with _lock:
+        con = _open(write=True)
+        assert con is not None
+        try:
+            with con:
+                con.executemany("INSERT OR REPLACE INTO listed VALUES (?, ?, ?)", [(chat_id, kind, json.dumps(head, ensure_ascii=False)) for chat_id, head in heads_of.items()])
+        finally:
+            con.close()
+        _listed.pop(kind, None)

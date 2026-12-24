@@ -25,6 +25,7 @@ from urllib.parse import parse_qs, urlparse
 
 import around
 import chats
+import cloud
 import every
 import exports
 import find
@@ -518,6 +519,9 @@ class Handler(OwnNames, BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     names_from = "LECTOR_HOSTS"
 
+    def friend(self) -> bool:  # the add-on for the browser brings conversations, and may do nothing else
+        return self.command == "POST" and self.path == "/api/claude/sync" and self.headers.get("Origin") == cloud.origin()
+
     def log_message(self, fmt: str, *args) -> None:
         return
 
@@ -615,6 +619,9 @@ class Handler(OwnNames, BaseHTTPRequestHandler):
         if url.path == "/api/chat-sources":  # how many conversations come from where, and what could not be read
             self.send_json(200, {"ok": True, "sources": chats.report()})
             return
+        if url.path == "/api/claude/cloud":  # what the add-on for the browser has brought and what it is doing
+            self.send_json(200, {"ok": True, "cloud": cloud.view()})
+            return
         if url.path.startswith("/api/chats/"):
             parts = url.path.strip("/").split("/")
             if len(parts) == 4:
@@ -704,6 +711,23 @@ class Handler(OwnNames, BaseHTTPRequestHandler):
                 self.send_json(400, {"error": str(exc)})
                 return
             self.send_json(200, {"ok": True})
+            return
+        if url.path == "/api/claude/sync":
+            size = int(self.headers.get("Content-Length") or 0)
+            if size > cloud.LARGEST:
+                self.close_connection = True
+                self.send_json(413, {"error": "too large"})
+                return
+            try:
+                item = json.loads(self.rfile.read(size) or b"{}")
+                if not isinstance(item, dict):
+                    raise ValueError("not a message")
+                self.send_json(200, cloud.take(item))
+            except ValueError as exc:
+                self.send_json(400, {"error": str(exc)})
+            return
+        if url.path == "/api/claude/addon":  # shows the folder with the add-on, to be chosen in the browser
+            self.send_json(200, {"ok": True, "shown": cloud.show()})
             return
         if url.path == "/api/claude/export":
             self.take_export((parse_qs(url.query).get("name") or [""])[0])

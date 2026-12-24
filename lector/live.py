@@ -9,6 +9,7 @@ import json
 import time
 
 import chats
+import cloud
 import exports
 
 TICK = 0.4
@@ -37,6 +38,7 @@ def stream(source: str, chat_id: str, send, sleep=time.sleep) -> None:
           from number "from" on replace what the page holds. The first one carries the whole window.
     state: {"state": ...}, when only what the agent is doing has changed.
     gone: {}, when the asked conversation is not on this computer.
+    cloud: what cloud.view() says, whenever it changes: what the add-on for the browser is bringing from claude.ai.
     export: what exports.view() says, whenever it changes: the reading of a file with all conversations from Claude.
     """
     watch = chats.Watch(source, chat_id) if chat_id else None
@@ -86,6 +88,7 @@ def stream(source: str, chat_id: str, send, sleep=time.sleep) -> None:
             "link": chat.get("link") or "",
             "bare": bool(chat.get("bare")),
             "behind": chat.get("behind") or "",
+            "there": chat.get("there") or "",
             "first": turns[0]["n"] if turns else 0,
             "total": turns[-1]["n"] + 1 if turns else 0,
             "from": start,
@@ -103,10 +106,10 @@ def stream(source: str, chat_id: str, send, sleep=time.sleep) -> None:
     while True:
         if watch:
             look()
-        export = exports.view()
-        if export != shown:
-            shown = export
-            send("export", shown)
+        for name, now_is in (("export", exports.view()), ("cloud", cloud.view())):
+            if now_is != shown.get(name):
+                shown[name] = now_is
+                send(name, now_is)
         now = time.monotonic()
         if now - list_at >= LIST_EVERY:
             # The first time the page is sent what is there after each source, so nothing waits for the slowest one.
