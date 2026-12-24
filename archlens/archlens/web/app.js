@@ -51,6 +51,7 @@ const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(
 const S = {
   model: null, ix: null,
   collapsed: new Set(),
+  partial: new Set(), // very large modules that are open only as far as somebody looked
   opts: { rev: 3, view: 'change', notes: false, impact: true, tests: false, small: true, dir: 'RIGHT',
           edges: { inherits: true, implements: true, calls: true, message: true, uses: false } },
   extra: new Set(), groupFocus: null, storyStep: null, list: 'changes',
@@ -180,12 +181,13 @@ function visibleTypes() {
     [...keep].filter(id => ix.types.get(id).status).forEach(id => around(id, true));
   }
   const all = keep.size ? keep : out;
+  if (S.partial.size) for (const id of all) { const t = ix.types.get(id); if (S.partial.has(t.module) && !t.status) all.delete(id); }
   for (const id of S.extra) if (ix.types.has(id)) all.add(id); // what somebody asked to see although the view leaves it out
   return all;
 }
 /* a very large project opens with its unchanged modules closed */
 function closedModules() {
-  S.collapsed = new Set();
+  S.collapsed = new Set(); S.partial = new Set();
   return visibleTypes().size > 450 ? new Set(S.model.modules.filter(mod => !S.model.types.some(t => t.module === mod.id && t.status)).map(mod => mod.id)) : new Set();
 }
 function groupKey(t) {
@@ -254,7 +256,7 @@ function cardSize(t) {
   w = Math.max(Math.min(w, G.maxCard), Math.min(head(), 640));
   w = Math.max(Math.ceil(w), 170);
   const h = G.head + (sub ? G.sub : 0) + (rows.length + (more ? 1 : 0)) * G.row + (rows.length ? 6 : 0);
-  return { w, h, rows, more, sub, fig, word: word ? st : '' };
+  return { w, h, rows, more, sub, fig, word: word ? st : '', big: Levels.bigName(t.synthetic || t.outer ? t.name : simple(t.name), w - 28 - (fig ? 44 : 0), h > 74 ? 2 : 1, Math.min(56, h > 74 ? (h - 16) / 2.1 : h * .74), collage() ? 19 : 14) };
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -448,7 +450,7 @@ function visibleEdges(vis) {
 }
 async function layoutMap() {
   const seq = ++S.layoutSeq;
-  busy(true);
+  if (!Levels.on) busy(true);
   await nextFrame();
   try {
     const G = geo(), MOD_PAD = G.mod, GRP_PAD = G.grp;
@@ -523,9 +525,10 @@ async function layoutMap() {
         }
       }
     }
+    const before = S.boxes;
     S.boxes = boxes;
     S.bounds = { w: root.w, h: root.h };
-    renderMap(edges);
+    renderMap(edges, before);
   } catch (err) {
     console.error(err);
     toast(tr('The map could not be arranged: {0}', err.message), 'error', 8000);
@@ -536,8 +539,25 @@ async function layoutMap() {
 
 // ---------------------------------------------------------------------------------------------------------
 // map rendering
-function renderMap(edges) {
-  const world = $('#world'), ix = S.ix;
+/* the map was arranged anew: what stays glides to its new place, what is new comes in, what is gone goes out. The camera keeps
+   the place it was looking at, so nobody has to search for it again */
+function settle(before, cards, was) {
+  const seen = b => { const p = $('#viewport').getBoundingClientRect(), x = b.x * was.k + was.x, y = b.y * was.k + was.y; return x < p.width && y < p.height && x + b.w * was.k > 0 && y + b.h * was.k > 0; };
+  const sx = (was.x - S.tf.x) / S.tf.k, sy = (was.y - S.tf.y) / S.tf.k, ease = 'cubic-bezier(.3,.75,.2,1)', world = $('#world');
+  for (const [id, b] of S.boxes) {
+    const el = b.kind === 'type' ? S.dom.cards.get(id) : b.kind === 'module' ? S.dom.modules.get(id) : null, old = before.get(id); if (!el) continue;
+    if (old) { const dx = old.x - b.x + sx, dy = old.y - b.y + sy; if (Math.abs(dx) + Math.abs(dy) > 1 && (seen(old) || seen({ ...b, x: b.x - sx, y: b.y - sy }))) el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 520, easing: ease }); }
+    else if (seen({ ...b, x: b.x - sx, y: b.y - sy })) el.animate([{ opacity: 0, transform: 'scale(.92)' }, { opacity: 0, transform: 'scale(.92)', offset: .35 }, {}], { duration: 560, easing: ease });
+  }
+  for (const [id, el] of cards) {
+    const old = before.get(id); if (S.boxes.has(id) || !old || !seen(old)) continue;
+    el.classList.add('ghost'); el.style.left = old.x + sx + 'px'; el.style.top = old.y + sy + 'px'; world.appendChild(el);
+    el.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.92)' }], { duration: 260, easing: 'ease-in', fill: 'forwards' }).onfinish = () => el.remove();
+  }
+  world.querySelectorAll('svg.edges, svg.sheets, .elabel, .group').forEach(e => e.animate([{ opacity: 0 }, { opacity: 0, offset: .5 }, {}], { duration: 620 }));
+}
+function renderMap(edges, before = new Map()) {
+  const world = $('#world'), ix = S.ix, cards = S.dom.cards, was = { ...S.tf };
   world.innerHTML = '';
   S.dom = { cards: new Map(), rows: new Map(), edges: [], labels: [], modules: new Map() };
   const svg = document.createElementNS(SVGNS, 'svg');
@@ -562,7 +582,7 @@ function renderMap(edges) {
       d.innerHTML = `<div class="mstripe" style="background:${MODULE_COLOR[mod.kind] || '#6e7681'}"></div>
         <div class="module-head" title="${esc(mod.path || '.')}: ${esc(tr(b.collapsed ? 'double-click opens the module' : 'double-click closes the module'))}">
           <span class="mname">${esc(mod.name)}</span><span class="mkind">${esc(mod.kind)}${mod.langs && mod.langs.length ? ' · ' + esc(mod.langs.join(', ')) : ''}</span>
-          <span class="mstats">${counts.added ? `<span class="chip st-added">+${counts.added}</span>` : ''}${counts.modified ? `<span class="chip st-modified">~${counts.modified}</span>` : ''}${counts.removed ? `<span class="chip st-removed">−${counts.removed}</span>` : ''}<span>${count(types.length, 'type')}</span><span>${b.collapsed ? '▸' : '▾'}</span></span>
+          <span class="mstats">${counts.added ? `<span class="chip st-added">+${counts.added}</span>` : ''}${counts.modified ? `<span class="chip st-modified">~${counts.modified}</span>` : ''}${counts.removed ? `<span class="chip st-removed">−${counts.removed}</span>` : ''}<span>${S.partial.has(id) ? tr('{0} of {1} types', types.filter(t => S.boxes.has(t.id)).length, types.length) : count(types.length, 'type')}</span><span>${b.collapsed ? '▸' : '▾'}</span></span>
         </div>${b.collapsed ? `<div class="module-sum">${esc(mod.path || tr('(root of the repository)'))}</div>` : ''}`;
       const head = d.querySelector('.module-head');
       head.addEventListener('click', ev => { ev.stopPropagation(); selectModule(id); });
@@ -625,8 +645,16 @@ function renderMap(edges) {
   applySelection();
   prepareNotes();
   Board.mapDrawn();
+  const moves = before.size && cards.size && !stillLook() && !Levels.on && S.view === 'map' && S.boxes.size < 700;
   if (!S._fitted && Board.open) S._fitted = true;
-  if (!S._fitted) { if (!(S.opts.notes && N.data && fitNotes())) fit(); S._fitted = true; }
+  if (S._fitted && !Levels.on) { // the card or the module that was in front of the eyes stays there
+    const id = [S.anchor, S.sel.type, S.sel.module].find(i => i && S.boxes.has(i) && before.has(i)), a = id && before.get(id), b = id && S.boxes.get(id);
+    if (a && (a.x !== b.x || a.y !== b.y)) { S.tf.x += (a.x - b.x) * S.tf.k; S.tf.y += (a.y - b.y) * S.tf.k; applyTransform(); }
+  }
+  S.anchor = null;
+  if (moves) settle(before, cards, was);
+  if (!S._fitted && Levels.on) { if (S.bounds) { S.tf = frameFor({ x: 0, y: 0, w: S.bounds.w, h: S.bounds.h }, mapPad(), 1.1); applyTransform(); } S._fitted = true; } // ready behind the picture of the system
+  if (!S._fitted) { if (!(S.opts.notes && N.data && fitNotes())) fit(null, !!moves); S._fitted = true; }
 }
 function nameOf(id) {
   const t = S.ix.types.get(id);
@@ -652,14 +680,16 @@ function edgePath(a, b) {
   }
   return { d, mid: { x: (sx + tx) / 2, y: (sy + ty) / 2 } };
 }
+// a long name may break where two of its words meet
+const splitName = name => Levels.pieces(name).map(esc).join('<wbr>');
 function renderCard(t, b) {
   const st = typeStatus(t);
   const d = el('div', 'card' + (st ? ' ' + st : ''));
   Object.assign(d.style, { left: b.x + 'px', top: b.y + 'px', width: b.w + 'px', height: b.h + 'px' });
-  d.dataset.id = t.id;
+  d.dataset.id = t.id; d.style.setProperty('--big', b.size.big + 'px');
   const name = t.synthetic ? t.name : simple(t.name);
   let html = `<div class="card-head" title="${esc(t.id)}"><span class="ki ${esc(t.kind)}">${KIND_LETTER[t.kind] || '?'}</span>
-    <span class="cname">${esc(t.outer ? t.name : name)}</span>${b.size.word ? `<span class="cstat ${st}">${esc(b.size.word)}</span>` : ''}${b.size.fig ? cardPicture(b.size.fig, st) : ''}</div>`;
+    <span class="cname">${splitName(t.outer ? t.name : name)}</span>${b.size.word ? `<span class="cstat ${st}">${esc(b.size.word)}</span>` : ''}${b.size.fig ? cardPicture(b.size.fig, st) : ''}</div>`;
   if (b.size.sub) {
     const tags = cardSub(t);
     html += `<div class="card-sub"><span>${esc(t.kind)}</span>${tags.map(s => `<span class="stereo">${esc(s)}</span>`).join('')}</div>`;
@@ -686,18 +716,33 @@ function renderCard(t, b) {
 
 // ---------------------------------------------------------------------------------------------------------
 // pan and zoom (shared by the map and the flow view)
-function attachPanZoom(port, getTf, apply) {
-  let drag = null;
+/* the wheel sets where the zoom should end, and the camera goes there in a few frames, always round the pointer. beyond(from) may take
+   the zoom over at the ends: from the map to the system and back */
+function attachPanZoom(port, getTf, apply, { far = 0.04, near = 3, beyond = null, halt = null } = {}) {
+  let drag = null, aim = null, raf = 0;
+  const put = (tf, k, x, y) => { tf.x = x - (x - tf.x) * (k / tf.k); tf.y = y - (y - tf.y) * (k / tf.k); tf.k = k; apply(); };
+  const glide = now => {
+    raf = 0; const tf = getTf(); if (!aim || aim.tf !== tf) { aim = null; return; }
+    const left = Math.log(aim.k / tf.k), step = Math.abs(left) < .004 ? left : left * (1 - Math.exp(-Math.min(64, now - aim.at) / 55)); aim.at = now;
+    put(tf, tf.k * Math.exp(step), aim.x, aim.y);
+    if (beyond && beyond({ in: left > 0, x: aim.x, y: aim.y })) { aim = null; return; }
+    if (step !== left) raf = requestAnimationFrame(glide); else aim = null;
+  };
+  port._zoom = (f, x, y) => {
+    if (halt && halt() === false) return;
+    const tf = getTf(), k = clamp((aim && aim.tf === tf ? aim.k : tf.k) * f, far, near);
+    if (stillLook()) { put(tf, k, x, y); if (beyond) beyond({ in: f > 1, x, y }); return; }
+    aim = { tf, k, x, y, at: aim && raf ? aim.at : performance.now() - 16 };
+    if (!raf) raf = requestAnimationFrame(glide);
+  };
   port.addEventListener('wheel', ev => {
     ev.preventDefault();
-    const tf = getTf(), r = port.getBoundingClientRect();
-    const px = ev.clientX - r.left, py = ev.clientY - r.top;
-    const k = clamp(tf.k * Math.exp(-ev.deltaY * (ev.ctrlKey ? 0.01 : 0.0016)), 0.04, 3);
-    tf.x = px - (px - tf.x) * (k / tf.k); tf.y = py - (py - tf.y) * (k / tf.k); tf.k = k;
-    apply();
+    const r = port.getBoundingClientRect();
+    port._zoom(Math.exp(-ev.deltaY * (ev.ctrlKey ? 0.01 : 0.0016)), ev.clientX - r.left, ev.clientY - r.top);
   }, { passive: false });
   port.addEventListener('pointerdown', ev => {
     if (ev.button !== 0) return;
+    aim = null; if (halt) halt();
     drag = { x: ev.clientX, y: ev.clientY, moved: false, tf: { ...getTf() } };
   });
   window.addEventListener('pointermove', ev => {
@@ -721,35 +766,33 @@ function attachPanZoom(port, getTf, apply) {
   }, true);
 }
 function applyTransform() {
-  const w = $('#world'), { x, y, k } = S.tf;
+  const w = $('#world'), { x, y, k } = S.tf, far = k < (collage() ? 0.36 : 0.42);
   w.style.transform = `translate(${x}px,${y}px) scale(${k})`;
-  w.classList.toggle('lod-low', k < (collage() ? 0.36 : 0.42));
-  w.classList.toggle('lod-min', k < 0.16);
-  const ls = k < 0.42 ? Math.min(9, 0.75 / k) : 1; // the map label counter-scales, up to nine times
+  w.classList.toggle('lod-far', far);
+  const ls = far ? Math.min(9, 0.75 / k) : 1; // the map label counter-scales, up to nine times
   for (const l of S.dom.labels || []) l.el.style.transform = `translate(0,-100%) scale(${Math.max(1, Math.min(ls, l.room / l.natural))})`;
+  Levels.moved(); Scenes.moved();
   scheduleNotes();
   Board.thread();
 }
-function fit(boxes = null) {
-  const port = $('#viewport').getBoundingClientRect();
-  let b = S.bounds ? { x: 0, y: 0, w: S.bounds.w, h: S.bounds.h } : null;
-  if (boxes && boxes.length) {
-    const x0 = Math.min(...boxes.map(q => q.x)), y0 = Math.min(...boxes.map(q => q.y));
-    b = { x: x0, y: y0, w: Math.max(...boxes.map(q => q.x + q.w)) - x0, h: Math.max(...boxes.map(q => q.y + q.h)) - y0 };
-  }
-  if (!b || !port.width) return;
-  const k = clamp(Math.min((port.width - 60) / b.w, (port.height - 60) / b.h), 0.05, 1.1);
-  S.tf = { k, x: (port.width - b.w * k) / 2 - b.x * k, y: (port.height - b.h * k) / 2 - b.y * k };
-  applyTransform();
+/* the camera goes to a new place: at once when nothing may move, else in one flight that takes the longer the further it is */
+function goTo(to, smooth = true, ms = 0) {
+  if (!smooth || stillLook()) { halt(); Levels.drop(); S.tf = to; applyTransform(); return Promise.resolve(); }
+  return Levels.fly(to, ms);
+}
+const mapPad = () => { const p = Scenes.pad(); return Board.embed ? { left: 30, right: 30, top: 30, bottom: 30 } : { left: 30 + p.left, right: 30, top: 62, bottom: 74 + p.bottom }; };
+function fit(boxes = null, smooth = true) {
+  const b = boxes && boxes.length ? union(boxes) : S.bounds ? { x: 0, y: 0, w: S.bounds.w, h: S.bounds.h } : null;
+  if (!b || !$('#viewport').getBoundingClientRect().width) return Promise.resolve();
+  return goTo(frameFor(b, mapPad(), 1.1), smooth);
 }
 function centerOn(id, minK = 0.75) {
   const b = S.boxes.get(id);
-  if (!b) return;
-  const port = $('#viewport').getBoundingClientRect();
-  const k = Math.max(S.tf.k, minK);
+  if (!b) return Promise.resolve();
+  const port = $('#viewport').getBoundingClientRect(), p = Scenes.pad();
+  const k = Math.max(Levels.on ? 0 : Math.min(S.tf.k, 1.6), minK);
   const h = Math.min(b.h, port.height / k * 0.6);
-  S.tf = { k, x: port.width / 2 - (b.x + b.w / 2) * k, y: port.height / 2 - (b.y + h / 2) * k };
-  applyTransform();
+  return goTo({ k, x: (port.width + p.left) / 2 - (b.x + b.w / 2) * k, y: port.height / 2 - (b.y + h / 2) * k });
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -814,12 +857,13 @@ async function ensureVisible(ids) {
   for (const id of [ids].flat()) {
     const t = S.ix.types.get(id);
     if (!t) continue;
-    if (S.collapsed.delete(t.module)) relayout = true;
+    if (S.collapsed.delete(t.module)) { relayout = true; if (S.model.types.filter(x => x.module === t.module).length > 240) S.partial.add(t.module); }
     if (!S.boxes.has(id) && !S.extra.has(id)) { S.extra.add(id); relayout = true; }
   }
   if (relayout) await layoutMap();
 }
 function toggleModule(id) {
+  S.anchor = id; S.partial.delete(id);
   if (S.collapsed.has(id)) S.collapsed.delete(id); else S.collapsed.add(id);
   layoutMap();
 }
@@ -1835,7 +1879,7 @@ function svgEl(tag, attrs) {
 function renderNotes() {
   N.raf = 0;
   const layer = $('#notes'), svg = $('#notesSvg');
-  const show = !!(S.view === 'map' && N.data && N.data.notes.length && S.boxes.size && !Board.open);
+  const show = !!(S.view === 'map' && N.data && N.data.notes.length && S.boxes.size && !Board.open && !Levels.on && !Scenes.open);
   layer.hidden = !show;
   $('#center').style.setProperty('--notes', COL_W + 'px'); // the zoom buttons stand beside the callouts
   $('#world').classList.toggle('annotated', show);
@@ -1933,8 +1977,7 @@ function fitWorld(r, pad) {
   const W = port.width - pad.left - pad.right, H = port.height - pad.top - pad.bottom;
   if (!r || W <= 0 || H <= 0) return;
   const k = clamp(Math.min(W / r.w, H / r.h), 0.04, 1);
-  S.tf = { k, x: pad.left + (W - r.w * k) / 2 - r.x * k, y: pad.top + (H - r.h * k) / 2 - r.y * k };
-  applyTransform();
+  return goTo({ k, x: pad.left + (W - r.w * k) / 2 - r.x * k, y: pad.top + (H - r.h * k) / 2 - r.y * k });
 }
 function notePad() {
   const port = $('#viewport').getBoundingClientRect(), two = columnsFor(port) === 2;
@@ -1949,17 +1992,26 @@ function fitNotes() {
 // play: the camera flies to each place in turn while a voice reads its explanation, like a guided review
 const Play = { on: false, i: 0, run: 0, anim: 0 };
 if (window.speechSynthesis) speechSynthesis.getVoices(); // voices load lazily; ask early so the first note has one
-function animateTo(target, ms = 750) {
-  cancelAnimationFrame(Play.anim);
-  if (Play.landed) Play.landed(); // a flight that another one replaces has ended too
-  const from = { ...S.tf }, t0 = performance.now();
+/* a flight between two cameras. A far one first goes up, crosses and comes down, so the eye can follow the way (van Wijk and
+   Nuij, "Smooth and efficient zooming and panning"); each(p) hears how far it is */
+function flight(a, b, port) {
+  const w0 = port.width / a.k, w1 = port.width / b.k, ux0 = (port.width / 2 - a.x) / a.k, uy0 = (port.height / 2 - a.y) / a.k, dx = (port.width / 2 - b.x) / b.k - ux0, dy = (port.height / 2 - b.y) / b.k - uy0, d2 = dx * dx + dy * dy, r = 1.25;
+  const camera = (cx, cy, w) => { const k = port.width / w; return { k, x: port.width / 2 - cx * k, y: port.height / 2 - cy * k }; };
+  if (d2 < 1e-6 * w0 * w0) { const S1 = Math.log(w1 / w0) / r; return { size: Math.abs(S1), at: s => camera(ux0 + s * dx, uy0 + s * dy, w0 * Math.exp(r * s * S1)) }; }
+  const d1 = Math.sqrt(d2), b0 = (w1 * w1 - w0 * w0 + r ** 4 * d2) / (2 * w0 * r * r * d1), b1 = (w1 * w1 - w0 * w0 - r ** 4 * d2) / (2 * w1 * r * r * d1), r0 = Math.log(Math.sqrt(b0 * b0 + 1) - b0), S1 = (Math.log(Math.sqrt(b1 * b1 + 1) - b1) - r0) / r;
+  return { size: Math.abs(S1), at: s => { const q = s * S1, c = Math.cosh(r0), u = w0 / (r * r * d1) * (c * Math.tanh(r * q + r0) - Math.sinh(r0)); return camera(ux0 + u * dx, uy0 + u * dy, w0 * c / Math.cosh(r * q + r0)); } };
+}
+function halt() { cancelAnimationFrame(Play.anim); if (Play.landed) { const f = Play.landed; Play.landed = null; f(); } }
+function animateTo(target, ms = 0, each = null) {
+  halt(); // a flight that another one replaces has ended too
+  const way = flight(S.tf, target, $('#viewport').getBoundingClientRect()), t0 = performance.now(), last = Number.isFinite(way.size) ? clamp(way.size * 420, 260, 1050) : 500, time = ms ? (last + ms) / 2 : last;
   return new Promise(resolve => {
     Play.landed = resolve;
     const step = now => {
-      const p = Math.min(1, (now - t0) / ms), e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
-      S.tf = { x: from.x + (target.x - from.x) * e, y: from.y + (target.y - from.y) * e, k: from.k + (target.k - from.k) * e };
-      applyTransform();
-      if (p < 1) Play.anim = requestAnimationFrame(step); else resolve();
+      const p = clamp((now - t0) / time, 0, 1), e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+      S.tf = p < 1 && Number.isFinite(way.size) ? way.at(e) : { ...target };
+      applyTransform(); if (each) each(e);
+      if (p < 1) Play.anim = requestAnimationFrame(step); else { Play.landed = null; resolve(); }
     };
     Play.anim = requestAnimationFrame(step);
   });
@@ -2010,7 +2062,7 @@ async function startPlay(from = 0) {
     const rects = it.targets.map(t => { const b = S.boxes.get(t.type); return b ? { x: b.x, y: b.y, w: b.w, h: b.h } : null; }).filter(Boolean);
     N.hover = i;
     scheduleNotes();
-    if (rects.length) await animateTo(frameFor(union(rects), { ...notePad(), top: 120, bottom: 120 }, 0.85));
+    if (rects.length) await goTo(frameFor(union(rects), { ...notePad(), top: 120, bottom: 120 }, 0.85));
     if (Play.run !== run) break;
     const n = it.n;
     await speak(`${i + 1}. ${n.title || ''}. ${n.text || ''} ${n.why ? tr('Why') + ': ' + n.why : ''}`, lang, run);
@@ -2027,10 +2079,10 @@ function stopPlay(finished = false) {
   N.hover = null;
   if (N.story) N.story.querySelector('.play').textContent = tr('Tell it');
   scheduleNotes();
-  if (finished) animateTo(frameFor({ x: 0, y: 0, w: S.bounds.w, h: S.bounds.h }, notePad(), 1));
+  if (finished) goTo(frameFor({ x: 0, y: 0, w: S.bounds.w, h: S.bounds.h }, notePad(), 1));
 }
 function toggleNotes(on = !S.opts.notes) {
-  S.opts.notes = on; saveOpts();
+  S.opts.notes = on; saveOpts(); if (on) { Scenes.close(); Levels.drop(); }
   if (popped() === 'view') renderView();
   S._fitted = false;
   return layoutMap();
@@ -2206,7 +2258,7 @@ function renderAsk() {
   const now = subject(), box = $('#askChips'), one = (key, text, cls = '') => `<button type="button" class="pill sm pick ${cls}" data-k="${esc(key)}" title="${esc(tr('Remove'))}" aria-label="${esc(tr('Remove {0} from the question', text))}">${esc(text)}${icon('close')}</button>`;
   const html = now.kind === 'picks' ? [...now.items].map(([k, p]) => one(k, pickLabel(p), p.kind === 'e' ? 'edgechip' : '')).join('') : now.kind === 'place' ? one('', pickLabel([...now.items.values()][0])) : now.kind === 'module' ? one('', now.name) : '';
   if (box._html !== html) { box._html = html; box.innerHTML = html; box.hidden = !html; }
-  $('#askQ').placeholder = tr({ change: 'Ask about the whole change', none: 'Ask about this project' }[now.kind] || 'Ask about the place you picked');
+  $('#askQ').placeholder = !Board.embed && ['change', 'none'].includes(now.kind) ? Scenes.example() : tr({ change: 'Ask about the whole change', none: 'Ask about this project' }[now.kind] || 'Ask about the place you picked');
   $('#askQ').setAttribute('aria-label', $('#askQ').placeholder);
   $('#askDraw').textContent = tr(Board.state.run ? 'Stop drawing' : 'Draw on the map'); $('#askDraw').hidden = !SERVER;
   $('#askSend span').textContent = tr(SERVER ? 'Explain in Lector' : 'Copy for Lector');
@@ -2314,11 +2366,11 @@ function wireAsk() {
     if (c.dataset.k) { Pick.items.delete(c.dataset.k); markPicks(); renderAsk(); } else clearSelection();
     $('#askQ').focus();
   });
-  $('#ask').addEventListener('submit', ev => { ev.preventDefault(); sendPack(); });
-  $('#askDraw').addEventListener('click', drawAnswer);
+  $('#ask').addEventListener('submit', ev => { ev.preventDefault(); Scenes.shut(); sendPack(); });
+  $('#askDraw').addEventListener('click', () => { Scenes.shut(); drawAnswer(); });
   $('#askMic').hidden = !SpeechRec();
   $('#askMic').addEventListener('click', () => listen($('#askQ'), $('#askMic'), { onFinal: () => $('#askQ').focus() }));
-  $('#askQ').addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.shiftKey) { ev.preventDefault(); if (SERVER) drawAnswer(); } if (ev.key === 'Escape') ev.target.blur(); ev.stopPropagation(); });
+  $('#askQ').addEventListener('keydown', ev => { ev.stopPropagation(); if (Scenes.askKey(ev)) return; if (ev.key === 'Enter' && ev.shiftKey) { ev.preventDefault(); if (SERVER) { Scenes.shut(); drawAnswer(); } } if (ev.key === 'Escape') Scenes.shut(); });
   // arrows: click one to pick that connection
   const world = $('#world');
   world.addEventListener('click', ev => {
@@ -2436,7 +2488,8 @@ function setModel(model, keepView = false) {
   if (popped() === 'view') renderView();
   if (S.sel.type || S.sel.module) renderInspector();
   if (S.view === 'flow') layoutFlow(); drawIdeas();
-  S.laid = layoutMap().then(() => Board.load());
+  const first = !keepView && !Board.embed && !S.opts.notes, system = Levels.build().then(() => { if (first && Levels.many && S.view === 'map' && !Scenes.open) Levels.open(); });
+  S.laid = system.then(layoutMap).then(() => { Scenes.load(); return Board.load(); });
   showWhen();
 }
 async function pollStamp() {
@@ -2462,9 +2515,10 @@ function relayView() {
   saveOpts(); applyView();
   S.extra.clear(); S.collapsed = closedModules(); S._fitted = false;
   if (popped() === 'view') renderView();
+  Levels.build();
   return layoutMap();
 }
-function chooseView(v) { S.opts.view = v; S.groupFocus = null; renderChanges(); return relayView(); }
+function chooseView(v) { S.opts.view = v; S.groupFocus = null; renderChanges(); return relayView().then(() => { if (Levels.on) fit(); }); }
 const toggle = (key, on, name, sub = '') => `<div class="row"><span><b>${esc(tr(name))}</b>${sub ? `<small>${esc(tr(sub))}</small>` : ''}</span><button type="button" class="switch" role="switch" aria-checked="${!!on}" aria-label="${esc(tr(name))}" data-sw="${key}"></button></div>`;
 const segment = (key, name, list, now) => `<div class="seg" role="group" aria-label="${esc(tr(name))}">${list.map(([v, text]) => `<button type="button" data-seg="${key}" data-v="${esc(v)}" aria-pressed="${String(v) === String(now)}">${esc(tr(text))}</button>`).join('')}</div>`;
 function renderView() {
@@ -2521,18 +2575,20 @@ async function chooseLook(id) {
   if (before === collage() || !S.model) return; // the other looks share one card geometry
   if (collage()) await printFonts();
   S._fitted = false;
+  await Levels.build();
   await layoutMap();
   if (S.view === 'flow') { S.flow.tf = null; await layoutFlow(); } if (S.view === 'ideas') drawIdeas();
   if (!$('#right').hidden) renderInspector();
-  await Board.relook();
+  await Board.relook(); Scenes.relook();
 }
+const fitAll = () => { Scenes.touched(); return Levels.on ? Levels.fitSystem() : fit(); };
 function wire() {
-  attachPanZoom($('#viewport'), () => S.tf, applyTransform);
+  attachPanZoom($('#viewport'), () => (Levels.on ? Levels.tf : S.tf), () => (Levels.on ? Levels.apply() : applyTransform()), { far: Levels.FAR, near: Board.embed ? 3 : Levels.NEAR, beyond: Board.embed ? null : Levels.wheel, halt: () => { if (document.body.classList.contains('flying')) return false; halt(); Scenes.touched(); } });
   attachPanZoom($('#flowview'), () => S.flow.tf || (S.flow.tf = { x: 0, y: 0, k: 1 }), applyFlowTransform);
   $('#viewport').addEventListener('click', ev => { if (ev.target.closest('.card, .module-head')) return; clearSelection(); });
   $('#zoomIn').addEventListener('click', () => zoomBy(1.25));
   $('#zoomOut').addEventListener('click', () => zoomBy(0.8));
-  $('#zoomFit').addEventListener('click', () => { if (S.view === 'map') fit(); else { S.flow.tf = null; layoutFlow(); } });
+  $('#zoomFit').addEventListener('click', () => { if (S.view === 'map') fitAll(); else { S.flow.tf = null; layoutFlow(); } });
   for (const [k, [button]] of Object.entries(POPS)) $(button).addEventListener('click', () => popup(popped() === k ? null : k));
   document.addEventListener('pointerdown', ev => { const k = popped(); if (k && !ev.target.closest(POPS[k].join(','))) popup(null); });
   $('#openSets').addEventListener('click', () => openSets());
@@ -2550,11 +2606,12 @@ function wire() {
   document.addEventListener('keydown', ev => {
     if ($('#sets').open) return;
     if (ev.key === 'Escape' && (popup(null) || $('#left').classList.contains('open'))) { openRail(false); ev.preventDefault(); return; }
-    if (ev.target.matches('input, select, textarea') || ev.ctrlKey || ev.metaKey || ev.altKey || Board.key(ev)) return;
+    if (ev.target.matches('input, select, textarea') || ev.ctrlKey || ev.metaKey || ev.altKey || Board.key(ev) || S.view === 'map' && Scenes.key(ev)) return;
+    if (S.view === 'map' && !Board.embed && !Board.open && Levels.key(ev)) { ev.preventDefault(); return; }
     if (ev.key === 'm' || ev.key === 'M') { setView(S.view === 'ideas' ? 'map' : 'ideas'); return; }
     if (S.view === 'ideas' && !ev.target.matches('button') && ideas && ideas.map.key(ev)) { ev.preventDefault(); return; }
     if (ev.key === '/') { ev.preventDefault(); popup('search'); }
-    else if (ev.key === 'f' || ev.key === 'F') { if (S.view === 'ideas') ideas.map.fit(); else if (S.view === 'map') fit(); else { S.flow.tf = null; layoutFlow(); } }
+    else if (ev.key === 'f' || ev.key === 'F') { if (S.view === 'ideas') ideas.map.fit(); else if (S.view === 'map') fitAll(); else { S.flow.tf = null; layoutFlow(); } }
     else if (ev.key === 'c' || ev.key === 'C') { if (S.ix && S.ix.hasChanges) chooseView(viewName() === 'change' ? 'read' : 'change'); }
     else if (ev.key === 'n' || ev.key === 'N') toggleNotes();
     else if (ev.key === 'a' || ev.key === 'A') { ev.preventDefault(); $('#askQ').focus(); }
@@ -2563,7 +2620,7 @@ function wire() {
     else if (ev.key === 'ArrowLeft' && N.story) { ev.preventDefault(); N.story.querySelector('.prev').click(); }
     else if (ev.key === 'Escape') { if (Play.on) stopPlay(); else if (S.view !== 'map') setView('map'); else { S.storyStep = null; N.items.forEach(it => it.el.classList.remove('dimstep')); clearSelection(); scheduleNotes(); } }
   });
-  window.addEventListener('resize', () => { N.placedK = null; if (S.view === 'map' && !S.sel.type && !Board.open) fit(); scheduleNotes(); });
+  window.addEventListener('resize', () => { N.placedK = null; if (S.view === 'map') { if (Levels.on) Levels.fitSystem(false); else if (!S.sel.type && !Board.open && !Scenes.open) fit(null, false); Levels.mark(); Scenes.resized(); } scheduleNotes(); });
   wireInspector(); wireLeft(); wireSearch(); wireView(); wireAsk(); wireSets();
   applyLook(lookNow()); applyView();
   Words.fill(document.documentElement);
@@ -2691,12 +2748,8 @@ document.addEventListener('visibilitychange', () => {
   if (!Sign.on && !planReady(provider())) askSign().then(view => { if (view.providers) showCfg({ ...(Sets.cfg || {}), providers: view.providers, login: view.login }); }).catch(() => {});
 });
 function zoomBy(f) {
-  const port = (S.view === 'map' ? $('#viewport') : $('#flowview')).getBoundingClientRect();
-  const tf = S.view === 'map' ? S.tf : S.flow.tf;
-  if (!tf) return;
-  const k = clamp(tf.k * f, 0.04, 3), cx = port.width / 2, cy = port.height / 2;
-  tf.x = cx - (cx - tf.x) * (k / tf.k); tf.y = cy - (cy - tf.y) * (k / tf.k); tf.k = k;
-  if (S.view === 'map') applyTransform(); else applyFlowTransform();
+  const port = S.view === 'map' ? $('#viewport') : $('#flowview'), r = port.getBoundingClientRect();
+  port._zoom(f, r.width / 2, r.height / 2);
 }
 
 // the sheet of drawings over the map works with the map's own cards, camera and voice
@@ -2715,14 +2768,28 @@ function mountBoard() {
     el, esc, elk, collage, union, toast, server: !!SERVER, still: stillLook, scope: () => S.scope || {},
     onMap: () => S.view === 'map' && S.boxes.size > 0,
     card: id => S.dom.cards.get(id), row: id => S.dom.rows.get(id), rect: targetRect, screen: toScreen, frame: cardPart, ensureVisible, panZoom: attachPanZoom,
-    fly: (r, pad, k) => { const to = frameFor(r, pad, k); if (stillLook()) { S.tf = to; applyTransform(); return Promise.resolve(); } return animateTo(to, 700); },
+    fly: (r, pad, k) => goTo(frameFor(r, pad, k)),
     line: (file, n) => linesOf(file)[n - 1] || '',
     openCode: p => { if (p.m && S.ix.members.has(p.m)) selectMember(p.m); else if (S.ix.types.has(p.t)) selectType(p.t); },
     picks: () => [...Pick.items.values()].filter(p => p.id).map(p => p.id),
     provider, tier: () => (Sets.quality === 'fast' ? 'standard' : 'best'), slot: Board.embed ? null : $('#lensSlot'), asking: renderAsk, why: said,
-    changed: () => { if (S.view !== 'map' && Board.open) setView('map'); scheduleNotes(); },
+    changed: () => { if (S.view !== 'map' && Board.open) setView('map'); if (Board.open) Scenes.close(true); scheduleNotes(); },
+    ready: () => (Board.embed ? null : Scenes.chips()), pick: id => Scenes.show(id),
     speak: (text, lang) => speak(text, lang, Play.run), hush: () => { if (window.speechSynthesis) speechSynthesis.cancel(); },
   });
+}
+function mountLevels() {
+  const shared = { S, el, esc, short, embed: Board.embed, collage, still: stillLook, nameOf, union, port: () => $('#viewport').getBoundingClientRect(), pad: mapPad, frameFor, ensureVisible, animate: animateTo, halt, apply: applyTransform, fit, view: () => S.view };
+  Levels.mount({ ...shared, groupKey, layoutBoxes, textWidth, split: splitName, nameFont: () => geo().name(), inkPattern, busyMap: () => Board.open,
+    sheetInk: (id, shift) => { if (!shift) return sheetInk(id); const at = SHEET_INKS.findIndex(n => Press.INK[n] === sheetInk(id)); return Press.INK[SHEET_INKS[(at + shift) % SHEET_INKS.length]]; },
+    moved: () => { Levels.moved(); Scenes.moved(); }, clear: clearSelection, select: id => selectType(id, { inspect: !$('#right').hidden }), center: centerOn,
+    said: (what, v) => Scenes.level(what, v),
+    lines: (m, n) => { // the lines a member is worth reading for: what the change did to it, else what it does
+      const got = excerpt(m.status ? m : { ...m, status: 'added' }, n), lang = langOf(m.file); return got.map(([st, text]) => ({ st: m.status ? st : '', html: highlight(text, lang, {}) }));
+    },
+    run: (ms, each) => new Promise(done => { const t0 = performance.now(), step = now => { const p = clamp((now - t0) / ms, 0, 1); each(p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2); if (p < 1) requestAnimationFrame(step); else done(); }; requestAnimationFrame(step); }) });
+  Scenes.mount({ ...shared, server: !!SERVER, icon, toast, said, scope: () => S.scope || {}, go: goTo, rect: targetRect, setView, selectType, selectMember, speak: (text, run) => { Play.run = run; return speak(text, Words.lang, run); }, hush: () => { if (window.speechSynthesis) speechSynthesis.cancel(); },
+    pickedIds, subject, sendPack, ask: () => $('#askQ'), popup, frame: cardPart, relayout: () => { S.anchor = null; return layoutMap(); }, placeholder: renderAsk });
 }
 // which project the map shows: one opened before, one that lies beside this one, or any folder of this computer.
 // Every project has its own address, so choosing one goes to another page and never changes the map under an open tab
@@ -2763,7 +2830,7 @@ window.Archlens = { board: Board, ready, look: chooseLook, load: params => (same
 
 const scopeStatic = () => { if (!SERVER && S.model) $('#scopeStatic').textContent = tr('Saved {0}', String(S.model.meta.generatedAt).slice(0, 16)) + (S.model.meta.label ? ' · ' + said(S.model.meta.label) : ''); };
 async function start() {
-  mountBoard();
+  mountBoard(); mountLevels();
   wire();
   if (window.ARCHLENS_MODEL) {
     if (collage()) await printFonts();

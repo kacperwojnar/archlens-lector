@@ -80,10 +80,19 @@ Your own Claude Code or Cursor session can draw on the map as well, through [the
 
 ## archlens: the map of a repository and its changes
 
-![The whole project map: a sheet of paper for each module, a card for each type, orange bands for messages](docs/images/archlens-map.jpg)
+![From the parts of a system into one of them, down to its code, back up, and then the life of an invoice played on the map](docs/images/archlens-levels.gif)
 
-Each module is a sheet of coloured paper, each type a card that lists its members. Card headers show the change: green
-added, yellow modified, red removed, a lilac edge for code that depends on something changed.
+It opens on the whole system: one poster for each part, a sentence that says what the part is for, and what the parts
+send each other. From there one camera goes down to the classes, to what each can do, and to the lines of code that say the most.
+The change is on every level: green added, yellow modified, red removed, a lilac edge for code that depends on something changed.
+
+- **Say what you want to see.** Type "where are the invoices" or "who can approve an invoice", in English or Polish. While you
+  type, the field shows what it can mean and why; `Enter` shows it, one click picks another meaning.
+- **Things move through the code.** An invoice travels through every place that handles it, envelopes fly to those who listen and fall
+  when nobody does, a request passes the gate and brings the answer back, a stamp hops from state to state, a bell rings where a change is felt.
+- **In steps and in plain words**: every scene starts with one sentence that sums it up, and can be told aloud.
+
+![Where the invoices are: the parts that show, accept, change, store and announce an invoice, and the invoice travelling between them](docs/images/archlens-scene.jpg)
 
 - **Any scope**: uncommitted, staged, branch, pull request, or any range of commits.
 - **The change, step by step**: numbered notes follow the story across modules, with the changed lines and the reason.
@@ -190,6 +199,8 @@ start.py                  both apps in their newest version; start.cmd and start
 archlens/                 the map: Python backend (tree-sitter, git) + vanilla JS viewer (ELK layout)
   archlens/               package: language extractors, git scopes, analyzer, notes, review, MCP, server
     lenses.py             ready ways to look: states, events, roles, one object, the change
+    scenes.py             what moves through the code, told in steps: a thing, a life, a request, messages, a change
+    intent.py             what somebody wants to see, from a question in their own words
     drawings.py, look.py  drawings on the map, each node and arrow checked against the code
     agent_tools.py        21 tools for an agent (MCP), artist.py: the agent that archlens starts to draw
     signin.py, shared.py  signing in from the page and the common settings, both shared with Lector
@@ -199,6 +210,8 @@ archlens/                 the map: Python backend (tree-sitter, git) + vanilla J
   archlens/web/           the viewer: index.html, app.js, app.css, vendored ELK
     words.js              every text of the page in Polish and English
     board.js              lenses and drawings over the map
+    levels.js             the system seen from far, and the camera from there down to the code
+    scene.js              the scenes on the map, and the field that understands a question
     press.js              the printing press of Collage: 155 figures, 12 inks, printed diagrams
     mind.js               the map of thoughts, for a change in archlens and for a conversation in Lector
     stage.js              the working model: real parts on a stage, one case step by step, in Lector

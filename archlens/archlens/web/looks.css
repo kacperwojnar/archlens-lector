@@ -222,7 +222,7 @@ html[data-look="kolaz"] .mrow.added { background: #9bb05f59; border-left-color: 
 html[data-look="kolaz"] .mrow.selected, html[data-look="kolaz"] .mrow.picked { background: #1a1917; color: #f7f4ed; outline: 0; } html[data-look="kolaz"] :is(.mrow.selected, .mrow.picked) :is(.mn, .md, .mi) { color: #f7f4ed; }
 html[data-look="kolaz"] body.theme-focus #world .card:not(.noted):not(.selected):not(.added):not(.modified):not(.removed) { opacity: 1; border-width: 1px; color: #57524a; }
 html[data-look="kolaz"] .has-sel .card:not(.selected):not(.related) { opacity: .3 !important; }
-html[data-look="kolaz"] #world.lod-low .card-head .cname { font-size: 21px; } html[data-look="kolaz"] #world.lod-low .cstat { display: none; }
+html[data-look="kolaz"] #world.lod-low .card-head .cname { font-size: var(--big, 21px); line-height: 1; } html[data-look="kolaz"] #world.lod-low .module-head .mname { font-size: 50px; } html[data-look="kolaz"] #world.lod-low .module-head .mstats { font-size: 21px; }
 html[data-look="kolaz"] #world.lod-low .card.added { background: var(--ink-added); } html[data-look="kolaz"] #world.lod-low .card.modified { background: var(--ink-modified); } html[data-look="kolaz"] #world.lod-low .card.removed { background: var(--ink-removed); }
 
 html[data-look="kolaz"] .edge { stroke-width: 1.5; } html[data-look="kolaz"] .edge.calls { opacity: .5; } html[data-look="kolaz"] .edge.uses { stroke-dasharray: .1 5; stroke-linecap: round; stroke-width: 2; } html[data-look="kolaz"] .edge.inherits { stroke-width: 2; }
@@ -338,3 +338,14 @@ html[data-look="kolaz"] .bn.route .bn-l { font: 700 14px/1.2 var(--font); }
 html[data-look="kolaz"] #world.boarded .mfig { opacity: .4; }
 html[data-look="kolaz"] .th { stroke-width: 1.5; }
 @media (max-width: 900px) { html[data-look="kolaz"] .bd-say { right: 14px; } }
+
+/* levels and scenes on paper: black lines, the inks only in the figures and the sheets */
+html[data-look="kolaz"] body { --sys-line: #1a1917; --sc-ink: #1a1917; --disc: #fffdf7; }
+html[data-look="kolaz"] .unit { padding: 0; border: 0; border-radius: 0; background: none; } html[data-look="kolaz"] .unit:hover, html[data-look="kolaz"] .unit:focus-visible { box-shadow: none; outline: 3px solid #1a1917; outline-offset: 7px; }
+html[data-look="kolaz"] .u-head { padding: 14px 134px 0 18px; } html[data-look="kolaz"] .u-name { font-family: var(--serif); font-weight: 400; letter-spacing: -.015em; }
+html[data-look="kolaz"] .u-say { margin: 0 10px; padding: 10px 12px 0; background: #fffdf7; font-size: 18px; } html[data-look="kolaz"] #sys .chip { font-size: 16px; height: auto; } html[data-look="kolaz"] .u-heart { margin: 0 10px 10px; padding: 5px 12px 9px; background: #fffdf7; font: italic 400 15.5px/1.3 var(--cas); color: #67625a; } html[data-look="kolaz"] .unit.changed .u-heart { color: #1a1917; font-weight: 400; }
+html[data-look="kolaz"] .way .band { stroke: #f3c93f; opacity: .55; } html[data-look="kolaz"] .way.call .line { stroke-dasharray: none; opacity: .6; }
+html[data-look="kolaz"] .sys-label { border: 0; border-radius: 0; background: #1a1917; color: #f7f4ed; padding: 4px 14px 4px 9px; clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 50%, 100% 100%, 0 100%); }
+html[data-look="kolaz"] :is(#scene h2, #hint h3) { letter-spacing: -.01em; } html[data-look="kolaz"] :is(.hn, .sc-steps button) { border-radius: 0; } html[data-look="kolaz"] .hn b { font: 400 18px/1.25 var(--serif); } html[data-look="kolaz"] .hn small { color: #67625a; }
+html[data-look="kolaz"] .stn.added:not(.on) rect { fill: #9bb05f; } html[data-look="kolaz"] .stn text { font: 400 16px var(--serif); } html[data-look="kolaz"] .mv.added .arc { stroke: #6f8a2c; }
+html[data-look="kolaz"] .sc-warn { background: #e2562f; color: #1a1917; } html[data-look="kolaz"] .peek { background: #fffdf7; } html[data-look="kolaz"] .peek .add { background: #dfe6c6; box-shadow: inset 1.5px 0 #6f8a2c; } html[data-look="kolaz"] .peek .del { background: #f6d2c5; box-shadow: inset 1.5px 0 #e2562f; }

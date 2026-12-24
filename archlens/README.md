@@ -10,7 +10,7 @@ and every type is a paper card that lists its members. Each member opens to its 
 green added, yellow modified, red removed, and a lilac edge for unchanged code that depends on what changed. Flow view follows a method through what it calls, the messages it publishes and the
 consumers that handle them, so you can see how a change travels through the system.
 
-![The whole project map: a sheet for each module, a card for each type, orange bands for messages; the list of changes on the left, one question field below](../docs/images/archlens-map.jpg)
+![The system: one poster for each part with a sentence about it, what the parts send each other, and what the change touches](../docs/images/archlens-system.jpg)
 
 | | |
 | --- | --- |
@@ -117,12 +117,59 @@ On the map, **Back** and **Next**, or the arrow keys, show one step at a time an
 with that brief only. Each note can carry `before` and `after`, so the map and the description say what
 changed instead of listing symbols.
 
+## From the system to the code
+
+The map has four levels, and one camera goes through all of them. Click a poster or a card, turn the wheel, use the switch
+at the bottom or the keys `1` to `4`; `Backspace` goes one level up, and the path at the top always says where you are.
+
+| level | shows | answers |
+| --- | --- | --- |
+| **System** | a poster for each part, one sentence about it, and what the parts send each other | what is this made of? |
+| **Parts** | the classes of each part by name | what is inside? |
+| **Details** | the members of each class | what can it do? |
+| **Code** | the lines that say the most, beside each member | how does it do it? |
+
+![The parts with their classes; what changed is yellow, what is new is green](../docs/images/archlens-map.jpg)
+
+The sentence on a poster comes from the first line of the part's own documentation when it has one, else from what its code
+does: which screens it shows, how many requests it takes, which messages it announces or reacts to, whether it stores data.
+A module that is most of the project is split into its folders. In a very large project only the strongest links are drawn, pointing at a part shows
+all of its links, and a part opens without the rest of the project.
+
+## Scenes: what moves through the code
+
+![Where Invoice is: each part carries stamps for what it does with an invoice, and the invoice travels between them](../docs/images/archlens-scene.jpg)
+
+**Show**, above the map, lists the scenes this project has. A scene plays on the map at the level you are on. Each kind has
+its own traveller, so you can tell what you are looking at before you read a word:
+
+| scene | what you see | what it answers |
+| --- | --- | --- |
+| Show me around | the parts one after another, or only what changed | what is this project? |
+| Where a thing is | the thing itself, travelling between the places that show, accept, change, read, store or announce it | where are the invoices? |
+| How it lives | a stamp that hops along the states, while the map shows what moves it there | what states does it have, and who changes them? |
+| What happens on a request | a ticket from the screen through the gate, with every read, write and message, and the answer coming back | what happens after I click? |
+| Who tells whom | envelopes to everybody who listens; one that nobody hears falls down | how do the services talk? |
+| Where data is kept | parcels into the drums | who reads and writes it? |
+| Who may come in | the kinds of people at the gates, and the gates without a guard | who can do this? |
+| What a change moves | rings that spread from the change, first near, then further | what will feel it? |
+| Between two parts | everything that crosses from one to the other | why do they depend on each other? |
+
+Every scene begins with one sentence that sums it up. Then it goes step by step: `←` and `→`, or **Tell it** to hear it. The
+words above the steps look at the same thing from another side: where it is, how it lives, what happens to it, who may touch it.
+**As a diagram** opens the lens with the same facts. A red mark stands where something may be wrong, such as a message nobody reacts to
+or a state that can be left without a check. When the system asks for less motion, the same scene stands still with numbered ways.
+
+![The life of an invoice: the states below, and above them the way through the code that moves it from Submitted to Approved](../docs/images/archlens-life.jpg)
+
+Scenes are computed from the code alone, in English and in Polish. No model takes part, so they are there at once and also in an exported file.
+
 ## Lenses and drawings: any level of abstraction on the same map
 
 ![A lens laid over the map: the states of an invoice, each hanging on a thread from its place in the code](../docs/images/archlens-lens.jpg)
 
-The map stays where it is. **Highlight**, above it, lays a sheet over it with one way to look at the code, and every node of the
-sheet hangs on a thread from its place on the map. Click a node to go there; a sheet with steps can be told aloud.
+The map stays where it is. **As a diagram** in a scene lays a sheet over it with one way to look at the code, and every node of the
+sheet hangs on a thread from its place on the map. In Lector the lenses stand above the map. Click a node to go there; a sheet with steps can be told aloud.
 
 **Lenses** are computed from the code alone, for the change you have open:
 
@@ -234,7 +281,15 @@ browser's voice reads its note. `Esc` stops it.
 
 ## Ask: one field under the map
 
-The field at the bottom always says what the question is about: the whole change, or the places in the chips beside it.
+![Four things that "where are the invoices" can mean, the most likely one first](../docs/images/archlens-ask.jpg)
+
+**Say what you want to see**, in English or Polish: "where are the invoices", "who can approve an invoice", "what happens if I change this",
+"kto komu wysyła wiadomości". While you type, a list shows what the question can mean here, each with its answer in one line.
+`Enter` shows the first one on the map, `↓` picks another. The scene then says which of your words it used, and
+**I meant something else** offers the other meanings. Endings, small slips and the usual Polish names of things in code do not matter. A word
+that is nowhere in this code is named, instead of being guessed. A question that starts with "why" goes to Lector.
+
+The field also says what the question is about: the whole change, or the places in the chips beside it.
 Pick what you want explained, as many pieces as you like:
 
 - **a card, a member or a module**: click it; the next plain click starts anew;
@@ -245,7 +300,7 @@ Pick what you want explained, as many pieces as you like:
 ("explain this object and its connections"): it goes as soon as you stop speaking. Then choose where the answer goes:
 
 - **Draw on the map** (`Shift+Enter`): an agent draws it here (see [Lenses and drawings](#lenses-and-drawings-any-level-of-abstraction-on-the-same-map));
-- **Explain in Lector** (`Enter`): Lector explains it as a story you can keep asking about.
+- **Explain in Lector** (`Enter` when the map has nothing to show for it): Lector explains it as a story you can keep asking about.
 
 Leave the field empty for "explain these pieces and how they connect". The pack for Lector holds the code of what you
 picked; for a connection, the members on both ends that make it (the calls, the publisher and the consumer, the base). It
@@ -289,7 +344,7 @@ copied:
 - **Voice**: the microphone in the search and in the question field (Chrome or Edge). Say a name and it is joined
   into one word, so "worktree snapshot" finds `WorktreeSnapshot`.
 - **On a phone or a tablet** the list opens from ☰, and the panel covers the map.
-- Keys: `/` search, `F` fit, `C` change or reading, `N` notes on or off, `P` tell them, `M` ideas, `A` ask, `Esc` clear what is picked.
+- Keys: `1` to `4` the level, `Backspace` one level up, `/` search, `F` fit, `C` change or reading, `N` notes on or off, `P` tell them, `M` ideas, `A` ask, `Esc` clear what is picked.
 
 ## The look
 
@@ -324,7 +379,8 @@ Modules come from `.csproj`, `package.json`, `pyproject.toml`, `setup.py`, `requ
    fields, primary constructors, `this` and `base`. It then parses the base side of the changed files and
    compares symbol by symbol. Moved types and changed signatures count as modifications, not as a removal and
    an addition.
-4. `lenses.py` reads states, events, roles and objects out of that model; `drawings.py` checks what an agent draws;
+4. `lenses.py` reads states, events, roles and objects out of that model, `scenes.py` turns them into what moves and in which
+   order, and `intent.py` finds the scene that a question asks for; `drawings.py` checks what an agent draws;
    `agent_tools.py` gives agents the tools, and `artist.py` runs the agent that draws from the page.
 5. The viewer (`web/`) lays out each level with [ELK](https://eclipse.dev/elk/) (vendored, EPL-2.0), then draws
    the cards, the relations, and the change explanations on top.

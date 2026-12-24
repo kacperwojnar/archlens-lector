@@ -84,7 +84,7 @@
         <button type="button" id="viewFlow" aria-pressed="false" data-t="Flow"></button>
         <button type="button" id="viewIdeas" aria-pressed="false" data-t="Ideas"></button>
       </div>
-      <div id="lenses" hidden><span class="cap" data-t="Highlight"></span><div id="lensSlot"></div></div>
+      <div id="lenses" hidden><span class="cap" data-t="Show"></span><div id="lensSlot"></div></div>
       <span class="spacer"></span>
       <button type="button" id="openSearch" class="ib" aria-expanded="false" aria-controls="searchPop" data-tip="Search (/)"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg></button>
       <button type="button" id="openView" class="pill" aria-expanded="false" aria-controls="viewPop" data-tip="View"><svg class="i" aria-hidden="true"><use href="#i-filter"/></svg><span data-t="View"></span><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button>
@@ -99,7 +99,12 @@
       <section id="center">
         <div id="viewport">
           <div id="world"></div>
+          <div id="sys" hidden></div>
         </div>
+        <svg id="stage" aria-hidden="true" hidden></svg>
+        <nav id="crumbs" data-tip="Where you are"></nav>
+        <aside id="scene" hidden></aside>
+        <div id="lift" class="seg" role="group" data-tip="How close" hidden></div>
         <div id="notes" class="notes-layer" hidden><svg id="notesSvg"></svg></div>
         <div id="flowport" hidden>
           <div id="flowbar"><span id="flowTitle" class="flow-title"></span></div>
@@ -122,6 +127,7 @@
     </div>
 
     <footer>
+      <div id="hint" class="hint" hidden></div>
       <form id="ask">
         <div id="askChips" class="ask-chips" hidden></div>
         <input id="askQ" class="line" autocomplete="off">
@@ -141,6 +147,8 @@
 <script src="fresh.js"></script>
 <script src="words.js"></script>
 <script src="board.js"></script>
+<script src="levels.js"></script>
+<script src="scene.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

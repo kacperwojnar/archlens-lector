@@ -450,10 +450,10 @@ function close(tell = true) {
 // lenses, kept drawings, and the agent
 const current = () => (B.d ? B.d.lens || B.d.id : '');
 function bar() {
-  const off = !B.lenses.length && !B.drawings.length; if (H.slot) H.slot.parentElement.hidden = off; else B.el.bar.hidden = off; // the chips stand in the page's header when it has one
+  const off = !B.lenses.length && !B.drawings.length && !(H.ready && (H.ready() || []).length); if (H.slot) H.slot.parentElement.hidden = off; else B.el.bar.hidden = off; // the chips stand in the page's header when it has one
   H.asking(); if (off) { B.el.chips.innerHTML = ''; return; }
   const at = current(), chip = (id, text, cls, title) => `<button type="button" class="lc${cls}${id === at ? ' on' : ''}" data-id="${H.esc(id)}" title="${H.esc(title || text)}">${H.esc(text)}</button>`;
-  const own = B.drawings.slice(0, 12).map(d => chip(d.id, d.title, ' own' + (B.fresh === d.id ? ' new' : ''), d.summary)).join(''), ready = B.lenses.map(x => chip(x.id, x.title, ' k-' + x.kind + (x.changed && x.kind !== 'change' ? ' ch' : ''))).join('');
+  const own = B.drawings.slice(0, 12).map(d => chip(d.id, d.title, ' own' + (B.fresh === d.id ? ' new' : ''), d.summary)).join(''), scenes = H.ready && H.ready(), ready = scenes && scenes.length ? scenes.map(x => `<button type="button" class="lc${x.on ? ' on' : ''}${x.changed ? ' ch' : ''}" data-id="scene:${H.esc(x.id)}" title="${H.esc(x.say)}">${H.esc(x.title)}</button>`).join('') : B.lenses.map(x => chip(x.id, x.title, ' k-' + x.kind + (x.changed && x.kind !== 'change' ? ' ch' : ''))).join('');
   B.el.chips.innerHTML = (EMBED ? [ready, own] : [own, ready]).filter(Boolean).join('<i class="lc-s"></i>'); // a conversation keeps its drawings in its own tree
 }
 async function load() {
@@ -541,7 +541,7 @@ function mount(host) {
   c.append(box);
   Object.assign(B.el, { root: box, threads: q('.threads', box), bar: q('.lensbar', box), chips: q('.lc-l', box), work: q('.bd-work', box), board: q('.board', box), top: q('.bd-top', box), title: q('.bd-title', box), kick: q('.bd-kick', box), level: q('.bd-level', box),
     proof: q('.bd-proof', box), remove: q('.bd-del', box), size: q('.bd-size', box), close: q('.bd-close', box), sheet: q('.bd-sheet', box), world: q('.bd-world', box), svg: q('.bd-svg', box), say: q('.bd-say', box), note: q('.bd-note', box), bands: [] });
-  B.el.chips.addEventListener('click', ev => { const b = ev.target.closest('.lc'); if (!b) return; cancel(); stop(); if (b.dataset.id === current()) close(); else if (say('lens', b.dataset.id) !== true) lens(b.dataset.id); });
+  B.el.chips.addEventListener('click', ev => { const b = ev.target.closest('.lc'); if (!b) return; cancel(); stop(); if (b.dataset.id.startsWith('scene:')) { H.pick(b.dataset.id.slice(6)); return; } if (b.dataset.id === current()) close(); else if (say('lens', b.dataset.id) !== true) lens(b.dataset.id); });
   B.el.chips.addEventListener('wheel', ev => { if (ev.deltaY && !ev.deltaX) B.el.chips.scrollLeft += ev.deltaY; }, { passive: true });
   if (H.slot) H.slot.append(B.el.chips);
   B.el.close.onclick = () => { cancel(); close(); };
@@ -566,6 +566,6 @@ function key(ev) {
   else if (ev.key === 'p' || ev.key === 'P') { if (B.playing) stop(); else start(B.step); } else return false;
   ev.preventDefault(); return true;
 }
-return { mount, show, lens, ask, cancel, close, go, stop, reveal, load, poll, thread, relook, places, key, setLang, embed: EMBED, mapDrawn: () => { if (B.el.map) { shine(); thread(); } },
+return { mount, show, lens, bar, ask, cancel, close, go, stop, reveal, load, poll, thread, relook, places, key, setLang, embed: EMBED, mapDrawn: () => { if (B.el.map) { shine(); thread(); } },
   get open() { return B.open; }, get state() { return B; }, on: (name, f) => { B.on[name] = f; } };
 })();
