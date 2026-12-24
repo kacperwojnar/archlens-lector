@@ -50,7 +50,7 @@ const nrWide = (a, o = {}) => { const learn = o.learn != null ? o.learn : cfg.wi
 function nrTakes(o) {
   if (o.want) return true; if (o.q) { const undo = nrEver(o.q); if (undo) note(tt('nrEver'), { run: undo }); }
   if (!nrBrief() || o.tell || o.lean !== undefined || o.again || o.deep || o.swap || o.tree || o.joins || o.parent || wo.on && wo.face === 'tree') return false;
-  if (!o.q) return true; if (asksAll(o.q)) return false;
+  if (!o.q) return true; if (!tkTopic() && asksAll(o.q)) return false; // a typed topic has no project and no reply to list from; the short answer goes through each of them
   const a = Aim.read(o.q); if (a.as !== 'world' && (a.size !== 'wide' || cfg.tell !== 'aim')) return true;
   Object.assign(o, nrWide(a, { q: o.q })); const x = nrOn(); if (!o.turn && !o.frag && nrSeen(x)) { o.short = Shot.said(x.api.card); o.q = Shot.subject(o.q, x.api.card && x.api.card.q, x.d.q) || o.q; } return false;
 }

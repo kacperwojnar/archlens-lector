@@ -177,20 +177,23 @@ def mapped(url, case):
             page.locator("#askQ").fill(case["q"])
             page.locator("#askDraw").click()
             page.wait_for_timeout(2500)
+            read = []
             page.wait_for_function("document.body.classList.contains('boarded') && !document.querySelector('.board.draft, #board.draft')", timeout=95000)
             page.wait_for_timeout(2500)
             text = page.locator("#board, .board").first.inner_text()
         else:
             (page.locator("#inspector").get_by_role("button", name="Wytłumacz", exact=True).first if case.get("pick") else page.locator("#askSend")).click()
             p.settle(before)
+            read = []
             if case["q"]:
                 before = len(p.said)
+                read = [("(they pressed: explain)", say.inner_text())]
                 say.locator("textarea").fill(case["q"])
                 say.locator("textarea").press("Enter")
                 p.settle(before)
             text = say.inner_text()
         page.screenshot(path=str(OUT / f"{case['id']}.png"))
-        got.append({"id": case["id"], "talk": "", "q": case["q"] or "(Wytłumacz: " + case.get("pick", "cała zmiana") + ")", "must": case["must"], "seconds": round(time.time() - begun, 1), "tier": "map", "text": text})
+        got.append({"id": case["id"], "talk": "", "q": case["q"] or "(Wytłumacz: " + case.get("pick", "cała zmiana") + ")", "must": case["must"], "seconds": round(time.time() - begun, 1), "tier": "map", "text": text, "read": read})
     except Exception as exc:
         page.screenshot(path=str(OUT / f"{case['id']}.png"))
         got.append({"id": case["id"], "talk": "", "q": case["q"], "must": case["must"], "text": "", "error": f"{type(exc).__name__}: {exc}"[:900]})
@@ -357,7 +360,7 @@ def main():
             apps.stop()
     for row in rows:
         head = row["id"].rsplit("-", 1)[0] if row["id"][-1:].isdigit() and row["id"] not in [c["id"] for c in talks.ASK] else ""
-        row["before"] = [(r["q"], r["text"]) for r in rows[:rows.index(row)] if head and (r["id"] == head or r["id"].startswith(head + "-"))]
+        row["before"] = row.get("read") or [(r["q"], r["text"]) for r in rows[:rows.index(row)] if head and (r["id"] == head or r["id"].startswith(head + "-"))]
     if o.chat or o.judge:
         kept = OUT / "chat.json"  # the plain chat is asked once for each question
         known = json.loads(kept.read_text(encoding="utf-8")) if kept.exists() else {}

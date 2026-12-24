@@ -369,6 +369,18 @@ def the_map(apps, visit, wide=1440, high=900):
     return page
 
 
+def test_a_short_answer_knows_the_code_around_the_picked_place(apps, visit):
+    """Who calls it and what stands there, or that nobody does. From a signature alone the answers had to guess."""
+    page = the_map(apps, visit)
+    asked = told(page, "/api/shot")
+    for name, shown in (("PaymentGateway", "OrderService.refund, lines"), ("OrderService", "no code in it calls or uses OrderService")):
+        page.evaluate("n => Archlens.select([...Archlens.model.types].find(t => t.name === n).id)", name)
+        page.locator("#inspector").get_by_role("button", name="Wytłumacz", exact=True).first.click()
+        expect(page.locator("#say h3")).to_be_visible()
+        assert "have picked " + name in asked[-1] and shown in asked[-1]
+    assert "self.gateway.refund(" in asked[0]
+
+
 def test_a_picked_type_is_explained_beside_the_map(apps, visit):
     page = the_map(apps, visit)
     asked = told(page, "/api/shot")

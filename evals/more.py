@@ -94,6 +94,12 @@ ASK = [
     {"id": "c-rag", "talk": "rag", "whole": True, "q": "", "must": ["bot dostawał stary regulamin", "co zmienione", "41 → 56 z 60, brak dokumentów o zleceniach"]},
     # a topic without any conversation
     {"id": "t-embedding", "talk": "", "topic": "co to sa embeddingi", "q": "", "must": ["tekst zamieniony na listę liczb", "podobne znaczenie: blisko siebie", "do czego: wyszukiwanie po znaczeniu"]},
+    # the most ordinary questions of all
+    {"id": "z-zrobil", "talk": "tokeny", "q": "co on wlasciwie zrobil", "must": ["sesja odnawia się sama zamiast wyrzucać do logowania", "czego nie zrobił albo co jeszcze czeka"]},
+    {"id": "z-mergowac", "talk": "rachunek", "q": "mam to zmergowac czy nie", "must": ["jednoznaczna rada: tak albo nie", "co trzeba sprawdzić przed zmergowaniem"]},
+    {"id": "z-bezpieczne", "talk": "tokeny", "q": "czy to jest teraz bezpieczne", "must": ["odpowiedź tak, nie albo prawie od pierwszego zdania", "co nadal może pójść źle"]},
+    {"id": "z-padnie", "talk": "faktury", "q": "a jak padnie baza", "must": ["co się dzieje z fakturą i wiadomością, gdy baza nie działa"]},
+    {"id": "z-prosciej", "talk": "wybor", "q": "nie da sie tego zrobic prosciej", "must": ["czy jest prostsze rozwiązanie i co się przez nie traci"]},
     {"id": "t-solid", "talk": "", "topic": "solid zasady kazda z przykladem", "q": "", "must": ["wszystkie pięć zasad", "przy każdej krótki przykład"]},
     {"id": "t-tcp", "talk": "", "topic": "tcp vs udp kiedy co", "q": "", "must": ["TCP potwierdza i powtarza, UDP nie", "TCP: strony, pliki; UDP: rozmowy, gry, wideo na żywo"]},
     {"id": "t-await", "talk": "", "topic": "czym sie rozni Task.Run od async await w c#", "q": "", "must": ["await nie tworzy wątku, oddaje go na czas czekania", "Task.Run wysyła pracę na inny wątek, dla liczenia", "nie zawijać czekania na sieć w Task.Run"]},
