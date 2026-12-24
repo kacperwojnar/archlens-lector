@@ -2285,7 +2285,7 @@ function mountHere() {
     copy: text => { if (navigator.clipboard) navigator.clipboard.writeText(text); toast(tr('Copied.'), '', 1500); },
     help: () => { if (planReady(provider())) return null; const b = el('button', 'pill sm', esc(tr('Settings'))); b.type = 'button'; b.onclick = () => openSets(); return b; },
     wide: (q, as) => { if (as === 'world') { $('#askQ').value = q; sendPack(); } else drawAnswer(q); },
-    shown: (yes, kind) => { const was = $('#right').hidden; if (yes) { Scenes.shut(); $('#right').hidden = false; $('#rightIn').scrollTop = 0; if (was && kind !== 'place' && S.view === 'map' && !Board.open && !Scenes.open) fitAll(); /* the column takes a part of the map's room */ } else if (!S.sel.type && !S.sel.module) $('#right').hidden = true; } });
+    shown: (yes, kind) => { const was = $('#right').hidden; if (yes) { Scenes.shut(); $('#right').hidden = false; $('#rightIn').scrollTop = 0; if (Scenes.open && $('#viewport').getBoundingClientRect().width - Scenes.pad().left < 440) Scenes.close(); /* a map between two columns would be a strip that shows nothing */ if (was && kind !== 'place' && S.view === 'map' && !Board.open && !Scenes.open) fitAll(); /* the column takes a part of the map's room */ } else if (!S.sel.type && !S.sel.module) $('#right').hidden = true; } });
 }
 async function drawAnswer(asked = '') {
   if (Board.state.run) { Board.cancel(); return; }
@@ -2823,7 +2823,7 @@ function mountLevels() {
       const got = excerpt(m.status ? m : { ...m, status: 'added' }, n), lang = langOf(m.file); return got.map(([st, text]) => ({ st: m.status ? st : '', html: highlight(text, lang, {}) }));
     },
     run: (ms, each) => new Promise(done => { const t0 = performance.now(), step = now => { const p = clamp((now - t0) / ms, 0, 1); each(p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2); if (p < 1) requestAnimationFrame(step); else done(); }; requestAnimationFrame(step); }) });
-  Scenes.mount({ ...shared, server: !!SERVER, icon, toast, said, scope: () => S.scope || {}, go: goTo, rect: targetRect, setView, selectType, selectMember, speak: (text, run) => { Play.run = run; return speak(text, Words.lang, run); }, hush: () => { if (window.speechSynthesis) speechSynthesis.cancel(); },
+  Scenes.mount({ ...shared, server: !!SERVER, icon, toast, said, scope: () => S.scope || {}, go: goTo, rect: targetRect, whole: () => S.bounds ? { x: 0, y: 0, w: S.bounds.w, h: S.bounds.h } : null, setView, selectType, selectMember, speak: (text, run) => { Play.run = run; return speak(text, Words.lang, run); }, hush: () => { if (window.speechSynthesis) speechSynthesis.cancel(); },
     pickedIds, subject, sendPack, answer: answerHere, ask: () => $('#askQ'), popup, frame: cardPart, relayout: () => { S.anchor = null; return layoutMap(); }, placeholder: renderAsk });
 }
 // which project the map shows: one opened before, one that lies beside this one, or any folder of this computer.

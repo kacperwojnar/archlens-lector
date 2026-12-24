@@ -91,12 +91,15 @@ function set(i, move = true) {
   C.step = clamp(i, 0, C.d.steps.length - 1); C.t0 = performance.now();
   steps(); cast(); compose(); if (move) camera(); if (H.still()) paint(Infinity);
 }
-const pad = () => { if (!C.open || C.el.panel.hidden) return { left: 0, bottom: 0 }; const wide = H.port().width > 820; return { left: wide ? C.el.panel.offsetWidth + 22 : 0, bottom: wide ? (C.d.strip ? 146 : 0) : C.el.panel.offsetHeight }; };
+const pad = () => { if (!C.open || C.el.panel.hidden) return { left: 0, bottom: 0 }; const wide = C.el.panel.offsetWidth < H.port().width * .75; /* beside the map or below it: the style sheet decides, by the width of the window and not of the map */ return { left: wide ? C.el.panel.offsetWidth + 22 : 0, bottom: wide ? (C.d.strip ? 146 : 0) : C.el.panel.offsetHeight }; };
 function camera() {
   const { s, places } = shown(), sys = Levels.many && C.pin !== 1;
   if (sys && (whole(s) || s.level === 'system' || C.pin === 0)) return Levels.on ? Levels.fitSystem() : Levels.rise();
   const boxes = (rows) => H.union(places.map(p => H.S.boxes.has(p.t) && H.frame({ t: p.t, m: rows ? p.m : null })).filter(Boolean)), r = boxes(true); if (!r) return null;
-  const room = pad(); let to = H.frameFor(r, { left: 60 + room.left, right: 90, top: 70, bottom: 80 + room.bottom }, places.length < 3 ? 1.15 : 1);
+  const room = pad(), all = H.whole && H.whole();
+  /* when all of the map can be read beside the panel, all of it stays in sight: nothing is cut and nothing jumps between the steps */
+  if (all) { const to = H.frameFor(all, { left: 40 + room.left, right: 76, top: 44, bottom: 72 + room.bottom }, 1); if (to.k >= .72) return H.go(to); }
+  let to = H.frameFor(r, { left: 60 + room.left, right: 90, top: 70, bottom: 80 + room.bottom }, places.length < 3 ? 1.15 : 1);
   if (to.k < .58) to = H.frameFor(boxes(false), { left: 60 + room.left, right: 90, top: 50, bottom: 80 + room.bottom }, .57); // from here a card is read by its name, so all of it has to be seen
   // places that stand far apart are seen better as parts of the project than as a crowd of small cards
   if (sys && to.k < .34 && new Set(places.map(p => Levels.unitOf(p.t))).size > 1) return Levels.on ? Levels.fitSystem() : Levels.rise();
@@ -320,7 +323,7 @@ function hint() {
     A.rows = g.readings; if (!g.enter && A.at === 0 && !A.moved) A.at = -1;
     const no = g.unknown.length ? `<p class="hn-no">${H.esc(tr('I did not find in this code: {0}.', g.unknown.map(quote).join(', ')))}</p>` : '';
     html = g.readings.length ? `<h3>${H.esc(tr(g.enter ? 'I can show it like this' : 'Perhaps one of these'))}</h3>${no}<div class="hn-list">${g.readings.map((r, i) => row(r, i, i === A.at)).join('')}</div>` : no;
-    if (q && !g.enter) html += `<p class="hn-no">${H.esc(tr(H.server ? 'Enter sends the question to Lector, where an agent answers it.' : 'Enter copies the question with its code for Lector.'))}</p>`;
+    if (q && !g.enter) html += `<p class="hn-no">${H.esc(tr(H.server ? 'Enter answers it here, in short.' : 'Enter copies the question with its code for Lector.'))}</p>`;
   } else if (!q && C.list.length) { A.rows = C.list.slice(0, 8); A.at = A.moved ? A.at : -1; html = `<h3>${H.esc(tr('What do you want to see?'))}</h3><div class="hn-list two">${A.rows.map((r, i) => row(r, i, false)).join('')}</div>`; }
   box.innerHTML = html; box.hidden = !html; input.setAttribute('aria-expanded', String(!!html)); input.setAttribute('aria-activedescendant', A.at >= 0 ? 'hn' + A.at : '');
 }

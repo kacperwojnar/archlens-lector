@@ -241,7 +241,7 @@ html[data-look="kolaz"] .fnode.added:not(.root) { background: linear-gradient(#f
 html[data-look="kolaz"] .fnode.removed:not(.root) { background: linear-gradient(#fffdf7, #fffdf7) 54px 0/100% 100% no-repeat, var(--ink-removed); }
 html[data-look="kolaz"] .fnode.msg { background: var(--ink-band); border-color: #1a1917; border-radius: 0; } html[data-look="kolaz"] .fnode.msg .ft { color: #1a1917; }
 html[data-look="kolaz"] .fnode.ext { border-style: dashed; } html[data-look="kolaz"] .fnode.selected { outline: 3px solid #1a1917; outline-offset: 3px; box-shadow: none; }
-html[data-look="kolaz"] .fempty { font: italic 400 19px var(--cas); padding: 0 20%; }
+html[data-look="kolaz"] .fempty { font: italic 400 19px/1.5 var(--cas); }
 
 /* small parts of the lists and the details */
 html[data-look="kolaz"] .ins-sec > h4 { font: italic 400 14px var(--cas); text-transform: none; letter-spacing: 0; color: #67625a; }
