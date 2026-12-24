@@ -1,0 +1,65 @@
+"""Invented conversations, as dense as an agent really writes, and what somebody would ask about them.
+
+A question: id, which conversation, what is typed ("" presses "Wytłumacz to" under the last message), and `must`: the facts without
+which nobody could say that they have got an answer. `then`: what they type next, below that answer, each with its own facts."""
+
+TALKS = {
+    "faktury": ("faktury-api", [
+        ("Klienci zgłaszają, że czasem dostają dwie faktury za jedno zamówienie. Znajdź przyczynę.",
+         "Przejrzałem `InvoiceService` i konsumenta `OrderPaidConsumer`. Broker (RabbitMQ) gwarantuje dostarczenie at-least-once, a konsument nie jest idempotentny: gdy ack nie dotrze przed upływem `consumer_timeout`, wiadomość `OrderPaid` jest redeliverowana i `CreateInvoiceAsync` wykonuje się drugi raz. W logach z 12 marca widać 37 takich redelivery, wszystkie przy generowaniu PDF-a trwającym ponad 30 s.\n\nDodatkowo publikacja `InvoiceCreated` idzie bezpośrednio do brokera po `SaveChangesAsync`, więc przy awarii pomiędzy nimi faktura jest w bazie, a zdarzenie nie wychodzi (dual write)."),
+        ("Napraw to porządnie, nie na szybko.",
+         "Zrobione, w trzech częściach:\n\n1. **Inbox** – tabela `inbox_messages (message_id PK, consumer, processed_at)`. `OrderPaidConsumer` w tej samej transakcji wstawia `message_id` i tworzy fakturę. Przy redelivery insert łamie klucz główny, więc handler kończy się no-opem i ackuje.\n2. **Transactional outbox** – `InvoiceCreated` nie jest już publikowane wprost. Trafia do `outbox_messages` w tej samej transakcji co faktura, a `OutboxDispatcher` (BackgroundService, co 2 s, `FOR UPDATE SKIP LOCKED`, batch 50) wysyła i oznacza `sent_at`. To nadal at-least-once: padnięcie po publish, a przed `sent_at`, da duplikat, który łapie inbox po stronie odbiorcy.\n3. **PDF poza handlerem** – generowanie przeniesione do osobnej kolejki `invoice-pdf`, handler schodzi z ~34 s do ~80 ms.\n\nTesty: 14 zielonych, w tym `Redelivery_creates_one_invoice` i `Crash_after_commit_still_publishes`. Migracja `20260312_AddInboxOutbox` nie jest jeszcze uruchomiona na stagingu. Do decyzji: retencja `outbox_messages` (proponuję 7 dni) i czy `NotificationService` też ma dostać inbox, bo dziś przy duplikacie wyśle drugiego maila."),
+    ]),
+    "panel": ("panel-admina", [
+        ("Tabela zamówień w panelu miga i leci milion requestów do /api/orders. Co jest?",
+         "Pętla renderowania w `OrdersTable.tsx`. `useEffect` ma w zależnościach `filters`, a `filters` to obiekt tworzony inline w rodzicu (`<OrdersTable filters={{ status, page }} />`), więc przy każdym renderze ma nową referencję. Efekt odpala fetch, `setOrders` robi re-render rodzica przez `onLoaded`, powstaje nowy `filters` i tak w kółko. W Network widać ~40 req/s.\n\nSamo wyrzucenie `filters` z tablicy zależności naprawi pętlę, ale da stale closure: efekt zamknie się na pierwszych filtrach i zmiana statusu nic nie pobierze."),
+        ("To popraw.",
+         "Poprawione:\n\n- `OrdersPage.tsx`: `const filters = useMemo(() => ({ status, page }), [status, page])`, referencja zmienia się tylko razem z wartościami.\n- `OrdersTable.tsx`: `onLoaded` owinięte w `useCallback`, a fetch dostał `AbortController`, żeby wolniejsza odpowiedź na stare filtry nie nadpisała nowszej (race condition).\n- Dodałem regułę `react-hooks/exhaustive-deps` jako `error`; wyszły jeszcze 3 miejsca, nie ruszałem ich: `UserMenu.tsx:41`, `useDebounce.ts:12`, `ReportView.tsx:88`.\n\nPo zmianie: 1 request na zmianę filtra. Testów e2e nie odpalałem, bo lokalnie nie wstaje backend."),
+    ]),
+    "raport": ("hurtownia", [
+        ("Raport miesięczny liczy się 48 sekund. Da się coś z tym zrobić?",
+         "`EXPLAIN (ANALYZE, BUFFERS)` pokazuje Seq Scan na `order_items` (18,4 mln wierszy, 41 s z 48 s), bo `idx_order_items_created` jest po samym `created_at`, a zapytanie filtruje po `tenant_id` i zakresie dat. Planner szacuje, że miesiąc to 22% tabeli, więc index scan mu się nie opłaca.\n\nPropozycja: indeks złożony `(tenant_id, created_at) INCLUDE (amount, vat_rate)`. Równość na pierwszej kolumnie, zakres na drugiej; INCLUDE da Index Only Scan bez wchodzenia w heap. Na kopii bazy: 48 s → 0,9 s. Koszt: ~1,1 GB dysku i wolniejszy INSERT o ok. 6%.\n\nAlternatywa to widok zmaterializowany odświeżany co noc: raport w 30 ms, ale dane do 24 h stare."),
+        ("Ok, to zrób ten indeks.",
+         "Migracja gotowa: `CREATE INDEX CONCURRENTLY idx_items_tenant_created ...` w `V42__report_index.sql`, z `executeInTransaction=false`, bo CONCURRENTLY nie działa w transakcji. Na produkcji potrwa ok. 6–8 min i nie zablokuje zapisów. Jeśli przerwie się w połowie, zostanie indeks `INVALID`, który trzeba usunąć przez `DROP INDEX CONCURRENTLY` i puścić jeszcze raz.\n\nPo wdrożeniu odpal `VACUUM ANALYZE order_items`, inaczej visibility map jest nieaktualna i Index Only Scan i tak będzie zaglądał do heapa. Starego `idx_order_items_created` nie usuwałem: korzysta z niego jeszcze `cleanup_job`."),
+    ]),
+    "deploy": ("sklep-infra", [
+        ("Po każdym wdrożeniu przez minutę leci 502. Czemu?",
+         "Nginx dostaje `connect() failed (111: Connection refused)` od upstreamu. Przy rolling update Kubernetes kieruje ruch do nowego poda, gdy tylko kontener wystartuje, bo Deployment nie ma `readinessProbe`. Aplikacja wstaje ~45 s (migracje + rozgrzewka cache), więc przez ten czas port 8080 nie słucha.\n\nJest też drugi koniec: stary pod dostaje SIGTERM i ginie od razu, a kube-proxy jeszcze przez 1–3 s kieruje do niego połączenia."),
+        ("Napraw oba.",
+         "Zmiany w `deploy/api.yaml`:\n\n```yaml\nreadinessProbe:\n  httpGet: { path: /health/ready, port: 8080 }\n  periodSeconds: 5\n  failureThreshold: 3\nlivenessProbe:\n  httpGet: { path: /health/live, port: 8080 }\n  initialDelaySeconds: 60\nlifecycle:\n  preStop:\n    exec: { command: [\"sleep\", \"5\"] }\n```\n\n`/health/ready` sprawdza bazę i Redis, `/health/live` tylko czy proces odpowiada; celowo rozdzielone, żeby padnięcie bazy nie restartowało wszystkich podów naraz. `maxUnavailable: 0`, `maxSurge: 1`. Migracje wyniosłem do Joba `api-migrate`, który idzie przed rolloutem.\n\nSprawdzone na stagingu: 3 wdrożenia pod obciążeniem 200 rps, 0 błędów 502. Na produkcji jeszcze nie wdrożone."),
+    ]),
+    "rozmowa": ("notatki", [
+        ("Za dwa dni mam rozmowę o pracę na mida .NET, co powtórzyć z architektury?",
+         "Najczęściej wracają:\n\n1. **CQRS** – rozdzielenie modelu zapisu i odczytu; nie wymaga dwóch baz ani event sourcingu.\n2. **Event sourcing** – stan to suma zdarzeń; odtwarzanie, snapshoty, wersjonowanie zdarzeń.\n3. **Saga** – transakcja rozproszona jako ciąg lokalnych transakcji z kompensacjami; orkiestracja vs choreografia.\n4. **Outbox/inbox** – spójność między bazą a brokerem.\n5. **DDD** – agregat jako granica spójności, bounded context.\n6. **Clean architecture** – zależności do środka.\n\nPytają zwykle nie o definicję, tylko kiedy byś tego NIE użył."),
+    ]),
+}
+
+ASK = [
+    # what is typed below a conversation, as people type
+    {"id": "outbox-co", "talk": "faktury", "q": "co to jest ten outbox i po co nam on", "must": ["zdarzenie zapisuje się w tej samej transakcji co faktura", "osobny proces je potem wysyła", "chroni przed sytuacją: faktura jest, a zdarzenie nie wyszło"],
+     "then": [{"q": "ale przeciez mam transakcje, to czemu poprostu nie wyslac w srodku transakcji?", "must": ["broker nie bierze udziału w transakcji bazy", "gdy transakcja się wycofa, wiadomość już wyszła"]},
+              {"q": "ok a kto sprzata ta tabele", "must": ["dziś nikt / nieustalone", "propozycja 7 dni czeka na decyzję"]}]},
+    {"id": "dubel", "talk": "faktury", "q": "czemu faktura sie dublowala", "must": ["PDF trwał ponad 30 s", "broker nie dostał potwierdzenia, więc wysłał wiadomość jeszcze raz", "kod nie sprawdzał, czy już ją obsłużył"],
+     "then": [{"q": "nie rozumiem", "must": ["to samo prościej, innym wejściem, nie powtórka"]}]},
+    {"id": "worker", "talk": "faktury", "q": "co sie stanie jak ten dispatcher padnie juz po wyslaniu ale zanim zapisze ze wyslal", "must": ["wyśle to samo drugi raz", "odbiorca z inboxem pominie duplikat", "NotificationService nie ma inboxa, więc wyśle drugiego maila"]},
+    {"id": "roznica", "talk": "faktury", "q": "czym sie rozni inbox od outbox bo mi sie myli", "must": ["inbox: po stronie odbierającego, pamięta co już obsłużono", "outbox: po stronie wysyłającego, trzyma to, co jeszcze trzeba wysłać"]},
+    {"id": "dlugie", "talk": "faktury", "q": "Słuchaj, bo chcę to jutro powiedzieć na daily i nie chcę się wygłupić. Rozumiem, że teraz mamy gwarancję, że każda wiadomość przyjdzie dokładnie raz, tak? I czy to już działa na produkcji, czy ja mam coś jeszcze zrobić? No i co mam odpowiedzieć, jak ktoś zapyta czemu po prostu nie wydłużyliśmy timeoutu w rabbicie?",
+     "must": ["nie: dalej at-least-once, tylko duplikat jest nieszkodliwy", "nie działa jeszcze: migracja nieuruchomiona nawet na stagingu", "do decyzji: retencja i inbox w NotificationService", "dłuższy timeout nie pomaga przy zerwanym połączeniu lub awarii, duplikat i tak może przyjść"]},
+    {"id": "klik-faktury", "talk": "faktury", "q": "", "must": ["podwójne faktury nie powstaną", "co jeszcze czeka na człowieka: migracja, decyzje"]},
+    {"id": "closure", "talk": "panel", "q": "co to znaczy stale closure", "must": ["funkcja pamięta wartości z chwili, w której powstała", "tu: efekt widziałby ciągle pierwsze filtry"],
+     "then": [{"q": "pokaz mi to na kodzie", "must": ["kawałek kodu ze starą wartością"]}]},
+    {"id": "petla", "talk": "panel", "q": "dlaczego to sie zapetlalo przeciez filtry sie nie zmienialy", "must": ["wartości te same, ale za każdym razem nowy obiekt", "React porównuje referencję, a nie zawartość"]},
+    {"id": "kolejnosc", "talk": "raport", "q": "czemu kolejnosc kolumn w indeksie ma znaczenie?", "must": ["indeks jest posortowany najpierw po pierwszej kolumnie", "najpierw jeden tenant, w nim daty po kolei; odwrotnie trzeba by czytać daty wszystkich tenantów"]},
+    {"id": "zapis", "talk": "raport", "q": "a nie spowolni to dodawania zamowien?", "must": ["tak, o ok. 6%", "czy to warto: 48 s na 0,9 s"]},
+    {"id": "502", "talk": "deploy", "q": "czym sie rozni readiness od liveness i czemu nie moge miec jednego", "must": ["readiness: czy wysyłać ruch", "liveness: czy zrestartować", "jeden wspólny: awaria bazy zrestartowałaby wszystkie pody"]},
+    {"id": "co-dalej", "talk": "deploy", "q": "czyli co ja mam teraz zrobic", "must": ["wdrożyć na produkcję", "sprawdzić, czy nie ma 502"]},
+    {"id": "sourcing", "talk": "rozmowa", "q": "wytlumacz mi event sourcing na prostym przykladzie", "must": ["zapisuje się zdarzenia, nie stan", "stan liczy się z nich", "konkretny przykład z liczbami, np. konto"],
+     "then": [{"q": "a kiedy bym tego nie uzyl", "must": ["gdy historia zmian nie jest potrzebna, zwykły CRUD", "koszt: wersjonowanie zdarzeń lub odczyty"]}]},
+    {"id": "obok", "talk": "panel", "q": "a tak z innej beczki co to jest mutex", "must": ["blokada: jeden wątek naraz", "bez wciskania panelu admina na siłę"]},
+    # the buttons under an answer
+    {"id": "guziki", "talk": "faktury", "q": "co to jest ten outbox", "must": ["zdarzenie zapisuje się razem z fakturą, a osobny proces je wysyła"],
+     "then": [{"press": "Przykład", "must": ["jedna faktura od początku do końca, z wartościami"]}, {"press": "Prościej", "must": ["to samo bez terminów"]}, {"press": "Pokaż", "must": ["rysunek: faktura i zdarzenie w bazie, osobny proces, kolejka"]},
+              {"press": "Dlaczego", "must": ["bo zapis w bazie i wysłanie to dwie osobne rzeczy i program może paść pomiędzy"]}, {"press": "Zapamiętaj", "must": ["obraz, z którego da się odtworzyć całość"]}]},
+    {"id": "narysuj", "talk": "raport", "q": "narysuj mi jak wyglada ten indeks w srodku", "must": ["wpisy ułożone najpierw po kliencie, potem po dacie"]},
+    {"id": "liczby", "talk": "raport", "q": "ile to bedzie brutto jak netto mam 2400 a vat 23", "must": ["2952 zł"]},
+]

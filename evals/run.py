@@ -1,0 +1,223 @@
+"""Asks Lector real questions through a real browser and a real model, and writes down what a person would have seen.
+
+    python evals/run.py                     the questions of evals/talks.py, each with what follows it
+    python evals/run.py outbox-co dubel     only these
+    python evals/run.py --chat              and the same question asked in a plain chat, to compare with
+    python evals/run.py --judge             and marks: a second model reads both without knowing which is which
+
+It costs what the questions cost: about 2 cents each, on the Claude account of whoever is signed in. EVAL_MOST (60) is the most
+that is asked in one go. Everything is invented: no conversation of this computer is read. The answers land in evals/out/."""
+from __future__ import annotations
+
+import argparse
+import base64
+import json
+import os
+import random
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parent / "e2e")]
+import conftest  # noqa: E402  the invented computer
+import talks  # noqa: E402
+
+OUT = HERE / "out"
+KEEP = json.dumps({"lang": "pl", "sound": False})
+
+
+class Real(conftest.Apps):
+    """The invented computer, with other conversations on it and with the real model behind it."""
+
+    def begin(self, command, env, url, log):
+        home = os.environ.get("HOME") or os.environ.get("USERPROFILE", "")
+        claude = shutil.which("claude") or sys.exit("Claude Code is not installed.")
+        self.env = {**os.environ, **self.env, "EVAL_HOME": home, "EVAL_PROFILE": os.environ.get("USERPROFILE", home), "EVAL_CLAUDE": claude, "EVAL_COUNT": str(OUT / "asked"),
+                    "LECTOR_CLAUDE": str(HERE / "real_claude.py"), "ARCHLENS_CLAUDE": str(HERE / "real_claude.py")}
+        super().begin(command, env, url, log)
+
+
+def computer(base: Path) -> Real:
+    conftest.TALKS = [(f"eeeeeeee-0000-4000-8000-{n:012d}", project, n + 0.1, turns) for n, (project, turns) in enumerate(talks.TALKS.values())]
+    return Real(base)
+
+
+class Page:
+    """Lector in a browser of its own, with one conversation open."""
+
+    def __init__(self, url: str, talk: str, wide=1440, high=1600, **cfg):
+        from playwright.sync_api import sync_playwright
+        self.play = sync_playwright().start()
+        self.browser = self.play.chromium.launch(executable_path=os.environ.get("E2E_CHROMIUM") or None)
+        self.context = self.browser.new_context(viewport={"width": wide, "height": high}, locale="pl-PL", reduced_motion="reduce")
+        self.context.route(lambda u: "127.0.0.1" not in u and not u.startswith("file:"), lambda r: r.abort())
+        self.context.route("**/api/settings*", lambda r: r.abort())
+        self.context.add_init_script("localStorage.getItem('lector.v1.cfg') || localStorage.setItem('lector.v1.cfg', %s)" % json.dumps(json.dumps({**json.loads(KEEP), **cfg})))
+        self.context.set_default_timeout(15000)
+        self.page = self.context.new_page()
+        self.open, self.last, self.said, self.errors = 0, time.time(), [], []
+        self.page.on("pageerror", lambda e: self.errors.append(str(e)[:300]))
+        self.page.on("request", self.begun)
+        self.page.on("requestfinished", self.done)
+        self.page.on("requestfailed", self.done)
+        self.page.goto(url)
+        if talk:
+            self.page.locator("#tkList .tk-row").filter(has_text=talks.TALKS[talk][1][0][0][:40]).first.click()
+            self.page.locator("#tkTurns .tk-a").nth(len(talks.TALKS[talk][1]) - 1).wait_for()
+
+    def begun(self, r):
+        if r.url.endswith("/api/generate"):
+            self.open += 1
+            self.said.append({"tier": json.loads(r.post_data).get("tier"), "prompt": json.loads(r.post_data)["prompt"]})
+
+    def done(self, r):
+        if r.url.endswith("/api/generate"):
+            self.open -= 1
+            self.last = time.time()
+
+    def settle(self, before, most=100):
+        """Until the model has said all it was asked for. before: how often it had been asked until now."""
+        begun = time.time()
+        while time.time() - begun < most:
+            self.page.wait_for_timeout(150)
+            if len(self.said) > before and not self.open and time.time() - self.last > 1.2:
+                return round(self.last - begun, 1)
+        return None
+
+    def close(self):
+        self.browser.close()
+        self.play.stop()
+
+
+def one(job):
+    """One question and what follows it. Gives back what stood on the screen."""
+    url, case = job
+    p, got = Page(url, case["talk"]), []
+    try:
+        shot = p.page.locator("#tkTurns .sx").last
+        for n, step in enumerate([case, *case.get("then", [])]):
+            before = len(p.said)
+            if step.get("press"):
+                shot.locator(".sx-tabs").get_by_role("button", name=step["press"], exact=True).click()
+                step = {"q": f"[przycisk: {step['press']}]", **step}
+            elif n:
+                shot.locator(".sx-ask textarea").fill(step["q"])
+                shot.locator(".sx-ask textarea").press("Enter")
+            elif step["q"]:
+                p.page.locator("#tkQ").fill(step["q"])
+                p.page.locator("#tkQ").press("Enter")
+            else:
+                p.page.locator("#tkTurns .tk-a").last.get_by_role("button", name="Wytłumacz to").click()
+            seconds = p.settle(before)
+            name = f"{case['id']}{'-' + str(n) if n else ''}"
+            shot.locator(".sx-body").screenshot(path=str(OUT / f"{name}.png"))
+            got.append({"id": name, "talk": case["talk"], "q": step["q"], "must": step["must"], "seconds": seconds, "tier": p.said[-1]["tier"], "asked": len(p.said) - before,
+                        "prompt": p.said[-1]["prompt"], "text": shot.locator(".sx-body").inner_text()})
+    except Exception as exc:
+        got.append({"id": case["id"], "talk": case["talk"], "q": case["q"], "must": case["must"], "text": "", "error": f"{type(exc).__name__}: {exc}"[:500]})
+    if p.errors:
+        got[-1]["error"] = " | ".join(p.errors)
+    p.close()
+    return got
+
+
+def claude(prompt: str, model: str, effort: str = "low", picture: Path | None = None) -> str:
+    said = [{"type": "text", "text": prompt}]
+    if picture:
+        said.insert(0, {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": base64.b64encode(picture.read_bytes()).decode()}})
+    r = subprocess.run([shutil.which("claude"), "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--tools", "", "--safe-mode", "--strict-mcp-config", "--no-session-persistence", "--effort", effort, "--model", model],
+                       input=json.dumps({"type": "user", "message": {"role": "user", "content": said}}) + "\n", capture_output=True, text=True, encoding="utf-8", timeout=110, cwd=tempfile.gettempdir())
+    last = json.loads(r.stdout.strip().splitlines()[-1])
+    if last.get("is_error") or "result" not in last:
+        raise RuntimeError(str(last)[:400])
+    return last["result"]
+
+
+def chat(row, model="claude-sonnet-5-6"):
+    """The same question where they would have asked it otherwise: below the conversation itself."""
+    said = "\n\n".join(f"[{who}]\n{text}" for turn in talks.TALKS[row["talk"]][1] for who, text in zip(("person", "agent"), turn))
+    before = "".join(f"\n\n[person]\n{q}\n\n[agent]\n{a}" for q, a in row.get("before", []))
+    return claude(f"You are a coding agent in a conversation with a person. Go on with it: answer the last message.\n\n{said}{before}\n\n[person]\n{row['q'] or 'Wytłumacz mi to.'}\n\n[agent]", model)
+
+
+JUDGE = """Somebody works with a coding agent, is not an expert, and asked a question. Two answers to it follow. Judge them as that person, who reads each once and wants to go on with their work.
+
+THE CONVERSATION
+{talk}
+{before}
+THE QUESTION: {q}
+
+WHAT AN ANSWER HAS TO GIVE THEM (each point counts, also in other words):
+{must}
+
+ANSWER 1 ({how1})
+{a}
+
+ANSWER 2 ({how2})
+{b}
+
+For each answer: "has": how many of the {n} points are really in it, understandably; "clear": 1 to 10, would this person now understand it and be able to say it in their own words; "wrong": anything false or misleading, else ""; "bad": the one thing that makes it worse than it could be (off the question, too dense, a riddle, a term not explained, padding, a drawing that says nothing or something else), at most 20 words, in Polish. Buttons, tabs and fields around an answer are the page and not the answer; the look of a page counts for nothing in itself, only how easily the answer is understood. Then "better": 1, 2 or 0 when they are equal.
+Write only JSON on one line: {{"1":{{"has":0,"clear":0,"wrong":"","bad":""}},"2":{{"has":0,"clear":0,"wrong":"","bad":""}},"better":0}}"""
+
+
+def judge(row, model="claude-opus-5-6"):
+    said = "\n\n".join(f"[{who}]\n{text}" for turn in talks.TALKS[row["talk"]][1] for who, text in zip(("person", "agent"), turn))
+    before = "".join(f"\n[then they asked] {q}\n[and read] {a}\n" for q, a in row.get("before", []))
+    turned = random.Random(row["id"]).random() < .5  # nobody can learn on which side ours stands
+    a, b = (row["chat"], row["text"]) if turned else (row["text"], row["chat"])
+    seen, plain = "it is in the picture above, as the person sees it; here are its words", "plain text, in which **bold**, lists and code are shown as such"
+    said = claude(JUDGE.format(how1=plain if turned else seen, how2=seen if turned else plain, talk=said, before=before, q=row["q"] or "(they pressed: explain this message)", must="\n".join("- " + m for m in row["must"]), n=len(row["must"]), a=a, b=b), model, picture=OUT / f"{row['id']}.png")
+    v = json.loads(said[said.index("{"):said.rindex("}") + 1])
+    ours, theirs = (v["2"], v["1"]) if turned else (v["1"], v["2"])
+    return {"ours": ours, "chat": theirs, "better": 0 if not v["better"] else 1 if (v["better"] == 2) == turned else -1}
+
+
+def main():
+    say = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    say.add_argument("only", nargs="*")
+    say.add_argument("--chat", action="store_true")
+    say.add_argument("--judge", action="store_true")
+    say.add_argument("--name", default="answers")
+    say.add_argument("-j", type=int, default=4)
+    o = say.parse_args()
+    OUT.mkdir(exist_ok=True)
+    (OUT / "asked").write_text("")
+    cases = [c for c in talks.ASK if not o.only or c["id"] in o.only]
+    apps = computer(Path(tempfile.mkdtemp(prefix="lector-eval-")))
+    try:
+        with ProcessPoolExecutor(o.j) as pool:
+            rows = [row for rows in pool.map(one, [(apps.lector + "/", c) for c in cases]) for row in rows]
+    finally:
+        apps.stop()
+    for row in rows:
+        head = row["id"].rsplit("-", 1)[0] if row["id"][-1:].isdigit() and row["id"] not in [c["id"] for c in talks.ASK] else ""
+        row["before"] = [(r["q"], r["text"]) for r in rows[:rows.index(row)] if head and (r["id"] == head or r["id"].startswith(head + "-"))]
+    if o.chat or o.judge:
+        kept = OUT / "chat.json"  # the plain chat is asked once for each question
+        known = json.loads(kept.read_text(encoding="utf-8")) if kept.exists() else {}
+        with ThreadPoolExecutor(o.j) as pool:
+            for row, text in zip(rows, pool.map(lambda r: known.get(r["id"]) or chat(r), rows)):
+                row["chat"] = known[row["id"]] = text
+            kept.write_text(json.dumps(known, ensure_ascii=False, indent=1), encoding="utf-8")
+            if o.judge:
+                for row, marks in zip(rows, pool.map(lambda r: judge(r) if r["text"] else None, rows)):
+                    row["marks"] = marks
+    (OUT / f"{o.name}.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
+    for row in rows:
+        m = row.get("marks")
+        print(f"\n=== {row['id']} [{row.get('tier')}, {row.get('seconds')} s] {row['q'] or '(Wytłumacz to)'}\n{row['text'].strip()}" + (f"\n!! {row['error']}" if row.get("error") else ""))
+        if m:
+            print(f"--> facts {m['ours']['has']}/{len(row['must'])} (chat {m['chat']['has']}), clear {m['ours']['clear']} (chat {m['chat']['clear']}), {['equal', 'BETTER', 'WORSE'][m['better']]}. {m['ours']['wrong']} {m['ours']['bad']}")
+    marked = [r["marks"] for r in rows if r.get("marks")]
+    if marked:
+        mean = lambda f: sum(map(f, marked)) / len(marked)  # noqa: E731
+        print(f"\nTOGETHER {len(marked)}: clear {mean(lambda m: m['ours']['clear']):.1f} (chat {mean(lambda m: m['chat']['clear']):.1f}), better {sum(m['better'] == 1 for m in marked)}, equal {sum(m['better'] == 0 for m in marked)}, worse {sum(m['better'] == -1 for m in marked)}")
+
+
+if __name__ == "__main__":
+    main()

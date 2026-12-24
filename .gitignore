@@ -13,3 +13,4 @@ Thumbs.db
 model.json
 archlens/tests/fake_agent_argv.json
 archlens.html
+evals/out/

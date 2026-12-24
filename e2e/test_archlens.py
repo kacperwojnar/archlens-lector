@@ -74,7 +74,7 @@ def test_a_question_answered_in_words_leaves_no_old_scene_beside_it(apps, visit)
     page.locator("#askQ").fill("dlaczego refund może pójść dwa razy")
     expect(page.locator("#hint")).to_contain_text("krótka odpowiedź od razu tutaj")
     page.locator("#askQ").press("Enter")
-    expect(page.locator("#say .kt-chain")).to_be_visible()
+    expect(page.locator("#say .sx-say")).to_contain_text("odpowiedź nie doszła")
     expect(page.locator("#scene")).to_be_hidden()
     assert page.locator("#viewport").bounding_box()["width"] > 250
 
@@ -106,7 +106,7 @@ def test_the_map_takes_its_room_back_when_the_answer_is_closed(apps, visit):
     middle = """() => { const v = document.querySelector('#viewport').getBoundingClientRect(), all = [...document.querySelectorAll('#world .card')].map(c => c.getBoundingClientRect()), a = Math.min(...all.map(r => r.left)), b = Math.max(...all.map(r => r.right)); return Math.abs((a + b) / 2 - (v.left + v.right) / 2) < v.width * .12 }"""
     page.wait_for_function(middle)
     page.locator("#askSend").click()
-    expect(page.locator("#say .kt-path")).to_be_visible()
+    expect(page.locator("#say .sx-say ol")).to_be_visible()
     page.wait_for_function(middle)
     page.locator("#say").get_by_role("button", name="Jadę dalej").click()
     expect(page.locator("#right")).to_be_hidden()

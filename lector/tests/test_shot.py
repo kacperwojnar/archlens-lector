@@ -125,7 +125,7 @@ def test_wishes_for_every_time_are_joined_and_do_not_grow_for_ever():
 def test_what_they_go_on_to_three_times_out_of_four_comes_at_once():
     seen = lambda *k: in_node("console.log(JSON.stringify(Shot.habit(%s)));" % json.dumps([{"id": str(i), "k": x} for i, x in enumerate(k)]))
     assert [seen("example", "example", "", "example"), seen("example", "", "example", ""), seen("why", "example", "example", "example"), seen("keep", "keep", "keep", "keep"), seen()] == ["example", "", "example", "", ""]
-    first, asked = in_node("""const o = { lang: 'pl', here: 'x', want: '', habit: 'example' }; console.log(JSON.stringify([Shot.prompt(o), Shot.prompt({ ...o, q: 'dlaczego?' })]));""")
+    first, asked = in_node("""const o = { lang: 'pl', here: 'x', want: 'keep', habit: 'example' }; console.log(JSON.stringify([Shot.prompt(o), Shot.prompt({ ...o, q: 'dlaczego?' })]));""")
     assert "asked for an example nearly every time" in first and "nearly every time" not in asked
 
 
@@ -220,16 +220,16 @@ def test_the_first_words_are_there_while_the_rest_is_still_being_written():
 
 
 def test_an_answer_in_a_fence_or_in_plain_words_is_still_an_answer():
-    r = read("Here it is:\n```json\n" + ANSWER + "\n```", "Sklep pyta drugi raz. Nie doczekał odpowiedzi.", '{"h":"Zdanie",\n"say":"złamane\nw środku",}')
+    r = read("Here it is:\n```json\n" + ANSWER + "\n```", "Sklep pyta drugi raz.\n\nNie doczekał odpowiedzi.", '{"h":"Zdanie",\n"say":"złamane\nw środku",}')
     assert r[0]["h"].startswith("Sklep pyta") and r[0]["tool"]
     assert r[1]["h"] == "Sklep pyta drugi raz." and r[1]["say"] == "Nie doczekał odpowiedzi."
     assert r[2]["h"] == "Zdanie" and "złamane" in r[2]["say"]
 
 
 def test_who_asks_for_an_example_gets_one_or_the_model_is_asked_again():
-    script = """const c = %s; console.log(JSON.stringify([Shot.kept('example', { tool: null }), Shot.kept('example', { tool: { tool: 'code' } }), Shot.kept('example', { tool: { tool: 'verdict' } }),
-        Shot.kept('show', { tool: null }), Shot.kept('why', { tool: null })]));""" % "{}"
-    assert in_node(script) == [False, True, False, False, True]
+    script = """console.log(JSON.stringify([Shot.kept('example', { tool: null }), Shot.kept('keep', { tool: null }), Shot.kept('keep', { tool: { tool: 'verdict' } }), Shot.kept('keep', { tool: { tool: 'memo' } }),
+        Shot.kept('show', { tool: null }), Shot.kept('show', { svg: '<svg viewBox="0 0 700 300">' }), Shot.kept('why', { tool: null })]));"""
+    assert in_node(script) == [True, False, False, True, False, True, True]  # an example is written; what has to be seen is a picture or a tool
 
 
 def prompt(**o) -> str:
@@ -238,9 +238,13 @@ def prompt(**o) -> str:
 
 def test_the_model_is_asked_for_one_thing_in_the_terms_of_the_person():
     text = prompt(want="example", q="daj prosty przykład zwrotu", plain=True, talk="Ty: zwroty idą dwa razy")
-    assert "They want AN EXAMPLE" in text and "daj prosty przykład zwrotu" in text and "Write in Polish" in text and "SIMPLE words" in text
-    assert '- "io"' in text and '- "verdict"' not in text and '"ex"' not in text  # only what gives an example, and no second one beside it
-    assert '"ex"' in prompt(want="point", ex=True) and len(prompt(want="point", talk="x" * 90000, here="y" * 90000)) < 32000
+    assert "They want AN EXAMPLE" in text and "daj prosty przykład zwrotu" in text and "Write in Polish" in text and "simple words" in text
+    assert "TOOLS" not in text and "Never one long paragraph" in text  # it is written like a page, and not filled into a form
+    assert len(text) < 9000 and len(prompt(want="point", talk="x" * 90000, here="y" * 90000)) < 32000
+    shown = prompt(want="show", form="table", q="pokaż w tabeli")
+    assert '- "table"' in shown and '- "verdict"' not in shown  # a form that they name is the form that they get
+    drawn = prompt(want="show", q="narysuj, jak idzie zwrot", talk="Ty: zwroty idą dwa razy")
+    assert drawn.startswith("SKETCH") and "narysuj, jak idzie zwrot" in drawn and "zwroty idą dwa razy" in drawn and prompt(want="show", off=["sketch"]).startswith("SHOT")
 
 
 def test_material_cannot_close_its_own_brackets():
@@ -283,7 +287,7 @@ def test_the_question_is_the_last_thing_the_model_reads():
 
 def test_a_long_question_or_a_large_matter_gets_more_room():
     rooms = in_node("""console.log(JSON.stringify([{want: ''}, {want: 'example'}, {want: '', q: 'a po restarcie?'}, {want: '', q: %s}, {want: ''}].map((o, i) => Shot.roomOf(o, i === 4))));""" % json.dumps(LONG[0][0]))
-    assert rooms == [1, 0, 1, 2, 2]
+    assert rooms == [1, 1, 1, 2, 2]
 
 
 def test_the_same_answer_again_is_told_from_a_new_one():

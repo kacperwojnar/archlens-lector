@@ -81,13 +81,24 @@ def typed(asked: str) -> str:
     said = asked.split("\nTHE QUESTION\n<question>\n")[1].split("\n</question>")[0]
     if "papuga" in said and "They have read that already" not in asked:
         return SHOTS[""]
-    if '{"parts":[{"q":"one thing they asked' in asked:
-        return lines({"got": "gdzie trzymać numer i co z dwoma serwerami", "h": "Trzymaj numer w bazie, wtedy przetrwa restart i widzą go oba serwery.", "say": ""},
-                     {"parts": [{"q": "Gdzie trzymać numer", "a": "W tabeli obok zamówienia. Baza zapisuje go na dysku, więc po restarcie program nadal wie, że zwrot już poszedł."},
-                                {"q": "Dwa serwery naraz", "a": "Kolumna z numerem musi być unikalna. Gdy oba serwery zapisują ten sam numer w tej samej chwili, baza przyjmie tylko pierwszy zapis, a drugi serwer dostanie błąd i nie wyśle pieniędzy."},
-                                {"q": "Błąd w połowie", "a": "Zapisz numer ze stanem `w toku`, a po odpowiedzi banku zmień go na `wysłany`. Wtedy widać, które zwroty trzeba sprawdzić."}]},
-                     {"tool": ""}, {"move": "Dodaj tabelę na numery zwrotów.", "next": ["Jak wygląda ta tabela?", "Co z numerami w toku?"]})
-    return lines({"got": " ".join(said.split()[:8]), "h": f"Nowa odpowiedź: {' '.join(said.split()[:6])}.", "say": f"{said[:160]}."}, {"tool": ""}, {"move": "", "next": []})
+    if "They have written it out because it matters to them" in asked:
+        return told("""Trzymaj numer w bazie, wtedy przetrwa restart i widzą go oba serwery.
+
+**Gdzie trzymać numer**
+
+W tabeli obok zamówienia. Baza zapisuje go na dysku, więc po restarcie program nadal wie, że zwrot już poszedł.
+
+**Dwa serwery naraz**
+
+Kolumna z numerem musi być unikalna. Gdy oba serwery zapisują ten sam numer w tej samej chwili, baza przyjmie tylko pierwszy zapis.
+
+**Błąd w połowie**
+
+| stan | co to znaczy |
+|---|---|
+| `w toku` | trzeba sprawdzić w banku |
+| `wysłany` | nic nie trzeba robić |""", {"draw": "", "next": ["Jak wygląda ta tabela?", "Co z numerami w toku?"]})
+    return told(f"Nowa odpowiedź: {' '.join(said.split()[:6])}.\n\n{said[:160]}.", {"draw": "", "next": []})
 
 
 def deeper(asked: str) -> str:
@@ -121,16 +132,45 @@ def day(asked: str) -> str:
         {"next": ["Gdzie trzymać numery zwrotów?"]})
 
 
-HEAD = {"got": "dlaczego powtórka nie zwraca już pieniędzy", "h": "Bramka pamięta numer, więc drugi zwrot nie wychodzi.", "say": "Numer trafia do `self.done` przed wysłaniem. Po restarcie ta pamięć znika. Powtórka wygląda wtedy jak nowa prośba. Dlatego numer powinien trafić też do bazy. Baza pamięta go po każdym restarcie. Tego zdania nikt nie powinien zobaczyć."}
-SMALL = {"tool": "io", "f": "refund", "rows": [{"in": "1042", "out": "zwrot wysłany", "k": "good", "t": "pierwszy raz"}, {"in": "1042", "out": "nic", "k": "", "t": "numer już znany"}]}
+def told(text: str, *tail) -> str:
+    """An answer as it is written: its first line, what makes it clear, and behind === what is for the page."""
+    return text + "\n\n===\n" + lines(*tail)
+
+
+SKETCH = """Numer 1042 zatrzymuje drugą prośbę.
+
+<svg viewBox="0 0 760 260" xmlns="http://www.w3.org/2000/svg"><defs><marker id="a" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" fill="#1a1917"/></marker></defs>
+<script>document.title = "x"</script><style>body{display:none}</style><image href="http://example.invalid/x.png"/>
+<rect x="20" y="70" width="150" height="80" fill="#e9e6dc" stroke="#1a1917" stroke-width="2" onclick="document.title='x'"/><text x="40" y="115" font-size="16">sklep: 1042</text>
+<line x1="176" y1="110" x2="330" y2="110" stroke="#1a1917" stroke-width="2" marker-end="url(#a)"/><rect x="336" y="70" width="170" height="80" fill="#2fa84f"/><text x="356" y="115" font-size="16">1042 już był</text>
+<text x="600" y="115" font-size="16" fill="#c8331f">bank: cisza</text></svg>"""
 SHOTS = {  # one answer in place: by the wish that stands in what is asked
-    "": lines(HEAD, {"tool": "path", "stops": [{"n": "sklep", "t": "prosi o zwrot"}, {"n": "PaymentGateway", "t": "zna już numer"}, {"n": "bank", "t": "nic nie dostaje"}], "at": 1, "k": "good", "t": "Tu powtórka się zatrzymuje."}, {"move": "Zdecyduj, gdzie trzymać numery po restarcie.", "next": ["Co po restarcie?", "Kto czyści numery?"]}, {"ex": {"h": "Ten sam numer drugi raz nic nie wysyła.", "tool": SMALL}}),
-    "AN EXAMPLE": lines({"got": "prosty przykład", "h": "Zwrot 1042 przychodzi dwa razy, a wychodzi raz.", "say": ""}, SMALL, {"move": "", "next": ["A dwa serwery?"]}),
-    "it SIMPLER": lines({"got": "", "h": "Kto raz oddał pieniądze, ten zapisuje to i nie oddaje drugi raz.", "say": ""}, {"tool": "pair", "task": "klient prosi dwa razy", "sides": [{"n": "bez zapisu", "text": "oddaj 77 zł\noddaj 77 zł", "end": "oddane dwa razy", "k": "bad"}, {"n": "z zapisem", "text": "oddaj 77 zł\njuż oddane", "end": "oddane raz", "k": "good"}]}, {"move": "", "next": []}),
+    "": told("""Bramka pamięta numer, więc drugi zwrot nie wychodzi.
+
+Numer trafia do `self.done` przed wysłaniem, jak nazwisko na listę gości.
+
+1. sklep prosi o zwrot
+2. `PaymentGateway` zna już numer
+3. bank nic nie dostaje
+
+**Do Twojej decyzji**
+
+- Zdecyduj, gdzie trzymać numery po restarcie.""", {"draw": "sklep prosi drugi raz o zwrot 1042, a bramka go zatrzymuje, bo numer już zna", "next": ["Co po restarcie?", "Kto czyści numery?"]}),
+    "AN EXAMPLE": told("""Zwrot 1042 przychodzi dwa razy, a wychodzi raz.
+
+```python
+refund("1042")  # zwrot wysłany
+refund("1042")  # nic, numer już znany
+```""", {"draw": "", "next": ["A dwa serwery?"]}),
+    "it SIMPLER": told("Kto raz oddał pieniądze, ten zapisuje to i nie oddaje drugi raz.\n\nPrzy drugiej prośbie zagląda do zapisków.", {"draw": "", "next": []}),
     "TO SEE IT": lines({"got": "", "h": "Tu widać, gdzie powtórka się zatrzymuje.", "say": ""}, {"tool": "nothing-like-that"}, {"move": "", "next": []}),
     "to KEEP IT IN THE HEAD": lines({"got": "zapamiętać trzy miejsca na numer", "h": "Numer zwrotu może leżeć w trzech miejscach.", "say": ""}, {"tool": "memo", "by": "word", "word": "KOT", "place": "szatnia w teatrze", "hook": "Kto odda numerek, ten nie dostanie drugiego płaszcza.", "items": [
         {"n": "pamięć procesu", "f": "jar", "x": "tiny", "t": "karteczka w kieszeni szatniarza"}, {"n": "baza", "f": "drum", "x": "", "t": "gruby zeszyt na ladzie"}, {"n": "bramka płatności", "f": "door", "x": "two", "t": "drugie drzwi z własną listą"}]}, {"move": "", "next": []}),
-    "THE REASON": lines({"got": "", "h": "Sieć zawiodła po wysłaniu, więc sklep spytał drugi raz.", "say": ""}, {"tool": "chain", "items": [{"t": "Bank oddał pieniądze", "by": ""}, {"t": "odpowiedź nie doszła", "by": "but"}, {"t": "sklep pyta jeszcze raz", "by": "so"}], "cut": 2}, {"move": "", "next": []}),
+    "THE REASON": told("""Sieć zawiodła po wysłaniu, więc sklep spytał drugi raz.
+
+1. Bank oddał pieniądze.
+2. Ale odpowiedź nie doszła.
+3. Więc sklep pyta jeszcze raz.""", {"draw": "", "next": []}),
 }
 AGAIN = lines({"tool": "path", "stops": [{"n": "sklep", "t": "prosi"}, {"n": "bramka", "t": "zna numer"}, {"n": "bank", "t": "cisza"}], "at": 1, "k": "good", "t": "Dalej nic nie idzie."})
 
@@ -145,7 +185,9 @@ def main() -> None:
     if hasattr(sys.stdin, "reconfigure"):
         sys.stdin.reconfigure(encoding="utf-8")
     asked = sys.stdin.read()
-    if "SHOT\nSomebody works with a coding agent" in asked:
+    if "<<<LECTOR\nSKETCH\n" in asked or "\nSKETCH\n" in asked:
+        text = SKETCH if "Write ONLY the line of the tool again" not in asked else AGAIN
+    elif "SHOT\nSomebody works with a coding agent" in asked:
         wish = next((t for sign, t in SHOTS.items() if sign and f"want {sign}" in asked), "")
         text = AGAIN if "Write ONLY the line of the tool again" in asked else wish or (typed(asked) if "\nTHE QUESTION\n" in asked and "<already_shown>\n" in asked else SHOTS[""])
     elif "<<<DAY" in asked:

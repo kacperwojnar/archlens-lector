@@ -18,7 +18,7 @@ def test_a_long_question_fits_the_field_and_each_part_of_it_is_answered(apps, vi
     asked = told(page)
     shot = explain(page)
     field = shot.locator(".sx-ask textarea")
-    expect(shot.locator(".sx-move")).to_be_visible()
+    expect(shot.locator(".sx-pic figcaption")).to_be_visible()
     small = field.bounding_box()["height"]
     field.fill(LONG)
     box = field.evaluate("f => ({h: f.offsetHeight, all: f.scrollHeight <= f.clientHeight + 1, wide: f.scrollWidth <= f.clientWidth, most: innerHeight * .4 + 1})")
@@ -26,8 +26,10 @@ def test_a_long_question_fits_the_field_and_each_part_of_it_is_answered(apps, vi
     field.press("Shift+Enter")  # a new line, and nothing is sent
     assert field.input_value().endswith("\n") and len(asked) == 1
     field.press("Enter")
-    expect(shot.locator(".sx-parts dt")).to_have_count(3)
-    expect(shot.locator(".sx-parts")).to_contain_text("baza przyjmie tylko pierwszy zapis")
+    expect(shot.locator(".sx-say .sx-part")).to_have_count(3)
+    expect(shot.locator(".sx-say")).to_contain_text("baza przyjmie tylko pierwszy zapis")
+    expect(shot.locator(".sx-say td")).to_have_count(2)  # a small table, and nothing of it in raw signs
+    assert "|" not in shot.locator(".sx-say").inner_text() and "**" not in shot.locator(".sx-say").inner_text()
     assert LONG in asked[1] and asked[1].index("<already_shown>") < asked[1].index("THE QUESTION\n<question>")  # whole, and the last thing that is read
     assert field.input_value() == "" and field.bounding_box()["height"] <= small + 1
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -48,7 +50,7 @@ def test_who_asks_on_while_the_answer_is_being_written_loses_nothing(apps, visit
     page.wait_for_timeout(1500)
     expect(shot.locator("h3")).to_contain_text("Nowa odpowiedź: a dwa serwery")  # the first one is done by now and does not push itself in front
     shot.get_by_role("button", name="Sedno").click()
-    expect(shot.locator(".sx-move")).to_contain_text("Zdecyduj")
+    expect(shot.locator(".sx-say")).to_contain_text("Zdecyduj")
 
 
 def test_the_first_answer_said_again_is_not_an_answer(apps, visit):

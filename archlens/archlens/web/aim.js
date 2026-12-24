@@ -57,7 +57,7 @@ const Aim = (() => {
      The order is the order of strength: who asks "why does it fail, give me an example" wants the example. */
   const CUES = [
     ['check', ['sprawdz mnie', 'sprawdz czy rozumiem', 'przepytaj', 'zadaj ~ pytani', 'quiz', 'test me', 'check me', 'check ~ understand', 'ask me']],
-    ['example', ['przyklad', 'na przykladzie', 'przyklad uzyci', 'example', '=samples', 'a sample', 'sample code', 'pokaz ~ uzyc', 'jak ~ uzyc ~ kodzie', 'show ~ usage', 'usage example']],
+    ['example', ['przyklad', 'na przykladzie', 'przyklad uzyci', 'example', '=samples', 'a sample', 'sample code', 'pokaz ~ uzyc', 'pokaz ~ kodzie', 'pokaz ~ kod', 'na kodzie', 'show ~ code', 'in code', 'jak ~ uzyc ~ kodzie', 'show ~ usage', 'usage example']],
     ['keep', ['zapamiet', 'utrwalic', 'utrwal ~ mi', 'mnemo', 'skojarzen', 'wbic ~ do ~ glowy', 'na pamiec', '=me ~ remember', '=i ~ remember', 'to remember', 'remember this', 'remember it', 'memoriz', 'memoris', 'mnemonic', 'stick ~ in ~ head']],
     ['diff', ['roznic', 'rozni', 'porown', 'versus', '=vs', 'czym ~ sie ~ od', 'co ~ zmienil', 'co ~ sie zmien', 'differen', 'compar', 'what ~ changed', 'przed i po', 'before and after']],
     ['choose', ['ktor ~ wybrac', 'co ~ wybrac', 'ktor ~ lepsz', 'co ~ lepsz', 'czy warto', 'czy ~ oplac', 'polecasz', 'polec mi', 'doradz', 'which ~ better', 'wady i zalety', 'zalety i wady', 'za i przeciw', 'pros and cons', 'which ~ should', 'should ~ use', 'worth', 'recommend', 'kiedy ~ uzywac', 'when ~ use']],
