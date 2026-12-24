@@ -69,7 +69,7 @@ class Page:
         self.page.goto(url)
         if talk:
             self.page.locator("#tkList .tk-row").filter(has_text=talks.TALKS[talk][1][0][0][:40]).first.click()
-            self.page.locator("#tkTurns .tk-a").nth(len(talks.TALKS[talk][1]) - 1).wait_for()
+            self.page.wait_for_function("q => { const a = [...document.querySelectorAll('#tkTurns .tk-a')].pop(); return a && document.querySelector('#tkTurns').textContent.includes(q) }", arg=talks.TALKS[talk][1][-1][0][:30])  # a long one shows its end first
 
     def begun(self, r):
         if r.url.endswith(("/api/generate", "/api/shot")):

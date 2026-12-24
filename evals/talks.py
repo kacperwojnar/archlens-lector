@@ -4,6 +4,18 @@ A question: id, which conversation, what is typed ("" presses "Wytłumacz to" un
 which nobody could say that they have got an answer. `then`: what they type next, below that answer, each with its own facts."""
 
 TALKS = {
+    # many matters in one conversation: some done, some waiting for somebody, one put off in the middle
+    "dlugi": ("sklep-api", [
+        ("Zwroty czasem idą dwa razy, klienci dostali podwójne pieniądze. Zobacz co się dzieje.", "Znalazłem przyczynę: `RefundService.refund` nie sprawdza, czy zwrot o tym numerze już poszedł, a panel ponawia żądanie po 10 s bez odpowiedzi. W logach z listopada są 3 takie przypadki, razem 412,50 zł. Proponuję klucz idempotencji `refund_id` z unikalnym indeksem w tabeli `refunds`."),
+        ("ok rób", "Dodane: kolumna `refund_id` z indeksem UNIQUE i sprawdzenie przed wysłaniem do operatora płatności. Drugie żądanie z tym samym numerem dostaje wynik pierwszego. Testy: 9 nowych, wszystkie zielone."),
+        ("a co z tymi 3 klientami co dostali podwojnie", "Przygotowałem zapytanie `sql/podwojne_zwroty.sql`, które ich wypisuje. Sam nic nie ściągałem z kont: to decyzja dla Was, czy prosić o oddanie 412,50 zł, czy spisać na straty."),
+        ("spytam szefa. dalej: lista zamowien w panelu otwiera sie wieki", "Lista ładowała po jednym zapytaniu na każdego klienta (N+1): 201 zapytań na 200 zamówień, 4,8 s. Zmieniłem na jedno zapytanie z JOIN. Teraz 2 zapytania i 180 ms lokalnie. Na produkcji nie mierzyłem."),
+        ("super. stary endpoint /v1/orders mozna juz wywalic?", "Nie teraz. Korzysta z niego jeszcze aplikacja mobilna w wersji 2.3 i starszych, w logach ma 14% ruchu. Ustaliliśmy, że `/v1/orders` zostaje do końca stycznia, a w odpowiedzi jest nagłówek `Deprecation`. Dopisałem to do `CHANGELOG.md`."),
+        ("eksport do csv dla ksiegowosci jeszcze", "Zrobiłem szkielet w `OrdersCsvExport`, ale zatrzymałem się: nie wiem, czy księgowość chce kwoty netto czy brutto i jaki separator. Bez tego eksport nie jest skończony i nie jest podpięty w panelu."),
+        ("zapytam ich, na razie zostaw. maile z potwierdzeniem ida z opoznieniem", "Maile szły w tym samym wątku co zamówienie, a serwer SMTP odpowiada do 6 s. Przeniosłem wysyłkę do kolejki `mail` z 3 próbami. Zamówienie zapisuje się od razu, mail wychodzi po 1–2 s. Worker trzeba uruchomić na serwerze: `php artisan queue:work --queue=mail`, bez niego maile nie wyjdą wcale."),
+        ("a jak worker padnie", "Maile zostaną w tabeli `jobs` i wyjdą po restarcie workera. Dodałem alert, gdy w kolejce czeka ponad 50 wiadomości. Restart workera powinien pilnować supervisor, plik jest w `deploy/mail-worker.conf`, nie instalowałem go."),
+        ("dobra commituj wszystko", "Zrobione, 4 commity na gałęzi `poprawki-grudzien`: zwroty, lista zamówień, `/v1/orders` z nagłówkiem, maile w kolejce. Eksport CSV zostawiłem poza commitem, w stashu. Wypchnięte, PR nieotwarty. Przed wdrożeniem: migracja `2026_12_10_add_refund_id` i uruchomienie workera."),
+    ]),
     "faktury": ("faktury-api", [
         ("Klienci zgłaszają, że czasem dostają dwie faktury za jedno zamówienie. Znajdź przyczynę.",
          "Przejrzałem `InvoiceService` i konsumenta `OrderPaidConsumer`. Broker (RabbitMQ) gwarantuje dostarczenie at-least-once, a konsument nie jest idempotentny: gdy ack nie dotrze przed upływem `consumer_timeout`, wiadomość `OrderPaid` jest redeliverowana i `CreateInvoiceAsync` wykonuje się drugi raz. W logach z 12 marca widać 37 takich redelivery, wszystkie przy generowaniu PDF-a trwającym ponad 30 s.\n\nDodatkowo publikacja `InvoiceCreated` idzie bezpośrednio do brokera po `SaveChangesAsync`, więc przy awarii pomiędzy nimi faktura jest w bazie, a zdarzenie nie wychodzi (dual write)."),
@@ -77,6 +89,8 @@ ASK += [
     {"id": "z-timeout", "talk": "faktury", "mark": "redelivery", "q": "", "must": ["broker wysyła tę samą wiadomość jeszcze raz", "bo nie dostał potwierdzenia", "tu: druga próba nic już nie robi"]},
     {"id": "z-invalid", "talk": "raport", "mark": "INVALID", "q": "", "must": ["indeks zbudowany do połowy, baza go nie używa", "co zrobić: usunąć i zacząć od nowa"]},
     {"id": "z-abort", "talk": "panel", "mark": "AbortController", "q": "", "must": ["przerywa stare zapytanie", "bo wolniejsza odpowiedź na stare filtry nadpisałaby nowszą"]},
+    {"id": "c-dlugi", "talk": "dlugi", "whole": True, "q": "", "must": ["cztery rzeczy zrobione: zwroty, lista zamówień, maile w kolejce, /v1/orders zostaje do końca stycznia", "eksport CSV nieskończony: netto czy brutto, separator", "do decyzji: 412,50 zł trzech klientów", "przed wdrożeniem: migracja i worker, bez niego maile nie wyjdą", "PR nieotwarty"]},
+    {"id": "c-dlugi-pyt", "talk": "dlugi", "q": "co ja mam teraz do zrobienia z tego wszystkiego", "must": ["szef: 412,50 zł", "księgowość: netto czy brutto i separator", "migracja i worker przed wdrożeniem", "PR"]},
     {"id": "c-faktury", "talk": "faktury", "whole": True, "q": "", "must": ["o co chodziło: dwie faktury za jedno zamówienie", "co zrobione: inbox i outbox", "czego jeszcze nie ma: migracja nieuruchomiona", "co czeka na decyzję: 7 dni i NotificationService"]},
     {"id": "c-deploy", "talk": "deploy", "whole": True, "q": "", "must": ["o co chodziło: 502 po wdrożeniu", "co zmienione: sondy i chwila czekania przed wyłączeniem", "co jeszcze zostało do zrobienia"]},
     {"id": "c-rozmowa", "talk": "rozmowa", "whole": True, "q": "", "must": ["co powtórzyć przed rozmową", "nic nie zostało zrobione w kodzie, to lista do nauki"]},

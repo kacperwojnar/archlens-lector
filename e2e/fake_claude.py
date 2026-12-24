@@ -257,6 +257,8 @@ def main() -> None:
         text = AGAIN if "Write ONLY the line of the tool again" in asked else wish or (typed(asked) if "\nTHE QUESTION\n" in asked and "<already_shown>\n" in asked else SHOTS[""])
     elif "<<<DAY" in asked:
         text = day(asked)
+    elif "has lost the thread" in asked:
+        text = json.dumps({"goal": "Zwrot ma iść tylko raz.", "now": "Numer jest sprawdzany w `PaymentGateway`, nikt nie próbował restartu.", "todo": "Zdecyduj, gdzie zapisać numer."}, ensure_ascii=False)
     elif "what it does not say" in asked:
         text = each(asked)
     elif "You add to it." in asked:
