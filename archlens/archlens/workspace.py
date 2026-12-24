@@ -92,9 +92,12 @@ class Workspace:
             self._models[key] = (stamp, data)
             return data
 
-    def look(self, p: dict | None = None) -> Look:
+    def look(self, p: dict | None = None, fresh: bool = True) -> Look:
+        """fresh=False takes the map that was read last, which is the one on the screen, and does not ask git about the files again."""
         with self.lock:
-            model = self.model(p)
+            q = scope_of(p)
+            hit = None if fresh else self._models.get((q["scope"], q["pr"], q["base"], q["head"]))
+            model = hit[1] if hit else self.model(p)
             if id(model) not in self._looks:
                 self._looks[id(model)] = Look(model)
             return self._looks[id(model)]
@@ -128,6 +131,24 @@ class Workspace:
         except GitError:
             base = None
         return lens(self.look(p), name, lang, base)
+
+    # --- scenes: what moves through the code, on the map itself ---------------------------------------------
+    def scenes(self, p: dict | None = None, lang: str = "en") -> dict:
+        from .scenes import catalog, requests
+
+        look = self.look(p)
+        return {"scenes": catalog(look, lang), "requests": requests(look)}
+
+    def scene(self, p: dict | None, sid: str, lang: str = "en") -> dict | None:
+        from .scenes import scene
+
+        return scene(self.look(p, fresh=False), sid, lang)
+
+    def understand(self, p: dict | None, question: str, lang: str = "en", at: list[str] | None = None) -> dict:
+        """What somebody can mean by this sentence, as scenes of this map."""
+        from .intent import understand
+
+        return understand(self.look(p, fresh=False), question, lang, at=at)  # asked with every few letters
 
     def drawings(self, p: dict | None = None) -> list[dict]:
         look = self.look(p)
