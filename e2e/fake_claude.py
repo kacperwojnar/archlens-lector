@@ -1,6 +1,6 @@
 """Stand-in for Claude Code: signed in, and it answers everything with one short text. Asked to explain a reply it plays one of
-four invented answers: an imagined place, a run of the real thing step by step, a page of blocks for a question that is not about
-a course of events, or a sentence about each one on a list."""
+a few invented answers: an imagined place, a deck of cards in the forms that the question needs, one more card for a deck that is
+there, or a sentence about each one on a list. An answer comes in pieces, as from the real one."""
 import json
 import re
 import sys
@@ -22,44 +22,63 @@ MODEL = lines(
     {"kick": "Bramka zapamiętuje numer, więc powtórzony zwrot już nie wychodzi."},
     {"title": "Zwrot tylko raz", "gist": "Numer trafia do `self.done`, zanim zwrot wyjdzie do banku.", "came": [
         {"k": "done", "t": "`refund` sprawdza numer przed wysłaniem", "q": "sprawdza teraz self.done, zanim wyśle zwrot"}, {"k": "open", "t": "Numery znikają po restarcie", "q": ""}, {"k": "you", "t": "Zdecyduj, gdzie trzymać numery na stałe", "q": ""}],
-     "words": [{"w": "self.done", "is": "zbiór numerów, które już obsłużono"}, {"w": "bramka", "is": "kod, który rozmawia z bankiem"}], "links": [], "goal": "Zwrot ma iść raz.", "now": "Kod jest poprawiony."},
-    {"parts": [{"id": "shop", "n": "sklep", "is": "prosi o zwrot", "f": "stall", "at": [0, 0]}, {"id": "gate", "n": "PaymentGateway", "is": "wysyła zwroty do banku", "f": "gateway", "at": [1, 0]}, {"id": "bank", "n": "bank", "is": "oddaje pieniądze", "f": "bank", "at": [2, 0]}],
+     "words": [{"w": "self.done", "is": "zbiór numerów, które już obsłużono"}, {"w": "bramka", "is": "kod, który rozmawia z bankiem"}], "offer": [{"a": "traps", "t": "Co się stanie po restarcie"}, {"a": "wymyślone", "t": "Nie ma takiego ujęcia"}], "links": [], "goal": "Zwrot ma iść raz.", "now": "Kod jest poprawiony."},
+    {"a": "how", "h": "Wynik zależy od tego, kto pamięta numer", "say": "Oba przypadki różni jedna zapamiętana liczba.", "block": "run", "parts": [{"id": "shop", "n": "sklep", "is": "prosi o zwrot", "f": "stall", "at": [0, 0]}, {"id": "gate", "n": "PaymentGateway", "is": "wysyła zwroty do banku", "f": "gateway", "at": [1, 0]}, {"id": "bank", "n": "bank", "is": "oddaje pieniądze", "f": "bank", "at": [2, 0]}],
      "cases": [{"id": "before", "l": "przed zmianą", "end": "dwa zwroty", "ok": False}, {"id": "after", "l": "po zmianie", "end": "jeden zwrot", "ok": True}], "knob": None},
     {"in": ["before", "after"], "by": "", "at": "żądanie 1", "h": "Sklep prosi o zwrot 1042", "say": "Bramka wysyła zwrot do banku. Bank oddaje 77 zł.", "do": [{"go": ["shop", "gate"], "t": "zwrot 1042"}, {"go": ["gate", "bank"], "t": "zwrot"}, {"put": "bank", "t": "zwrot nr 1"}], "q": "", "c": "", "code": ""},
     {"in": ["before"], "by": "but", "at": "żądanie 2", "h": "Powtórka wychodzi drugi raz", "say": "Sieć zawiodła, więc sklep pyta jeszcze raz. Bramka nie pamięta numeru.", "do": [{"go": ["shop", "gate"], "t": "zwrot 1042"}, {"go": ["gate", "bank"], "t": "zwrot", "k": "bad"}, {"put": "bank", "t": "zwrot nr 2"}, {"set": "bank", "t": "oddał dwa razy", "k": "bad"}], "q": "", "c": "", "code": ""},
     {"in": ["after"], "by": "but", "at": "żądanie 2", "h": "Bramka poznaje numer", "say": "Numer jest już w `self.done`, więc zwrot nie wychodzi.", "do": [{"go": ["shop", "gate"], "t": "zwrot 1042"}, {"stop": ["gate", "bank"], "t": "zwrot"}, {"set": "gate", "t": "zna ten numer", "k": "good"}], "q": "sprawdza teraz", "c": "shop/payments.py", "code": "if number in self.done:\nto jest zmyślona linia"},
-    {"rule": "Powtórka jest nieszkodliwa tylko wtedy, gdy ktoś pamięta pierwszą.", "not": "Sam zapis po wysłaniu nie wystarczy.", "next": ["Co po restarcie?", "Kto czyści numery?", "A dwa serwery?"]})
+    {"a": "core", "h": "Bramka pyta sama siebie, zanim zapyta bank", "say": "Numer zapisany przed wysłaniem zatrzymuje powtórkę. Zapisany po wysłaniu spóźnia się.", "q": "", "at": "shop/payments.py"},
+    {"rule": "Powtórka jest nieszkodliwa tylko wtedy, gdy ktoś pamięta pierwszą.", "not": "Sam zapis po wysłaniu nie wystarczy.", "next": ["Co po restarcie?", "Kto czyści numery?", "A dwa serwery?"]},
+    {"card": 1, "level": "easy", "say": "Dwa razy to samo pytanie, a pieniądze tylko raz."},
+    {"card": 2, "level": "easy", "h": "Sklep dostaje pieniądze raz", "say": "Ktoś zapisał numer. Drugi raz już nic nie wychodzi."})
 
 
 def page(*blocks: dict, came: tuple = ({"k": "open", "t": "Nikt nie mierzył czasu zapisu", "q": ""},)) -> str:
-    """What does not run in time is one page. The kinds of blocks are spread over two questions, because a page holds a few."""
+    """What does not run in time is shown in other forms. They are spread over a few questions, because a deck is short."""
     return lines({"kick": "Numer zapisuj w bazie, bo pamięć znika po restarcie."},
                  {"title": "Gdzie trzymać numery", "gist": "Zbiór w pamięci działa tylko do restartu.", "came": list(came), "words": [{"w": "n", "is": "liczba elementów"}], "links": [], "goal": "Zwrot ma iść raz.", "now": "Kod jest poprawiony."},
                  *blocks, {"rule": "Co ma przetrwać restart, musi leżeć na dysku.", "not": "Restart nie jest rzadkością.", "next": ["Jak to wdrożyć?"]})
 
 
 CHOICE = page(
-    {"block": "table", "h": "Trzy miejsca na numer", "cols": ["pamięć", "baza"], "rows": [{"l": "Przetrwa restart?", "c": [{"t": "nie", "k": "bad"}, {"t": "tak", "k": "good"}]}, {"l": "Czas zapisu", "c": [{"t": "od razu", "k": ""}, {"t": "nie wiadomo", "k": "open"}]}], "pick": 1, "why": "Baza, gdy serwer bywa restartowany."},
-    {"block": "steps", "h": "Jak to zrobić", "items": [{"t": "Dodaj tabelę na numery.", "code": "python manage.py migrate", "ok": "Widać nową tabelę"}, {"t": "Zapisz numer przed zwrotem.", "code": "", "ok": ""}]},
-    {"block": "bars", "h": "Ile zwrotów szło dwa razy", "u": "zł", "items": [{"l": "przed zmianą", "v": 1540, "k": "bad"}, {"l": "po zmianie", "v": 0, "k": ""}]},
-    {"block": "text", "h": "A dwa serwery?", "t": "Każdy ma własną pamięć. <b>Baza</b> jest wspólna."})
+    {"a": "compare", "block": "table", "h": "Trzy miejsca na numer", "cols": ["pamięć", "baza"], "rows": [{"l": "Przetrwa restart?", "c": [{"t": "nie", "k": "bad"}, {"t": "tak", "k": "good"}]}, {"l": "Czas zapisu", "c": [{"t": "od razu", "k": ""}, {"t": "nie wiadomo", "k": "open"}]}], "pick": 1, "why": "Baza, gdy serwer bywa restartowany."},
+    {"a": "do", "block": "steps", "h": "Jak to zrobić", "items": [{"t": "Dodaj tabelę na numery.", "code": "python manage.py migrate", "ok": "Widać nową tabelę"}, {"t": "Zapisz numer przed zwrotem.", "code": "", "ok": ""}]},
+    {"a": "numbers", "block": "bars", "h": "Ile zwrotów szło dwa razy", "u": "zł", "items": [{"l": "przed zmianą", "v": 1540, "k": "bad"}, {"l": "po zmianie", "v": 0, "k": ""}]},
+    {"a": "core", "h": "A dwa serwery?", "say": "Każdy ma własną pamięć. <b>Baza</b> jest wspólna."})
 PARTS = page(
-    {"block": "map", "h": "Kto z kim rozmawia", "parts": [{"n": "sklep", "is": "prosi o zwrot"}, {"n": "PaymentGateway", "is": "pamięta numery"}, {"n": "bank", "is": "oddaje pieniądze"}], "links": [{"from": "sklep", "to": "PaymentGateway", "t": "zwrot 1042"}, {"from": "PaymentGateway", "to": "bank", "t": "przelew"}, {"from": "bank", "to": "nikt", "t": "zmyślone"}]},
-    {"block": "source", "h": "Co mówi ta linia", "at": "shop/payments.py", "text": "if key in self.done:\n    return", "marks": [{"q": "self.done", "t": "Zbiór numerów już obsłużonych."}, {"q": "tego tu nie ma", "t": "Dopisek do niczego."}]},
-    {"block": "list", "h": "Każdy przypadek osobno", "items": [{"n": "pierwszy zwrot", "in": "", "t": "Idzie do banku.", "at": "shop/payments.py", "k": "good"}, {"n": "powtórka", "in": "", "t": "Kończy się od razu.", "at": "", "k": ""}]},
-    {"block": "wymyślony", "h": "Nie ma takiej formy"})
+    {"a": "picture", "block": "map", "h": "Kto z kim rozmawia", "parts": [{"n": "sklep", "is": "prosi o zwrot"}, {"n": "PaymentGateway", "is": "pamięta numery"}, {"n": "bank", "is": "oddaje pieniądze"}], "links": [{"from": "sklep", "to": "PaymentGateway", "t": "zwrot 1042"}, {"from": "PaymentGateway", "to": "bank", "t": "przelew"}, {"from": "bank", "to": "nikt", "t": "zmyślone"}]},
+    {"a": "source", "block": "source", "h": "Co mówi ta linia", "at": "shop/payments.py", "text": "if key in self.done:\n    return", "marks": [{"q": "self.done", "t": "Zbiór numerów już obsłużonych."}, {"q": "tego tu nie ma", "t": "Dopisek do niczego."}]},
+    {"a": "picture", "block": "list", "h": "Każdy przypadek osobno", "items": [{"n": "pierwszy zwrot", "in": "", "t": "Idzie do banku.", "at": "shop/payments.py", "k": "good"}, {"n": "powtórka", "in": "", "t": "Kończy się od razu.", "at": "", "k": ""}]},
+    {"a": "core", "block": "wymyślony", "h": "Nie ma takiej formy"})
 
 GAIN = page(
-    {"block": "text", "h": "Czego nie musisz już robić", "t": "Regułę zmieniasz raz, nieco wcześniej."},
-    {"block": "pair", "h": "Ta sama wypłata", "task": "Wypłać 200 zł z konta, na którym jest 100 zł", "sides": [
+    {"a": "core", "h": "Czego nie musisz już robić", "say": "Regułę zmieniasz raz, nieco wcześniej."},
+    {"a": "example", "block": "pair", "h": "Ta sama wypłata", "task": "Wypłać 200 zł z konta, na którym jest 100 zł", "sides": [
         {"n": "bez klasy", "text": "konto[\"saldo\"] -= 200", "marks": ["-= 200", "tego tu nie ma"], "end": "Saldo -100, nikt nie sprawdził", "k": "bad"},
         {"n": "z klasą", "text": "konto.wyplac(200)", "marks": ["wyplac"], "end": "Odmowa, reguła stoi w 1 miejscu", "k": "good"}]},
-    {"block": "pair", "h": "Jedna strona to za mało", "sides": [{"n": "sama", "text": "x"}]}, came=())
+    {"a": "example", "block": "pair", "h": "Jedna strona to za mało", "sides": [{"n": "sama", "text": "x"}]}, came=())
 HARD = page(
-    {"block": "line", "h": "Od 10. roku malejąca jest niższa", "x": "rok", "u": "zł", "from": "sum", "at": {"x": 10, "t": "tu się zrównują"},
+    {"a": "numbers", "block": "line", "h": "Od 10. roku malejąca jest niższa", "x": "rok", "u": "zł", "from": "sum", "at": {"x": 10, "t": "tu się zrównują"},
      "s": [{"n": "równa", "p": [[1, 2827], [10, 2827], [25, 2827]]}, {"n": "malejąca", "p": [[25, 1427], [1, 3667], [10, 2827], ["x", 5]]}]},
-    {"block": "line", "h": "Jeden punkt to nie linia", "s": [{"n": "sam", "p": [[1, 1]]}]},
-    {"block": "table", "h": "Granice", "cols": ["TCP", "UDP"], "rows": [{"l": "Nagłówek", "c": [{"t": "20 B"}, {"t": "8 B"}]}], "pick": -1, "why": "", "from": "memory"}, came=())
+    {"a": "numbers", "block": "line", "h": "Jeden punkt to nie linia", "s": [{"n": "sam", "p": [[1, 1]]}]},
+    {"a": "compare", "block": "table", "h": "Granice", "cols": ["TCP", "UDP"], "rows": [{"l": "Nagłówek", "c": [{"t": "20 B"}, {"t": "8 B"}]}], "pick": -1, "why": "", "from": "memory"}, came=())
+
+RECALL = page(
+    {"a": "sheet", "h": "Pięć pojęć i masz całość", "say": "Reszta to ich połączenia. Filary są cztery.", "block": "terms", "items": [
+        {"n": "klasa", "is": "opis pól i metod", "for": "jeden opis, wiele obiektów", "not": "obiekt, który istnieje w pamięci", "code": ""},
+        {"n": "enkapsulacja", "is": "stan zmienia się tylko przez metody", "for": "reguła stoi w jednym miejscu", "not": "", "code": "konto.wyplac(200)"},
+        {"n": "polimorfizm", "is": "to samo wywołanie, inne zachowanie", "for": "", "not": "przeciążanie, które rozstrzyga kompilator", "code": ""}]},
+    {"a": "asked", "h": "O to pytają na rozmowie", "say": "", "block": "asked", "items": [{"q": "Interfejs czy klasa abstrakcyjna?", "a": "Interfejs opisuje zdolność. Klasa abstrakcyjna daje wspólny stan.", "then": "Co zmieniły metody domyślne?"}]},
+    {"a": "try", "h": "Każdy wariant to jedna klasa mniej w warunkach", "say": "Przesuń liczbę wariantów.", "block": "sim", "in": [{"k": "n", "t": "warianty", "u": "", "min": 1, "max": 9, "at": 3, "step": 1}], "out": [{"k": "y", "t": "miejsca do zmiany", "f": "n * 2", "u": ""}], "means": [{"if": "y > 10", "t": "Tu warunki zaczynają boleć."}, {"if": "", "t": "Tu jeszcze wystarczy if."}], "from": "sum"},
+    {"a": "try", "h": "Wzór, którego nie da się policzyć", "say": "", "block": "sim", "in": [{"k": "n", "t": "x", "min": 1, "max": 2, "at": 1}], "out": [{"k": "y", "t": "y", "f": "alert(1)"}]}, came=())
+MORE = lines({"a": "example", "h": "Zamówienie 1042 wraca po pięciu sekundach", "say": "Drugi zwrot trafia na zapisany numer.", "block": "chain", "items": [{"t": "Sieć zawodzi."}, {"by": "so", "t": "Sklep pyta drugi raz."}, {"by": "but", "t": "Numer już jest.", "k": "good"}]})
+
+
+def deeper(asked: str) -> str:
+    """The depth that was missing, for every card that was listed."""
+    depth = re.search(r'"level":"(easy|mid|deep)"', asked)[1]
+    return lines(*({"card": n, "level": depth, "say": f"Warunek i wyjątek numer {n}."} for n in range(1, len(re.findall(r"^\d+\. ", asked.split("Write one line for each of them:")[1].split("The forms,")[0], re.M)) + 1)))
 
 
 def each(asked: str) -> str:
@@ -80,8 +99,16 @@ def main() -> None:
     if hasattr(sys.stdin, "reconfigure"):
         sys.stdin.reconfigure(encoding="utf-8")
     asked = sys.stdin.read()
-    text = each(asked) if "what it does not say" in asked else (CHOICE if "ASKS: Gdzie trzymać" in asked else PARTS if "ASKS: Z czego" in asked else HARD if "has chosen HARD DATA" in asked else GAIN if "There is no reply" in asked or "has chosen SIMPLE" in asked else MODEL) if "What is this person missing? That decides the form" in asked else WORLD if "taken to an imagined place" in asked else "Invented answer."
-    print(json.dumps({"type": "stream_event", "event": {"type": "content_block_delta", "delta": {"type": "text_delta", "text": text}}}))
+    if "what it does not say" in asked:
+        text = each(asked)
+    elif "You add to it." in asked:
+        text = deeper(asked) if "wants these cards at another depth" in asked else MORE
+    elif "That decides the cards" in asked:
+        text = next((t for sign, t in (("ASKS: Gdzie trzymać", CHOICE), ("ASKS: Z czego", PARTS), ("has chosen REMIND ME", RECALL), ("has chosen HARD DATA", HARD), ("has chosen SIMPLE", GAIN), ("There is no reply", GAIN)) if sign in asked), MODEL)
+    else:
+        text = WORLD if "taken to an imagined place" in asked else "Invented answer."
+    for i in range(0, len(text), 300):
+        print(json.dumps({"type": "stream_event", "event": {"type": "content_block_delta", "delta": {"type": "text_delta", "text": text[i:i + 300]}}}))
     print(json.dumps({"type": "result", "is_error": False, "result": text, "usage": {"input_tokens": 5, "output_tokens": 3}}))
 
 

@@ -1,5 +1,6 @@
-"""Copy what archlens and Lector share from archlens into Lector: the picture engine, the map of thoughts, the working
-model that explains a reply, the word about the version, the sign-in, the common settings and the check of who asks.
+"""Copy what archlens and Lector share from archlens into Lector: the picture engine, the map of thoughts, the stage on which
+a case runs, the word about the version, the sign-in, the common settings and the check of who asks. And copy the deck of cards
+that explains a reply, which is written in lector/deck, into the page.
 
 Lector is one file that also runs inside claude.ai, so it carries its own copies of press.js, mind.js, stage.js and
 fresh.js from archlens/archlens/web, each between two marks. lector/signin.py, shared.py, hosts.py and version.py
@@ -23,7 +24,13 @@ STAGE_END = "/* END STAGE */</script>\n"
 FRESH = SOURCE.with_name("fresh.js")
 FRESH_START = "<script>/* FRESH, a copy of archlens/web/fresh.js; edit there, then run sync_press.py */\n"
 FRESH_END = "/* END FRESH */</script>\n"
-PARTS = [(SOURCE, START, END), (MIND, MIND_START, MIND_END), (STAGE, STAGE_START, STAGE_END), (FRESH, FRESH_START, FRESH_END)]
+# the deck of cards belongs to Lector alone; it is written in files of its own, so that it can be read and tested without the page.
+# The engine knows nothing of the page. The others use its helpers, so they stand inside its script
+NOTE = "a copy of lector/deck/{}; edit there, then run sync_press.py"
+ENGINE = (HERE / "deck" / "engine.js", f"<script>/* DECK ENGINE, {NOTE.format('engine.js')} */\n", "/* END DECK ENGINE */</script>\n")
+DECK = [ENGINE] + [(HERE / "deck" / f"{name}.js", f"/* DECK {name.upper()}, {NOTE.format(name + '.js')} */\n", f"/* END DECK {name.upper()} */\n") for name in ("forms", "prompt", "show")]
+PARTS = [(SOURCE, START, END), (MIND, MIND_START, MIND_END), (STAGE, STAGE_START, STAGE_END), (FRESH, FRESH_START, FRESH_END), *DECK]
+STYLES = [(HERE / "deck" / "deck.css", f"<style>/* DECK CSS, {NOTE.format('deck.css')} */\n", "/* END DECK CSS */</style>\n")]
 
 
 def split(page: str, start: str = START, end: str = END) -> tuple[str, str, str]:
@@ -35,13 +42,13 @@ def split(page: str, start: str = START, end: str = END) -> tuple[str, str, str]
 
 def main() -> None:
     page = PAGE.read_text(encoding="utf-8")
-    for source, start, end in PARTS:
+    for source, start, end in PARTS + STYLES:
         head, _, tail = split(page, start, end)
         page = head + start + source.read_text(encoding="utf-8") + end + tail
     PAGE.write_text(page, encoding="utf-8")
     for theirs, ours in COPIES:
         ours.write_text(theirs.read_text(encoding="utf-8"), encoding="utf-8")
-    print("Lector has the current press.js, mind.js, stage.js, fresh.js, " + ", ".join(name.name for _, name in COPIES))
+    print("Lector has the current press.js, mind.js, stage.js, fresh.js, its deck, " + ", ".join(name.name for _, name in COPIES))
 
 
 if __name__ == "__main__":

@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import sync_press
 
 
-@pytest.mark.parametrize("source, start, end", sync_press.PARTS, ids=["press", "mind", "stage", "fresh"])
+@pytest.mark.parametrize("source, start, end", sync_press.PARTS + sync_press.STYLES, ids=lambda x: x.name if isinstance(x, Path) else "")
 def test_the_page_has_the_current_engines(source, start, end):
     _, copy, _ = sync_press.split(sync_press.PAGE.read_text(encoding="utf-8"), start, end)
     assert copy == source.read_text(encoding="utf-8"), "run: python lector/sync_press.py"

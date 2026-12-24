@@ -148,6 +148,7 @@ const Stage = (() => {
 .sg-p::before{content:'';position:absolute;left:5px;top:5px;right:-8px;bottom:-8px;background:repeating-linear-gradient(135deg,var(--sk) 0 1.2px,transparent 1.2px 5px);opacity:.55;clip-path:polygon(calc(100% - 6px) 0,100% 0,100% 100%,0 100%,0 calc(100% - 6px),calc(100% - 6px) calc(100% - 6px));pointer-events:none}
 .sg-p .fg{width:38px;height:38px}.sg-p.tall{grid-template-columns:minmax(0,1fr);justify-items:start;padding-top:10px}.sg-p.tall .fg{width:62px;height:62px}
 .sg-p b{font:400 17px/1.08 var(--td);overflow-wrap:anywhere;text-wrap:balance}.sg-p.tall b{font-size:20px}.sg-p.long b{font-size:15px}.sg-p.tall.long b{font-size:17px}.sg-p.tall small{font-size:13.5px}
+.sg-p.slim{padding:8px 8px 13px}.sg-p.slim b,.sg-p.slim.tall b{font-size:15px;overflow-wrap:break-word;hyphens:auto}
 .sg-p small{grid-column:1/-1;font:500 12.5px/1.28 var(--tr);color:var(--sm)}
 .sg-h{grid-column:1/-1;display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;margin-top:3px;min-height:calc(var(--n,0)*23px)}.sg-h:empty{display:none}.sg-p[style*="--n:0"] .sg-h{display:none}
 .sg-h i{font:500 11.5px/1.25 var(--tm);padding:3px 6px;background:var(--sa,#f3c93f);color:#1a1917;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;clip-path:polygon(0 0,100% 4%,98.500% 50%,100% 100%,0 96%,1.500% 50%)}
@@ -183,7 +184,7 @@ html:not([data-look="kolaz"]) .sg-p{border-radius:12px;border-color:var(--line)}
     function place() {
       host.style.minHeight = ''; B.classList.remove('tight'); let W = B.clientWidth, H = B.clientHeight; if (!W || !H) return false;
       const put = () => { G = grid(stage.parts, W, H); B.style.setProperty('--tw0', (G.nx > 3 || W < 560 ? 104 : 150) + 'px');
-        for (const p of stage.parts) { const e = cards.get(p.id); e.style.width = G.w + 'px'; e.style.left = G.x(p) + 'px'; e.style.top = G.y(p) - 5 + 'px'; e.classList.toggle('tall', G.rowH > 205 + room[p.id].has * 23); } };
+        for (const p of stage.parts) { const e = cards.get(p.id); e.style.width = G.w + 'px'; e.style.left = G.x(p) + 'px'; e.style.top = G.y(p) - 5 + 'px'; e.classList.toggle('tall', G.rowH > 205 + room[p.id].has * 23); e.classList.toggle('slim', G.w < 128); } };
       put(); if (need() > H) { B.classList.add('tight'); const n = need(); if (n > H) { host.style.minHeight = n + 14 + 'px'; W = B.clientWidth; H = B.clientHeight; put(); } }
       size = B.clientWidth + 'x' + B.clientHeight; return true;
     }
