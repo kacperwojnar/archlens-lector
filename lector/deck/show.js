@@ -257,10 +257,12 @@ function dkRunSay(n, f, v, h, say, c) {
 /* ---------- the first and the last card, and one that is being made ---------- */
 function dkCover(n, l) {
   if (dkLearns(n)) l.classList.add('dk-learns');
-  const w = n.world, kick = w.kick || w.title || n.title, a = el('div', 'dk-l'), h = el('h1', 'kick'), r = el('div', 'dk-r'); h.style.setProperty('--n', kick.length); shText(h, [kick]); a.append(el('p', 'wo-kick', tt('inOne')), h); if (w.gist && w.gist !== kick) a.append(shText(el('p', 'wo-gist'), sents(w.gist))); a.append(el('div', 'dk-foot')); r.append(el('div', 'dk-came'), el('ol', 'dk-toc')); l.append(a, r); shWords(a, n); dkCoverFill(n, l);
+  const w = n.world, kick = w.kick || w.title || n.title, a = el('div', 'dk-l'), h = el('h1', 'kick'), r = el('div', 'dk-r'); h.style.setProperty('--n', kick.length); shText(h, [kick]); a.append(el('p', 'wo-kick', tt('inOne')), h); if (w.gist && w.gist !== kick) a.append(shText(el('p', 'wo-gist'), sents(w.gist))); a.append(el('dl', 'dk-words'), el('div', 'dk-foot')); r.append(el('div', 'dk-came'), el('ol', 'dk-toc')); l.append(a, r); shWords(a, n); dkCoverFill(n, l);
 }
 function dkCoverFill(n, l) {
   const st = dkOf(n), came = l.querySelector('.dk-came'), toc = l.querySelector('.dk-toc'), foot = l.querySelector('.dk-foot'), gen = genSet.has(n.id); if (!came || !toc) return; const ck = JSON.stringify([st.came, cfg.lang]);
+  /* the words that will be used, said at the start and not only under a click; who has them in the head goes on */
+  const book = l.querySelector('.dk-words'), bk = JSON.stringify([st.words, cfg.lang]); if (book && book.dataset.k !== bk) { book.dataset.k = bk; const list = (st.words || []).filter(x => x.w && x.is); book.hidden = !list.length; book.setAttribute('aria-label', dw('wordsK')); book.replaceChildren(...(list.length ? [el('p', '', dw('wordsK')), ...list.map(x => { const d = el('div'); d.append(codeIn(el('dt'), x.w), codeIn(el('dd'), x.is)); return d; })] : [])); }
   if (came.dataset.k !== ck) { came.dataset.k = ck; came.replaceChildren(...(st.came.length ? [shCame(n)] : [])); }
   const cards = st.cards, k = JSON.stringify([cards.map(c => [c.id, dkAt(c).h]), gen, cfg.lang]); if (toc.dataset.k === k) return; toc.dataset.k = k; toc.classList.toggle('many', cards.length > 7);
   toc.replaceChildren(...cards.map(c => { const li = el('li', c.re ? 'sub' : c.story ? 'story' : ''), b = el('button'), t = el('span'); b.type = 'button'; b.append(...(c.rich && !c.own ? c.story ? [el('i', '', dw('storyK'))] : [] : [el('i', '', c.own ? short(c.own, 30) : dw(c.a))]), codeIn(t, dkAt(c).h)); b.onclick = () => dkGo(n, c.id); li.append(b); return li; }), ...(gen ? [el('li', 'gen', dw('making') + '…')] : []));

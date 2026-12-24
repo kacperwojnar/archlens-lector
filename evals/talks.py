@@ -125,5 +125,10 @@ LEARN = [
     {"id": "l-temat", "talk": "", "topic": "wstrzykiwanie zależności", "q": "", "must": ["klasa dostaje to, czego potrzebuje, zamiast tworzyć to sama", "łatwiej podmienić, np. w teście", "kto to składa: kontener", "krótki kod"]},
     {"id": "l-git", "talk": "", "topic": "czym sie rozni rebase od merge w gicie", "q": "", "must": ["merge łączy i zostawia historię, jak była", "rebase przepisuje commity na nowy początek", "nie rebasuj tego, co inni już mają"]},
 ]
+import more  # noqa: E402  the same, about other matters
+
+TALKS.update(more.TALKS)
+ASK += more.ASK
+LEARN += more.LEARN
 for x in LEARN:
     x["learn"] = True

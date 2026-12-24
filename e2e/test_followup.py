@@ -127,3 +127,52 @@ def test_a_question_about_another_class_brings_the_code_of_that_class(apps, visi
     expect(shot.locator("h3")).to_contain_text("Nowa odpowiedź: a czym zajmuje się OrderStore")
     assert "class OrderStore" in facts(asked[1])  # looked up for this question, and not only for the first one
     assert "PaymentGateway" in facts(asked[1])  # what the last answer stood on is still there
+
+
+def test_the_buttons_belong_to_the_question_that_is_on_the_screen(apps, visit):
+    """"Simpler" under a later answer makes that one simpler. It used to be one button for all of them: it told the first answer again, or showed what was made for it."""
+    page = talk(apps, visit)
+    asked = told(page)
+    shot = explain(page)
+    tabs, text = shot.locator(".sx-tabs"), shot.locator("h3")
+    expect(shot.locator(".sx-pic figcaption")).to_be_visible()
+    tabs.get_by_role("button", name="Prościej").click()
+    expect(text).to_contain_text("Kto raz oddał")
+    shot.locator(".sx-ask textarea").fill("kto czyści stare numery")
+    shot.locator(".sx-ask textarea").press("Enter")
+    expect(text).to_contain_text("kto czyści stare")
+    before = len(asked)
+    expect(tabs.get_by_role("button", name="Prościej")).to_have_attribute("aria-pressed", "false")
+    tabs.get_by_role("button", name="Prościej").click()
+    expect(text).to_contain_text("Kto raz oddał")
+    assert len(asked) == before + 1  # asked anew, and not the one of the first answer
+    said = asked[-1]
+    shown = said.split("<already_shown>\n")[1].split("</already_shown>")[0]
+    assert '"kto czyści stare numery", and the button is about this one, not about what they asked before it' in said
+    assert "[on their screen now] \"kto czyści stare numery\"" in shown
+    assert "self.done" not in shown  # the first answer is named and not told again
+    here = tabs.get_by_role("button", name="kto czyści stare")
+    expect(here).to_have_class("sx-tab made of")  # and one sees to which question it belongs
+    shot.locator(".sx-ask textarea").fill("daj przykład")  # a few words that name nothing are about it too
+    shot.locator(".sx-ask textarea").press("Enter")
+    expect(text).to_contain_text("Zwrot 1042 przychodzi")
+    assert "not about what they asked before it" in asked[-1] or '"kto czyści stare numery"' in asked[-1].split("<already_shown>\n")[1]
+    here.click()
+    expect(text).to_contain_text("kto czyści stare")
+    tabs.get_by_role("button", name="Sedno").click()  # the first answer and what was made for it are still there
+    expect(text).to_contain_text("Bramka pamięta numer")
+    count = len(asked)
+    tabs.get_by_role("button", name="Prościej").click()
+    expect(text).to_contain_text("Kto raz oddał")
+    page.wait_for_timeout(300)
+    assert len(asked) == count
+
+
+def test_a_long_exchange_keeps_its_first_answer(apps, visit):
+    page = talk(apps, visit)
+    few = page.evaluate("""() => { const c = [{key: 'point'}, {key: 'simple'}]; for (let i = 0; i < 12; i++) c.push({key: 'q:' + i}, {key: 'simple@q:' + i});
+        const S = window.Shot || null; return S && S.few(c, 'simple@q:3', S.MOST).map(x => x.key); }""")
+    if few is None:  # the page keeps its parts to itself: then as a person would, through the question field
+        few = page.evaluate("async () => { const t = await (await fetch('/')).text(), a = t.indexOf('  function few('), b = t.indexOf('\\n  }', a) + 4, h = t.slice(t.indexOf('  const tabOf = '), a), k = t.slice(t.indexOf('  const TABS = ['), t.indexOf(\"'keep']\", t.indexOf('  const TABS = [')) + 7) + ', MOST = 18;';"
+                            "const S = new Function(k + h + t.slice(a, b) + ';return {few, MOST}')(); const c = [{key: 'point'}, {key: 'simple'}]; for (let i = 0; i < 12; i++) c.push({key: 'q:' + i}, {key: 'simple@q:' + i}); return S.few(c, 'simple@q:3', S.MOST).map(x => x.key); }")
+    assert len(few) == 18 and few[0] == "point" and "simple@q:3" in few and "q:3" in few and all(f"q:{i}" in few for i in range(12))

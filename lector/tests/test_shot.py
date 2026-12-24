@@ -68,8 +68,8 @@ def test_a_table_of_a_database_is_not_a_form():
 def test_a_list_with_a_line_for_each_is_only_for_who_asks_about_each():
     page = PAGE.read_text(encoding="utf-8")
     code = page[page.index("const evWords="):page.index("/* a message is told one by one")]
-    yes = ["wytłumacz mi wszystkich 15 consumerów", "co robi każdy consumer", "jakie są endpointy", "opisz te 5 endpointów", "opisz moduły", "podsumuj każdy moduł", "explain the 4 workers"]
-    no = ["co robi linia 42 w pliku orders", "co znaczy 500 z endpointu refunds", "podsumuj wszystkie zmiany", "wszystkie zmiany w skrócie", "porównaj 2 opcje", "która z 3 opcji lepsza", "wszystkie testy przechodzą?", "dlaczego wszystkie testy padają"]
+    yes = ["wytłumacz mi wszystkich 15 consumerów", "co robi każdy consumer", "jakie są endpointy", "opisz te 5 endpointów", "opisz moduły", "podsumuj każdy moduł", "explain the 4 workers", "opisz te trzy opcje", "każda pozycja z rachunku po kolei", "wyjaśnij te cztery przyczyny", "wytłumacz każdą decyzję", "describe the three causes"]
+    no = ["co robi linia 42 w pliku orders", "co znaczy 500 z endpointu refunds", "podsumuj wszystkie zmiany", "wszystkie zmiany w skrócie", "porównaj 2 opcje", "która z 3 opcji lepsza", "wszystkie testy przechodzą?", "dlaczego wszystkie testy padają", "która z trzech opcji lepsza", "porównaj trzy podejścia", "jaki jest koszt NAT", "co było przyczyną błędu", "problem z trzema testami"]
     assert in_node(code + "console.log(JSON.stringify([%s.filter(x => !asksAll(x)), %s.filter(asksAll)]));" % (json.dumps(yes, ensure_ascii=False), json.dumps(no, ensure_ascii=False))) == [[], []]
 
 

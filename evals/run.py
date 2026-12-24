@@ -5,6 +5,8 @@
     python evals/run.py --chat              and the same question asked in a plain chat, to compare with
     python evals/run.py --learn             the lessons from the beginning, chapter by chapter
     python evals/run.py --judge             and marks: a second model reads both without knowing which is which
+    python evals/run.py --marks             marks only, a few answers in one go: cheap, and it ends with an error below 7 of 10
+    python evals/run.py --name d5 --marks x  the answers and marks land in evals/out/d5.json; --kept marks them again without asking
 
 It costs what the questions cost: about 2 cents each, on the Claude account of whoever is signed in. EVAL_MOST (60) is the most
 that is asked in one go. Everything is invented: no conversation of this computer is read. The answers land in evals/out/."""
@@ -148,6 +150,9 @@ def told(p, case, name):
         until = time.time() + 40
         while page.locator("#woStage .wd-alt:disabled").count() and time.time() < until:
             page.wait_for_timeout(300)
+        if page.locator("#woStage .wo-veil:not([disabled])").count():  # the riddle: its answer is a part of the story
+            page.locator("#woNextB").click()
+            page.wait_for_timeout(1500)
         page.locator("#woStage").screenshot(path=str(OUT / f"{name}-{k}.png"))
         said.append(page.locator("#woStage").inner_text())
         if not page.locator("#woNextB").is_enabled():
@@ -200,7 +205,7 @@ def one(job):
     url, case = job
     if case.get("map"):
         return mapped(url, case)
-    p, got = Page(url, case["talk"], **({"tell": case["way"]} if case.get("way") in ("world", "all") else {})), []
+    p, got = Page(url, case["talk"], **({"tell": case["way"], "auto": False} if case.get("way") in ("world", "all") else {"auto": False})), []
     try:
         if case.get("way"):
             seconds, text = told(p, case, case["id"])
@@ -304,11 +309,36 @@ def judge(row, model="opus"):
     return {"ours": ours, "chat": theirs, "better": 0 if not v["better"] else 1 if (v["better"] == 2) == turned else -1}
 
 
+STRICT = """You are the strictest reader of an app that explains things to a person who works with a coding agent and is not an expert. Below are {n} questions with the answer the person got in the app (its words; buttons and pictures are not shown to you). Read each answer once, as that person would, in a hurry.
+
+{all}
+
+Give marks for each, from 1 to 10, and do not be kind; 7 is just good enough, 9 is as a very good teacher would say it, 5 means they learn more from the original text:
+- "aim": it answers exactly what was asked, with the answer itself first, and not some neighbouring thing or the question before
+- "right": it is true and agrees with the conversation; nothing invented, nothing important twisted
+- "clear": this person understands it at the first reading: words they do not know are explained, sentences are whole, steps are not skipped, nothing is chopped into slogans, nothing is said twice
+- "has": how many of the listed points are in it, understandably (a count, never more than there are)
+- "fix": the ONE change that would help the most, concretely, quoting the words that fail; "" when nothing matters
+Write only JSON on one line: {{"id":{{"aim":0,"right":0,"clear":0,"has":0,"fix":""}},...}} with the ids as given."""
+
+
+def strictly(rows, model="opus"):
+    """A few answers in one go. Text only: pictures are for a person to look at."""
+    def shown(row):
+        said = "\n\n".join(f"[{who}]\n{text}" for turn in (talks.TALKS[row["talk"]][1] if row["talk"] else []) for who, text in zip(("person", "agent"), turn))
+        before = "".join(f"\n[then they asked] {q}\n[and read] {a[:900]}\n" for q, a in row.get("before", []))
+        return f"=== id: {row['id']}\nTHE CONVERSATION BEFORE IT\n{said or '(none: they typed a topic, or stand beside the map of a small shop in Python whose uncommitted change makes a second refund with the same number do nothing)'}{before}\nTHE QUESTION: {row['q'] or '(they pressed: explain this message)'}\nPOINTS\n" + "\n".join("- " + m for m in row["must"]) + f"\nTHE ANSWER THEY GOT\n{row['text']}"
+    said = claude(STRICT.format(n=len(rows), all="\n\n\n".join(map(shown, rows))), model)
+    return json.loads(said[said.index("{"):said.rindex("}") + 1])
+
+
 def main():
     say = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     say.add_argument("only", nargs="*")
     say.add_argument("--chat", action="store_true")
     say.add_argument("--judge", action="store_true")
+    say.add_argument("--marks", action="store_true")
+    say.add_argument("--kept", action="store_true", help="give marks to the answers of the last run with this name, ask nothing again")
     say.add_argument("--learn", action="store_true")
     say.add_argument("--name", default="answers")
     say.add_argument("-j", type=int, default=4)
@@ -316,12 +346,15 @@ def main():
     OUT.mkdir(exist_ok=True)
     (OUT / "asked").write_text("")
     cases = [c for c in talks.ASK + talks.LEARN if (c["id"] in o.only if o.only else bool(c.get("learn")) == o.learn)]
-    apps = computer(Path(tempfile.mkdtemp(prefix="lector-eval-")))
-    try:
-        with ProcessPoolExecutor(o.j) as pool:
-            rows = [row for rows in pool.map(one, [((apps.archlens if c.get("map") else apps.lector) + "/", c) for c in cases]) for row in rows]
-    finally:
-        apps.stop()
+    if o.kept:
+        rows = json.loads((OUT / f"{o.name}.json").read_text(encoding="utf-8"))
+    else:
+        apps = computer(Path(tempfile.mkdtemp(prefix="lector-eval-")))
+        try:
+            with ProcessPoolExecutor(o.j) as pool:
+                rows = [row for rows in pool.map(one, [((apps.archlens if c.get("map") else apps.lector) + "/", c) for c in cases]) for row in rows]
+        finally:
+            apps.stop()
     for row in rows:
         head = row["id"].rsplit("-", 1)[0] if row["id"][-1:].isdigit() and row["id"] not in [c["id"] for c in talks.ASK] else ""
         row["before"] = [(r["q"], r["text"]) for r in rows[:rows.index(row)] if head and (r["id"] == head or r["id"].startswith(head + "-"))]
@@ -335,12 +368,29 @@ def main():
             if o.judge:
                 for row, marks in zip(rows, pool.map(lambda r: judge(r) if r["text"] else None, rows)):
                     row["marks"] = marks
+    (OUT / f"{o.name}.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")  # what was paid for is kept, whatever comes after
+    if o.marks:
+        with_text, given = [r for r in rows if r["text"]], {}
+        with ThreadPoolExecutor(o.j) as pool:
+            for got in pool.map(strictly, [with_text[i:i + 5] for i in range(0, len(with_text), 5)]):
+                given.update(got)
+        for row in rows:
+            row["given"] = given.get(row["id"]) or {"aim": 0, "right": 0, "clear": 0, "has": 0, "fix": row.get("error", "no answer")}
     (OUT / f"{o.name}.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
     for row in rows:
         m = row.get("marks")
         print(f"\n=== {row['id']} [{row.get('tier')}, {row.get('seconds')} s] {row['q'] or '(Wytłumacz to)'}\n{row['text'].strip()}" + (f"\n!! {row['error']}" if row.get("error") else ""))
         if m:
             print(f"--> facts {m['ours']['has']}/{len(row['must'])} (chat {m['chat']['has']}), clear {m['ours']['clear']} (chat {m['chat']['clear']}), {['equal', 'BETTER', 'WORSE'][m['better']]}. {m['ours']['wrong']} {m['ours']['bad']}")
+    if o.marks:
+        print("\nMARKS (aim, right, clear, points)")
+        low = [r for r in rows if min(r["given"][k] for k in ("aim", "right", "clear")) < 7]
+        for r in sorted(rows, key=lambda r: min(r["given"][k] for k in ("aim", "right", "clear"))):
+            g = r["given"]
+            print(f"{g['aim']:>3}{g['right']:>3}{g['clear']:>3}  {g['has']}/{len(r['must'])}  {r['id']}: {g['fix']}")
+        print("mean " + ", ".join(f"{k} {sum(r['given'][k] for r in rows) / len(rows):.1f}" for k in ("aim", "right", "clear")) + f"; below 7: {len(low)} of {len(rows)}")
+        if low:
+            sys.exit(1)
     marked = [r["marks"] for r in rows if r.get("marks")]
     if marked:
         mean = lambda f: sum(map(f, marked)) / len(marked)  # noqa: E731

@@ -49,7 +49,7 @@ function project() {
 
 /* ---------- what the model has to know ---------- */
 function material(x, req) {
-  const q = req.q || x.d.q, ix = H.ix(); let items = x.items, said = q ? spoken(q) : new Map(), about;
+  const q = req.q || req.of || x.d.q, ix = H.ix(); let items = x.items, said = q ? spoken(q) : new Map(), about;
   if (x.kind === 'none') { items = said; about = 'They look at a map of this project. Nothing is picked and nothing has changed.'; }
   else if (x.kind === 'change') about = 'They look at a map of the code with a change on it. <looking_at> is the whole change. Say what it does for the application and what they should know about it, not which files it touches.';
   else { about = `They look at a map of the code and have picked ${x.name} on it. <looking_at> is that place: its code, what it is connected with, and what the current change did to it. Say what it is for in this application, or what they ask about it. Do not retell the code line by line.`; if (said.size && items.size < 8) items = new Map([...items, ...said]); }

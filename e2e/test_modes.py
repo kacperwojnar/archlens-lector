@@ -56,6 +56,28 @@ def test_the_imagined_place_is_told_as_it_always_was(apps, visit):
     expect(page.locator("#woMenu")).to_contain_text("Inny świat")
 
 
+def test_the_first_page_explains_the_words_that_will_be_used(apps, visit):
+    page = explained(apps, visit, tell="show")
+    book = page.locator("#woStage .dk-words")
+    expect(book).to_contain_text("Słowa, które tu padną")
+    expect(book.locator("dt")).to_have_text(["self.done", "bramka"])
+    expect(book.locator("dd").first).to_have_text("zbiór numerów, które już obsłużono")
+
+
+def test_going_on_never_skips_the_answer_of_the_riddle(apps, visit):
+    page = explained(apps, visit, tell="world")
+    stage = page.locator("#woStage")
+    expect(stage.locator("h1")).to_contain_text("bramka nie poznawała żądania")
+    page.locator("#woNextB").click()
+    page.locator("#woNextB").click()
+    expect(stage.locator(".wo-veil")).to_have_count(1)
+    page.locator("#woNextB").click()  # once: what was covered
+    expect(stage.locator("h2")).to_have_text("Ten sam kwit wraca")
+    expect(stage.locator(".wo-real")).to_be_visible()
+    page.locator("#woNextB").click()  # twice: on to the end
+    expect(stage.locator(".wo-stop")).to_have_count(2)
+
+
 def test_a_place_picked_for_one_matter_is_not_forced_on_another(apps, visit):
     """What the page asks for: a true picture first, one place for the conversation second."""
     page = visit(apps.lector + "/", 1440, 900, storage=cfg(tell="world"))
@@ -445,6 +467,24 @@ def test_a_question_about_all_of_them_gets_every_one_and_no_slides(apps, visit):
     expect(stage.get_by_role("button").first).to_be_visible()
     page.locator("#woAllB").click()
     expect(stage.locator(".ev-i")).to_have_count(10)
+
+
+def test_options_are_compared_by_their_own_measures(apps, visit):
+    """What is no part of a program receives and sends nothing: it has what it costs and what it gives, the same for each."""
+    page = visit(apps.lector + "/", 1440, 900, storage=cfg())
+    page.route("**/api/every?*", lambda route: route.fulfill(json={"items": []}))
+    page.locator("#tkList .tk-row").filter(has_text="Dlaczego zwrot").first.click()
+    expect(page.locator("#tkTurns")).to_contain_text(LAST)
+    page.locator("#tkTurns .tk-a").last.get_by_role("button", name="Wytłumacz to").click()
+    expect(page.locator("#woNext")).to_contain_text("Co po restarcie?")
+    page.locator("#woQ").fill("opisz te trzy opcje po kolei")
+    page.locator("#woQ").press("Enter")
+    things = page.locator("#woStage .ev-i")
+    expect(things).to_have_count(3)
+    for i in range(3):
+        expect(things.nth(i).locator("dt")).to_have_text(["Koszt", "Po restarcie"])
+    expect(things.nth(1).locator("dd")).to_have_text(["1 dzień pracy", "numery zostają"])
+    expect(page.locator("#woStage")).not_to_contain_text("Wysyła")
 
 
 def test_the_list_fits_a_phone(apps, visit):

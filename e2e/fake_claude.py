@@ -162,6 +162,11 @@ def deeper(asked: str) -> str:
 
 def each(asked: str) -> str:
     """A line for each of the numbers that were asked for, and what belongs to the first and to the whole list."""
+    if "The project could not be searched" in asked:  # things that are named only in the conversation, and are no parts of a program
+        return lines({"kick": "Pamięć wystarcza na dziś, baza przetrwa restart.", "title": "Trzy opcje"},
+                     *({"n": n, "does": f"{n} trzyma numery zwrotów.", "facts": [["Koszt", cost], ["Po restarcie", after]], "care": ""}
+                       for n, cost, after in (("Pamięć", "0 zł", "numery giną"), ("Baza", "1 dzień pracy", "numery zostają"), ("Redis", "2 dni pracy", "zależy od zapisu"))),
+                     {"odd": [], "next": ["Co wybrać?"]})
     first, last = map(int, re.search(r"for each of the numbers (\d+) to (\d+)", asked).groups())
     out = [{"kick": "Parcels zaczyna, a Payments rusza pieniądze.", "title": "Consumery paczek"}, {"s": "Payments", "is": "pilnuje pieniędzy"}] if first == 1 else []
     out += [{"i": n, "does": f"Zapisuje zmianę numer {n}.", "owns": f"zapis numer {n}", "care": "Powtórka zapisze to drugi raz." if n == 1 else ""} for n in range(first, last + 1)]
@@ -259,7 +264,7 @@ def main() -> None:
         text = day(asked)
     elif "has lost the thread" in asked:
         text = json.dumps({"goal": "Zwrot ma iść tylko raz.", "now": "Numer jest sprawdzany w `PaymentGateway`, nikt nie próbował restartu.", "todo": "Zdecyduj, gdzie zapisać numer."}, ensure_ascii=False)
-    elif "what it does not say" in asked:
+    elif "what it does not say" in asked or "about EVERY one of several things" in asked:
         text = each(asked)
     elif "You add to it." in asked:
         text = deeper(asked) if "wants these cards at another depth" in asked else MORE

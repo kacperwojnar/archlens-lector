@@ -188,7 +188,8 @@ function dyDraw(){
   else if(map&&d.news&&said.length){const p=el('div','dy-bar');p.append(el('span','',tt('dyNews',d.news)),btn(tt('dyAgain'),dyMake,'sm'));top.append(p)}
   else if(!map&&said.length){const p=el('div','dy-call');p.append(figEl('knot',{size:104}),el('p','',dyWho(said)),btn(tt('dyMake'),dyMake,'btn'));top.append(p)}
   if(dy.err)top.append(el('p','dy-err',dy.err));if(asMap&&!busy&&map.out)top.append(el('p','dy-out',tt('dyOut',map.out)));
-  const was=main.querySelector('.dy-head');if(was)was.replaceWith(top);else main.prepend(top);dyWait();
+  const was=main.querySelector('.dy-head');/* news may come while the menu is open; it stays open then */
+  const open=menuAt&&was&&was.contains(menuAt[1]);if(open)menuShut();if(was)was.replaceWith(top);else main.prepend(top);if(open){const b=top.querySelector('.dy-more>button');if(b)b.click()}dyWait();
   let m=main.querySelector('.dy-map'),list=main.querySelector('.dy-list');box.classList.toggle('asmap',asMap);
   if(asMap){if(list)list.remove();if(!m){m=el('div','dy-map');const host=el('div','dy-mind'),see=el('div','dy-see');see.id='dySee';see.hidden=true;m.append(host,see);main.append(m);dy.mind=dyMindIn(host);dy.mindOf=''}
     const of=dy.on+(busy?dy.job.at0:map.made);if(dy.mindOf!==of){dy.mind.forget();dy.mindOf=of}dy.mind.set(dyThoughts(map));dySheet(map)}

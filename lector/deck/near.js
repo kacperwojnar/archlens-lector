@@ -89,7 +89,7 @@ async function nrFacts(x, o) {
   const last = [...all.values()].filter(y => y !== f && y.s && y.s !== f.s).pop(); return !last ? f.s : f.s ? `${f.s.slice(0, 3600)}\n${last.s.slice(0, 1300)}` : last.s;
 }
 async function nrKnow(t, d, req) {
-  const turn = tk.turns.find(x => x.id === d.turn), q = req.q || d.q, title = `Title: ${tk.chat && tk.chat.title || t.topic}\nProject: ${woProject(t) || 'unknown'}\n\n`;
+  const turn = tk.turns.find(x => x.id === d.turn), q = req.q || req.of || d.q, title = `Title: ${tk.chat && tk.chat.title || t.topic}\nProject: ${woProject(t) || 'unknown'}\n\n`;
   if (tkTopic()) return { talk: '', about: 'There is no conversation: they typed only this, perhaps as one bare word. Answer from what is widely known, and say what you are not sure of.' + (req.q ? '' : ` They typed: ${tkSafe(turn ? tkAnswer(turn) : d.q).slice(0, 1500)}`) };
   const x = nr.live.get(d.id), o = { turn: d.whole ? null : turn, q: q || '', frag: d.frag, tell: 'show', ...(d.whole ? { tree: true } : {}) };
   const facts = await nrFacts(x, o);
@@ -185,6 +185,6 @@ function nrShow(n, ask) {
   nrPlace(); const x = nrMount(t, d); x.follow = false; if (n.c.key !== d.now) x.api.pick(n.c.key); x.api.open(); nrSee(x, 'now'); if (ask) x.api.focus(); else x.api.root.focus({ preventScroll: true });
 }
 const nrKept = l => (Array.isArray(l) ? l : []).map(x => { const d = Shot.tidy(x, nrMore()); return d && d.turn ? { ...d, node: typeof x.node === 'string' ? x.node.slice(0, 40) : '', whole: x.whole === true, ask: x.ask === true, size: +x.size || 0, end: +x.end || 0, shut: true } : null; }).filter(Boolean).slice(-NRMOST);
-const nrDoc = t => (t.shots || []).filter(d => d.cards.length && (!d.node || t.nodes[d.node])).slice(-NRMOST).map(d => ({ ...d, cards: d.cards.slice(-9) }));
+const nrDoc = t => (t.shots || []).filter(d => d.cards.length && (!d.node || t.nodes[d.node])).slice(-NRMOST).map(d => ({ ...d, cards: Shot.few(d.cards, d.now, Shot.MOST) }));
 /* keys that work without a click into the answer: 1 to 6 and Esc, which first leaves marking */
-function nrKey(k) { if (k === 'Escape' && nrMk && nrMk.on) { nrMk.clear(); return true; } const d = nrDeck(), x = !wo.on ? nrOn() : d && !d.shut && nr.live.get(d.id); if (!x || !wo.on && !nrSeen(x)) return false; if (k === 'Escape') { x.api.shut(); return true; } if (k >= '1' && k <= String(Shot.TABS.length)) { x.follow = true; x.api.pick(Shot.TABS[k - 1]); return true; } return false; }
+function nrKey(k) { if (k === 'Escape' && nrMk && nrMk.on) { nrMk.clear(); return true; } const d = nrDeck(), x = !wo.on ? nrOn() : d && !d.shut && nr.live.get(d.id); if (!x || !wo.on && !nrSeen(x)) return false; if (k === 'Escape') { x.api.shut(); return true; } if (k >= '1' && k <= String(Shot.TABS.length)) { x.follow = true; x.api.pick(Shot.keyAt(Shot.TABS[k - 1], Shot.subjectOf(x.d.now))); return true; } return false; }

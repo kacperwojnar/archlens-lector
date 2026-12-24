@@ -11,7 +11,8 @@
    in Lector (python lector/sync_press.py after an edit). The styles are in shot.css. */
 const Kit = (() => {
   'use strict';
-  const S = (x, n) => typeof x === 'string' || typeof x === 'number' && Number.isFinite(x) ? String(x).trim().slice(0, n) : '';
+  /* what is too long ends behind a whole word, with a sign that something is missing; code keeps its lines as they are */
+  const S = (x, n) => { if (typeof x !== 'string' && !(typeof x === 'number' && Number.isFinite(x))) return ''; const s = String(x).trim(); if (s.length <= n) return s; const c = s.slice(0, n - 1), i = c.lastIndexOf(' '); return n < 30 || n > 400 || c.includes('\n') ? s.slice(0, n) : (i > n * .6 ? c.slice(0, i) : c).replace(/[\s,;:(]+$/, '') + '…'; };
   const A = x => Array.isArray(x) ? x : [], K = (x, ...ok) => (ok.length ? ok : ['good', 'bad']).includes(x) ? x : '', num = x => x === null || x === '' || typeof x === 'boolean' ? NaN : +x;
   /* code keeps its spaces; more lines than fit in one look are no small example, so then there is no tool at all */
   const code = (x, most = 12) => { if (typeof x !== 'string') return ''; const t = x.replace(/\r/g, '').replace(/\t/g, '    ').replace(/^\s*\n|\s+$/g, ''); return t && t.split('\n').length <= most && t.length <= 1400 ? t : ''; };
@@ -73,14 +74,15 @@ const Kit = (() => {
   const TOOLS = {
     memo: {
       for: ['keep', 'show', 'remind'], asked: true,
-      spec: () => `{"tool":"memo","by":"scene","place":"one everyday place where all of it happens, at most 5 words","hook":"the one sentence that brings the whole picture back, at most 14 words","word":"","items":[{"n":"the thing, short, in their own words","f":"one name from FIGURES","x":"none|two|many|huge|tiny|upside|broken, or empty","t":"what it does in the picture, at most 9 words","g":""}]}
+      spec: () => `{"tool":"memo","by":"scene","place":"one everyday place where all of it happens, at most 5 words","hook":"one whole sentence that says who is in this place and what the rule is there, clear to somebody who has not looked at the figures yet, at most 18 words","word":"","items":[{"n":"the point itself in their own words, at most 7 words","f":"one name from FIGURES","x":"none|two|many|huge|tiny|upside|broken, or empty","t":"what it does in the picture: one whole sentence of at most 14 words","g":""}]}
   One picture to keep in the head. 2 to 9 items: EVERY point of what they gave, none left out and none added. It is no decoration: who sees only the picture has to be able to say the point again. So each figure IS or DOES what the point means, and "x" changes the figure to say it: an empty list is a basket with x "none", duplicates are a ticket with x "two", a broken promise is x "broken".
+  Everything stands in the one place that "place" names, and could be seen from one spot: no bridge in a post office. "t" is told so that somebody who has never heard of the matter sees it before their eyes: who does what with which thing, and what comes of it.
   "by": "scene" (nearly always the best) one familiar place in which every item is a person or a thing that behaves like its point, for instance the queue at a till; "places" the same as a walk, when the order matters: from the door to the exit; "word" only when the first letters of the names, in their order, really spell a word or a short phrase, which goes to "word"; "story" when one leads to the next: each "t" goes on from the one before; "groups" for more than 6 points that fall into 2 to 4 kinds, named in "g".
-  The picture has to be true: what a figure does there is what its point does in reality. When one point names two different things, "n" names both and the picture shows the one that is easier to forget; two things never melt into one. "hook" is a sentence that somebody would really say in that place.
+  The picture has to be true: what a figure does there is what its point does in reality. When one point names two different things, "n" names both and the picture shows the one that is easier to forget; two things never melt into one. "hook" begins with the place or the person in it, as a story begins, and never in the middle.
   A little odd is good, a joke that needs explaining is not. Never the same figure twice.
   FIGURES: ${typeof Press === 'object' ? Press.NAMES.join(' ') : 'any thing'}`,
       clean(b) {
-        let by = K(b.by, 'scene', 'places', 'word', 'story', 'groups') || 'scene', word = S(b.word, 60), items = A(b.items).filter(x => x && S(x.n, 70)).slice(0, 9).map(x => ({ n: S(x.n, 70), f: engraved(x.f), x: K(x.x, 'none', 'two', 'many', 'huge', 'tiny', 'upside', 'broken'), t: S(x.t, 100), g: S(x.g, 34) }));
+        let by = K(b.by, 'scene', 'places', 'word', 'story', 'groups') || 'scene', word = S(b.word, 60), items = A(b.items).filter(x => x && S(x.n, 90)).slice(0, 9).map(x => ({ n: S(x.n, 90), f: engraved(x.f), x: K(x.x, 'none', 'two', 'many', 'huge', 'tiny', 'upside', 'broken'), t: S(x.t, 150), g: S(x.g, 34) }));
         if (items.length < 2) return null; if (!spells(word, items)) { word = ''; if (by === 'word') by = 'scene'; }
         const kinds = [...new Set(items.map(x => x.g))]; if (by === 'groups' && (kinds.includes('') || kinds.length < 2 || kinds.length > 4)) by = 'scene'; if (by === 'groups') items = kinds.flatMap(g => items.filter(x => x.g === g));
         return { by, place: S(b.place, 60), hook: S(b.hook, 160), word, items };
