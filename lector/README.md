@@ -124,12 +124,12 @@ is a drawer, and the explanation takes the whole screen.
 
 ## Conversations with agents, live
 
-This part needs the local server, because it reads the files that Claude Code, Cursor and claude.ai keep on your computer. It
-only reads them. Lector never types into your agent's session.
+This part needs the local server, because it reads the files that Claude Code, Cursor and claude.ai keep on your computer, and
+takes in what the [add-on for your browser](#all-conversations-from-claude) brings from Claude's servers. It only reads. Lector never types into your agent's session.
 
 **The conversation**
 - The list on the left has all your conversations: Claude Code (CLI and desktop, Cowork), Cursor (editor, the older chat panel,
-  agent, CLI and cloud) and claude.ai, archived ones too. The list says how many there are from each, and it scrolls to the
+  agent, CLI and cloud), claude.ai and Claude Code in the cloud, archived ones too. The list says how many there are from each, and it scrolls to the
   last one. You can filter it by source, project and time.
 - **Search** (`/`) looks at the titles at once, and then at every word said in every conversation, yours and the agent's. It shows the
   sentence it found, and a click opens the conversation at that place. Accents do not matter, and a part of a word is enough: *zamowien* finds
@@ -147,9 +147,10 @@ only reads them. Lector never types into your agent's session.
 - `python lector/chats.py` prints how many conversations each source gives and what could not be read. It prints no text
   of any of them.
 - The whole conversation is there, also what you sent while the agent was working. Scroll up to go back to its beginning.
-- Of a claude.ai conversation the browser or the Claude app often keeps only the title. **Open in Claude** beside it loads it
-  there, and its text then shows up in Lector by itself. All of them at once come from a file from Claude (see below).
-- Claude Code sessions that run in the cloud (claude.ai/code) are not written to your computer, so they are not listed.
+- Conversations from claude.ai and Claude Code sessions in the cloud (claude.ai/code) are on Claude's servers, not on your
+  computer. The [add-on for your browser](#all-conversations-from-claude) brings them. Without it you see only the titles of claude.ai
+  that the browser or the Claude app has kept, and no sessions from the cloud.
+- Agents used on both sides of one Windows computer are found on both: in Windows, and in a running Linux inside it (WSL).
 - Cursor's cloud agents keep their text in Cursor's cloud. They are in the list too, marked *title only*.
 - What you write to the agent and what it answers appear here, usually within half a second. While it works you see what
   it is doing (reading, writing, running a command) and for how long, and a bell when it **waits for your decision**.
@@ -160,9 +161,27 @@ only reads them. Lector never types into your agent's session.
 - **Show where we are** puts three short lines above the conversation: the goal, where you are, and your move.
 - For chats that are not on this computer, and in the artifact, paste the conversation in **New**.
 
-**Whole conversations from claude.ai**
+#### All conversations from Claude
 
-Claude keeps the text of conversations on its servers and gives it out as one file. You do this once:
+Claude keeps two kinds of conversations on its servers: those from claude.ai, and Claude Code sessions that run in the cloud. A small
+add-on for the browser hands them to Lector. You set it up once, in Chrome, Edge, Brave, Opera, Vivaldi or Arc (not in Firefox or Safari):
+
+1. In the browser where you use Claude, open `chrome://extensions` and switch on **Developer mode**.
+2. Click **Load unpacked** and choose the folder `lector/addon`. **Add them once** above the list shows its full path.
+3. Sign in to claude.ai in that browser.
+
+From then on it looks every minute while the browser and Lector are running. The first time it loads everything, one conversation after
+another; later it asks only for what is new or has grown. Lector shows how far it is and says when something could not be loaded.
+
+- **What it may do.** It reads your own conversations on claude.ai and sends them to `127.0.0.1`, this computer, and nowhere else.
+  It sends nothing to Claude, and it does not see your password. Its code is three short files in `lector/addon`. Lector
+  takes conversations only from this add-on; a web page cannot hand it any.
+- **What to know before you add it.** Claude has no official entrance for this. The add-on asks the same addresses as Claude's own page, so
+  it can stop working when that page changes, and Anthropic's terms limit automatic reading of the site. Whether to use it is your decision.
+- Results of tools, pictures and the model's thinking are left out of sessions from the cloud. Incognito chats are not taken.
+- Where Lector runs on another port (`LECTOR_PORT`), write that port into `lector/addon/where.js`.
+
+**The official way: a file.** It has the conversations from claude.ai, but no sessions from the cloud, and newer conversations need a newer file:
 
 1. In Claude, on the web or in the desktop app, open [Settings, Privacy](https://claude.ai/settings/data-privacy-controls) and
    click **Export data**. The phone apps do not have it. In a Team or Enterprise plan an owner has to allow it.
@@ -170,7 +189,7 @@ Claude keeps the text of conversations on its servers and gives it out as one fi
 3. Lector looks into your Downloads folder every few seconds, finds the file by what is in it, and loads the conversations. You can
    also drop the file on the page or choose it.
 
-After that every conversation is whole: all messages, pasted attachments, and the artifacts Claude wrote. Original uploaded files are
+After that these conversations are whole: all messages, pasted attachments, and the artifacts Claude wrote. Original uploaded files are
 not in Claude's export, so only their names are shown. Conversations that you open in Claude on this computer later are added by
 themselves. When claude.ai has newer messages than Lector, a line under the last message says up to when the text goes. An
 incognito chat is shown while the browser has it, but it is not written down.
@@ -190,35 +209,50 @@ it are in the project: where they are defined and who uses them. Then it tells t
 
 #### How to explain
 
-Choose it before you ask: under the box in **New**, beside the question field of a conversation, or in **Settings**. It is one choice, shown in three places.
+Choose it before you ask: under the box in **New**, beside the question field of a conversation, or in **Settings**. It is one choice,
+shown in three places. On an open explanation the first button changes it.
 
 | choice | what you get |
 | --- | --- |
-| **Choose for me** (default) | **Straight**, in the form that the question needs |
-| **Simple** | **Straight** in plain words: the trouble that the thing takes away, and one small real example without it and with it. No story, no jargon |
-| **Hard data** | **Straight** in amounts, limits and conditions, shown as charts and tables. Every number says where it comes from: the conversation, the code, a calculation, or the memory of the model. When there are no honest numbers it says so, and tells you how to measure it |
+| **Choose for me** (default) | the cards that this question needs |
+| **Remind me** | for something you once knew, before an interview or a meeting: the main terms on one page, what gets mixed up, and what people ask. No basics, no everyday comparisons |
+| **Quick** | two or three cards, the answer first |
+| **Simple** | plain words: the trouble that the thing takes away, and one small real example without it and with it. No story, no jargon |
+| **As a picture** | cards to look at, step through or move, with few words |
+| **Hard data** | amounts, limits and conditions in charts and tables. Every number says where it comes from: the conversation, the code, a calculation, or the memory of the model. When there are no honest numbers it says so, and tells you how to measure it |
+| **To the bottom** | the mechanism, its limits, the awkward cases, and why it was made this way |
+| **My set** | your own length and up to five angles, which you choose once |
 | **World** | the imagined place |
 
-A question about every thing of a kind always gets **One by one**. Explaining the same message in another way adds a second explanation and keeps the first. Under
-each page, **Simpler** and **Hard data** tell the same once more that way.
+A question about every thing of a kind always gets **One by one**. Explaining the same message in another way adds a second explanation and keeps the first.
 
-**Straight.** What somebody lacks decides the form, not the subject, so it works for a contract or a recipe as well as for code:
+**Straight** is a deck of cards. Each card says one thing and shows it:
 
-![The reply on the left; on the right the answer in one sentence, what is known and what is open, and the amounts as bars](../docs/images/lector-straight.jpg)
+![A card of a deck: its sentence on the coloured side, the real thing it is about beside it, the depths and the angles above, the player below](../docs/images/lector-straight.jpg)
+
+- **You turn the cards.** Nothing moves until you press play or go on. Then you can stop, go back, jump to any card and change the
+  speed. The arrows `←` `→` turn, space plays and stops. One button shows the same deck as one page.
+- **Three depths**: **Simple**, **Normal** and **Exact**, for the whole deck, with `↑` and `↓`. You stay on the card you are on. A depth that is
+  not there yet is written when you ask for it.
+- **Angles** stand above the cards: the point, how it works, an example, numbers, pitfalls, when yes and when no, what people ask, and more.
+  Those with a **+** are made on a click and join the deck.
+- **On every card**: say it differently, give an example, draw it, why? The answer comes as a new card right behind it.
+
+What a card shows depends on what is missing, not on the subject, so it works for a contract or a recipe as well as for code:
 
 | what is missing | what you get |
 | --- | --- |
-| how it comes about | a **run**: a few real parts on a stage, one case step by step, then once more with one thing changed. Where a number decides, you can turn it yourself |
-| the answer itself | a short text |
+| how it comes about | a **run**: a few real parts on a stage, one case step by step, then once more with one thing changed. Also a cycle, a talk between parts, or a line of time |
+| the whole matter at a glance | its main terms, each with what it is for and what it is confused with |
 | what a thing gives you, or what a change does | the same small task twice, side by side: without it and with it |
-| the difference, or a choice | a table with the same questions for each |
+| the difference, or a choice | a table with the same questions for each, a field with two axes, or questions that lead to the answer |
 | what to do | steps, with the commands to copy and how you know that each one worked |
-| what is joined with what | a figure of the parts |
-| how much | bars |
-| how it grows, falls, or where two things cross | a line chart, with the exact numbers under the pointer and in a table |
+| what is joined with what, or lies in what | a figure of the parts, layers, or a tree |
+| how much, and how it grows | bars, a scale, dots, or a line chart with the exact numbers under the pointer |
+| what follows when something changes | a rule with sliders that you move yourself |
 | the thing itself is hard to read (an error, a setting, a clause) | the original with notes at its words |
 
-- On the left stand the answer in one sentence and what the reply brings, sorted into *done and checked*, *the agent says so*, *still open* and
+- The first card has the answer in one sentence and what the reply brings, sorted into *done and checked*, *the agent says so*, *still open* and
   *your move*. A click on one shows where the message says it.
 - Words with a dotted line, here and in the message itself, say what they mean in this place.
 - Numbers that only make an example run are named as such. Rates, prices and laws that come from the model's memory are marked, with a place to check them.
@@ -323,7 +357,7 @@ conversation.
 
 | section | what you choose |
 | --- | --- |
-| **Explanations** | [how to explain](#how-to-explain): **Choose for me**, **Simple**, **Hard data** or **World** |
+| **Explanations** | [how to explain](#how-to-explain), one of nine ways, and the depth to begin with |
 | **Imagination** | one place per conversation, per project, or always a new one; worlds you know (theatre, railway, your own…), which Lector then prefers; how many real names you see beside the scene. A preview shows the result. |
 | **Narrator** | voice, speed, captions in lessons and their size, whether scenes change by themselves |
 | **Conversations** | follow me, a notification when the agent waits for your decision, where conversations come from, [check questions](#check-questions-optional) in lessons |
@@ -597,7 +631,8 @@ Inside Claude, **Claude** uses your Claude plan's limits like ordinary messages:
 | project code | this browser's IndexedDB; never stored in the database |
 | conversations with agents | read from the files of Claude Code, the Claude app and Cursor on your computer, never copied or changed |
 | the words for the search | `~/.lector/search.db` on your computer, made from those files. Deleting it only makes the next search slower |
-| conversations from claude.ai | `~/.lector/claude-chats.db` on your computer, once their text was read from the browser or from Claude's export. A chat that you delete in Claude stays there; delete the file to forget them all |
+| conversations from claude.ai | `~/.lector/claude-chats.db` on your computer, once their text came from the browser, its add-on or Claude's export. A chat that you delete in Claude stays there; delete the file to forget them all |
+| Claude Code sessions from the cloud | `~/.lector/cloud`, a folder for each repository, once the add-on has brought them |
 | explanations of conversations and their trees | this browser's `localStorage` (the 40 newest conversations); when Lector runs as an artifact, its database |
 | drawings on the map | `.git/archlens/drawings` of the repository, and the conversation's tree |
 | what archlens sends | `~/.archlens/outbox`, and `outbox/sent` once a Lector has taken it |

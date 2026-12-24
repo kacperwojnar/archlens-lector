@@ -153,7 +153,7 @@ world is remembered longer, as the studies above suggest, has not been tested.
 | part | place |
 | --- | --- |
 | the shared rules for the model | `CRAFT` in [`lector/index.html`](../lector/index.html); the same rules in [`artist.py`](../archlens/archlens/artist.py) for drawings |
-| which form an explanation takes | `woShowPrompt` in Lector; the rules of *Simple* and *Hard data*, `WOLEAN`; what each form may hold, `blockOf` there and [`stage.js`](../archlens/archlens/web/stage.js) |
+| how an explanation is told | [`prompt.js`](../lector/deck/prompt.js): `WAY_RULES` are the ways to explain, `DK_ANGLES` what a card is for, `dkForms` what may stand on it; [`engine.js`](../lector/deck/engine.js) checks what comes back, [`forms.js`](../lector/deck/forms.js) and [`stage.js`](../archlens/archlens/web/stage.js) draw it |
 | what the code checks in an answer | `woGrow` in Lector; `_turn` in [`drawings.py`](../archlens/archlens/drawings.py) |
 | the map of thoughts | [`mind.js`](../archlens/archlens/web/mind.js), used by both apps |
 | the covered scene and the covered card | `woVeil`, `woTear` in Lector; `hidden`, `reveal` in [`board.js`](../archlens/archlens/web/board.js) |

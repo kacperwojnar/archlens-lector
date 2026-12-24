@@ -40,14 +40,16 @@ slides rarely look alike.
 ![The agent's reply on the left, the scene that explains it on the right](docs/images/lector-world.jpg)
 
 Opened from its local server, Lector shows the conversation you are having with Claude Code or Cursor as it happens:
-what the agent answers, what it is doing now, when it waits for your decision. All your conversations are on one list, and one
+what the agent answers, what it is doing now, when it waits for your decision. All your conversations are on one list, with a small
+[add-on for the browser](lector/README.md#all-conversations-from-claude) also those from claude.ai and Claude Code in the cloud, and one
 search goes through every word said in them. When a reply is hard to follow, choose
 **Explain this** on it, on one paragraph or on a few words. You get what is missing in it, tied to the agent's exact words. [How it works](lector/README.md#conversations-with-agents-live).
 
 - **The answer first**: one sentence you could repeat to somebody, then what is done, what the agent only claims, what is open and what is yours to decide.
-- **Your choice beforehand**: let Lector choose the form, or ask for it simple, in hard data, or as a story in an imagined world.
-- **Straight**: the real things in the form the question needs: a run step by step, a comparison, a list, what to do, a figure, amounts, or the
-  original with notes.
+- **Your choice beforehand**: let Lector choose, or ask for a reminder before an interview, the quick version, simple words, pictures, hard data,
+  everything to the bottom, your own set, or a story in an imagined world.
+- **Straight**: a deck of cards that you turn, stop and go back in, at three depths and from as many angles as you like. Each card shows the real
+  thing in the form it needs: a run step by step, a comparison, a list, what to do, a figure, amounts, or the original with notes.
 - **One by one**: ask about all 15 consumers and you get all 15, found in the code, each with what it does, receives, sends and answers for.
 - **A world with a turn**: the same events in an imagined place. Each scene has its own landmark, joined to the last one by *but* or *so*. The scene that settles the
   question stays covered until the clues are told.
@@ -206,13 +208,15 @@ archlens/                 the map: Python backend (tree-sitter, git) + vanilla J
   .claude/commands/       /explain-changes, /explain-in-chat, /review-changes and /to-lector for Claude Code
 lector/
   index.html              the whole Lector app (one file, published as a Claude artifact)
-  sync_press.py           copies what both apps share from archlens after an edit
+  deck/                   the explanations as cards: what is asked for, what is checked, how it is drawn and played
+  sync_press.py           puts the deck and what both apps share from archlens into the app after an edit
   serve.py                local server: Claude or Cursor as the usage source
   chats.py, live.py       read conversations from Claude Code, Cursor and claude.ai, and stream the open one
   around.py               what the names in a message are in the project: where they are defined and who uses them
   every.py                all things of a kind in the project, with what reaches them and what they send on
   find.py                 the search in every word of every conversation
   kept.py, exports.py     keep claude.ai conversations whole, and take them from the file of Claude's Export data
+  addon/, cloud.py        the add-on for the browser that brings conversations from Claude's servers, and what takes them in
   maps.py, packs.py       the archlens map beside a conversation, and what is sent from the map
   tolearn/                the /tolearn skill as a Claude plugin
   tests/                  pytest suite

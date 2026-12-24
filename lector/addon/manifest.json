@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Lector: your conversations from Claude",
+  "version": "1.0",
+  "description": "Hands your own conversations from claude.ai and Claude Code in the cloud to Lector on this computer, and to nobody else.",
+  "minimum_chrome_version": "120",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAwalr/F/muPwjXPWL01h5B3dWgUcYYKc+v+H8yyHuBtGjPnobIVcr+ecI5h4wKX5VFyNzO4sNhsy/kbEQcUPuY2zOM42WYTVC3pZDC3raH/jc309+7UugAIBVu74DeWefnA5Ax+NdoRZmh3shQqlAF5M+dx15e5s1JcrwbcJRscY2zlTNeEEKUx0js24l2WjjRaPaKg3k4uU1Rbu6WOnxobmOVgPdDMtus9MFcra1SSAsIzlGt/NoqOHrL5uIJSuFomup3dTi4Fb0eU2LOeDQC8P1jvscjjlNEtoOWtRw4S2SrX6jpH5KdRqjQLlcQ5UFmfhHMn4s/6cQp1HkfLZBRQIDAQAB",
+  "permissions": [
+    "alarms",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://claude.ai/*",
+    "http://127.0.0.1/*"
+  ],
+  "background": {
+    "service_worker": "sync.js"
+  },
+  "action": {
+    "default_title": "Open Lector"
+  }
+}
