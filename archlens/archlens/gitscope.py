@@ -13,9 +13,11 @@ Commits are read with git cat-file, never checked out, so a PR can be shown with
 """
 from __future__ import annotations
 
+import contextlib
 import os
 import shutil
 import subprocess
+import tempfile
 from dataclasses import dataclass, field
 
 IGNORED_DIRS = {"node_modules", "bin", "obj", "dist", "build", ".next", ".nuxt", "out", "target", "vendor",
@@ -28,9 +30,26 @@ class GitError(RuntimeError):
     pass
 
 
+def _own_index(root: str, folder: str) -> dict[str, str]:
+    """`git diff` writes the index again when a file has a new date and the same text, and holds its lock meanwhile: a commit of
+    somebody else fails in that moment. With a copy of the index it reads the same and holds nothing of theirs."""
+    said = subprocess.run(["git", "-C", root, "rev-parse", "--git-path", "index"], capture_output=True).stdout
+    copy = os.path.join(folder, "index")
+    try:
+        with open(os.path.join(root, os.fsdecode(said.rstrip(b"\r\n"))), "rb") as there, open(copy, "wb") as here:
+            shutil.copyfileobj(there, here)
+            at = os.fstat(there.fileno())
+        os.utime(copy, ns=(at.st_atime_ns, at.st_mtime_ns))  # git compares this date with those of the files
+    except OSError:  # nothing was ever added here
+        return {}
+    return {"GIT_INDEX_FILE": copy}
+
+
 def git(root: str, *args: str, input: bytes | None = None, check: bool = True) -> bytes:
-    proc = subprocess.run(["git", "-C", root, "-c", "core.quotepath=off", *args], input=input,
-                          capture_output=True)
+    """What git says about a repository. It only reads, and never stands in the way of somebody who works there."""
+    with tempfile.TemporaryDirectory(prefix="archlens-", ignore_cleanup_errors=True) if args[0] == "diff" else contextlib.nullcontext() as folder:
+        proc = subprocess.run(["git", "-C", root, "-c", "core.quotepath=off", *args], input=input, capture_output=True,
+                              env={**os.environ, "GIT_OPTIONAL_LOCKS": "0", **(_own_index(root, folder) if folder else {})})
     if check and proc.returncode != 0:
         raise GitError(f"git {' '.join(args)}: {proc.stderr.decode('utf-8', 'replace').strip()}")
     return proc.stdout
