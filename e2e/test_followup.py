@@ -1,0 +1,113 @@
+"""What somebody asks next. It may be one word or half a page, it may leave the last question behind, and it always gets an answer of its own.
+And every answer can be found again among the trees."""
+import json
+
+import pytest
+from playwright.sync_api import expect
+
+from test_shot import explain, talk, told
+
+LONG = ("Mam taki problem: zwrot idzie dwa razy, czasem leci błąd z sieci i sklep pyta jeszcze raz. Gdzie w takim razie mam trzymać numer, żeby przetrwał restart, "
+        "i co się stanie, jak dwa serwery dostaną to samo żądanie naraz? Nie chcę na razie zmieniać bazy, bo robi to inny zespół, więc powiedz też, czy da się to zrobić bez nich. "
+        "I jeszcze jedno: co z numerami, które zostaną po błędzie w połowie, kto je potem sprząta i skąd ma wiedzieć, że może?")
+
+
+@pytest.mark.parametrize("wide, high", [(1440, 900), (390, 844)])
+def test_a_long_question_fits_the_field_and_each_part_of_it_is_answered(apps, visit, wide, high):
+    page = talk(apps, visit, wide, high)
+    asked = told(page)
+    shot = explain(page)
+    field = shot.locator(".sx-ask textarea")
+    expect(shot.locator(".sx-move")).to_be_visible()
+    small = field.bounding_box()["height"]
+    field.fill(LONG)
+    box = field.evaluate("f => ({h: f.offsetHeight, all: f.scrollHeight <= f.clientHeight + 1, wide: f.scrollWidth <= f.clientWidth, most: innerHeight * .4 + 1})")
+    assert box["h"] > small * 2 and box["wide"] and box["h"] <= max(111, box["most"]) and (box["all"] or box["h"] > box["most"] - 3), box
+    field.press("Shift+Enter")  # a new line, and nothing is sent
+    assert field.input_value().endswith("\n") and len(asked) == 1
+    field.press("Enter")
+    expect(shot.locator(".sx-parts dt")).to_have_count(3)
+    expect(shot.locator(".sx-parts")).to_contain_text("baza przyjmie tylko pierwszy zapis")
+    assert LONG in asked[1] and asked[1].index("<already_shown>") < asked[1].index("THE QUESTION\n<question>")  # whole, and the last thing that is read
+    assert field.input_value() == "" and field.bounding_box()["height"] <= small + 1
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+def test_who_asks_on_while_the_answer_is_being_written_loses_nothing(apps, visit):
+    page = talk(apps, visit)
+    asked = told(page)
+    page.locator("#tkQ").fill("powoli: co się stało ze zwrotem")
+    page.locator("#tkQ").press("Enter")
+    shot = page.locator("#tkTurns .sx")
+    expect(shot.locator("h3")).to_contain_text("Bramka pamięta numer")  # its beginning is there and the rest is on its way
+    assert len(asked) == 1
+    shot.locator(".sx-ask textarea").fill("a dwa serwery?")
+    shot.locator(".sx-ask textarea").press("Enter")
+    expect(shot.locator("h3")).to_contain_text("Nowa odpowiedź: a dwa serwery")
+    assert "Bramka pamięta numer" in asked[1].split("<already_shown>\n")[1].split("</already_shown>")[0]  # it knows what they have read
+    page.wait_for_timeout(1500)
+    expect(shot.locator("h3")).to_contain_text("Nowa odpowiedź: a dwa serwery")  # the first one is done by now and does not push itself in front
+    shot.get_by_role("button", name="Sedno").click()
+    expect(shot.locator(".sx-move")).to_contain_text("Zdecyduj")
+
+
+def test_the_first_answer_said_again_is_not_an_answer(apps, visit):
+    """The stand-in repeats its first answer to a new question. Nobody gets to see that: it is told what was read already, and asked once more."""
+    page = talk(apps, visit)
+    asked = told(page)
+    shot = explain(page)
+    first = shot.locator("h3").inner_text()
+    shot.locator(".sx-ask textarea").fill("papuga: a po restarcie?")
+    shot.locator(".sx-ask textarea").press("Enter")
+    expect(shot.locator("h3")).to_contain_text("Nowa odpowiedź")
+    assert shot.locator("h3").inner_text() != first and len(asked) == 3 and "They have read that already" in asked[2]
+
+
+@pytest.mark.parametrize("wide, high", [(1440, 900), (390, 844)])
+def test_what_was_asked_in_place_grows_on_the_tree(apps, visit, wide, high):
+    page = talk(apps, visit, wide, high)
+    expect(page.locator("#tkTreeB")).to_be_hidden()  # nothing was explained yet
+    shot = explain(page)
+    expect(shot.locator("h3")).to_be_visible()
+    for q in ("a co jeśli bank nie odpowie", "kto czyści stare numery"):
+        shot.locator(".sx-ask textarea").fill(q)
+        shot.locator(".sx-ask textarea").press("Enter")
+        expect(shot.locator("h3")).to_contain_text(q[:18])
+    page.evaluate("setView('trees')")
+    poster = page.locator("#treesView .poster", has_text="Dlaczego zwrot")
+    expect(poster).to_contain_text("3 wyjaśnienia")
+    page.locator("#trQ").fill("bank nie odpowie")  # found by what was asked, not only by the title of the conversation
+    expect(poster).to_be_visible()
+    poster.click()
+    expect(page.locator("#woTree .mi-n")).not_to_have_count(0)
+    page.locator("#woTree").get_by_role("button", name="Po wiadomościach").click()
+    cards = page.locator("#woTree .tr-card")
+    expect(cards).to_have_count(3)
+    expect(page.locator("#woTree .tr-kids .tr-kids .tr-card")).to_have_count(2)  # what they went on to ask grows from the first answer
+    second = cards.filter(has_text="a co jeśli bank nie odpowie")
+    second.get_by_role("button", name="Do powrotu").click()
+    second.locator(".tr-open").click()
+    expect(page.locator("#wo")).to_be_hidden()
+    expect(page.locator("#tkTurns .sx h3")).to_contain_text("a co jeśli bank")
+    page.evaluate("setView('trees')")
+    expect(poster).to_contain_text("1 do powrotu")
+    page.reload()
+    page.evaluate("setView('trees')")
+    expect(poster).to_contain_text("3 wyjaśnienia")
+    expect(poster).to_contain_text("1 do powrotu")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+def test_the_map_of_everything_leads_to_the_very_answer(apps, visit):
+    page = talk(apps, visit, trees="map")
+    shot = explain(page)
+    expect(shot.locator("h3")).to_be_visible()
+    shot.locator(".sx-ask textarea").fill("kto czyści stare numery")
+    shot.locator(".sx-ask textarea").press("Enter")
+    expect(shot.locator("h3")).to_contain_text("kto czyści stare")
+    page.evaluate("setView('trees')")
+    cards = page.locator("#treesView .tr-all .mi-n")
+    expect(cards).to_have_count(3)  # all of it, the project, the conversation
+    expect(cards.last).to_contain_text("Dlaczego zwrot")
+    cards.last.locator("[title$='kto czyści stare numery']").first.click()
+    expect(page.locator("#tkTurns .sx h3")).to_contain_text("kto czyści stare")

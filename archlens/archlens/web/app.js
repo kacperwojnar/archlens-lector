@@ -2282,7 +2282,7 @@ const standsAt = () => { const t = Levels.on ? Levels.tf : S.tf; return Levels.o
 const fitted = () => Promise.resolve(fitAll()).then(() => { beside = $('#right').hidden ? '' : standsAt(); });
 function mountHere() {
   Here.mount({ box: $('#say'), tr, said, subject: () => { const s = subject(), list = [...s.items.values()]; return { ...s, label: s.name || (list.length ? list.slice(0, 3).map(pickLabel).join(', ') + (list.length > 3 ? ' +' + (list.length - 3) : '') : S.model.meta.repo) }; },
-    ix: () => S.ix, state: () => ({ model: S.model, ix: S.ix }), scope: () => S.scope || {}, lang: () => Words.lang, provider, sets: () => Sets, ever: keepWish, tier: () => (Sets.quality === 'best' ? 'best' : 'standard'),
+    ix: () => S.ix, state: () => ({ model: S.model, ix: S.ix }), scope: () => S.scope || {}, lang: () => Words.lang, provider, sets: () => Sets, ever: keepWish, tier: long => (Sets.quality === 'best' || long && Sets.quality !== 'fast' ? 'best' : 'standard'), // a question that was written out is worth the better model
     pack: (items, most) => buildPack('', items, most).replace(/^\/\/ Question:[^\n]*\n/, ''),
     go: id => { if (S.ix.members.has(id)) selectMember(id, { center: S.view === 'map' }); else if (S.ix.types.has(id)) selectType(id, { center: S.view === 'map' }); },
     copy: text => { if (navigator.clipboard) navigator.clipboard.writeText(text); toast(tr('Copied.'), '', 1500); },
@@ -2397,7 +2397,8 @@ function wireAsk() {
   $('#askDraw').addEventListener('click', () => { Scenes.shut(); drawAnswer(); });
   $('#askMic').hidden = !SpeechRec();
   $('#askMic').addEventListener('click', () => listen($('#askQ'), $('#askMic'), { onFinal: () => $('#askQ').focus() }));
-  $('#askQ').addEventListener('keydown', ev => { ev.stopPropagation(); if (Scenes.askKey(ev)) return; if (ev.key === 'Enter' && ev.shiftKey) { ev.preventDefault(); if (SERVER) { Scenes.shut(); drawAnswer(); } } if (ev.key === 'Escape') Scenes.shut(); });
+  $('#askQ').addEventListener('keydown', ev => { ev.stopPropagation(); if (Scenes.askKey(ev)) return; if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); if (SERVER) { Scenes.shut(); drawAnswer(); } } if (ev.key === 'Escape') Scenes.shut(); });
+  Shot.grows($('#askQ')); // after the line above: a key that belongs to a scene is taken before the form is sent
   // arrows: click one to pick that connection
   const world = $('#world');
   world.addEventListener('click', ev => {

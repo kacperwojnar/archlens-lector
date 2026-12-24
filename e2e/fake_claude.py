@@ -4,6 +4,7 @@ there, or a sentence about each one on a list. An answer comes in pieces, as fro
 import json
 import re
 import sys
+import time
 
 
 def lines(*objects: dict) -> str:
@@ -75,6 +76,20 @@ RECALL = page(
 MORE = lines({"a": "example", "h": "Zamówienie 1042 wraca po pięciu sekundach", "say": "Drugi zwrot trafia na zapisany numer.", "block": "chain", "items": [{"t": "Sieć zawodzi."}, {"by": "so", "t": "Sklep pyta drugi raz."}, {"by": "but", "t": "Numer już jest.", "k": "good"}]})
 
 
+def typed(asked: str) -> str:
+    """An answer to words of their own, after something was shown. Asked to parrot, it says the first answer again until it is told off."""
+    said = asked.split("\nTHE QUESTION\n<question>\n")[1].split("\n</question>")[0]
+    if "papuga" in said and "They have read that already" not in asked:
+        return SHOTS[""]
+    if '{"parts":[{"q":"one thing they asked' in asked:
+        return lines({"got": "gdzie trzymać numer i co z dwoma serwerami", "h": "Trzymaj numer w bazie, wtedy przetrwa restart i widzą go oba serwery.", "say": ""},
+                     {"parts": [{"q": "Gdzie trzymać numer", "a": "W tabeli obok zamówienia. Baza zapisuje go na dysku, więc po restarcie program nadal wie, że zwrot już poszedł."},
+                                {"q": "Dwa serwery naraz", "a": "Kolumna z numerem musi być unikalna. Gdy oba serwery zapisują ten sam numer w tej samej chwili, baza przyjmie tylko pierwszy zapis, a drugi serwer dostanie błąd i nie wyśle pieniędzy."},
+                                {"q": "Błąd w połowie", "a": "Zapisz numer ze stanem `w toku`, a po odpowiedzi banku zmień go na `wysłany`. Wtedy widać, które zwroty trzeba sprawdzić."}]},
+                     {"tool": ""}, {"move": "Dodaj tabelę na numery zwrotów.", "next": ["Jak wygląda ta tabela?", "Co z numerami w toku?"]})
+    return lines({"got": " ".join(said.split()[:8]), "h": f"Nowa odpowiedź: {' '.join(said.split()[:6])}.", "say": f"{said[:160]}."}, {"tool": ""}, {"move": "", "next": []})
+
+
 def deeper(asked: str) -> str:
     """The depth that was missing, for every card that was listed."""
     depth = re.search(r'"level":"(easy|mid|deep)"', asked)[1]
@@ -106,7 +121,7 @@ def day(asked: str) -> str:
         {"next": ["Gdzie trzymać numery zwrotów?"]})
 
 
-HEAD = {"got": "dlaczego powtórka nie zwraca już pieniędzy", "h": "Bramka pamięta numer, więc drugi zwrot nie wychodzi.", "say": "Numer trafia do `self.done` przed wysłaniem. Po restarcie ta pamięć znika. Tego zdania nikt nie powinien zobaczyć."}
+HEAD = {"got": "dlaczego powtórka nie zwraca już pieniędzy", "h": "Bramka pamięta numer, więc drugi zwrot nie wychodzi.", "say": "Numer trafia do `self.done` przed wysłaniem. Po restarcie ta pamięć znika. Powtórka wygląda wtedy jak nowa prośba. Dlatego numer powinien trafić też do bazy. Baza pamięta go po każdym restarcie. Tego zdania nikt nie powinien zobaczyć."}
 SMALL = {"tool": "io", "f": "refund", "rows": [{"in": "1042", "out": "zwrot wysłany", "k": "good", "t": "pierwszy raz"}, {"in": "1042", "out": "nic", "k": "", "t": "numer już znany"}]}
 SHOTS = {  # one answer in place: by the wish that stands in what is asked
     "": lines(HEAD, {"tool": "path", "stops": [{"n": "sklep", "t": "prosi o zwrot"}, {"n": "PaymentGateway", "t": "zna już numer"}, {"n": "bank", "t": "nic nie dostaje"}], "at": 1, "k": "good", "t": "Tu powtórka się zatrzymuje."}, {"move": "Zdecyduj, gdzie trzymać numery po restarcie.", "next": ["Co po restarcie?", "Kto czyści numery?"]}, {"ex": {"h": "Ten sam numer drugi raz nic nie wysyła.", "tool": SMALL}}),
@@ -131,7 +146,8 @@ def main() -> None:
         sys.stdin.reconfigure(encoding="utf-8")
     asked = sys.stdin.read()
     if "SHOT\nSomebody works with a coding agent" in asked:
-        text = AGAIN if "Write ONLY the line of the tool again" in asked else next((t for sign, t in SHOTS.items() if sign and f"want {sign}" in asked), SHOTS[""])
+        wish = next((t for sign, t in SHOTS.items() if sign and f"want {sign}" in asked), "")
+        text = AGAIN if "Write ONLY the line of the tool again" in asked else wish or (typed(asked) if "\nTHE QUESTION\n" in asked and "<already_shown>\n" in asked else SHOTS[""])
     elif "<<<DAY" in asked:
         text = day(asked)
     elif "what it does not say" in asked:
@@ -143,6 +159,9 @@ def main() -> None:
     else:
         text = WORLD if "taken to an imagined place" in asked else "Invented answer."
     for i in range(0, len(text), 300):
+        if i and "powoli" in asked and "<already_shown>\n" not in asked:  # an answer that takes its time, for whoever asks on before it is done
+            sys.stdout.flush()
+            time.sleep(1.2)
         print(json.dumps({"type": "stream_event", "event": {"type": "content_block_delta", "delta": {"type": "text_delta", "text": text[i:i + 300]}}}))
     print(json.dumps({"type": "result", "is_error": False, "result": text, "usage": {"input_tokens": 5, "output_tokens": 3}}))
 

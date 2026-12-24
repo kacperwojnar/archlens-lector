@@ -12,6 +12,8 @@
      form   a form that was named: 'table', 'steps', 'line' ...
      as     'world' when they ask for a story or an imagined place
      always it is said once and meant for every time from now on ("od teraz zawsze dawaj przykład")
+     long   they have written the matter out, in several sentences or with several questions. Then the text itself says what
+            they want, and one word of it ("błąd", "przykład") does not settle the form of the whole answer
 
    People type fast: accents, doubled letters and one wrong letter do not matter ("przyklda", "wytlumcaz").
    Works in archlens and, as a copy between two marks, in Lector (python lector/sync_press.py after an edit). */
@@ -37,7 +39,7 @@ const Aim = (() => {
   }
   /* Words of the trade that begin like a wish, or are one letter away from it, and never are one: a solution ("rozwiązanie") is
      not "rozwiń", the width of a column is not "szeroko", a gateway that remembers a number wants no picture to remember it by */
-  const TRADE = /^(?:rozwiaz|rozwijan|szczegoln|szerokos|glebokos|kompleksowos|zapamietuj|zapamietyw|zapamietal|zapamietan(?:y|a|e|ych|ego|ej)$|porownuj|porownyw|memory$|remembers$|remembered$|costam|prostu$|prostok|lekcewa|quicks|shortcut|shorthand|drawer|sampl(?:er|ing)|expected|comparator)/;
+  const TRADE = /^(?:rozwiaz|rozwijan|szczegoln|szerokos|glebokos|kompleksowos|zapamietuj|zapamietyw|zapamietal|zapamietan(?:y|a|e|ych|ego|ej)$|porownuj|porownyw|memory$|remembers$|remembered$|costam|prostu$|prostok|lekcewa|quicks|shortcut|shorthand|drawer|sampl(?:er|ing)|illustrator|expected|comparator)/;
   /* a word fits a cue when it begins with it; a long one may have a letter wrong. "=" asks for the whole word,
      "^" for the right letters: a table in a database is one letter away from a small table to look at */
   function fits(word, cue) {
@@ -58,7 +60,7 @@ const Aim = (() => {
     ['example', ['przyklad', 'na przykladzie', 'przyklad uzyci', 'example', '=samples', 'a sample', 'sample code', 'pokaz ~ uzyc', 'jak ~ uzyc ~ kodzie', 'show ~ usage', 'usage example']],
     ['keep', ['zapamiet', 'utrwalic', 'utrwal ~ mi', 'mnemo', 'skojarzen', 'wbic ~ do ~ glowy', 'na pamiec', '=me ~ remember', '=i ~ remember', 'to remember', 'remember this', 'remember it', 'memoriz', 'memoris', 'mnemonic', 'stick ~ in ~ head']],
     ['diff', ['roznic', 'rozni', 'porown', 'versus', '=vs', 'czym ~ sie ~ od', 'co ~ zmienil', 'co ~ sie zmien', 'differen', 'compar', 'what ~ changed', 'przed i po', 'before and after']],
-    ['choose', ['ktor ~ wybrac', 'co ~ wybrac', 'ktor ~ lepsz', 'co ~ lepsz', 'czy warto', 'czy ~ oplac', 'polecasz', 'polec mi', 'doradz', 'which ~ better', 'which ~ should', 'should ~ use', 'worth', 'recommend', 'kiedy ~ uzywac', 'when ~ use']],
+    ['choose', ['ktor ~ wybrac', 'co ~ wybrac', 'ktor ~ lepsz', 'co ~ lepsz', 'czy warto', 'czy ~ oplac', 'polecasz', 'polec mi', 'doradz', 'which ~ better', 'wady i zalety', 'zalety i wady', 'za i przeciw', 'pros and cons', 'which ~ should', 'should ~ use', 'worth', 'recommend', 'kiedy ~ uzywac', 'when ~ use']],
     ['error', ['blad', 'bledu', 'wyjat', 'stacktrace', 'stack trace', 'exception', 'traceback', 'error', 'nie dziala', 'nie kompiluje', 'does ~ not work', 'doesn t work']],
     ['do', ['co ~ mam ~ zrobic', 'co ~ zrobic', 'co dalej', 'co teraz', 'co ~ robic', 'jak ~ zrobic', 'jak ~ naprawic', 'jak ~ uruchomic', 'jak ~ dodac', 'jak ~ ustawic', 'jak ~ zmienic', 'jak ~ wdrozyc', 'moj ruch', 'nastepn ~ krok', 'what ~ should ~ i ~ do', 'what ~ do ~ now', 'how ~ do ~ i', 'how ~ can ~ i', 'how to', 'next step', 'what next', 'what now', 'my move']],
     ['risk', ['co ~ sie ~ stanie', 'co ~ sie ~ zepsuje', 'co ~ moze ~ pojsc', 'co ~ jesli', 'co ~ jak', 'co ~ gdy', 'ryzyk', 'zagroz', 'pulapk', 'what ~ happens ~ if', 'what if', 'what ~ break', 'go wrong', 'risk', 'pitfall', 'gotcha']],
@@ -66,14 +68,14 @@ const Aim = (() => {
     ['where', ['gdzie', 'w ktorym ~ plik', 'w ktorym ~ miejsc', 'where', 'which file']],
     ['numbers', ['=ile', 'jak ~ szybko', 'jak ~ duzo', 'jak ~ czesto', 'liczb', 'twarde dane', 'koszt', 'wydajnos', 'how many', 'how much', 'how fast', 'how often', 'numbers', 'hard data', 'cost', 'performance', 'benchmark']],
     ['rules', ['kto moze', 'kto ~ ma ~ dostep', 'kiedy wolno', 'uprawnien', 'pod jakim ~ warunk', 'who can', 'who may', 'who is allowed', 'permission', 'under what ~ condition']],
-    ['remind', ['przypomn', 'odswiez ~ mi', 'odswiezyc ~ wiedz', 'odswiezyc ~ pamiec', 'zrob ~ sciag', 'daj ~ sciag', 'jako sciag', '=sciage', '=sciagawka', '=sciagawke', 'rozmow ~ kwalifik', 'remind', 'refresh ~ my', '^refresher', 'recap', 'cheat sheet', 'cheatsheet', 'interview']],
-    ['show', ['narysuj', 'rysun', 'schemat', 'diagram', 'obrazem', 'obrazk', 'zobraz', 'jednym ~ slajd', 'jeden ~ slajd', 'jako slajd', 'zrob ~ =slajd', 'one ~ slide', 'na obrazie', 'jako obraz', 'zwizualiz', 'wizualiz', 'graficzn', 'zobaczyc', 'draw', 'picture', '^visuali', '^visually', 'sketch', 'chart', 'wykres']],
-    ['how', ['jak ~ dziala', 'jak ~ to ~ idzie', 'krok po kroku', 'przebieg', 'mechanizm', 'co ~ sie ~ dzieje', 'w jaki sposob', 'how ~ work', 'how does', 'how is', 'how are', 'step by step', 'mechanism', 'under the hood', 'what happens']],
-    ['what', ['co ~ to ~ jest', 'co ~ znaczy', 'co ~ oznacza', 'czym ~ jest', 'co ~ robi', 'po co', 'do czego', 'definicj', 'what ~ is', 'what ~ are', 'what ~ mean', 'what ~ does', 'what for', 'meaning', 'define']],
+    ['remind', ['przypomn', 'przygotuj ~ mnie ~ rozmow', 'przygotuj ~ do ~ rozmow', 'prepare ~ me ~ for', 'prep ~ me ~ for', 'brush ~ up', 'odswiez ~ mi', 'odswiezyc ~ wiedz', 'odswiezyc ~ pamiec', 'zrob ~ sciag', 'daj ~ sciag', 'jako sciag', '=sciage', '=sciagawka', '=sciagawke', 'rozmow ~ kwalifik', 'remind', 'refresh ~ my', '^refresher', 'recap', 'cheat sheet', 'cheatsheet', 'interview']],
+    ['show', ['narysuj', 'rysun', 'schemat', 'diagram', 'obrazem', 'obrazk', 'zobraz', 'jednym ~ slajd', 'jeden ~ slajd', 'jako slajd', 'zrob ~ =slajd', 'one ~ slide', 'na obrazie', 'jako obraz', 'zwizualiz', 'wizualiz', 'graficzn', 'zilustr', 'ilustracj', '=illustrate', '=illustrated', 'illustration', 'zobaczyc', 'draw', 'picture', '^visuali', '^visually', 'sketch', 'chart', 'wykres']],
+    ['how', ['jak ~ dziala', 'jak ~ to ~ idzie', 'krok po kroku', 'przebieg', 'mechanizm', 'co ~ sie ~ dzieje', 'w jaki sposob', 'how ~ work', 'how does', 'how is', 'how are', 'step by step', 'na kroki', 'w krokach', 'into steps', 'in steps', 'mechanism', 'under the hood', 'what happens']],
+    ['what', ['co ~ to ~ jest', 'co ~ znaczy', 'co ~ oznacza', 'czym ~ jest', 'co ~ robi', 'po co', 'do czego', 'co ~ daje', 'co ~ mi ~ da', 'co ~ zyskuj', 'jaki ~ zysk', 'korzysc', 'zalet', 'what ~ gain', 'benefit', 'advantage', 'definicj', 'what ~ is', 'what ~ are', 'what ~ mean', 'what ~ does', 'what for', 'meaning', 'define']],
     ['sum', ['podsumuj', 'streszcz', 'streszczen', 'najwazniejsz', 'w skrocie', 'tldr', 'tl dr', 'o co ~ chodzi', 'summar', 'sum ~ up', 'in short', 'the point', 'what matters']],
     ['show', ['pokaz', 'show']],
   ];
-  const PLAIN = ['prost', 'prosc', 'prosciej', 'po ludzku', 'lopatologiczn', 'jak dziecku', 'jak ~ idioc', 'jak ~ laik', 'dla ~ laik', 'bez zargon', 'zwyczajn', 'normalnym ~ jezyk', 'latwiej', 'latwym', 'nie rozumiem', 'nie ogarniam', 'nie lapie', 'nie czaje', 'simple', 'simpler', 'simply', 'plain words', 'plain english', 'plain language', 'plainly', 'eli5', 'like ~ i m ~ five', 'jargon', 'dumb ~ down', 'don t ~ understand', 'don t ~ get'];
+  const PLAIN = ['prost', 'prosc', 'prosciej', 'po ludzku', 'lopatologiczn', 'jak dziecku', 'jak ~ idioc', 'jak ~ laik', 'dla ~ laik', 'bez zargon', 'zwyczajn', 'normalnym ~ jezyk', 'latwiej', 'latwym', '=jasniej', 'zrozumialej', 'za trudn', 'zbyt trudn', 'za skomplikowan', 'zbyt skomplikowan', 'too hard', 'too difficult', 'too complicated', '=clearer', 'nie rozumiem', 'nie ogarniam', 'nie lapie', 'nie czaje', 'simple', 'simpler', 'simply', 'plain words', 'plain english', 'plain language', 'plainly', 'eli5', 'like ~ i m ~ five', 'jargon', 'dumb ~ down', 'don t ~ understand', 'don t ~ get'];
   const SHOT = ['krotk', 'krocej', '=skrotowo', '=skroc', 'za dlug', 'szybk', 'jednym ~ slajd', 'jeden ~ slajd', 'one ~ slide', 'w skrocie', 'jednym zdani', 'jedno zdani', 'w jednym', 'w dwoch', 'na szybko', 'strzal', 'tldr', 'tl dr', '=tylko', 'sam ~ sedno', 'sedno', 'zwiezl', 'short', 'quick', 'brief', 'one sentence', 'in a nutshell', '=just'];
   /* They want the whole matter. These say it wherever they stand ... */
   const WIDE = ['od podstaw', 'do dna', 'doglebn', 'wyczerpujac', 'naucz mnie', 'chce ~ sie ~ nauczyc', 'chce ~ zrozumiec ~ wszystko', 'wszystko o', 'wszystko na temat', 'kompleksowo', 'pelne wyjasnienie', 'caly temat', 'rozwin ~ temat', 'in depth', 'in detail', 'deep dive', 'teach me', 'everything about'];
@@ -116,34 +118,40 @@ const Aim = (() => {
   const EVER = /(?:^| )(?:od teraz|zawsze|domyslnie|na przyszlosc|za kazdym razem|nigdy|from now on|always|by default|every time|never)(?: |$)/, ONWARD = /(?:^| )(?:od teraz|domyslnie|na przyszlosc|from now on|by default)(?: |$)/, ASKS = /^(?:a |no |i )?(?:czy|co|jak|czemu|dlaczego|kiedy|gdzie|kto|ile|skad|why|how|what|when|where|who|does|do|is|are|can|will)(?: |$)/, TELL = /(?:^| )(?:tlumacz|wytlumaczaj|wyjasniaj|mow|pisz|pokazuj|dawaj|podawaj|uzywaj|rysuj|odpowiadaj|zaczynaj|koncz|pomijaj|porownuj|zakladaj|traktuj|explain|say|speak|write|show|give|use|draw|answer|begin|start|end|skip|compare|assume|treat)(?: |$)/;
   const TONGUE = / (?:po polsku|po angielsku|in polish|in english|bez glosu|no voice) /;
   const WANTS = ['example', 'keep', 'diff', 'choose', 'error', 'do', 'risk', 'why', 'where', 'numbers', 'rules', 'remind', 'show', 'how', 'what', 'sum', 'check'];
+  /* A longer text says itself what it wants, and it is read as it stands. "Sometimes it throws an error, I do not understand the
+     example, so where do I keep the number, only in memory?" orders no repair, no example, no baby talk and no short answer. What
+     counts there is an order in a sentence of its own ("Daj przykład.") and the few words that are never part of the matter */
+  const PLAINLY = PLAIN.filter(c => !/^(?:prost|nie |don t )/.test(c)).concat('=prosto', 'prostymi', 'prostym ~ jezyk'), SHORTLY = ['=krotko', '=krociutko', 'w skrocie', 'zwiezle', 'jednym zdani', 'w dwoch zdani', 'in short', '=briefly', 'one sentence'];
+  const orders = text => String(text).split(/(?<=[.!?…])\s+|\n+/).map(x => norm(x).split(' ').filter(Boolean)).filter(only);
   function read(text) {
     /* a long paste is a matter to explain and not an order; only its beginning and its end are somebody's own words */
     text = String(text == null ? '' : text).replace(/«[^»]*»/g, ' '); // what stands in these brackets was marked on the screen and not said
     /* nor are the lines of a list: "picture this: ... - negative numbers" asks for a picture and for no numbers */
     const rows = text.split('\n').map(x => x.trim()).filter(Boolean), item = x => /^(?:[-*•·]|\d+[.)])\s+\S|;$/.test(x), items = rows.filter(item).length, pasted = rows.length > 2 && (items > 1 || /:$/.test(rows[0]));
     const whole = norm(text).split(' ').filter(Boolean), all = pasted ? norm((items > 1 ? rows.filter(x => !item(x)) : rows.slice(0, 1)).join(' ')).split(' ').filter(Boolean) : whole, words = all.length > 70 ? all.slice(0, 30).concat(all.slice(-30)) : all;
-    const none = { want: '', plain: false, size: '', form: '', as: '', always: false }; if (!words.length) return none;
-    const own = words.join(' '), plain = said(words, PLAIN), shot = said(words, SHOT), as = said(words, WORLD) && !/histori[ae] (?:zmian|commit|repo|wersji|git|projektu|czatu|rozmow)/.test(own) ? 'world' : '', form = (FORMS.find(([, c]) => said(words, c)) || [TABLE.test(own) ? 'table' : ''])[0];
-    const wide = said(words, WIDE) || LESSON.test(own) || said(words, WIDER) && (said(words, TELLS) || only(words) && !SMALL.test(own) || said(words, HOWS) && said(words, ['dokladn', 'szczegol']));
-    const cued = byTheWay(words); let want = (CUES.find(([, c]) => said(cued, c)) || [''])[0];
+    const none = { want: '', plain: false, size: '', form: '', as: '', always: false, long: false }; if (!words.length) return none;
+    const long = !pasted && (whole.length > 24 || whole.length > 9 && (text.match(/\?(?=\s|$)/g) || []).length > 1), told = long ? orders(text) : [words], some = c => told.some(l => said(l, c));
+    const own = words.join(' '), plain = some(PLAIN) || long && said(words, PLAINLY), shot = some(SHOT) || long && said(words, SHORTLY), as = said(words, WORLD) && !/histori[ae] (?:zmian|commit|repo|wersji|git|projektu|czatu|rozmow)/.test(own) ? 'world' : '', form = (FORMS.find(([, c]) => some(c)) || [TABLE.test(own) ? 'table' : ''])[0];
+    const wide = said(words, WIDE) || LESSON.test(own) || !long && said(words, WIDER) && (said(words, TELLS) || only(words) && !SMALL.test(own) || said(words, HOWS) && said(words, ['dokladn', 'szczegol']));
+    const cued = byTheWay(words); let want = (CUES.find(([, c]) => long ? some(c) : said(cued, c)) || [''])[0];
     if (!want && form === 'table') want = 'diff'; if (!want && shot && !wide && only(words)) want = 'sum';
     /* "what is an exception" is not somebody in front of one */
     if (want === 'error' && /^(?:a |no )?(?:co to jest|czym jest|co to sa|what is an?|what are) (?!ten|ta|to |this|that)/.test(own)) want = 'what';
     /* "picture this for me" with the text itself behind it: a passage that should stay in the head, and not a question about how something works */
     if ((pasted || whole.length > 16) && !/^(example|check|keep)$/.test(want) && said(words.slice(0, 9).concat('.', words.slice(-6)), ['zobraz', 'zwizualiz', 'wizualiz', 'jednym ~ slajd', 'jeden ~ slajd', 'one ~ slide', 'visuali', 'picture ~ this'])) want = 'keep';
     /* "a simple example" is a small wish, even in the words of somebody who also wants to know it well */
-    const size = want === 'example' && plain ? 'shot' : wide && !shot ? 'wide' : shot || want ? 'shot' : '';
+    const size = want === 'example' && plain ? 'shot' : wide && !shot ? 'wide' : shot || want && !long ? 'shot' : '';
     const line = ' ' + words.join(' ') + ' ', always = words.length < 40 && !/\?/.test(text) && !ASKS.test(line.trim()) && EVER.test(line) && (TELL.test(line) || words.length < 8 && ONWARD.test(line) && (!!form || plain || shot || wide || TONGUE.test(line) || !!want && want !== 'error'));
-    return { want, plain, size, form, as, always };
+    return { want, plain, size, form, as, always, long };
   }
   /* does the text hold nothing but a wish about the form ("prościej", "daj przykład")? Then it is about what is on the screen */
-  const FILL = new Set('daj mi mnie to tego ten ta te jakis jakies jakas jeszcze raz a i no prosze poprosze moge mozesz chce chcialbym wytlumacz wyjasnij powiedz pokaz zrob bardziej troche na w z o dla teraz od zawsze domyslnie dawaj podawaj tlumacz pokazuj mow pisz always from now on by default tylko inny inna inaczej jeden jedno konkretny give me an a the this that it please can could you i want explain show tell make more one one again now with some for za zbyt too much long wiecej more temat'.split(' '));
+  const FILL = new Set('po daj mi mnie to tego ten ta te jakis jakies jakas jeszcze raz a i no prosze poprosze moge mozesz chce chcialbym wytlumacz wyjasnij powiedz pokaz zrob bardziej troche na w z o dla teraz od zawsze domyslnie dawaj podawaj tlumacz pokazuj mow pisz always from now on by default tylko inny inna inaczej jeden jedno konkretny give me an a the this that it please can could you i want explain show tell make more one one again now with some for za zbyt too much long wiecej more temat konkretnie konkretniej konkrety rozbij podziel przedstaw napisz ujmij break split into in'.split(' '));
   let loose = null;
   function only(words) {
     if (!words.length || words.length > 9) return false;
     loose = loose || CUES.flatMap(c => c[1]).concat(PLAIN, SHOT, WIDE, WIDER, FORMS.flatMap(f => f[1]), ['lekcj', '=kurs', 'prezentacj', 'slajdy', 'slides', 'lesson', 'course', 'presentation', 'dlugo', 'dlugi']).flatMap(c => c.split(' ')).filter(c => c !== '~' && c.length > 3);
     const lost = said(words, ['nie rozumiem', 'nie ogarniam', 'nie lapie', 'nie czaje']);
-    return words.every(w => FILL.has(w) || lost && w === 'nie' || loose.some(c => fits(w, c)));
+    return words.every((w, i) => FILL.has(w) || i < words.length - 1 && /^(?:bez|zadnych|without|no)$/.test(w) || lost && w === 'nie' || loose.some(c => fits(w, c)));
   }
   const bare = text => !/«/.test(text) && only(norm(text).split(' ').filter(Boolean)); // something that was marked is what it is about
   return { read, bare, norm, off, fits, WANTS };

@@ -94,12 +94,12 @@ async function nrKnow(t, d, req) {
 function nrMount(t, d) {
   let x = nr.live.get(d.id); if (x) return x; x = { t, d }; nr.live.set(d.id, x); const src = tk.src;
   const fix = () => { const p = providerOf(src); return BE && !provReady(p) ? btn(tt('connect_' + p), () => beginSign(p), 'btn') : null; };
-  const H = x.H = { lang: cfg.lang, more: nrMore(), get off() { return nrOff(); }, get wish() { return cfg.wish; }, get memo() { return cfg.memo; }, get adapt() { return cfg.tell === 'aim'; }, always: nrEver, fig: nrFig, art: nrArt, copy: s => tkCopy(s, tt('copied')), help: fix, material: r => nrKnow(t, d, r), save: () => { if (d.cards.length) saveTree(t, t.rootId); },
+  const H = x.H = { lang: cfg.lang, more: nrMore(), get off() { return nrOff(); }, get wish() { return cfg.wish; }, get memo() { return cfg.memo; }, get adapt() { return cfg.tell === 'aim'; }, always: nrEver, fig: nrFig, art: nrArt, copy: s => tkCopy(s, tt('copied')), help: fix, material: r => nrKnow(t, d, r), save: () => { if (d.cards.length) { saveTree(t, t.rootId); if (t === tk.tree) tkHead(); } },
     run: async (p, o) => { try { const r = await callAI(p, { signal: o.signal, src, kind: 'shot', onWait: w => { if (o.onWait) o.onWait(w.on === 'retry' ? tt('nrRetry') : ''); }, onText: ({ text }) => { if (o.onText) o.onText(text); } }); addUsage(t, r, p); return r.text; } catch (e) { if (o.signal.aborted) { const a = new Error(''); a.name = 'AbortError'; throw a; } throw new Error(why(e)); } },
     wide: r => { x.api.shut(); const n = d.node && t.nodes[d.node], c = r.card, q = Shot.subject(r.q, c && c.q, d.q), at = tk.turns.find(y => y.id === (n ? n.turn : d.turn)) || null, turn = tkTopic() || q && nrLoose(d, at) ? null : at, a = Aim.read(r.q || q), short = Shot.said(c);
       if (n) { const way = r.as === 'world' || n.world && !woEach(n) && tellOf(n) === 'world' ? 'world' : 'show'; woExplain({ q: q || r.q || d.q, parent: n.id, turn, short, ...nrWide({ ...a, as: way === 'world' ? way : '' }) }); return; }
       woExplain({ short, ...(d.whole && !q ? { whole: true } : { turn, frag: d.frag, ...(q ? { q } : {}), ...(tkTopic() ? { topic: true, q: q || turn && tkAnswer(turn) } : {}) }), ...nrWide({ ...a, as: r.as || '' }), at: tkAt({ currentTarget: x.api.root }) }); },
-    remove: () => { t.shots = (t.shots || []).filter(y => y !== d); nrDrop(d.id); saveTree(t, t.rootId); },
+    remove: () => { t.shots = (t.shots || []).filter(y => y !== d); nrDrop(d.id); saveTree(t, t.rootId); tkHead(); },
     close: () => { if (!d.cards.length) { t.shots = (t.shots || []).filter(y => y !== d); nrDrop(d.id); } if (nr.last === d.id) nr.last = ''; $('tkScroll').focus({ preventScroll: true }); } };
   x.api = Shot.mount(d, H); x.slot = el(d.frag ? 'div' : 'div', 'nr'); x.slot.dataset.id = d.id; x.slot.append(x.api.root);
   /* it grows while it is written: the page follows as long as nobody scrolls */
@@ -155,6 +155,20 @@ function nrSelf() {
   const l = tk.turns[tk.turns.length - 1]; if (l && l.role === 'assistant' && tkAnswer(l).length > 420 && !(tk.tree && (tk.tree.shots || []).some(d => d.turn === l.id))) nrGo({ turn: l, self: true });
 }
 /* what was kept with the conversation, read with care; everything comes back folded */
+/* The answers in place as branches of the tree: the first one grows from its message, or from the explanation over which it stands, and what they went on
+   to ask grows from it. Another look at the same thing (an example, simpler words) is a tab there and no branch. `shot` is what is kept: the mark and the place */
+function nrNodes(t) {
+  return (t && Array.isArray(t.shots) ? t.shots : []).filter(d => d && Array.isArray(d.cards) && d.cards.some(c => c && c.h)).flatMap(d => {
+    const cards = d.cards.filter(c => c && c.h), one = cards.find(c => !/^q:/.test(c.key)) || cards[0], id = 'nr:' + d.id, home = d.node && (!t.nodes || t.nodes[d.node]) ? d.node : t.rootId;
+    const node = (c, id, parent, keep, q) => ({ id, parent, kind: 'shot', shot: keep, d0: d, c, title: q ? q.length > 80 && c.got ? c.got : short(q, 90) : c.h, kick: c.h, label: q || '', frag: '', slides: [], turn: parent === t.rootId ? d.turn : '', mark: keep.mark || '', at: +keep.at || +d.at || 0, xy: keep.xy || null, things: [...`${c.h} ${c.say || ''}`.matchAll(/`([^`]{3,40})`/g)].map(m => m[1]) });
+    return [node(one, id, home, d, one.q && one.q !== one.h ? one.q : d.q)].concat(cards.filter(c => c !== one && /^q:/.test(c.key)).map(c => node(c, id + ':' + c.key, id, c, c.q)));
+  });
+}
+/* from the tree back to the place where it was asked, with that answer open */
+function nrShow(n, ask) {
+  const t = tk.tree, d = n.d0; if (!t || !(t.shots || []).includes(d)) return; if (d.node) woOpen(d.node); else { if (wo.on) woClose(true); const i = tk.turns.findIndex(x => x.id === d.turn); if (i < 0) { note(tt('nrGone')); return; } if (i < tk.low) { tk.low = i; tkPaint(); } nr.last = d.id; tk.stick = false; }
+  nrPlace(); const x = nrMount(t, d); x.follow = false; if (n.c.key !== d.now) x.api.pick(n.c.key); x.api.open(); nrSee(x, 'now'); if (ask) x.api.focus(); else x.api.root.focus({ preventScroll: true });
+}
 const nrKept = l => (Array.isArray(l) ? l : []).map(x => { const d = Shot.tidy(x, nrMore()); return d && d.turn ? { ...d, node: typeof x.node === 'string' ? x.node.slice(0, 40) : '', whole: x.whole === true, ask: x.ask === true, size: +x.size || 0, end: +x.end || 0, shut: true } : null; }).filter(Boolean).slice(-NRMOST);
 const nrDoc = t => (t.shots || []).filter(d => d.cards.length && (!d.node || t.nodes[d.node])).slice(-NRMOST).map(d => ({ ...d, cards: d.cards.slice(-9) }));
 /* keys that work without a click into the answer: 1 to 6 and Esc, which first leaves marking */

@@ -142,12 +142,12 @@ def test_nobody_else_can_hand_over_conversations(desk):
 
 def test_the_page_says_what_is_missing_and_shows_it_coming(desk):
     quick(desk)
+    desk.worker.evaluate("async () => { while (running) await new Promise(r => setTimeout(r, 20)); running = true }")  # as if it were not there yet: silent before Lector starts
     desk.begin()
     page, errors = desk.context.new_page(), []
     page.on("pageerror", lambda error: errors.append(str(error)))
     shots = os.environ.get("E2E_SHOTS")
     snap = lambda name: shots and page.screenshot(path=os.path.join(shots, f"addon-{name}.png"))
-    desk.worker.evaluate("() => { running = true }")  # as if it were not there yet
     page.goto(desk.url)
     page.locator(".tk-miss").wait_for()
     snap("missing")

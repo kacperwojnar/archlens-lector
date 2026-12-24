@@ -37,7 +37,7 @@ def test_the_point_stands_under_the_message_and_an_example_is_there_at_once(apps
     asked = told(page)
     shot = explain(page)
     expect(shot.locator("h3")).to_have_text("Bramka pamięta numer, więc drugi zwrot nie wychodzi.")
-    expect(shot.locator(".sx-say")).not_to_contain_text("nikt nie")  # a third sentence is cut, whatever the model writes
+    expect(shot.locator(".sx-say")).not_to_contain_text("nikt nie")  # a sixth sentence is cut, whatever the model writes
     expect(shot.locator(".kt-path li")).to_have_count(3)
     expect(shot.locator(".sx-move")).to_contain_text("Twój ruch")
     expect(page.locator("#woStage")).to_be_hidden()  # no slides, no panel
@@ -197,8 +197,8 @@ def test_several_things_are_marked_and_explained_together(apps, visit):
     expect(shot.locator("h3")).to_be_visible()
     shot.locator(".kt-path li").nth(0).click(modifiers=["Control"])  # the same without the button
     shot.locator("h3").click()
-    shot.locator(".sx-ask input").fill("dlaczego?")
-    shot.locator(".sx-ask input").press("Enter")
+    shot.locator(".sx-ask textarea").fill("dlaczego?")
+    shot.locator(".sx-ask textarea").press("Enter")
     expect(shot.locator(".kt-chain")).to_be_visible()
     assert len(asked) == 2 and "dlaczego? (chodzi o: «sklep" in asked[1] and "» · «Bramka pamięta numer" in asked[1] and "they marked on their screen" in asked[1]
 
@@ -230,13 +230,13 @@ def test_an_order_for_every_time_is_kept_and_can_be_taken_back(apps, visit):
     expect(page.locator("#toast")).to_contain_text("od teraz tak tłumaczę")
     shot = page.locator("#tkTurns .sx")
     expect(shot.locator(".kt-io")).to_be_visible()
-    shot.locator(".sx-ask input").fill("a po restarcie?")
-    shot.locator(".sx-ask input").press("Enter")
-    expect(shot.locator(".kt-path")).to_be_visible()
+    shot.locator(".sx-ask textarea").fill("a po restarcie?")
+    shot.locator(".sx-ask textarea").press("Enter")
+    expect(shot.locator("h3")).to_contain_text("Nowa odpowiedź: a po restarcie")  # not the picture of the first answer again
     assert "always want" in asked[1] and "od teraz zawsze dawaj przykłady w Pythonie." in asked[1]
     page.locator("#toast").get_by_role("button", name="Cofnij").click()
-    shot.locator(".sx-ask input").fill("a dwa serwery?")
-    shot.locator(".sx-ask input").press("Enter")
+    shot.locator(".sx-ask textarea").fill("a dwa serwery?")
+    shot.locator(".sx-ask textarea").press("Enter")
     page.wait_for_timeout(300)
     assert len(asked) == 3 and "always want" not in asked[2]
 
@@ -335,8 +335,8 @@ def test_the_whole_change_is_one_click_and_a_question_is_answered_here(apps, vis
     expect(say).to_contain_text("Cała zmiana")
     expect(say.locator(".kt-path li")).to_have_count(3)
     assert "<looking_at> is the whole change" in asked[0] and "self.done.add" in asked[0]
-    say.locator("input").fill("dlaczego zwrot szedł dwa razy?")
-    say.locator("input").press("Enter")
+    say.locator("textarea").fill("dlaczego zwrot szedł dwa razy?")
+    say.locator("textarea").press("Enter")
     expect(say.locator(".kt-chain")).to_be_visible()
     assert "THE REASON" in asked[1] and page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
@@ -361,7 +361,7 @@ def test_who_wants_the_whole_matter_gets_a_drawing_on_the_map(apps, visit):
     drawn = []
     page.route("**/api/draw", lambda route: (drawn.append(route.request.post_data_json), route.fulfill(body='{"error": "stop"}\n')))
     page.locator("#askQ").fill("wytłumacz dokładnie, od podstaw, jak idzie zwrot")
-    page.locator("#askQ").press("Shift+Enter")
+    page.locator("#askQ").press("Control+Enter")
     expect(page.locator("#toast")).to_be_visible()
     page.locator("#askSend").click()
     page.locator("#say").get_by_role("button", name="Narysuj na mapie").click()

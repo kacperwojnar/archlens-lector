@@ -253,3 +253,51 @@ def test_what_was_kept_is_read_with_care():
     got = in_node("console.log(JSON.stringify([%s, {}, null, { cards: [] }, { cards: 'x' }].map(x => Shot.tidy(x))));" % json.dumps(keep, ensure_ascii=False))
     assert got[1:] == [None] * 4 and got[0]["now"] == "point" and len(got[0]["cards"]) == 1
     assert got[0]["cards"][0]["tool"] is None and got[0]["cards"][0]["next"] == ["a"]
+
+
+# ---------- what they ask next ----------
+LONG = [  # half a page has many words in it that look like a wish. Only an order in a sentence of its own is one
+    ("Mam taki problem: zwrot idzie dwa razy, czasem leci błąd z sieci i sklep pyta jeszcze raz. Gdzie w takim razie mam trzymać numer, żeby przetrwał restart, i co się stanie, jak dwa serwery dostaną to samo żądanie naraz?", ""),
+    ("no dobra, ale nie o to mi chodzi. rozumiem, że numer jest zapamiętany, tylko nie rozumiem, czemu to musi być przed wysłaniem, a nie po, skoro jak wysyłka się nie uda, to numer i tak zostanie", ""),
+    ("W naszym projekcie mamy kilka serwisów, które rozmawiają przez kolejkę, i każdy ma swoją bazę. Nie rozumiem, po co w takim razie saga, skoro można by zrobić jedną transakcję. Daj przykład.", "example"),
+    ("Czym to się różni od zwykłego locka w bazie? I kiedy lepiej go użyć?", ""),
+]
+
+
+def test_a_long_question_is_read_as_a_question_and_not_as_a_cue():
+    got = in_node("console.log(JSON.stringify(%s.map(x => Aim.read(x))));" % json.dumps([t for t, _ in LONG], ensure_ascii=False))
+    assert [(r["long"], r["want"], r["size"]) for r in got] == [(True, want, "") for _, want in LONG]
+    assert not in_node("console.log(JSON.stringify(Aim.read('a jak przyjdą dwa naraz?').long || Aim.read('daj prosty przykład').long));")
+
+
+@pytest.mark.parametrize("text, want", [
+    ("co mi daje taki zapis", "what"), ("wady i zalety kolejki", "choose"), ("rozbij to na kroki", "how"), ("pros and cons of a queue", "choose"), ("zilustruj to", "show"), ("przygotuj mnie do rozmowy o SOLID", "remind")])
+def test_more_ways_to_say_it_are_understood(text, want):
+    assert in_node("console.log(JSON.stringify(Aim.read(%s)));" % json.dumps(text))["want"] == want
+
+
+def test_the_question_is_the_last_thing_the_model_reads():
+    text = prompt(q="a czemu nie w bazie?", before=[{"key": "", "h": "Bramka pamięta numer.", "say": "Po restarcie zapomina."}])
+    assert text.rstrip().rfind("<question>") > text.index("<already_shown>") and "a czemu nie w bazie?" in text[text.index("THE QUESTION\n<question>"):]
+
+
+def test_a_long_question_or_a_large_matter_gets_more_room():
+    rooms = in_node("""console.log(JSON.stringify([{want: ''}, {want: 'example'}, {want: '', q: 'a po restarcie?'}, {want: '', q: %s}, {want: ''}].map((o, i) => Shot.roomOf(o, i === 4))));""" % json.dumps(LONG[0][0]))
+    assert rooms == [1, 0, 1, 2, 2]
+
+
+def test_the_same_answer_again_is_told_from_a_new_one():
+    cards = [{"key": "", "h": "Bramka pamięta numer, więc drugi zwrot nie wychodzi.", "say": "Numer trafia do zbioru przed wysłaniem. Po restarcie ta pamięć znika."}]
+    new = [{"h": "Bramka pamięta numer, więc drugi zwrot nie wychodzi."}, {"h": "Drugi zwrot nie wychodzi, bo bramka pamięta numer.", "say": "Numer trafia do zbioru przed wysłaniem. Po restarcie pamięć znika."},
+           {"h": "Baza pamięta numer także po restarcie.", "say": "Zapis leży na dysku, więc program po starcie dalej wie, które pieniądze już wyszły."}, {"h": ""}]
+    assert in_node("console.log(JSON.stringify(%s.map(c => Shot.echo(c, %s))));" % (json.dumps(new, ensure_ascii=False), json.dumps(cards, ensure_ascii=False))) == [True, True, False, False]
+
+
+def test_an_answer_in_parts_is_read_kept_and_never_grows_out_of_bounds():
+    text = '{"got":"dwie rzeczy","h":"Trzymaj numer w bazie.","say":""}\n{"parts":[%s,{"q":"","a":""}]}\n{"tool":""}' % ",".join('{"q":"Część %d","a":"Pierwsze zdanie. Drugie zdanie."}' % i for i in range(9))
+    c = in_node("console.log(JSON.stringify(Shot.read(%s, {}, 2)));" % json.dumps(text, ensure_ascii=False))
+    assert [p["q"] for p in c["parts"]] == [f"Część {i}" for i in range(7)] and c["parts"][0]["a"] == "Pierwsze zdanie. Drugie zdanie."
+    d = {"id": "a", "turn": "t", "cards": [{**c, "key": "q:x", "mark": "back", "xy": [1, 2], "at": 5}, {"key": "", "h": "Pierwsza", "mark": "zmyślone", "xy": ["a", 2]}], "now": "q:x", "at": 3}
+    kept = in_node("console.log(JSON.stringify(Shot.tidy(%s, {})));" % json.dumps(d, ensure_ascii=False))
+    assert len(kept["cards"][0]["parts"]) == 7 and (kept["cards"][0]["mark"], kept["cards"][0]["xy"], kept["cards"][0]["at"], kept["at"]) == ("back", [1, 2], 5, 3)
+    assert "mark" not in kept["cards"][1] and "xy" not in kept["cards"][1]
