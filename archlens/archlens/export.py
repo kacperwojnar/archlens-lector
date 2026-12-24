@@ -66,6 +66,7 @@ def render_html(model: dict, board: dict | None = None) -> str:
     replacements = {
         '<link rel="stylesheet" href="app.css">': "<style>" + _read("app.css") + "</style>",
         '<link rel="stylesheet" href="looks.css">': "<style>" + _read("looks.css") + "</style>",
+        '<link rel="stylesheet" href="shot.css">': "<style>" + _read("shot.css") + "</style>",
         '<script src="vendor/elk.bundled.js"></script>': _script(_read("vendor", "elk.bundled.js")),
         '<script src="press.js"></script>': _script(_read("press.js")),
         '<script src="mind.js"></script>': _script(_read("mind.js")),
@@ -74,6 +75,10 @@ def render_html(model: dict, board: dict | None = None) -> str:
         '<script src="board.js"></script>': _script(_read("board.js")),
         '<script src="levels.js"></script>': _script(_read("levels.js")),
         '<script src="scene.js"></script>': _script(_read("scene.js")),
+        '<script src="aim.js"></script>': _script(_read("aim.js")),
+        '<script src="kit.js"></script>': _script(_read("kit.js")),
+        '<script src="shot.js"></script>': _script(_read("shot.js")),
+        '<script src="here.js"></script>': _script(_read("here.js")),
         '<script src="app.js"></script>': _script(_read("app.js")),
         "<!--ARCHLENS:MODEL-->": "<script>window.ARCHLENS_MODEL = " + _data(model) + ";" + ("window.ARCHLENS_BOARD = " + _data(board) + ";" if board else "") + "</script>",
     }

@@ -44,13 +44,16 @@ Opened from its local server, Lector shows the conversation you are having with 
 what the agent answers, what it is doing now, when it waits for your decision. All your conversations are on one list, with a small
 [add-on for the browser](lector/README.md#all-conversations-from-claude) also those from claude.ai and Claude Code in the cloud, and one
 search goes through every word said in them. When a reply is hard to follow, choose
-**Explain this** on it, on one paragraph or on a few words. You get what is missing in it, tied to the agent's exact words. [How it works](lector/README.md#conversations-with-agents-live).
+**Explain this** on it, on one paragraph or on a few words. The answer stands right under it after about a second: one sentence, one thing to look at, and back to work. [How it works](lector/README.md#conversations-with-agents-live).
 
-- **The answer first**: one sentence you could repeat to somebody, then what is done, what the agent only claims, what is open and what is yours to decide.
-- **Your choice beforehand**: let Lector choose, or ask for a reminder before an interview, the quick version, simple words, pictures, hard data,
-  everything to the bottom, your own set, or a story in an imagined world.
-- **Straight**: a deck of cards that you turn, stop and go back in, at three depths and from as many angles as you like. Each card shows the real
-  thing in the form it needs: a run step by step, a comparison, a list, what to do, a figure, amounts, or the original with notes.
+![The answer under the reply: one sentence, the three lines of code that matter, your move, and one key for an example, simpler, a picture or the reason](docs/images/lector-here.jpg)
+
+- **It reads what you want from how you ask.** "Give me a simple example" gets an example and nothing around it, "in short" the point, "in depth" a deck of cards.
+  "From now on always…" is kept for every later answer. There is nothing to set first.
+- **46 tools, one at a time**: the agent takes the one that shows the matter soonest, from code line by line with its values to states you click through.
+- **Several things together**: mark lines, figures or cards and ask about exactly these.
+- **Remember a passage as one picture**: every item becomes a figure in one scene, and you cover the names to see what has stayed.
+- **Straight**, for the whole matter: a deck of cards that you turn, stop and go back in, at three depths. A question gets its short answer over the card.
 - **One by one**: ask about all 15 consumers and you get all 15, found in the code, each with what it does, receives, sends and answers for.
 - **A world with a turn**: the same events in an imagined place. Each scene has its own landmark, joined to the last one by *but* or *so*. The scene that settles the
   question stays covered until the clues are told.
@@ -117,8 +120,8 @@ invoice can be cancelled. The project atlas in Lector shows a demo shop where cu
 | The panel on the right: every member opens to its body or its diff, with its calls and callers. | The project atlas from archlens, with the change and a lesson about it. |
 | ![Flow: from the cancel endpoint through the service to the message it publishes](docs/images/archlens-flow.jpg) | ![Entry points with Trace, and the patterns found](docs/images/lector-project-atlas.jpg) |
 | Flow: a call graph that crosses messages, from publish to consume. | Entry points with **Trace ▶** along the real path, and the patterns found. |
-| ![Three places picked on the map and a question about them](docs/images/archlens-ask-lector.jpg) | ![The gallery of moving pictures, each with a lesson button](docs/images/lector-moving-pictures.jpg) |
-| One question field: pick arrows, cards and members, ask by text or voice, and have it drawn on the map or explained in Lector. | The gallery: every mechanism, with **Another print** and a lesson about it. |
+| ![A picked type and its answer beside the map: what cancelling does, the states to click through, your move](docs/images/archlens-answer.jpg) | ![The gallery of moving pictures, each with a lesson button](docs/images/lector-moving-pictures.jpg) |
+| Pick arrows, cards and members and press `E`: the answer comes beside the map. Or have it drawn on the map, or take it to Lector. | The gallery: every mechanism, with **Another print** and a lesson about it. |
 
 ## How they fit together
 
@@ -130,7 +133,7 @@ flowchart LR
     agent["Claude Code · Cursor<br/>your conversation"] -- "read live" --> lector["Lector<br/>narrated lessons and scenes"]
     agent -- "MCP: reads the map,<br/>draws on it" --> archlens
     archlens == "the map beside the chat,<br/>drawings checked with the code" ==> lector
-    archlens -- "Explain in Lector:<br/>picked cards, members, connections" --> outbox[["~/.archlens/outbox"]]
+    archlens -- "Take it to Lector:<br/>picked cards, members, connections" --> outbox[["~/.archlens/outbox"]]
     outbox -- "taken by the open Lector" --> lector
     outbox -- "/to-lector in Claude Code" --> db
     chat["any Claude chat"] -- "/tolearn" --> db
@@ -150,7 +153,7 @@ flowchart LR
 | from | to | how | what arrives in Lector |
 | --- | --- | --- | --- |
 | archlens | Lector | `/explain-changes` in Claude Code | the project's **exact atlas** (areas from real modules, entry points with their file and line, the files every request passes through) and a **CHANGES** card with a "Lesson about this change ▶" button |
-| archlens | Lector | **Explain in Lector** on the map (text or voice) | a pack with the code of what you picked, how the pieces connect and what the change did to them; the open Lector starts the lesson within a second, and archlens opens Lector when it is closed |
+| archlens | Lector | the speech bubble beside the question field on the map (**Explain in Lector**) | a pack with the code of what you picked, how the pieces connect and what the change did to them; the open Lector starts the lesson within a second, and archlens opens Lector when it is closed |
 | Claude Code, Cursor | Lector | `python lector/serve.py` | the conversation as it happens; **Explain this** on a reply, a paragraph or selected words |
 | Claude Code, Cursor | archlens in Lector | **Show on the map** beside a reply | the repository's map at the places the reply changed, lenses, and drawings an agent makes for your question |
 | Claude Code, Cursor | archlens | `archlens mcp` | your agent reads the exact model and draws on the map with `draw_on_map` |
@@ -213,6 +216,9 @@ archlens/                 the map: Python backend (tree-sitter, git) + vanilla J
     board.js              lenses and drawings over the map
     levels.js             the system seen from far, and the camera from there down to the code
     scene.js              the scenes on the map, and the field that understands a question
+    aim.js                what somebody wants, read from how they ask: the size, the form, the language, in both apps
+    kit.js, shot.js       46 small tools to show one thing with, and the short answer that uses one of them, in both apps
+    here.js               that answer beside the map
     press.js              the printing press of Collage: 155 figures, 12 inks, printed diagrams
     mind.js               the map of thoughts, for a change in archlens and for a conversation in Lector
     stage.js              the working model: real parts on a stage, one case step by step, in Lector
@@ -222,7 +228,7 @@ archlens/                 the map: Python backend (tree-sitter, git) + vanilla J
   .claude/commands/       /explain-changes, /explain-in-chat, /review-changes and /to-lector for Claude Code
 lector/
   index.html              the whole Lector app (one file, published as a Claude artifact)
-  deck/                   the explanations as cards: what is asked for, what is checked, how it is drawn and played
+  deck/                   the explanations as cards: what is asked for, what is checked, how it is drawn and played; near.js: the short answer in the conversation
   day/                    the Days page: the calendar of the work and the map of one day
   sync_press.py           puts the deck, the days and what both apps share from archlens into the app after an edit
   serve.py                local server: Claude or Cursor as the usage source
@@ -243,6 +249,8 @@ docs/images/              pictures used in the READMEs
 
 ## Design principles
 
+- **The fastest way to understand wins.** Every screen, button and default answers one question: does somebody with two minutes grasp the agent's reply sooner
+  with it? What does not help is folded away or gone. Short comes first, and depth is one key away.
 - **A ready picture, not a puzzle.** archlens shows the whole project with every changed place marked. Clicking
   around is for going deeper, not for finding out what happened.
 - **Exact where possible, a model only where needed.** archlens parses code with tree-sitter and resolves calls,

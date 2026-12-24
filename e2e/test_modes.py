@@ -11,7 +11,14 @@ LAST = "Popraw to w kodzie"
 
 
 def cfg(**more) -> dict:
-    return {"lector.v1.cfg": json.dumps({"lang": "pl", "sound": False, **more})}
+    return {"lector.v1.cfg": json.dumps({"lang": "pl", "sound": False, "aim": 1, "tell": "show", **more})}
+
+
+def the_ways(page):
+    """New says in one line how it will be explained. The rest stands behind one word."""
+    box = page.locator("#nwWay")
+    box.get_by_role("button", name="Zmień").click()
+    return box
 
 
 def explained(apps, visit, **more):
@@ -140,6 +147,7 @@ def test_a_card_answers_and_the_answer_stands_right_behind_it(apps, visit):
     assert len(asked) == 1 and "want an example" in asked[0] and 'They stand on card 2, "Bramka pyta' in asked[0]
     page.keyboard.press("ArrowLeft")
     expect(sheet.locator("h2")).to_have_text("Bramka pyta sama siebie, zanim zapyta bank")
+    page.locator("#dkTune").click()  # the angles stand behind one button
     page.locator("#dkBar").get_by_role("button", name="Pułapki").click()  # an angle that nobody has written yet
     expect(sheet.locator("h2")).to_have_text("Zamówienie 1042 wraca po pięciu sekundach")
     expect(page.locator("#woCount")).to_have_text("7 z 8")
@@ -208,6 +216,7 @@ def test_a_question_that_does_not_run_in_time_gets_the_forms_it_needs(apps, visi
     expect(sheet.locator("h2")).to_have_text("Co ma przetrwać restart, musi leżeć na dysku.")
     expect(page.locator("#woNextB")).to_be_disabled()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.locator("#dkTune").click()
     if wide < 500:
         page.locator(".dk-view button").last.evaluate("e => e.click()")
     else:
@@ -264,10 +273,10 @@ def told(page) -> list:
 @pytest.mark.parametrize("wide, high", [(1440, 900), (390, 844)])
 def test_a_typed_topic_is_explained_in_the_way_picked_beforehand(apps, visit, wide, high):
     """No story: the same small task without the thing and with it. The lesson is one button further."""
-    page = visit(apps.lector + "/", wide, high, storage=cfg())
+    page = visit(apps.lector + "/", wide, high, storage=cfg(tell="aim"))
     asked = told(page)
     page.keyboard.press("n")
-    ways = page.locator("#nwWay")
+    ways = the_ways(page)
     expect(ways.locator(".dk-ways [aria-pressed=true]")).to_have_text("Sam dobierz")
     ways.get_by_role("button", name="Prosto").click()
     expect(ways).to_contain_text("Bez historyjek")
@@ -277,6 +286,7 @@ def test_a_typed_topic_is_explained_in_the_way_picked_beforehand(apps, visit, wi
     sheet = page.locator("#woStage .wo-sc.dk")
     expect(sheet.locator(".dk-toc li")).to_have_count(2)  # a comparison with one side is not drawn
     expect(sheet.locator(".sh-came")).to_have_count(0)  # nobody replied, so there is nothing to sort
+    page.locator("#dkTune").click()
     expect(page.locator("#dkWay")).to_contain_text("Prosto")
     card(page, "Ta sama wypłata")
     expect(sheet.locator(".bk-pair figure")).to_have_count(2)
@@ -297,7 +307,7 @@ def test_who_knows_the_topic_gets_a_summary_to_refresh_it(apps, visit, wide, hig
     page = visit(apps.lector + "/", wide, high, storage=cfg())
     asked = told(page)
     page.keyboard.press("n")
-    page.locator("#nwWay").get_by_role("button", name="Przypomnij").click()
+    the_ways(page).get_by_role("button", name="Przypomnij").click()
     expect(page.locator("#nwWay")).to_contain_text("Bez tłumaczenia od zera")
     page.locator("#nwIn").fill("oop")
     page.locator("#nwGo").click()
@@ -330,7 +340,7 @@ def test_a_mix_of_ones_own_is_kept_and_asked_for(apps, visit):
     page = visit(apps.lector + "/", 1440, 900, storage=cfg())
     asked = told(page)
     page.keyboard.press("n")
-    pick = page.locator("#nwWay")
+    pick = the_ways(page)
     pick.get_by_role("button", name="Mój zestaw").click()
     mix = pick.locator(".dk-mix")
     mix.get_by_role("button", name="Krótko").click()
@@ -338,7 +348,7 @@ def test_a_mix_of_ones_own_is_kept_and_asked_for(apps, visit):
     mix.get_by_role("button", name="Dokładnie").click()
     page.reload()
     page.keyboard.press("n")
-    expect(pick.locator(".dk-ways [aria-pressed=true]")).to_have_text("Mój zestaw")
+    expect(pick).to_contain_text("Mój zestaw")  # kept, and said in one line again
     page.locator("#nwIn").fill("indeksy w bazie")
     page.locator("#nwGo").click()
     expect(page.locator("#woStage .dk-toc li").first).to_be_visible()

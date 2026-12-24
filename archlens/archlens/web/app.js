@@ -839,7 +839,7 @@ function selectMember(id, opts = {}) {
   selectType(m.t, { ...opts, member: id });
   requestAnimationFrame(() => {
     // scroll only the inspector; scrollIntoView would also scroll the page under the fixed layout
-    const ins = $('#inspector'), e = $(`#inspector .mem[data-id="${CSS.escape(id)}"]`);
+    const ins = $('#rightIn'), e = !Here.open && $(`#inspector .mem[data-id="${CSS.escape(id)}"]`);
     if (e) ins.scrollTo({ top: e.getBoundingClientRect().top - ins.getBoundingClientRect().top + ins.scrollTop - 8, behavior: 'smooth' });
   });
   if (S.view === 'flow') markFlowSelection();
@@ -850,7 +850,7 @@ function selectModule(id) {
   applySelection();
   renderInspector();
 }
-function clearSelection() { Pick.items.clear(); markPicks(); S.sel = { type: null, member: null, module: null }; applySelection(); $('#right').hidden = true; }
+function clearSelection() { Pick.items.clear(); markPicks(); S.sel = { type: null, member: null, module: null }; applySelection(); $('#inspector').innerHTML = ''; $('#right').hidden = !Here.open; } // an answer stays until it is closed
 async function ensureVisible(ids) {
   // the view stays as it is; only the places that are asked for join it
   let relayout = false;
@@ -986,13 +986,14 @@ function statusChip(st) { return st ? `<span class="chip st-${st}">${esc(tr(st))
 function locLine(file, line, end) { return `<div class="ins-loc">${esc(file)}:${line}${end && end !== line ? '–' + end : ''}<span class="copy" title="${esc(tr('Copy the path'))}" data-copy="${esc(file + ':' + line)}">⧉</span></div>`; }
 function renderInspector() {
   const ins = $('#inspector');
+  Here.moved();
   $('#right').hidden = false;
   if (S.sel.module) { ins.innerHTML = moduleInspector(S.sel.module); return; }
   const t = S.ix.types.get(S.sel.type);
-  if (!t) { $('#right').hidden = true; return; }
+  if (!t) { ins.innerHTML = ''; $('#right').hidden = !Here.open; return; }
   const ix = S.ix, st = typeStatus(t);
   const mod = ix.modules.get(t.module);
-  let h = (collage() ? printPlate(simple(t.name), t.id) : '') + `<div class="ins-head"><span class="ki ${esc(t.kind)}">${KIND_LETTER[t.kind] || '?'}</span><h2>${esc(t.synthetic ? t.name : t.name)}</h2>${statusChip(st)}</div>`;
+  let h = (collage() ? printPlate(simple(t.name), t.id) : '') + `<div class="ins-head"><span class="ki ${esc(t.kind)}">${KIND_LETTER[t.kind] || '?'}</span><h2>${esc(t.synthetic ? t.name : t.name)}</h2>${statusChip(st)}</div>${sayButton()}`;
   h += locLine(t.side === 'base' ? t.baseFile : t.file, t.side === 'base' ? t.baseLine : t.line, t.side === 'base' ? t.baseEnd : t.end);
   h += `<div class="chips"><span class="chip">${esc(t.kind)}</span>${t.ns && t.ns !== (mod ? mod.name : t.module) ? `<span class="chip" title="${esc(tr('namespace'))}">${esc(t.ns)}</span>` : ''}<span class="chip link" data-module="${esc(t.module)}">${esc(mod ? mod.name : t.module)}</span>${(t.stereo || []).map(s => `<span class="chip" style="color:var(--stereo)">${esc(STEREO_LABEL[s] || s)}</span>`).join('')}${(t.mods || []).map(s => `<span class="chip muted">${esc(s)}</span>`).join('')}</div>`;
   if (t.movedFrom) h += `<div class="ins-sec"><span class="chip st-modified">${esc(tr('moved from {0}', t.movedFrom.replace(/^\w+:/, '')))}</span></div>`;
@@ -1021,8 +1022,9 @@ function renderInspector() {
     else h += codeView(t.file, t.line, t.end);
   }
   ins.innerHTML = h;
-  ins.scrollTop = 0;
+  if (!Here.lead) $('#rightIn').scrollTop = 0;
 }
+const sayButton = () => (SERVER && !Board.embed ? `<div class="ins-say"><button type="button" class="pill sm k" data-act="say"><i class="star" aria-hidden="true"></i>${esc(tr('Explain'))}</button><kbd>E</kbd></div>` : '');
 function sec(title, body, cls = 'chips') { return `<div class="ins-sec"><h4>${esc(title)}</h4><div class="${cls}">${body}</div></div>`; }
 function msgChip(name, id) {
   const cons = S.ix.msgCons.get(name) || [], pubs = S.ix.msgPub.get(name) || [];
@@ -1095,7 +1097,7 @@ function memberBody(m) {
   const callers = ix.callers.get(m.id) || [];
   if (callers.length) h += `<div class="row"><span class="lbl">${esc(tr('called by'))}</span>${[...new Set(callers.map(c => c.from))].map(memberLink).join('')}</div>`;
   if (ext.length) h += `<details class="row"><summary class="muted" style="cursor:pointer">${esc(tr('calls outside this project: {0}', ext.length))}</summary><div class="calls-list">${ext.slice(0, 120).map(c => `<div class="call ext"><span class="ln">${c[2]}</span>${esc(c[1] && c[1] !== '…' ? c[1] + '.' : '')}${esc(c[0])}</div>`).join('')}</div></details>`;
-  h += `<div class="ins-actions">${calls.length || callers.length || (m.pub && m.pub.length) ? `<button class="btn small" data-flow="${esc(m.id)}">${esc(tr('Flow from here'))}</button>` : ''}</div>`;
+  h += `<div class="ins-actions">${SERVER && !Board.embed ? `<button class="btn small" data-act="say" data-of="${esc(m.id)}">${esc(tr('Explain'))}</button>` : ''}${calls.length || callers.length || (m.pub && m.pub.length) ? `<button class="btn small" data-flow="${esc(m.id)}">${esc(tr('Flow from here'))}</button>` : ''}</div>`;
   return h;
 }
 function moduleInspector(id) {
@@ -1103,7 +1105,7 @@ function moduleInspector(id) {
   const types = S.model.types.filter(t => t.module === id);
   const changed = types.filter(t => t.status);
   const dependents = S.model.modules.filter(m => (m.deps || []).includes(id));
-  let h = `<div class="ins-head"><span class="ki module">M</span><h2>${esc(mod.name)}</h2></div>`;
+  let h = `<div class="ins-head"><span class="ki module">M</span><h2>${esc(mod.name)}</h2></div>${sayButton()}`;
   h += `<div class="ins-loc">${esc(mod.manifest || mod.path || tr('(root of the repository)'))}</div>`;
   h += `<div class="chips"><span class="chip">${esc(mod.kind)}</span>${(mod.langs || []).map(l => `<span class="chip">${esc(l)}</span>`).join('')}${mod.test ? `<span class="chip">${esc(tr('tests'))}</span>` : ''}<span class="chip">${count(types.length, 'type')}</span></div>`;
   if ((mod.deps || []).length) h += sec(tr('Uses'), mod.deps.map(d => `<span class="chip link" data-module="${esc(d)}">${esc((ix.modules.get(d) || {}).name || d)}</span>`).join(''));
@@ -1134,9 +1136,10 @@ function wireInspector() {
     const act = t.closest('[data-act]');
     if (!act) return;
     const a = act.dataset.act, type = S.ix.types.get(S.sel.type);
+    if (a === 'say') { const of = act.dataset.of; if (of && S.sel.member !== of) { S.sel.member = of; applySelection(); renderAsk(); } planOk().then(ok => ok && Here.ask()); return; }
     if (a === 'expand-all' && type) { (S.ix.typeMembers.get(type.id) || []).forEach(m => S.expanded.add(m.id)); renderInspector(); }
     if (a === 'collapse-all' && type) { (S.ix.typeMembers.get(type.id) || []).forEach(m => S.expanded.delete(m.id)); renderInspector(); }
-    if (a === 'type-source' && type) { const k = 'src:' + type.id; if (S.expanded.has(k)) S.expanded.delete(k); else S.expanded.add(k); const top = ins.scrollTop; renderInspector(); ins.scrollTop = top; }
+    if (a === 'type-source' && type) { const k = 'src:' + type.id; if (S.expanded.has(k)) S.expanded.delete(k); else S.expanded.add(k); const port = $('#rightIn'), top = port.scrollTop; renderInspector(); port.scrollTop = top; }
     if (a === 'type-flow' && type) openFlow((S.ix.typeMembers.get(type.id) || []).filter(m => m.calls && m.calls.length).slice(0, 12).map(m => m.id));
     if (a === 'center' && type) { setView('map'); ensureVisible(type.id).then(() => centerOn(type.id)); }
     if (a === 'toggle-module') toggleModule(act.dataset.id);
@@ -2129,7 +2132,7 @@ function markPicks() {
   for (const [id, r] of S.dom.rows) r.classList.toggle('picked', Pick.items.has('m:' + id));
   for (const e of S.dom.edges) e.el.classList.toggle('picked', Pick.items.has('e:' + e.s + '>' + e.t));
 }
-function buildPack(question, items) {
+function buildPack(question, items, most = 30000) {
   const ix = S.ix, NL = String.fromCharCode(10);
   const nm = id => { const m = ix.members.get(id); return m ? `${nameT2(m.t)}.${m.name}` : id; };
   const types = new Set(), code = new Map(), why = new Map(), links = [], around = new Map();
@@ -2230,7 +2233,7 @@ function buildPack(question, items) {
   }
   if (links.length) head.push('// How they connect:', ...links.slice(0, 30));
   if (around.size) head.push('// What is around them (shown only by signature):', ...[...around.values()]);
-  const MAX = 30000, blocks = [], byFile = new Map();
+  const MAX = most, blocks = [], byFile = new Map();
   let total = head.join(NL).length;
   [...code.values()].sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line).forEach(m => { if (!byFile.has(m.file)) byFile.set(m.file, []); byFile.get(m.file).push(m); });
   const skipped = [];
@@ -2261,13 +2264,33 @@ function renderAsk() {
   $('#askQ').placeholder = !Board.embed && ['change', 'none'].includes(now.kind) ? Scenes.example() : tr({ change: 'Ask about the whole change', none: 'Ask about this project' }[now.kind] || 'Ask about the place you picked');
   $('#askQ').setAttribute('aria-label', $('#askQ').placeholder);
   $('#askDraw').textContent = tr(Board.state.run ? 'Stop drawing' : 'Draw on the map'); $('#askDraw').hidden = !SERVER;
-  $('#askSend span').textContent = tr(SERVER ? 'Explain in Lector' : 'Copy for Lector');
+  $('#askLector').hidden = !SERVER; $('#askSend span').textContent = tr(SERVER ? 'Explain' : 'Copy for Lector');
 }
 const pickedIds = () => { const now = subject(); return ['change', 'none'].includes(now.kind) ? [] : [...now.items.values()].flatMap(p => (p.kind === 'e' ? [p.s, p.t] : [p.id])); };
-async function drawAnswer() {
+async function planOk() {
+  if (Sets.cfg && !planReady(provider())) { await refreshCfg(); if (!planReady(provider())) { openSets(tr('Connect {0} first, then ask again.', provider() === 'cursor' ? 'Cursor' : 'Claude')); return false; } }
+  return true;
+}
+/* the answer to the field: here, in one look. A question for the whole matter draws on the map, one for a story goes to Lector */
+async function answerHere() {
+  if (!SERVER) { sendPack(); return; }
+  const q = $('#askQ').value.trim(); if (!await planOk()) return;
+  $('#askQ').value = ''; Here.ask(q);
+}
+function mountHere() {
+  Here.mount({ box: $('#say'), tr, said, subject: () => { const s = subject(), list = [...s.items.values()]; return { ...s, label: s.name || (list.length ? list.slice(0, 3).map(pickLabel).join(', ') + (list.length > 3 ? ' +' + (list.length - 3) : '') : S.model.meta.repo) }; },
+    ix: () => S.ix, state: () => ({ model: S.model, ix: S.ix }), scope: () => S.scope || {}, lang: () => Words.lang, provider, sets: () => Sets, ever: keepWish, tier: () => (Sets.quality === 'best' ? 'best' : 'standard'),
+    pack: (items, most) => buildPack('', items, most).replace(/^\/\/ Question:[^\n]*\n/, ''),
+    go: id => { if (S.ix.members.has(id)) selectMember(id, { center: S.view === 'map' }); else if (S.ix.types.has(id)) selectType(id, { center: S.view === 'map' }); },
+    copy: text => { if (navigator.clipboard) navigator.clipboard.writeText(text); toast(tr('Copied.'), '', 1500); },
+    help: () => { if (planReady(provider())) return null; const b = el('button', 'pill sm', esc(tr('Settings'))); b.type = 'button'; b.onclick = () => openSets(); return b; },
+    wide: (q, as) => { if (as === 'world') { $('#askQ').value = q; sendPack(); } else drawAnswer(q); },
+    shown: (yes, kind) => { const was = $('#right').hidden; if (yes) { Scenes.shut(); $('#right').hidden = false; $('#rightIn').scrollTop = 0; if (was && kind !== 'place' && S.view === 'map' && !Board.open && !Scenes.open) fitAll(); /* the column takes a part of the map's room */ } else if (!S.sel.type && !S.sel.module) $('#right').hidden = true; } });
+}
+async function drawAnswer(asked = '') {
   if (Board.state.run) { Board.cancel(); return; }
-  const now = subject(), q = $('#askQ').value.trim(), names = now.name || [...now.items.values()].slice(0, 3).map(pickLabel).join(', ');
-  if (Sets.cfg && !planReady(provider())) { await refreshCfg(); if (!planReady(provider())) { openSets(tr('Connect {0} first, then ask again.', provider() === 'cursor' ? 'Cursor' : 'Claude')); return; } }
+  const now = subject(), q = asked || $('#askQ').value.trim(), names = now.name || [...now.items.values()].slice(0, 3).map(pickLabel).join(', ');
+  if (!await planOk()) return;
   if (S.view !== 'map') setView('map');
   $('#askQ').value = '';
   Board.ask(q || (now.kind === 'change' ? tr('What does this change do, and how do its parts work together?') : now.kind === 'none' ? tr('What does this project do, and what are its main parts?') : tr('What does {0} do here, and what depends on it?', names)), { picks: pickedIds() });
@@ -2366,7 +2389,8 @@ function wireAsk() {
     if (c.dataset.k) { Pick.items.delete(c.dataset.k); markPicks(); renderAsk(); } else clearSelection();
     $('#askQ').focus();
   });
-  $('#ask').addEventListener('submit', ev => { ev.preventDefault(); Scenes.shut(); sendPack(); });
+  $('#ask').addEventListener('submit', ev => { ev.preventDefault(); Scenes.shut(); answerHere(); });
+  $('#askLector').addEventListener('click', () => { Scenes.shut(); sendPack(); });
   $('#askDraw').addEventListener('click', () => { Scenes.shut(); drawAnswer(); });
   $('#askMic').hidden = !SpeechRec();
   $('#askMic').addEventListener('click', () => listen($('#askQ'), $('#askMic'), { onFinal: () => $('#askQ').focus() }));
@@ -2458,6 +2482,7 @@ async function loadScope(params, { keepView = false, quiet = false } = {}) {
   }
 }
 function setModel(model, keepView = false) {
+  if (!keepView) Here.hide();
   const prevSel = S.sel;
   S.model = model;
   S.ix = buildIndex(model);
@@ -2533,7 +2558,7 @@ function renderView() {
       + toggle('impact', O.impact, 'Mark what the change affects', 'Unchanged code that uses something that changed') + toggle('small', O.small, 'Small data types') + '<hr>'
       + `<div class="row"><span><b>${esc(tr('Direction'))}</b></span>${segment('dir', 'Direction', [['RIGHT', 'To the right'], ['DOWN', 'Down']], O.dir)}</div>
       <div class="row acts"><button type="button" class="pill sm" data-act="open-mods">${esc(tr('Open all modules'))}</button><button type="button" class="pill sm" data-act="close-mods">${esc(tr('Close all'))}</button></div>
-      <p class="keys">${esc(tr('Keys'))}: <kbd>/</kbd> ${esc(tr('search'))}, <kbd>F</kbd> ${esc(tr('fit'))}, <kbd>C</kbd> ${esc(tr('change or reading'))}, <kbd>N</kbd> ${esc(tr('notes'))}, <kbd>A</kbd> ${esc(tr('ask'))}, <kbd>Esc</kbd> ${esc(tr('close'))}</p>`;
+      <p class="keys">${esc(tr('Keys'))}: <kbd>/</kbd> ${esc(tr('search'))}, <kbd>F</kbd> ${esc(tr('fit'))}, <kbd>C</kbd> ${esc(tr('change or reading'))}, <kbd>N</kbd> ${esc(tr('notes'))}, <kbd>A</kbd> ${esc(tr('ask'))}, ${SERVER ? `<kbd>E</kbd> ${esc(tr('explain'))}, ` : ''}<kbd>Esc</kbd> ${esc(tr('close'))}</p>`;
   } else {
     const now = viewName(), has = !!(S.ix && S.ix.hasChanges);
     const view = (v, name, sub, off) => `<label class="opt${off ? ' off' : ''}"><input type="radio" name="optView" value="${v}"${now === v ? ' checked' : ''}${off ? ' disabled' : ''}><span><b>${esc(tr(name))}</b><small>${esc(tr(sub))}</small></span></label>`;
@@ -2593,7 +2618,7 @@ function wire() {
   document.addEventListener('pointerdown', ev => { const k = popped(); if (k && !ev.target.closest(POPS[k].join(','))) popup(null); });
   $('#openSets').addEventListener('click', () => openSets());
   $('#toLector').addEventListener('click', () => openLector());
-  $('#closeInspector').addEventListener('click', clearSelection);
+  $('#closeInspector').addEventListener('click', () => { Here.hide(); clearSelection(); });
   $('#viewMap').addEventListener('click', () => setView('map'));
   $('#viewFlow').addEventListener('click', () => setView('flow'));
   $('#viewIdeas').addEventListener('click', () => setView('ideas'));
@@ -2606,6 +2631,7 @@ function wire() {
   document.addEventListener('keydown', ev => {
     if ($('#sets').open) return;
     if (ev.key === 'Escape' && (popup(null) || $('#left').classList.contains('open'))) { openRail(false); ev.preventDefault(); return; }
+    if (ev.key === 'Escape' && Here.open) { ev.preventDefault(); Here.shut(); return; }
     if (ev.target.matches('input, select, textarea') || ev.ctrlKey || ev.metaKey || ev.altKey || Board.key(ev) || S.view === 'map' && Scenes.key(ev)) return;
     if (S.view === 'map' && !Board.embed && !Board.open && Levels.key(ev)) { ev.preventDefault(); return; }
     if (ev.key === 'm' || ev.key === 'M') { setView(S.view === 'ideas' ? 'map' : 'ideas'); return; }
@@ -2615,6 +2641,7 @@ function wire() {
     else if (ev.key === 'c' || ev.key === 'C') { if (S.ix && S.ix.hasChanges) chooseView(viewName() === 'change' ? 'read' : 'change'); }
     else if (ev.key === 'n' || ev.key === 'N') toggleNotes();
     else if (ev.key === 'a' || ev.key === 'A') { ev.preventDefault(); $('#askQ').focus(); }
+    else if ((ev.key === 'e' || ev.key === 'E') && SERVER && !Board.embed) { ev.preventDefault(); planOk().then(ok => ok && Here.ask()); }
     else if (ev.key === 'p' || ev.key === 'P') { if (Play.on) stopPlay(); else startPlay(); }
     else if (ev.key === 'ArrowRight' && N.story) { ev.preventDefault(); N.story.querySelector('.next').click(); }
     else if (ev.key === 'ArrowLeft' && N.story) { ev.preventDefault(); N.story.querySelector('.prev').click(); }
@@ -2633,7 +2660,7 @@ async function relang() {
   syncScopeInputs(); showWhen(); renderProjects();
   if ($('#sets').open) renderSets();
   if (!S.model) return;
-  scopeStatic(); renderChanges(); renderCode(); renderAsk();
+  Here.drop(); scopeStatic(); renderChanges(); renderCode(); renderAsk();
   if (popped() === 'view') renderView();
   if (!$('#right').hidden) renderInspector();
   await layoutMap();
@@ -2642,7 +2669,7 @@ async function relang() {
 
 // ---------------------------------------------------------------------------------------------------------
 // settings: the ones both apps share lie in one file on this computer, so what is chosen here holds in Lector too
-const Sets = { plan: 'talk', quality: 'auto', cfg: null };
+const Sets = { plan: 'talk', quality: 'auto', memo: 'auto', wish: '', toolsOff: [], cfg: null };
 const LOOKS = [['kolaz', 'Collage'], ['grafit', 'Night'], ['current', 'AR glasses']];
 const PLANS = { talk: 'Claude explains the map. If only Cursor is connected, Cursor does.', claude: 'Claude explains everything.', cursor: 'Cursor explains everything.' };
 const QUALITY = { fast: 'Drawings come sooner and are simpler.', auto: 'The model fits the question: a stronger one draws the map, a quick one answers short questions in Lector.', best: 'The strongest model every time. It takes longer.' };
@@ -2651,6 +2678,7 @@ const provider = () => (Sets.plan !== 'talk' ? Sets.plan : !planReady('claude') 
 async function useSets(got) {
   if (['talk', 'claude', 'cursor'].includes(got.plan)) Sets.plan = got.plan;
   if (['fast', 'auto', 'best'].includes(got.quality)) Sets.quality = got.quality;
+  for (const k of ['memo', 'wish', 'toolsOff']) if (k in got) Sets[k] = got[k];
   if (got.look && got.look !== lookNow()) await chooseLook(got.look);
   if (got.lang && got.lang !== Words.lang) await Board.setLang(got.lang);
   if ($('#sets').open) renderSets();
@@ -2667,6 +2695,11 @@ async function putSet(key, value) {
     if (!r.ok) throw new Error((await r.json()).error || r.statusText);
   } catch (err) { setsNote(tr('The setting could not be saved: {0}', err.message)); }
 }
+/* "from now on always ..." in a question: kept for both apps, and one click takes it back */
+function keepWish(q) {
+  const was = Sets.wish, now = Shot.ever(was, q); if (!now) return null;
+  const undo = () => putSet('wish', was); putSet('wish', now); toast(tr('Noted, from now on I explain like this.'), '', 9000, null, { text: tr('Undo'), run: undo }); return undo;
+}
 const setsNote = text => { Sets.note = text; if ($('#sets').open) renderSets(); };
 function openSets(note = '') { Sets.note = note; renderSets(); if (!$('#sets').open) $('#sets').showModal(); openRail(false); if (SERVER) refreshCfg(); }
 function renderSets() {
@@ -2680,6 +2713,7 @@ function renderSets() {
     ${row('Look', '', segment('look', 'Look', looks, lookNow()))}
     ${SERVER ? row('Whose plan', tr(PLANS[Sets.plan]), segment('plan', 'Whose plan', [['talk', 'Same as the conversation'], ['claude', 'Claude'], ['cursor', 'Cursor']], Sets.plan))
       + row('Quality', provider() === 'cursor' ? tr('Cursor answers with its own model: {0}.', ((Sets.cfg && Sets.cfg.providers && Sets.cfg.providers.cursor) || {}).label || 'Cursor') : tr(QUALITY[Sets.quality]), segment('quality', 'Quality', [['fast', 'Faster'], ['auto', 'Choose for me'], ['best', 'More precise']], Sets.quality))
+      + row('Always keep in mind', '', `<input class="line" id="setWish" data-act="wish" maxlength="600" value="${esc(Sets.wish)}" placeholder="${esc(tr('e.g. Examples in Python'))}" aria-label="${esc(tr('Always keep in mind'))}">`)
       + row('Accounts', '', `<div class="accs">${account('claude')}${account('cursor')}</div>`) + signBox(typed)
       + (Fresh.state() ? row('Version', Fresh.text(), Fresh.button() ? `<button type="button" class="pill sm k" data-act="fresh">${esc(Fresh.button())}</button>` : '') : '')
       + `<footer><p>${esc(tr('These settings are shared with Lector.'))}</p><button type="button" class="pill sm" data-act="lector">${esc(tr('All settings in Lector'))}</button></footer>` : ''}`;
@@ -2703,6 +2737,7 @@ function wireSets() {
     else if (act === 'sign') startSignIn(p);
     else if (act === 'fresh') Fresh.act();
   });
+  box.addEventListener('change', ev => { if (ev.target.id === 'setWish') putSet('wish', ev.target.value.trim()); });
   box.addEventListener('submit', ev => { ev.preventDefault(); const code = $('#signCode').value.trim(); if (code) { postJson('api/login', { provider: Sign.on, code }).catch(err => setsNote(err.message)); $('#signCode').value = ''; } });
 }
 const postJson = (path, body) => fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.error || r.statusText); return d; });
@@ -2789,7 +2824,7 @@ function mountLevels() {
     },
     run: (ms, each) => new Promise(done => { const t0 = performance.now(), step = now => { const p = clamp((now - t0) / ms, 0, 1); each(p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2); if (p < 1) requestAnimationFrame(step); else done(); }; requestAnimationFrame(step); }) });
   Scenes.mount({ ...shared, server: !!SERVER, icon, toast, said, scope: () => S.scope || {}, go: goTo, rect: targetRect, setView, selectType, selectMember, speak: (text, run) => { Play.run = run; return speak(text, Words.lang, run); }, hush: () => { if (window.speechSynthesis) speechSynthesis.cancel(); },
-    pickedIds, subject, sendPack, ask: () => $('#askQ'), popup, frame: cardPart, relayout: () => { S.anchor = null; return layoutMap(); }, placeholder: renderAsk });
+    pickedIds, subject, sendPack, answer: answerHere, ask: () => $('#askQ'), popup, frame: cardPart, relayout: () => { S.anchor = null; return layoutMap(); }, placeholder: renderAsk });
 }
 // which project the map shows: one opened before, one that lies beside this one, or any folder of this computer.
 // Every project has its own address, so choosing one goes to another page and never changes the map under an open tab
@@ -2801,6 +2836,7 @@ function renderProjects() {
   box.value = projects.here; box.title = projects.here;
   $('#projectPath').hidden = true;
   $('#projectFirst').setAttribute('aria-checked', String(projects.isDefault));
+  $('#projectFirst').parentNode.hidden = projects.projects.length + projects.beside.length < 2; // with one project there is nothing to put first
   $('#projectBar').hidden = false; $('#repoName').hidden = true;
 }
 async function openProject(folder) {
@@ -2830,7 +2866,7 @@ window.Archlens = { board: Board, ready, look: chooseLook, load: params => (same
 
 const scopeStatic = () => { if (!SERVER && S.model) $('#scopeStatic').textContent = tr('Saved {0}', String(S.model.meta.generatedAt).slice(0, 16)) + (S.model.meta.label ? ' · ' + said(S.model.meta.label) : ''); };
 async function start() {
-  mountBoard(); mountLevels();
+  mountBoard(); mountLevels(); mountHere();
   wire();
   if (window.ARCHLENS_MODEL) {
     if (collage()) await printFonts();

@@ -117,6 +117,7 @@ button.pl { padding: 9px 12px; font-size: 15px; } .tab-body > .pl, details > .pl
 #lensSlot .lc { height: 36px; border: 1.5px solid var(--edge); border-radius: 99px; padding: 0 14px; font-size: 14px; font-weight: 500; }
 #lensSlot .lc:hover { background: var(--tint); } #lensSlot .lc.on { background: var(--key); border-color: var(--key); color: var(--key-ink); } #lensSlot .lc { max-width: 300px; }
 #lensSlot .lc-l { gap: 8px; }
+@media (min-width: 901px) { #lensSlot .lc-l { flex-wrap: wrap; height: 36px; overflow: hidden; padding-right: 0; -webkit-mask-image: none; mask-image: none; } } /* as many suggestions as fit, and none cut in the middle of a word */
 .pop { position: absolute; right: 24px; top: calc(100% + 8px); width: min(330px, calc(100vw - 28px)); max-height: calc(100dvh - 100px); overflow: auto; padding: 12px 20px 14px; background: var(--paper); border: 1.5px solid var(--edge); border-radius: var(--round); box-shadow: 0 14px 34px #0003; }
 .pop h3 { margin: 0; font: var(--f-h3); } .pop-h { display: flex; align-items: center; gap: 8px; margin: 0 0 4px -8px; } .pop-h .ib { border-color: transparent; }
 .pop hr { border: 0; border-top: 1px solid var(--border); margin: 8px 0; }
@@ -264,7 +265,12 @@ svg.edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-even
 .note.finding { border-style: dashed; }
 
 /* inspector */
-#inspector { overflow: auto; padding: 14px 16px 40px; flex: 1; min-height: 0; }
+#rightIn { overflow: auto; flex: 1; min-height: 0; } #inspector { padding: 14px 16px 40px; } #inspector:empty { display: none; }
+/* the short answer above the details. shot.css is shared with Lector, here are its colours */
+#say { padding: 16px 16px 6px; } #say .sx { --ink: var(--text); --sheet: var(--paper); --field: var(--card); --mute: var(--muted); --red: var(--removed); --tr: var(--font); --tm: var(--mono); --td: var(--serif, var(--font)); --tc: var(--cas, var(--font)); --sx-line: var(--edge); --sx-round: var(--round); }
+.say-of { display: flex; align-items: center; min-height: 32px; margin: 0 48px 12px 0; } .say-go { padding: 0; border: 0; background: none; color: var(--text); font: 600 14px/1.4 var(--mono); text-align: left; overflow-wrap: anywhere; cursor: pointer; } .say-go:not(:disabled):hover { text-decoration: underline; text-underline-offset: 3px; } .say-go:disabled { cursor: default; opacity: 1; }
+#say [data-place] { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; } #say [data-place]:hover { text-decoration-style: solid; }
+.ins-say { display: flex; align-items: center; gap: 10px; margin: 12px 0 4px; } .ins-say kbd { font: 500 12px var(--mono); color: var(--muted); }
 .ins-head { display: flex; align-items: center; gap: 8px; padding-right: 30px; }
 .ins-head h2 { margin: 0; font-size: 18px; font-weight: 650; word-break: break-all; }
 .ins-loc { color: var(--muted); font: 11.5px var(--mono); margin: 4px 0 8px; word-break: break-all; }

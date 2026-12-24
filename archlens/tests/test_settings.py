@@ -32,6 +32,12 @@ def test_a_wrong_setting_changes_nothing(file):
     assert shared.load() == {"quality": "best"}
 
 
+def test_how_somebody_likes_things_explained_holds_in_both_apps(file):
+    assert shared.save({"wish": "  Przykłady\nw Pythonie. ", "memo": "places", "toolsOff": ["quad", "../x", 7]}) == {"wish": "Przykłady w Pythonie.", "memo": "places", "toolsOff": ["quad"]}
+    assert shared.save({"wish": "", "toolsOff": []}) == {"wish": "", "memo": "places", "toolsOff": []}
+    assert len(shared.save({"wish": "a" * 5000})["wish"]) == shared.WISH
+
+
 def test_a_broken_file_is_no_choice(file):
     file.parent.mkdir()
     file.write_text('{"lang": "pl"', encoding="utf-8")
@@ -56,7 +62,7 @@ def test_every_text_of_the_page_has_its_polish():
     known = words[words.index("const PL = {"):]
     known = known[:known.index("\n};")]
     text = r"'((?:[^'\\\n]|\\.)*)'"
-    asked = {t for name in ("app.js", "board.js") for t in re.findall(r"\btr\(" + text + r"\s*[,)]", page(name))}
+    asked = {t for name in ("app.js", "board.js", "here.js") for t in re.findall(r"\btr\(" + text + r"\s*[,)]", page(name))}
     asked |= {t.replace("'", "\\'") for t in re.findall(r'data-(?:t|tip|ph)="([^"{$]+)"', page("index.html"))}
     assert len(asked) > 120
     missing = [t for t in asked if f"'{t}': " not in known and f"{t}: " not in known]

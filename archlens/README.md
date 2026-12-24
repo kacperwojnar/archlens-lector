@@ -15,7 +15,7 @@ consumers that handle them, so you can see how a change travels through the syst
 | | |
 | --- | --- |
 | ![One step of the change explained on the map](../docs/images/archlens-explained-changes.jpg) | ![The inspector: a member's body, what it publishes and calls, who calls it](../docs/images/archlens-inspector.jpg) |
-| ![Flow from an endpoint through a message to its consumer](../docs/images/archlens-flow.jpg) | ![Three places picked on the map and a question about them](../docs/images/archlens-ask-lector.jpg) |
+| ![Flow from an endpoint through a message to its consumer](../docs/images/archlens-flow.jpg) | ![A picked type and its answer beside the map: what cancelling does, the states to click through, your move](../docs/images/archlens-answer.jpg) |
 
 ## Install
 
@@ -209,16 +209,17 @@ quote a conversation.
 
 ## Settings
 
-**Settings**, at the bottom left, has six things: the language, the look, whose plan answers, how carefully, the accounts and the version.
+**Settings**, at the bottom left, has seven things: the language, the look, whose plan answers, how carefully, what to always keep in mind, the accounts and the version.
 
 | setting | what it does |
 | --- | --- |
 | Whose plan | Claude (through the signed-in Claude Code) or Cursor (Grok 4.7, effort low, context 256k, or the nearest model that your Cursor CLI offers). *Same as the conversation* means Claude here, or Cursor when only Cursor is connected |
 | Quality | *Choose for me* and *More precise* draw with the stronger model, *Faster* with the standard one |
+| Always keep in mind | your own wishes for every explanation, for example "Examples in Python". "From now on always…" in a question lands here by itself |
 | Accounts | shows who is signed in; **Connect** installs the program if needed and opens its sign-in in the browser |
 | Version | which version runs; **Update** fetches a newer one and starts both apps again |
 
-The first four are shared with [Lector](../lector/): both apps keep them in `~/.archlens/settings.json` (or
+The first five are shared with [Lector](../lector/): both apps keep them in `~/.archlens/settings.json` (or
 `$ARCHLENS_SETTINGS`), so a change in one shows in the other. The page waits until the program itself says that you are
 signed in, and shows the address in case no browser opened. Signing in by hand (`agent login`, `claude auth login`) works
 too: the page notices it when you come back. A `CURSOR_API_KEY` or `ANTHROPIC_API_KEY` in the environment is used when there
@@ -287,7 +288,7 @@ browser's voice reads its note. `Esc` stops it.
 "kto komu wysyła wiadomości". While you type, a list shows what the question can mean here, each with its answer in one line.
 `Enter` shows the first one on the map, `↓` picks another. The scene then says which of your words it used, and
 **I meant something else** offers the other meanings. Endings, small slips and the usual Polish names of things in code do not matter. A word
-that is nowhere in this code is named, instead of being guessed. A question that starts with "why" goes to Lector.
+that is nowhere in this code is named, instead of being guessed. Then, and for a question that starts with "why", `Enter` gives an [answer beside the map](#the-answer-beside-the-map).
 
 The field also says what the question is about: the whole change, or the places in the chips beside it.
 Pick what you want explained, as many pieces as you like:
@@ -299,15 +300,33 @@ Pick what you want explained, as many pieces as you like:
 × on a chip takes that piece out, and `Esc` takes out all of them. Type the question, or press the microphone and say it
 ("explain this object and its connections"): it goes as soon as you stop speaking. Then choose where the answer goes:
 
+- **Explain** (`E`, or `Enter` when the map has nothing to show for it): the answer comes [beside the map](#the-answer-beside-the-map);
 - **Draw on the map** (`Shift+Enter`): an agent draws it here (see [Lenses and drawings](#lenses-and-drawings-any-level-of-abstraction-on-the-same-map));
-- **Explain in Lector** (`Enter` when the map has nothing to show for it): Lector explains it as a story you can keep asking about.
+- **the speech bubble**: Lector explains it as a story you can keep asking about.
 
-Leave the field empty for "explain these pieces and how they connect". The pack for Lector holds the code of what you
+Leave the field empty for "explain these pieces and how they connect".
+
+### The answer beside the map
+
+![What cancelling an invoice changes, answered beside the map](../docs/images/archlens-answer.jpg)
+
+One sentence, one thing to look at, and your move when something waits for you. The panel stays where the details are, and the map does not move.
+
+- `1` the point, `2` an example, `3` simpler, `4` show me, `5` why, `6` [remember](../lector/README.md#remember-a-passage-as-one-picture). `Esc` goes back to the map.
+- A name in the answer is a way to its place on the map.
+- **Mark** picks several things in the answer, to have them explained together.
+- It reads the size and the form from how you ask, [as in Lector](../lector/README.md#it-reads-what-you-want-from-how-you-ask), and uses the same 46 tools.
+- The model gets the code of what you picked, how the pieces connect and what the change did to them. In our runs the first sentence came after 3 to 5 seconds.
+- The same place with the same code gets the same answer at once, for as long as the page is open.
+
+### What Lector gets
+
+The pack for Lector holds the code of what you
 picked; for a connection, the members on both ends that make it (the calls, the publisher and the consumer, the base). It
 also holds how the picks connect, what the current change did to them, and the neighbours by signature. A whole card
 brings its changed members and the ones that touch your other picks, not every private helper.
 
-**Explain in Lector** saves the pack in `~/.archlens/outbox` (or `$ARCHLENS_OUTBOX`); if no Lector takes it, the pack is also
+The speech bubble saves the pack in `~/.archlens/outbox` (or `$ARCHLENS_OUTBOX`); if no Lector takes it, the pack is also
 copied:
 
 - **Lector on this computer** (`python lector/serve.py`): an open page takes the pack within a second and starts the
@@ -344,7 +363,7 @@ copied:
 - **Voice**: the microphone in the search and in the question field (Chrome or Edge). Say a name and it is joined
   into one word, so "worktree snapshot" finds `WorktreeSnapshot`.
 - **On a phone or a tablet** the list opens from ☰, and the panel covers the map.
-- Keys: `1` to `4` the level, `Backspace` one level up, `/` search, `F` fit, `C` change or reading, `N` notes on or off, `P` tell them, `M` ideas, `A` ask, `Esc` clear what is picked.
+- Keys: `1` to `4` the level, `Backspace` one level up, `/` search, `F` fit, `C` change or reading, `N` notes on or off, `P` tell them, `M` ideas, `A` ask, `E` explain what is picked, `1` to `6` in an open answer, `Esc` clear what is picked.
 
 ## The look
 

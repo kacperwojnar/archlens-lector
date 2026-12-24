@@ -6,7 +6,34 @@ This page says which findings that rests on, what each one became in the apps, a
 There are no points, no streaks and no quizzes in this. What pulls a person through an explanation is a question that is
 still open and the moment when it closes.
 
+## Short first: the answer in place
+
+Most of the time somebody needs one thing cleared up and wants to go back to work. So the first answer is small, stands under the words it is
+about, and is over after one look. Depth is one key away and never comes by itself.
+
+![The answer under the reply: one sentence, the three lines of code that matter, your move](images/lector-here.jpg)
+
+| finding | how sure | what it became |
+| --- | --- | --- |
+| Text and the thing it explains should stand together (g = 0.63, 58 comparisons, 2,426 people). Schroeder, Cenkci 2018, *Educational Psychology Review*, [doi](https://doi.org/10.1007/s10648-018-9435-9) | **Abstract** | the answer opens under the reply or the paragraph, in archlens beside the map, and over the card of a deck. No other page, no panel |
+| Worked examples help (g = 0.48). Barbieri and others 2023, *Educational Psychology Review*, [doi](https://doi.org/10.1007/s10648-023-09745-1) | **Abstract** | the example is written together with the first answer, so `2` shows it at once |
+| Good code examples in answers on Stack Overflow are short, about one concept. Nasehi and others 2012, *ICSM* | **Abstract** | 2 to 8 lines, and the code cuts what is longer |
+| Buttons that need no typed question were used and helped people finish more tasks, with no notable gain in time or understanding. Nam and others 2024, *ICSE*, 32 people, [arXiv 2307.08177](https://arxiv.org/abs/2307.08177) | **Abstract** | one press explains; example, simpler, show me, why and remember are single keys |
+| Small explanations anchored at the code were found useful and little distracting, compared with a chat beside it. Yan and others 2024, *CHI* (Ivie), [arXiv 2403.02491](https://arxiv.org/abs/2403.02491) | **Abstract** | the same: anchored and light |
+| People preferred an interface made for their question to a chat in more than 70% of cases. Chen and others 2025, [arXiv 2508.19227](https://arxiv.org/abs/2508.19227) | **Abstract**, a preference and not a measure of learning | 46 tools, of which each answer uses one |
+| What helps a beginner can slow an expert down, and the other way round. Tetzlaff and others 2025, *Learning and Instruction*, 5,924 people | **Abstract** | the words of the question decide the size. Nobody is walked through basics they did not ask for |
+| A long interruption is costly: programmers often needed 10 to 15 minutes before they edited again. Parnin, Rugaber 2011 | **Abstract** | one key goes back to work, and the answer stays there as one line |
+
+Two decisions rest on work about language models, not on people. A model that must be sure asks a question back, which costs a turn. So the answer comes at
+once and says in grey what was understood ([arXiv 2410.13788](https://arxiv.org/abs/2410.13788), **Abstract**). And models write too much, more so when they are unsure
+([arXiv 2411.07858](https://arxiv.org/abs/2411.07858), **Abstract**), so the lengths are cut by the code and not only asked for.
+
+**Mixed evidence:** stepping through code with its values. Studies disagree on whether it helps more than reading or than test cases, so it is one tool among many and only
+offered when the values explain something.
+
 ## The way one explanation goes
+
+This is the longer form, for the whole matter.
 
 ![The first page: the answer in one sentence, the open question, and who stands for what](images/lector-answer.jpg)
 
@@ -64,6 +91,21 @@ summary, so treat its number as a pointer, not as a fact we checked.
   the end shows them all in order. The next explanation in the same conversation returns to the same place while the
   matter is at home there. A place that has to be bent teaches the wrong rule, so then a new one is taken.
 - **The gap:** those people trained for weeks and built their own places. Nobody trains here, so the page does the placing.
+
+### One picture for a list
+
+![Seven edge cases as one scene at a shop checkout](images/lector-remember.jpg)
+
+- Pictures that stand for terms, joined in a scene, were recalled better than text: 65% more right after, 161% after a week and 208% after a month, in a randomized
+  trial with medical students. Yang and others 2014, *Advances in Medical Education and Practice*, [doi](https://doi.org/10.2147/AMEP.S61875). **Abstract.** The authors include founders of the
+  company that sells these pictures, so we take the direction and not the numbers.
+- Pictures given to people worked about as well as those they made up, in studies of foreign words. **Abstract.**
+- First letters help mainly to keep the **order** of things that one already knows, and less with what they are. *Frontiers in Psychology* 2019,
+  [PMC6851171](https://pmc.ncbi.nlm.nih.gov/articles/PMC6851171/). **Abstract.**
+- **In the apps:** **Remember** turns a passage into one scene in which each figure does what its item means. The names can be covered, because trying to recall is what makes it stay.
+  A word of first letters is one of five ways and not the first one, and it is shown only when the letters really spell it.
+- **The gap:** we found no study of exactly this, one made-up scene for a passage somebody has just read. A false picture would be worse than none, so the prompt forbids melting two items into one, the code counts them, and the real
+  names stand under every figure.
 
 ### Story and cause
 
@@ -152,6 +194,8 @@ world is remembered longer, as the studies above suggest, has not been tested.
 
 | part | place |
 | --- | --- |
+| what somebody wants, from their words | [`aim.js`](../archlens/archlens/web/aim.js) |
+| the short answer, its tools and their limits | [`shot.js`](../archlens/archlens/web/shot.js), [`kit.js`](../archlens/archlens/web/kit.js); in Lector [`near.js`](../lector/deck/near.js), beside the map [`here.js`](../archlens/archlens/web/here.js) |
 | the shared rules for the model | `CRAFT` in [`lector/index.html`](../lector/index.html); the same rules in [`artist.py`](../archlens/archlens/artist.py) for drawings |
 | how an explanation is told | [`prompt.js`](../lector/deck/prompt.js): `WAY_RULES` are the ways to explain, `DK_ANGLES` what a card is for, `dkForms` what may stand on it; [`engine.js`](../lector/deck/engine.js) checks what comes back, [`forms.js`](../lector/deck/forms.js) and [`stage.js`](../archlens/archlens/web/stage.js) draw it |
 | what the code checks in an answer | `woGrow` in Lector; `_turn` in [`drawings.py`](../archlens/archlens/drawings.py) |

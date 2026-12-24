@@ -106,6 +106,20 @@ def day(asked: str) -> str:
         {"next": ["Gdzie trzymać numery zwrotów?"]})
 
 
+HEAD = {"got": "dlaczego powtórka nie zwraca już pieniędzy", "h": "Bramka pamięta numer, więc drugi zwrot nie wychodzi.", "say": "Numer trafia do `self.done` przed wysłaniem. Po restarcie ta pamięć znika. Tego zdania nikt nie powinien zobaczyć."}
+SMALL = {"tool": "io", "f": "refund", "rows": [{"in": "1042", "out": "zwrot wysłany", "k": "good", "t": "pierwszy raz"}, {"in": "1042", "out": "nic", "k": "", "t": "numer już znany"}]}
+SHOTS = {  # one answer in place: by the wish that stands in what is asked
+    "": lines(HEAD, {"tool": "path", "stops": [{"n": "sklep", "t": "prosi o zwrot"}, {"n": "PaymentGateway", "t": "zna już numer"}, {"n": "bank", "t": "nic nie dostaje"}], "at": 1, "k": "good", "t": "Tu powtórka się zatrzymuje."}, {"move": "Zdecyduj, gdzie trzymać numery po restarcie.", "next": ["Co po restarcie?", "Kto czyści numery?"]}, {"ex": {"h": "Ten sam numer drugi raz nic nie wysyła.", "tool": SMALL}}),
+    "AN EXAMPLE": lines({"got": "prosty przykład", "h": "Zwrot 1042 przychodzi dwa razy, a wychodzi raz.", "say": ""}, SMALL, {"move": "", "next": ["A dwa serwery?"]}),
+    "it SIMPLER": lines({"got": "", "h": "Kto raz oddał pieniądze, ten zapisuje to i nie oddaje drugi raz.", "say": ""}, {"tool": "pair", "task": "klient prosi dwa razy", "sides": [{"n": "bez zapisu", "text": "oddaj 77 zł\noddaj 77 zł", "end": "oddane dwa razy", "k": "bad"}, {"n": "z zapisem", "text": "oddaj 77 zł\njuż oddane", "end": "oddane raz", "k": "good"}]}, {"move": "", "next": []}),
+    "TO SEE IT": lines({"got": "", "h": "Tu widać, gdzie powtórka się zatrzymuje.", "say": ""}, {"tool": "nothing-like-that"}, {"move": "", "next": []}),
+    "to KEEP IT IN THE HEAD": lines({"got": "zapamiętać trzy miejsca na numer", "h": "Numer zwrotu może leżeć w trzech miejscach.", "say": ""}, {"tool": "memo", "by": "word", "word": "KOT", "place": "szatnia w teatrze", "hook": "Kto odda numerek, ten nie dostanie drugiego płaszcza.", "items": [
+        {"n": "pamięć procesu", "f": "jar", "x": "tiny", "t": "karteczka w kieszeni szatniarza"}, {"n": "baza", "f": "drum", "x": "", "t": "gruby zeszyt na ladzie"}, {"n": "bramka płatności", "f": "door", "x": "two", "t": "drugie drzwi z własną listą"}]}, {"move": "", "next": []}),
+    "THE REASON": lines({"got": "", "h": "Sieć zawiodła po wysłaniu, więc sklep spytał drugi raz.", "say": ""}, {"tool": "chain", "items": [{"t": "Bank oddał pieniądze", "by": ""}, {"t": "odpowiedź nie doszła", "by": "but"}, {"t": "sklep pyta jeszcze raz", "by": "so"}], "cut": 2}, {"move": "", "next": []}),
+}
+AGAIN = lines({"tool": "path", "stops": [{"n": "sklep", "t": "prosi"}, {"n": "bramka", "t": "zna numer"}, {"n": "bank", "t": "cisza"}], "at": 1, "k": "good", "t": "Dalej nic nie idzie."})
+
+
 def main() -> None:
     args = sys.argv[1:]
     if args[:2] == ["auth", "status"]:
@@ -116,7 +130,9 @@ def main() -> None:
     if hasattr(sys.stdin, "reconfigure"):
         sys.stdin.reconfigure(encoding="utf-8")
     asked = sys.stdin.read()
-    if "<<<DAY" in asked:
+    if "SHOT\nSomebody works with a coding agent" in asked:
+        text = AGAIN if "Write ONLY the line of the tool again" in asked else next((t for sign, t in SHOTS.items() if sign and f"want {sign}" in asked), SHOTS[""])
+    elif "<<<DAY" in asked:
         text = day(asked)
     elif "what it does not say" in asked:
         text = each(asked)

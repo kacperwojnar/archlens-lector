@@ -116,6 +116,7 @@ def test_captions_cover_nothing(apps, visit, size):
 
 def test_the_captions_can_be_larger(apps, visit):
     page = visit(apps.lector + "/#settings")
+    page.locator(".st-row", has_text="Tempo i napisy").get_by_role("button", name="Szczegóły").click()  # seldom touched, so it stands folded
     page.get_by_role("group", name="Wielkość napisów").get_by_text("Większe").click()
     assert page.evaluate("getComputedStyle(document.getElementById('cap')).getPropertyValue('--capk')") == "1.25"
     page.reload()
