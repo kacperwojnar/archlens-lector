@@ -25,7 +25,7 @@ function parts() {
   const S = H.S, by = new Map(), types = S.model.types.filter(t => S.ix.modules.has(t.module) && (S.opts.tests || !isTest(t) || t.status));
   for (const t of types) { if (!by.has(t.module)) by.set(t.module, []); by.get(t.module).push(t); }
   const mods = S.model.modules.filter(m => by.has(m.id));
-  if (mods.length === 1) { const got = folders(mods[0], types); return got.length < 2 || got.length > 24 || types.length < 7 ? [] : got; }
+  if (mods.length === 1) { const got = folders(mods[0], types); return got.length < 2 || types.length < 7 ? [] : few(got); }
   if (mods.length <= 24) return mods.flatMap(m => {
     // a module that is most of the project says nothing as one poster: its folders do
     const own = by.get(m.id), got = own.length >= 40 && own.length > types.length * .45 ? folders(m, own) : [];
@@ -42,6 +42,12 @@ function parts() {
       return keep.map(([key, list]) => ({ id: list.length === 1 ? list[0].id : 'u:' + key, name: list.length === 1 ? list[0].name : key.split('/').pop(), sub: list.length === 1 ? list[0].path || '' : key, kind: 'folder', types: list.flatMap(m => by.get(m.id)), modules: list.map(m => m.id) }));
     }
   }
+}
+/* more than two dozen posters are a wall, so the smallest folders share one */
+function few(list) {
+  if (list.length <= 24) return list;
+  const by = [...list].sort((a, b) => b.types.length - a.types.length), rest = by.slice(23), [r] = rest;
+  return [...by.slice(0, 23), { ...r, id: r.home ? 'g:' + r.home + ':…' : 'u:…', name: tr('the rest'), sub: '', types: rest.flatMap(u => u.types), test: rest.every(u => u.test) }];
 }
 function folders(mod, types) {
   const groups = new Map(); for (const t of types) { const k = H.groupKey(t); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(t); }
@@ -135,14 +141,14 @@ function seats(units, edges) {
   place(); return at;
 }
 /* the way from one box to another as one curve; ends spread along the side, so ten arrows do not share one point */
-function route(a, b, sa = 0, sb = 0) {
+function route(a, b, sa = 0, sb = 0, gap = 0) {
   const ax = a.x + a.w / 2, bx = b.x + b.w / 2, ay = a.y + a.h / 2, by = b.y + b.h / 2, side = Math.abs(bx - ax) - (a.w + b.w) / 2 > 8 || Math.abs(bx - ax) / (a.w + b.w) > Math.abs(by - ay) / (a.h + b.h) * .9;
   let p;
   if (side) {
-    const d = bx >= ax ? 1 : -1, x0 = ax + d * a.w / 2, x1 = bx - d * b.w / 2, c = Math.max(28, Math.abs(x1 - x0) * .45), y0 = clamp(ay + sa, a.y + 4, a.y + a.h - 4), y1 = clamp(by + sb, b.y + 4, b.y + b.h - 4);
+    const d = bx >= ax ? 1 : -1, x0 = ax + d * a.w / 2, x1 = bx - d * (b.w / 2 + gap), c = Math.max(28, Math.abs(x1 - x0) * .45), y0 = clamp(ay + sa, a.y + 4, a.y + a.h - 4), y1 = clamp(by + sb, b.y + 4, b.y + b.h - 4);
     p = [x0, y0, x0 + d * c, y0, x1 - d * c, y1, x1, y1];
   } else {
-    const d = by >= ay ? 1 : -1, y0 = ay + d * a.h / 2, y1 = by - d * b.h / 2, c = Math.max(24, Math.abs(y1 - y0) * .45), x0 = clamp(ax + sa, a.x + 6, a.x + a.w - 6), x1 = clamp(bx + sb, b.x + 6, b.x + b.w - 6);
+    const d = by >= ay ? 1 : -1, y0 = ay + d * a.h / 2, y1 = by - d * (b.h / 2 + gap), c = Math.max(24, Math.abs(y1 - y0) * .45), x0 = clamp(ax + sa, a.x + 6, a.x + a.w - 6), x1 = clamp(bx + sb, b.x + 6, b.x + b.w - 6);
     p = [x0, y0, x0, y0 + d * c, x1, y1 - d * c, x1, y1];
   }
   return { p, d: `M${p[0]} ${p[1]}C${p[2]} ${p[3]} ${p[4]} ${p[5]} ${p[6]} ${p[7]}`, side };
@@ -157,21 +163,29 @@ function spread() {
   }
   for (const [k, list] of sides) { const room = /[lr]$/.test(k) ? H0 * .6 : W * .6, gap = Math.min(46, room / Math.max(1, list.length)); list.sort((x, y) => x.key - y.key || (x.end < y.end ? -1 : 1)).forEach((x, i) => { x.e[x.end] = (i - (list.length - 1) / 2) * gap; }); }
 }
+/* a net of many parts would be a ball of wool: every part keeps its strongest link, and then come the strongest of all */
+function strongest(loud) {
+  const most = Math.round(L.units.length * 1.4); if (L.edges.length <= Math.max(26, L.units.length * 1.8)) return new Set(L.edges);
+  const main = new Set(L.edges.filter(e => e.changed)), met = new Set();
+  for (const e of loud) if (!met.has(e.s) || !met.has(e.t)) { main.add(e); met.add(e.s).add(e.t); }
+  for (const e of loud) { if (main.size >= most) break; main.add(e); }
+  return main;
+}
 function draw() {
   const S = H.S, box = L.el.sys, print = H.collage(), still = H.still(), P = window.Press || (typeof Press !== 'undefined' ? Press : null);
-  box.innerHTML = ''; L.cards.clear(); spread();
+  box.innerHTML = ''; box.style.width = L.size.w + 'px'; box.style.height = L.size.h + 'px'; L.cards.clear(); spread();
   const ways = svg('svg', { class: 'edges sys-ways', width: L.size.w + 200, height: L.size.h + 200 }), over = svg('svg', { class: 'edges sys-riders' });
   ways.innerHTML = `<defs><marker id="sys-tip" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 .6L10 5L0 9.4z" fill="var(--sys-line)"/></marker></defs>`;
   let labels = '', riders = '', n = 0;
-  const loud = L.edges.filter(e => e.calls || e.msg.size || e.req.size).sort((a, b) => b.msg.size * 6 + b.req.size * 5 + b.n - (a.msg.size * 6 + a.req.size * 5 + a.n)), thin = loud.length > 26;
+  const loud = L.edges.filter(e => e.calls || e.msg.size || e.req.size).sort((a, b) => b.msg.size * 6 + b.req.size * 5 + b.n - (a.msg.size * 6 + a.req.size * 5 + a.n)), thin = loud.length > 26, main = strongest(loud);
   for (const e of L.edges) {
-    const r = route(L.box.get(e.s), L.box.get(e.t), e.sa || 0, e.sb || 0), kind = e.msg.size ? 'message' : e.req.size ? 'request' : 'call';
-    const g = svg('g', { class: `way ${kind}${e.changed ? ' changed' : ''}`, 'data-s': e.s, 'data-t': e.t });
+    const r = route(L.box.get(e.s), L.box.get(e.t), e.sa || 0, e.sb || 0, print ? 9 : 2), kind = e.msg.size ? 'message' : e.req.size ? 'request' : 'call';
+    const g = svg('g', { class: `way ${kind}${e.changed ? ' changed' : ''}${main.has(e) ? '' : ' faint'}`, 'data-s': e.s, 'data-t': e.t });
     g.innerHTML = `${kind === 'message' ? `<path class="band" d="${r.d}"/>` : ''}<path class="line" d="${r.d}" style="stroke-width:${(1.3 + Math.min(3.2, Math.log2(1 + e.n) * .42)).toFixed(2)}" marker-end="url(#sys-tip)"/><title>${H.esc(wayText(e))}</title>`;
     ways.appendChild(g);
     const m = at(r.p, .5), names = [...e.msg].filter(Boolean), text = names.length ? H.short(names[0], 26) + (names.length > 1 ? ` +${names.length - 1}` : '') : e.req.size ? count(e.req.size, 'request') : '';
     if (text) labels += `<div class="sys-label" data-s="${H.esc(e.s)}" data-t="${H.esc(e.t)}" style="left:${m.x}px;top:${m.y}px" title="${H.esc(wayText(e))}">${H.esc(text)}</div>`;
-    if (!still && n < 14 && loud.indexOf(e) < 14 && P) {
+    if (!still && n < 14 && main.has(e) && loud.indexOf(e) < 40 && P) {
       const s = (3.8 + n % 5 * .6).toFixed(1), begin = `-${(n * 1.37 % 4).toFixed(2)}s`, move = `<animateMotion dur="${s}s" begin="${begin}" repeatCount="indefinite" calcMode="spline" keyTimes="0;1" keySplines=".45 0 .55 1" path="${r.d}"/>`;
       riders += `<g data-s="${H.esc(e.s)}" data-t="${H.esc(e.t)}">${kind === 'call' ? '<circle r="4.2" class="bead"/>' : `<circle r="19" class="disc"/>${P.figure(kind === 'message' ? 'envelope' : 'ticket', 0, 0, 34, { color: kind === 'message' ? P.INK.yellow : P.INK.sky, res: 1.6 })}`}${move}</g>`;
       n++;
@@ -206,6 +220,7 @@ function draw() {
     box.append(c); L.cards.set(u.id, c);
   }
   box.insertAdjacentHTML('beforeend', labels); box.append(over); box.classList.toggle('dense', thin);
+  if (main.size < L.edges.length) box.insertAdjacentHTML('beforeend', `<p class="sys-note" style="top:${L.size.h + 24}px;width:${L.size.w}px">${H.esc(tr('Only the strongest links are drawn. Point at a part to see all of its links.'))}</p>`);
 }
 function wayText(e) {
   const out = [], names = [...e.msg].filter(Boolean);
@@ -225,6 +240,8 @@ function near(id) {
   // pointing at a poster shows what it talks to
   const box = L.el.sys, mates = new Set([id]); if (id) for (const e of L.edges) { if (e.s === id) mates.add(e.t); if (e.t === id) mates.add(e.s); }
   if (box.classList.contains('staged')) return;
+  const u = L.byId.get(id), b = L.box.get(id); box.querySelectorAll('.sys-say').forEach(e => e.remove());
+  if (u && u.say && L.tf.k < SMALL) box.insertAdjacentHTML('beforeend', `<p class="sys-say" style="left:${b.x + b.w / 2}px;top:${b.y + b.h + 10}px">${H.esc(u.say)}</p>`); // too small to be read inside
   box.classList.toggle('pointing', !!id);
   for (const [u, c] of L.cards) c.classList.toggle('mate', mates.has(u));
   box.querySelectorAll('[data-s]').forEach(e => e.classList.toggle('hl', !!id && (e.dataset.s === id || e.dataset.t === id)));
@@ -233,9 +250,9 @@ function near(id) {
 
 // ---------------------------------------------------------------------------------------------------------
 // the camera of the system, and the flight through a poster
-const apply = () => { const { x, y, k } = L.tf; L.el.sys.style.transform = `translate(${x}px,${y}px) scale(${k})`; L.el.sys.classList.toggle('far', k < SMALL); H.moved(); };
+const apply = () => { const { x, y, k } = L.tf; L.el.sys.style.transform = `translate(${x}px,${y}px) scale(${k})`; L.el.sys.classList.toggle('far', k < SMALL); L.el.sys.style.setProperty('--k', k.toFixed(3)); H.moved(); };
 function fitTf() {
-  const port = H.port(), pad = H.pad(), w = port.width - pad.left - pad.right, h = port.height - pad.top - pad.bottom, k = clamp(Math.min(w / Math.max(1, L.size.w), h / Math.max(1, L.size.h)), FAR, 1.15);
+  const port = H.port(), pad = H.pad(), w = port.width - pad.left - pad.right, h = port.height - pad.top - pad.bottom - (L.el.sys.querySelector('.sys-note') ? 34 : 0), k = clamp(Math.min(w / Math.max(1, L.size.w), h / Math.max(1, L.size.h)), FAR, 1.15);
   return { k, x: pad.left + (w - L.size.w * k) / 2, y: pad.top + (h - L.size.h * k) / 2 };
 }
 function fitSystem(smooth = true) { const to = fitTf(); L.fitK = to.k; if (!smooth || H.still()) { L.tf = to; apply(); return Promise.resolve(); } const from = { ...L.tf }; return H.run(420, e => { L.tf = mix(from, to, e); apply(); }); }
@@ -282,11 +299,13 @@ async function rise(ms = 760) {
   L.next = null; document.body.classList.remove('flying'); L.el.sys.classList.remove('leaving');
   L.tf = Z; land(true); apply();
 }
+/* the classes of a part join the map when it was closed, which it is in a very large project */
+async function unfold(u) { if (!place(u) || u.types.length && !u.types.some(t => H.S.boxes.has(t.id))) await H.ensureVisible((u.home ? u.types : u.types.slice(0, 60)).map(t => t.id)); }
 /* a poster opens into its own classes */
 async function dive(id) {
   const u = L.byId.get(id); if (!u) return;
   if (!H.S.boxes.size) await window.Archlens.laid;
-  if (!place(u) || u.types.length && !u.types.some(t => H.S.boxes.has(t.id))) await H.ensureVisible(u.types.slice(0, 60).map(t => t.id));
+  await unfold(u);
   const b = place(u); if (!b) return;
   H.said('dive', u); await fly(H.frameFor(b, { left: 40, right: 40, top: 54, bottom: 74 }, 1), 760, u);
 }
@@ -321,12 +340,12 @@ async function go(n) {
   H.said('go', n);
   if (n === 0) return rise();
   if (n === 1) { // all the parts with their classes when they can be read together, else the part in front of the eyes
-    const all = H.frameFor({ x: 0, y: 0, w: S.bounds.w, h: S.bounds.h }, H.pad(), PARTS * .97); if (all.k > .3 && !S.sel.type) return fly(all);
+    const all = H.frameFor({ x: 0, y: 0, w: S.bounds.w, h: S.bounds.h }, H.pad(), PARTS * .97); if (all.k > .3 && !S.sel.type && !(L.on && !S.dom.cards.size)) return fly(all);
   }
   let f = focus();
   if (L.on) { // from the system: into the part with the change, or the one that everybody talks to
-    const deg = u => L.edges.reduce((a, e) => a + (e.s === u.id || e.t === u.id ? 1 : 0), 0), u = S.sel.type && L.byId.get(L.of.get(S.sel.type)) || [...L.units].filter(x => place(x)).sort((a, b) => b.changed.length - a.changed.length || deg(b) - deg(a))[0];
-    if (!u) { drop(); return H.fit(); }
+    const deg = u => L.edges.reduce((a, e) => a + (e.s === u.id || e.t === u.id ? 1 : 0), 0), u = S.sel.type && L.byId.get(L.of.get(S.sel.type)) || [...L.units].sort((a, b) => b.changed.length - a.changed.length || !!place(b) - !!place(a) || !!a.test - !!b.test || deg(b) - deg(a))[0];
+    if (u) await unfold(u); if (!u || !place(u)) { drop(); return H.fit(); }
     const pick = u.types.filter(t => S.boxes.has(t.id)).sort((a, b) => !!b.status - !!a.status || (S.ix.in.get(b.id) || []).length - (S.ix.in.get(a.id) || []).length)[0]; if (pick) f = { id: pick.id, b: S.boxes.get(pick.id) };
   }
   if (!f) { drop(); return H.fit(); }
@@ -342,7 +361,8 @@ function path() {
   if (now > 0) {
     const f = focus(), t = f && S.ix.types.get(f.id), in1 = f && (() => { const p = H.port(), x = (p.width / 2 - S.tf.x) / S.tf.k, y = (p.height / 2 - S.tf.y) / S.tf.k; return S.sel.type || x >= f.b.x - 160 && x <= f.b.x + f.b.w + 160 && y >= f.b.y - 160 && y <= f.b.y + f.b.h + 160; })();
     const m = t && S.ix.modules.get(t.module), whole = m && S.boxes.get(m.id), alone = whole && (whole.w * S.tf.k > H.port().width * .45 || whole.h * S.tf.k > H.port().height * .6 || S.sel.type);
-    if (m && alone) items.push(['m', m.name, m.id]);
+    const u = t && L.byId.get(L.of.get(t.id)), part = u && u.home && (S.partial.has(m.id) || L.units.every(x => x.home)) ? ['u', u.name, u.id] : m && ['m', m.name, m.id];
+    if (m && alone) items.push(part);
     if (t && in1 && (now >= 2 || S.sel.type) && (alone || S.sel.type)) items.push(['t', H.nameOf(t.id), t.id]);
     const mem = S.sel.member && S.ix.members.get(S.sel.member); if (mem && t && mem.t === t.id) items.push(['x', H.short(mem.name, 34), mem.id]);
   }
@@ -382,7 +402,7 @@ function mount(host) {
   E.lift.addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) go(+b.dataset.level); });
   E.crumbs.addEventListener('click', ev => {
     const b = ev.target.closest('button'); if (!b) return; const { c, id } = b.dataset, S = H.S;
-    if (c === 'up') { H.said('go', 0); H.clear(); if (L.units.length > 1) rise(); else H.fit(); } else if (c === 'm') { H.clear(); const r = S.boxes.get(id); if (r) fly(H.frameFor(r, { left: 40, right: 40, top: 54, bottom: 74 }, 1)); } else if (c === 't') { H.select(id); H.center(id); } else H.center(S.sel.type);
+    if (c === 'up') { H.said('go', 0); H.clear(); if (L.units.length > 1) rise(); else H.fit(); } else if (c === 'u') { H.clear(); dive(id); } else if (c === 'm') { H.clear(); const r = S.boxes.get(id); if (r) fly(H.frameFor(r, { left: 40, right: 40, top: 54, bottom: 74 }, 1)); } else if (c === 't') { H.select(id); H.center(id); } else H.center(S.sel.type);
   });
   words(); Words.changed(() => { words(); if (H.S.model && L.units.length > 1) { for (const u of L.units) u.say = purpose(u); draw(); } mark(); });
   if (H.embed) { E.lift.hidden = true; E.crumbs.hidden = true; }

@@ -224,7 +224,7 @@ def visit(chromium, request):
     def opened(url: str, width: int = 1280, height: int = 800, storage: dict | None = None, **more):
         context = chromium.new_context(viewport={"width": width, "height": height}, **{"locale": "pl-PL", "reduced_motion": "reduce", **more})
         contexts.append(context)
-        context.route(lambda u: "127.0.0.1" not in u, lambda route: route.abort())  # nothing goes out
+        context.route(lambda u: "127.0.0.1" not in u and not u.startswith("file:"), lambda route: route.abort())  # nothing goes out
         if storage:
             context.add_init_script("for (const [k, v] of Object.entries(%s)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v)" % json.dumps(storage))
         context.set_default_timeout(8000)

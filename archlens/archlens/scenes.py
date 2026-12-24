@@ -44,7 +44,7 @@ TEXT = {
         "d.show": "People see it here: {0}.", "d.enter": "It comes into the system through: {0}.", "d.create": "It is made here: {0}.", "d.check": "It is checked here: {0}.", "d.change": "Its content changes here: {0}.", "d.read": "It is read by: {0}.",
         "d.save": "It is stored by: {0}.", "d.send": "The rest of the system hears of it from: {0}.", "d.hear": "These places wait for the news and react: {0}.", "d.form": "It also appears in these forms: {0}.", "d.carry": "These places use it: {0}.",
         "s.thing": "You meet {0} in {1}.", "f.enter": "comes in through {0}", "f.change": "changes in {0}", "f.save": "is stored by {0}", "s.facts": "It {0}.", "s.facts2": "It {0} and {1}.", "s.facts3": "It {0}, {1} and {2}.", "s.more": "{0} more are not shown.",
-        "s.way": "It takes {0} through {1}.", "s.does": "On the way it {0}.", "x.read": "reads data", "x.save": "stores data", "x.send": "announces {0}", "x.check": "checks whether it may", "s.way.end": "The answer returns to whoever asked.", "back": "The answer comes back",
+        "s.way": "It takes {0} through {1}.", "s.way1": "The whole way: {0}.", "s.does": "On the way it {0}.", "x.read": "reads data", "x.save": "stores data", "x.send": "announces {0}", "x.check": "checks whether it may", "s.way.end": "The answer returns to whoever asked.", "back": "The answer comes back",
         "s.mail": "{0} travel through the system.", "s.mail1": "It is announced by {0} and heard by {1}.", "s.deaf": "Nobody in this repository reacts to {0}.", "s.mute": "Nothing in this repository sends it. It may come from another system.",
         "s.store": "Data goes through {0}.", "s.store2": "Data lies in {0}. The rest of the code reaches it through {1}.", "o.save": "Stores: {0}.", "o.read": "Reads: {0}.", "o.by": "Used by {0}.",
         "s.access": "{0} lead into the system.", "s.access1": "In the code this is open to: {0}.", "s.free": "Nobody has to sign in for: {0}.", "s.open": "The code shows no check of who comes in here: {0}.", "open": "No check found", "anyone": "Anyone", "signed": "Anyone signed in",
@@ -73,7 +73,7 @@ TEXT = {
         "d.show": "Tu widzą to ludzie: {0}.", "d.enter": "Tędy wchodzi do systemu: {0}.", "d.create": "Tu powstaje: {0}.", "d.check": "Tu jest sprawdzane: {0}.", "d.change": "Tu zmienia się treść: {0}.", "d.read": "Odczytuje to: {0}.",
         "d.save": "Zapisuje to: {0}.", "d.send": "Reszta systemu dowiaduje się o tym od: {0}.", "d.hear": "Te miejsca czekają na wiadomość i reagują: {0}.", "d.form": "Występuje też w takich postaciach: {0}.", "d.carry": "Korzystają z tego: {0}.",
         "s.thing": "{0} spotkasz w {1}.", "f.enter": "wchodzi do systemu {0}", "f.change": "zmienia się w {0}", "f.save": "zapisuje się przez {0}", "s.facts": "{0}.", "s.facts2": "{0} i {1}.", "s.facts3": "{0}, {1} i {2}.", "s.more": "Nie zmieściło się jeszcze: {0}.",
-        "s.way": "To {0} przez {1}.", "s.does": "Po drodze system {0}.", "x.read": "wczytuje dane", "x.save": "zapisuje dane", "x.send": "ogłasza {0}", "x.check": "sprawdza, czy wolno", "s.way.end": "Odpowiedź wraca do tego, kto pytał.", "back": "Odpowiedź wraca",
+        "s.way": "To {0} przez {1}.", "s.way1": "Cała droga: {0}.", "s.does": "Po drodze system {0}.", "x.read": "wczytuje dane", "x.save": "zapisuje dane", "x.send": "ogłasza {0}", "x.check": "sprawdza, czy wolno", "s.way.end": "Odpowiedź wraca do tego, kto pytał.", "back": "Odpowiedź wraca",
         "s.mail": "Po systemie krąży {0}.", "s.mail1": "Ogłasza to {0}. Reaguje na to {1}.", "s.deaf": "Nikt w tym repozytorium nie reaguje na {0}.", "s.mute": "Nic w tym repozytorium tego nie wysyła. Może przychodzić z innego systemu.",
         "s.store": "Dane przechodzą przez {0}.", "s.store2": "Dane leżą w {0}. Reszta kodu sięga po nie przez {1}.", "o.save": "Zapisuje: {0}.", "o.read": "Czyta: {0}.", "o.by": "Korzysta z tego {0}.",
         "s.access": "Do systemu prowadzi {0}.", "s.access1": "Według kodu może to zrobić: {0}.", "s.free": "Bez logowania można: {0}.", "s.open": "Kod nie pokazuje, kto może tu wejść: {0}.", "open": "Nie widać sprawdzenia", "anyone": "Każdy", "signed": "Każdy zalogowany",
@@ -578,7 +578,7 @@ def way(look: Look, lang: str, mid: str = "") -> dict | None:
     acts = {a for p in sc.places.values() for a in p["acts"]}
     news = list(dict.fromkeys(x["label"] for x in sc.legs if x["how"] in ("message", "lost")))
     does = [say(lang, "x." + a) for a in ("check", "read", "save") if a in acts] + ([say(lang, "x.send", joined(lang, news[:2]))] if news else [])
-    sc.step(say(lang, "whole"), say(lang, "s.way", many(lang, len(sc.legs), "step"), many(lang, len(modules), "module")) + (" " + say(lang, "s.does", joined(lang, does)) if does else ""), [], [])
+    sc.step(say(lang, "whole"), say(lang, "s.way" if len(modules) > 1 else "s.way1", many(lang, len(sc.legs), "step"), many(lang, len(modules), "module")) + (" " + say(lang, "s.does", joined(lang, does)) if does else ""), [], [])
     legs = {x["id"]: x for x in sc.legs}
     # neighbouring hops inside one class are one step of the story
     grouped: list[list[str]] = []

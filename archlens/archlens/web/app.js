@@ -51,6 +51,7 @@ const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(
 const S = {
   model: null, ix: null,
   collapsed: new Set(),
+  partial: new Set(), // very large modules that are open only as far as somebody looked
   opts: { rev: 3, view: 'change', notes: false, impact: true, tests: false, small: true, dir: 'RIGHT',
           edges: { inherits: true, implements: true, calls: true, message: true, uses: false } },
   extra: new Set(), groupFocus: null, storyStep: null, list: 'changes',
@@ -180,12 +181,13 @@ function visibleTypes() {
     [...keep].filter(id => ix.types.get(id).status).forEach(id => around(id, true));
   }
   const all = keep.size ? keep : out;
+  if (S.partial.size) for (const id of all) { const t = ix.types.get(id); if (S.partial.has(t.module) && !t.status) all.delete(id); }
   for (const id of S.extra) if (ix.types.has(id)) all.add(id); // what somebody asked to see although the view leaves it out
   return all;
 }
 /* a very large project opens with its unchanged modules closed */
 function closedModules() {
-  S.collapsed = new Set();
+  S.collapsed = new Set(); S.partial = new Set();
   return visibleTypes().size > 450 ? new Set(S.model.modules.filter(mod => !S.model.types.some(t => t.module === mod.id && t.status)).map(mod => mod.id)) : new Set();
 }
 function groupKey(t) {
@@ -580,7 +582,7 @@ function renderMap(edges, before = new Map()) {
       d.innerHTML = `<div class="mstripe" style="background:${MODULE_COLOR[mod.kind] || '#6e7681'}"></div>
         <div class="module-head" title="${esc(mod.path || '.')}: ${esc(tr(b.collapsed ? 'double-click opens the module' : 'double-click closes the module'))}">
           <span class="mname">${esc(mod.name)}</span><span class="mkind">${esc(mod.kind)}${mod.langs && mod.langs.length ? ' · ' + esc(mod.langs.join(', ')) : ''}</span>
-          <span class="mstats">${counts.added ? `<span class="chip st-added">+${counts.added}</span>` : ''}${counts.modified ? `<span class="chip st-modified">~${counts.modified}</span>` : ''}${counts.removed ? `<span class="chip st-removed">−${counts.removed}</span>` : ''}<span>${count(types.length, 'type')}</span><span>${b.collapsed ? '▸' : '▾'}</span></span>
+          <span class="mstats">${counts.added ? `<span class="chip st-added">+${counts.added}</span>` : ''}${counts.modified ? `<span class="chip st-modified">~${counts.modified}</span>` : ''}${counts.removed ? `<span class="chip st-removed">−${counts.removed}</span>` : ''}<span>${S.partial.has(id) ? tr('{0} of {1} types', types.filter(t => S.boxes.has(t.id)).length, types.length) : count(types.length, 'type')}</span><span>${b.collapsed ? '▸' : '▾'}</span></span>
         </div>${b.collapsed ? `<div class="module-sum">${esc(mod.path || tr('(root of the repository)'))}</div>` : ''}`;
       const head = d.querySelector('.module-head');
       head.addEventListener('click', ev => { ev.stopPropagation(); selectModule(id); });
@@ -769,7 +771,7 @@ function applyTransform() {
   w.classList.toggle('lod-far', far);
   const ls = far ? Math.min(9, 0.75 / k) : 1; // the map label counter-scales, up to nine times
   for (const l of S.dom.labels || []) l.el.style.transform = `translate(0,-100%) scale(${Math.max(1, Math.min(ls, l.room / l.natural))})`;
-  Levels.moved();
+  Levels.moved(); Scenes.moved();
   scheduleNotes();
   Board.thread();
 }
@@ -855,13 +857,13 @@ async function ensureVisible(ids) {
   for (const id of [ids].flat()) {
     const t = S.ix.types.get(id);
     if (!t) continue;
-    if (S.collapsed.delete(t.module)) relayout = true;
+    if (S.collapsed.delete(t.module)) { relayout = true; if (S.model.types.filter(x => x.module === t.module).length > 240) S.partial.add(t.module); }
     if (!S.boxes.has(id) && !S.extra.has(id)) { S.extra.add(id); relayout = true; }
   }
   if (relayout) await layoutMap();
 }
 function toggleModule(id) {
-  S.anchor = id;
+  S.anchor = id; S.partial.delete(id);
   if (S.collapsed.has(id)) S.collapsed.delete(id); else S.collapsed.add(id);
   layoutMap();
 }

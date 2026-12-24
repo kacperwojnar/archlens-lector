@@ -95,8 +95,9 @@ const pad = () => { if (!C.open || C.el.panel.hidden) return { left: 0, bottom: 
 function camera() {
   const { s, places } = shown(), sys = Levels.many && C.pin !== 1;
   if (sys && (whole(s) || s.level === 'system' || C.pin === 0)) return Levels.on ? Levels.fitSystem() : Levels.rise();
-  const rects = places.map(p => H.S.boxes.has(p.t) && H.frame({ t: p.t, m: p.m })).filter(Boolean), r = H.union(rects); if (!r) return null;
-  const room = pad(), to = H.frameFor(r, { left: 60 + room.left, right: 90, top: 70, bottom: 80 + room.bottom }, places.length < 3 ? 1.15 : 1);
+  const boxes = (rows) => H.union(places.map(p => H.S.boxes.has(p.t) && H.frame({ t: p.t, m: rows ? p.m : null })).filter(Boolean)), r = boxes(true); if (!r) return null;
+  const room = pad(); let to = H.frameFor(r, { left: 60 + room.left, right: 90, top: 70, bottom: 80 + room.bottom }, places.length < 3 ? 1.15 : 1);
+  if (to.k < .58) to = H.frameFor(boxes(false), { left: 60 + room.left, right: 90, top: 50, bottom: 80 + room.bottom }, .57); // from here a card is read by its name, so all of it has to be seen
   // places that stand far apart are seen better as parts of the project than as a crowd of small cards
   if (sys && to.k < .34 && new Set(places.map(p => Levels.unitOf(p.t))).size > 1) return Levels.on ? Levels.fitSystem() : Levels.rise();
   return H.go(to);
