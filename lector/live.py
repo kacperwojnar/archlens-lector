@@ -14,7 +14,7 @@ import exports
 
 TICK = 0.4
 LIST_EVERY = 1.5
-PING_EVERY = 8.0
+PING_EVERY = 3.0  # also how soon it is known that the page has gone
 
 
 def changed_from(old: list[dict], new: list[dict]) -> int:
@@ -29,7 +29,7 @@ def changed_from(old: list[dict], new: list[dict]) -> int:
     return new[len(old)]["n"] if len(new) > len(old) else new[-1]["n"] if new else 0
 
 
-def stream(source: str, chat_id: str, send, sleep=time.sleep) -> None:
+def stream(source: str, chat_id: str, send, sleep=time.sleep, near: bool = True) -> None:
     """Send events until send() fails because the page went away.
 
     chats: {"chats": [...], "whole": bool, "problems": [...]}, the list, whenever it changes. Not whole while
@@ -40,6 +40,8 @@ def stream(source: str, chat_id: str, send, sleep=time.sleep) -> None:
     gone: {}, when the asked conversation is not on this computer.
     cloud: what cloud.view() says, whenever it changes: what the add-on for the browser is bringing from claude.ai.
     export: what exports.view() says, whenever it changes: the reading of a file with all conversations from Claude.
+
+    near: while this page is open, what lies on Claude's servers is looked at every few seconds and not every minute.
     """
     watch = chats.Watch(source, chat_id) if chat_id else None
     turns: list[dict] | None = None
@@ -104,6 +106,8 @@ def stream(source: str, chat_id: str, send, sleep=time.sleep) -> None:
             send("chats", {"chats": rows, "whole": everything, "problems": troubles})
 
     while True:
+        if near:
+            cloud.looks(chat_id)
         if watch:
             look()
         for name, now_is in (("export", exports.view()), ("cloud", cloud.view())):

@@ -603,7 +603,7 @@ class Handler(OwnNames, BaseHTTPRequestHandler):
         if url.path == "/api/live":
             query = parse_qs(url.query)
             source, chat_id = (query.get("source") or [""])[0], (query.get("id") or [""])[0]
-            self.send_events(lambda send: live.stream(source, chat_id, send))
+            self.send_events(lambda send: live.stream(source, chat_id, send, near="far" not in query))
             return
         if url.path == "/api/packs":  # archlens asks this to learn whether Lector is open
             self.send_json(200, {"ok": True, "lector": True, "pages": packs.pages()})
