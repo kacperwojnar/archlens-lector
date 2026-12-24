@@ -72,6 +72,19 @@ ASK += [
      "then": [{"press": "Prościej", "must": ["nadal o tenant_id i created_at", "bez infantylnej historyjki", "krok po kroku, co baza robi"]}]},
 ]
 
+# marked words, a whole conversation in short, and a topic without any conversation
+ASK += [
+    {"id": "z-timeout", "talk": "faktury", "mark": "redelivery", "q": "", "must": ["broker wysyła tę samą wiadomość jeszcze raz", "bo nie dostał potwierdzenia", "tu: druga próba nic już nie robi"]},
+    {"id": "z-invalid", "talk": "raport", "mark": "INVALID", "q": "", "must": ["indeks zbudowany do połowy, baza go nie używa", "co zrobić: usunąć i zacząć od nowa"]},
+    {"id": "z-abort", "talk": "panel", "mark": "AbortController", "q": "", "must": ["przerywa stare zapytanie", "bo wolniejsza odpowiedź na stare filtry nadpisałaby nowszą"]},
+    {"id": "c-faktury", "talk": "faktury", "whole": True, "q": "", "must": ["o co chodziło: dwie faktury za jedno zamówienie", "co zrobione: inbox i outbox", "czego jeszcze nie ma: migracja nieuruchomiona", "co czeka na decyzję: 7 dni i NotificationService"]},
+    {"id": "c-deploy", "talk": "deploy", "whole": True, "q": "", "must": ["o co chodziło: 502 po wdrożeniu", "co zmienione: sondy i chwila czekania przed wyłączeniem", "co jeszcze zostało do zrobienia"]},
+    {"id": "c-rozmowa", "talk": "rozmowa", "whole": True, "q": "", "must": ["co powtórzyć przed rozmową", "nic nie zostało zrobione w kodzie, to lista do nauki"]},
+    {"id": "t-cors", "talk": "", "topic": "co to jest cors i czemu mi blokuje zapytania", "q": "", "must": ["przeglądarka pilnuje, z jakiej strony idzie zapytanie", "serwer musi na to pozwolić nagłówkiem", "co zrobić: ustawić na serwerze"]},
+    {"id": "t-docker", "talk": "", "topic": "docker", "q": "", "must": ["program razem z tym, czego potrzebuje, w jednym pudełku", "działa tak samo na każdym komputerze", "różnica: obraz a kontener"]},
+    {"id": "t-async", "talk": "", "topic": "czy async przyspiesza program?", "q": "", "must": ["nie przyspiesza liczenia", "nie blokuje w czasie czekania na sieć lub dysk", "kiedy pomaga, a kiedy nie"]},
+]
+
 # lessons from the beginning: from a message, from marked words, from a topic that is typed without any conversation
 LEARN = [
     {"id": "l-outbox", "talk": "faktury", "q": "", "must": ["zdarzenie i faktura zapisane w jednej transakcji", "osobny proces wysyła później", "bez tego: faktura jest, zdarzenia nie ma", "może wysłać dwa razy, więc odbiorca pamięta, co już obsłużył"]},

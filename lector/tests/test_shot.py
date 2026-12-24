@@ -305,3 +305,11 @@ def test_an_answer_in_parts_is_read_kept_and_never_grows_out_of_bounds():
     kept = in_node("console.log(JSON.stringify(Shot.tidy(%s, {})));" % json.dumps(d, ensure_ascii=False))
     assert len(kept["cards"][0]["parts"]) == 7 and (kept["cards"][0]["mark"], kept["cards"][0]["xy"], kept["cards"][0]["at"], kept["at"]) == ("back", [1, 2], 5, 3)
     assert "mark" not in kept["cards"][1] and "xy" not in kept["cards"][1]
+
+
+def test_an_answer_may_begin_with_a_name_in_backticks():
+    first, code, picture = read("`INVALID` to stan indeksu, który nie powstał do końca.\n\nBaza go nie używa.\n===\n{\"draw\":\"\",\"next\":[]}", '```json\n{"h":"Zwykła odpowiedź w starej formie.","say":""}\n```',
+                                "`INVALID` zostaje po przerwanej budowie.\n\n<svg viewBox=\"0 0 760 260\"><rect x=\"1\" y=\"1\" width=\"9\" height=\"9\"/></svg>")
+    assert first["h"] == "`INVALID` to stan indeksu, który nie powstał do końca." and first["say"] == "Baza go nie używa."
+    assert code["h"] == "Zwykła odpowiedź w starej formie."
+    assert picture["svg"].startswith("<svg") and "INVALID" in picture["h"]

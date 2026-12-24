@@ -95,6 +95,11 @@ class Page:
         self.play.stop()
 
 
+def marked(page, words):
+    """Marks words in the last answer that holds them, as a hand does."""
+    page.evaluate("""w => { const it = document.createTreeWalker(document.querySelector('#tkTurns .tk-a:last-of-type') || document.querySelector('#tkTurns'), 4); let x; while (x = it.nextNode()) { const i = x.data.indexOf(w); if (i >= 0) { const r = document.createRange(); r.setStart(x, i); r.setEnd(x, i + w.length); getSelection().removeAllRanges(); getSelection().addRange(r); return; } } throw new Error('not there: ' + w); }""", words)
+
+
 def lesson(p, case, name):
     """A lesson from the beginning, opened where a person would: below the last message, at words that are marked, or for a topic that is typed."""
     page = p.page
@@ -103,7 +108,7 @@ def lesson(p, case, name):
         page.locator("#nwIn").fill(case["topic"])
         page.locator("#nwLesson").click()
     elif case.get("mark"):
-        page.evaluate("""w => { const it = document.createTreeWalker(document.querySelector('#tkTurns .tk-a:last-of-type') || document.querySelector('#tkTurns'), 4); let x; while (x = it.nextNode()) { const i = x.data.indexOf(w); if (i >= 0) { const r = document.createRange(); r.setStart(x, i); r.setEnd(x, i + w.length); getSelection().removeAllRanges(); getSelection().addRange(r); return; } } throw new Error('not there: ' + w); }""", case["mark"])
+        marked(page, case["mark"])
         page.locator("#tkPopLearn").click()
     else:
         page.locator("#tkTurns .tk-a").last.locator("[data-learn]").click()
@@ -148,6 +153,18 @@ def one(job):
             elif n:
                 shot.locator(".sx-ask textarea").fill(step["q"])
                 shot.locator(".sx-ask textarea").press("Enter")
+            elif step.get("mark"):
+                marked(p.page, step["mark"])
+                p.page.locator("#tkPopGo").click()
+                step = {**step, "q": f"[zaznaczone słowa: {step['mark']}]"}
+            elif step.get("whole"):
+                p.page.locator("#tkWhole").click()
+                step = {**step, "q": "[przycisk: Rozmowa w skrócie]"}
+            elif step.get("topic"):
+                p.page.keyboard.press("n")
+                p.page.locator("#nwIn").fill(step["topic"])
+                p.page.locator("#nwGo").click()
+                step = {**step, "q": step["topic"]}
             elif step["q"]:
                 p.page.locator("#tkQ").fill(step["q"])
                 p.page.locator("#tkQ").press("Enter")
@@ -159,7 +176,7 @@ def one(job):
             got.append({"id": name, "talk": case["talk"], "q": step["q"], "must": step["must"], "seconds": seconds, "tier": p.said[-1]["tier"], "asked": len(p.said) - before,
                         "prompt": p.said[-1]["prompt"], "text": shot.locator(".sx-body").inner_text()})
     except Exception as exc:
-        got.append({"id": case["id"], "talk": case["talk"], "q": case["q"], "must": case["must"], "text": "", "error": f"{type(exc).__name__}: {exc}"[:900]})
+        got.append({"id": case["id"], "talk": case["talk"], "q": case.get("q", ""), "must": case["must"], "text": "", "error": f"{type(exc).__name__}: {exc}"[:900]})
     if p.errors:
         got[-1]["error"] = " | ".join(p.errors)
     p.close()
@@ -178,7 +195,7 @@ def claude(prompt: str, model: str, effort: str = "low", picture: Path | None = 
     return last["result"]
 
 
-def chat(row, model="claude-sonnet-5-6"):
+def chat(row, model="sonnet"):
     """The same question where they would have asked it otherwise: below the conversation itself."""
     said = "\n\n".join(f"[{who}]\n{text}" for turn in (talks.TALKS[row["talk"]][1] if row["talk"] else []) for who, text in zip(("person", "agent"), turn))
     before = "".join(f"\n\n[person]\n{q}\n\n[agent]\n{a}" for q, a in row.get("before", []))
@@ -205,7 +222,7 @@ For each answer: "has": how many of the {n} points are really in it, understanda
 Write only JSON on one line: {{"1":{{"has":0,"clear":0,"wrong":"","bad":""}},"2":{{"has":0,"clear":0,"wrong":"","bad":""}},"better":0}}"""
 
 
-def judge(row, model="claude-opus-5-6"):
+def judge(row, model="opus"):
     said = "\n\n".join(f"[{who}]\n{text}" for turn in (talks.TALKS[row["talk"]][1] if row["talk"] else []) for who, text in zip(("person", "agent"), turn))
     before = "".join(f"\n[then they asked] {q}\n[and read] {a}\n" for q, a in row.get("before", []))
     turned = random.Random(row["id"]).random() < .5  # nobody can learn on which side ours stands
