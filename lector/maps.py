@@ -81,7 +81,9 @@ def install() -> dict:
 
 def _git(folder: str, *args: str) -> str:
     try:
-        done = subprocess.run(["git", "-C", folder, *args], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=20)
+        # it only reads: without these two git would write its index again on the way, and a commit made in that moment would fail
+        done = subprocess.run(["git", "-C", folder, "-c", "diff.autoRefreshIndex=false", *args], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=20,
+                              env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"})
     except (OSError, subprocess.SubprocessError):
         return ""
     return done.stdout.strip() if done.returncode == 0 else ""
