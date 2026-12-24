@@ -121,3 +121,51 @@ def test_the_captions_can_be_larger(apps, visit):
     assert page.evaluate("getComputedStyle(document.getElementById('cap')).getPropertyValue('--capk')") == "1.25"
     page.reload()
     assert page.evaluate("getComputedStyle(document.getElementById('cap')).getPropertyValue('--capk')") == "1.25"
+
+
+@pytest.mark.parametrize("wide, high", [(1440, 900), (390, 844)])
+def test_the_button_back_goes_back_inside_the_app(apps, visit, wide, high):
+    page = visit(apps.lector + "/", wide, high, storage={"lector.v1.cfg": '{"lang":"pl","sound":false,"follow":false}'})
+    title = page.locator("#tkTitle")
+
+    def pick(words):
+        if wide < 600:
+            page.locator("#menuB").click()
+        page.locator("#tkList .tk-row").filter(has_text=words).first.click()
+        expect(title).to_contain_text(words)
+
+    expect(page.locator("#tkTurns .tk-t").first).to_be_attached()
+    pick("How does the order")
+    pick("Dlaczego zwrot")
+    page.evaluate("document.activeElement.blur()")
+    page.keyboard.press("d")
+    expect(page.locator("#daysView")).to_be_visible()
+    page.keyboard.press(",")
+    expect(page.locator("#setsView")).to_be_visible()
+    page.go_back()
+    expect(page.locator("#daysView")).to_be_visible()
+    page.go_back()
+    expect(page.locator("#chatView")).to_be_visible()
+    expect(title).to_contain_text("Dlaczego zwrot")
+    page.go_back()
+    expect(title).to_contain_text("How does the order")
+    page.go_forward()
+    expect(title).to_contain_text("Dlaczego zwrot")
+    page.reload()  # what was opened by hand is there again
+    expect(title).to_contain_text("Dlaczego zwrot")
+
+
+def test_an_open_explanation_is_one_step_and_a_followed_conversation_is_none(apps, visit):
+    page = visit(apps.lector + "/", storage=PL)
+    expect(page.locator("#tkTurns .tk-t").first).to_be_attached()
+    steps = page.evaluate("history.length")
+    page.locator("#tkQ").fill("wytłumacz dokładnie, od podstaw")
+    page.locator("#tkQ").press("Enter")
+    expect(page.locator("#wo")).to_be_visible()
+    page.wait_for_function("n => history.length === n + 1", arg=steps)
+    page.go_back()
+    expect(page.locator("#wo")).to_be_hidden()
+    expect(page.locator("#chatView")).to_be_visible()
+    page.reload()  # nothing was picked by hand, so the newest conversation goes on being followed
+    expect(page.locator("#tkTurns .tk-t").first).to_be_attached()
+    assert page.evaluate("history.state.lector.p") == ""

@@ -6209,7 +6209,7 @@ const tkLast=()=>tkLastOf(tkNewest());
 function tkFollow(){
   const n=(cfg.follow||!tk.id)&&tkNewest();if(!n||tk.paused&&tkLastOf(n)<=tk.paused||tkKeyOf(n)===tk.src+'|'+tk.id){if(tk.jump){tk.jump=null;tkNewPill()}return}
   if(wo.on){tk.jump=n;tkNewPill();return}
-  tkOpen(n.source,n.id,{auto:true})}
+  tkOpen(n.source,n.id,{auto:true,self:true})}
 function tkSources(){tk.max=120;tkFollow();tkRail()}
 /* opened by hand: it stays until the person writes to an agent again */
 function tkPick(src,id,hit){
@@ -6249,7 +6249,7 @@ async function tkOpen(src,id,o={}){
   tk.open.clear();tk.long.clear();$('tkTurns').replaceChildren();$('tkNew').hidden=true;tkPopHide();
   const tid=tkTreeId(src,id),kept=tk.trees.get(tid);tk.tree=kept||null;
   if(src==='paste'){const p=get('pasted',[]).find(x=>x.id===id);tk.got=true;if(p){tk.chat={source:'paste',id,title:p.title,project:'',state:'done',updated:p.updated};tk.turns=p.turns}else tk.gone=true}
-  tkHead();tkRail();tkPaint();tkStream();
+  tkHead();tkRail();tkPaint();tkStream();wayMark(o.self);
   if(!kept){const t=await loadTreeById(tid);if(my!==tk.gen)return;if(t){tk.trees.set(tid,t);tk.tree=t;tkHead();tkPaint()}}
 }
 function tkTurns(d){
@@ -6905,9 +6905,9 @@ function woOpen(id,at){
   const a=n.turn&&[...$('tkTurns').children].find(x=>x.dataset.id===n.turn&&!x.classList.contains('tk-u'));if(!a&&n.turn){const k=tk.turns.findIndex(x=>x.id===n.turn);if(k>=0&&k<tk.low){tk.low=k;tkPaint()}}
   wo.range=null;const b=n.turn&&[...$('tkTurns').children].find(x=>x.dataset.id===n.turn);if(b&&(!n.frag||!woFind(n.frag,n)))$('tkScroll').scrollTo({top:Math.max(0,b.offsetTop-12)});
   if(isMap(n))mapShow(n);else if(woN(n))woPlay(0);else if(genSet.has(id))woWait();else woRoot();
-  woBar();woChips()}
+  woBar();woChips();wayMark()}
 function woClose(now){
-  if(!wo.on)return;menuShut();wo.on=false;wo.playing=false;wo.tok++;mp.seq++;stopSp();woFullSet(false);const box=$('wo'),talk=document.querySelector('.talk');
+  if(!wo.on)return;menuShut();wo.on=false;wayMark();wo.playing=false;wo.tok++;mp.seq++;stopSp();woFullSet(false);const box=$('wo'),talk=document.querySelector('.talk');
   const end=()=>{if(wo.on)return;box.hidden=true;talk.classList.remove('wopen','womap','wotree');document.body.classList.remove('inworld');shell();$('woMap').classList.add('off');$('woStage').querySelectorAll('.wo-sc').forEach(x=>x.remove());wo.shown='';wo.range=null;shTip();woMark();woThread();tkPaint();tkFollow()};
   if(now||reduceMo()){end();return}
   const b=[...document.querySelectorAll('.tk-stamp')].find(x=>x.dataset.node===wo.node.id),r=box.getBoundingClientRect(),q=b?b.getBoundingClientRect():{left:0,top:innerHeight/2,height:0};
@@ -7596,8 +7596,22 @@ function setView(v){
   document.body.dataset.view=v;document.body.classList.remove('drawer');if(!lesson&&inFocus())fs();
   shell();menuShut();document.querySelector('main').scrollTop=0;
   tkShow(v==='chats');
-  if(v==='tree')drawTree();if(lesson)lsHead();if(v==='trees')renderTrees();if(v==='days')renderDays();else if(dy.mind)dy.mind.stop();if(v==='atlas')renderAtlas();if(v==='patterns')renderPatterns();if(v==='new')renderNew();if(v==='sets')renderSets();if(v==='full')renderFull();
+  if(v==='tree')drawTree();if(lesson)lsHead();if(v==='trees')renderTrees();if(v==='days')renderDays();else if(dy.mind)dy.mind.stop();if(v==='atlas')renderAtlas();if(v==='patterns')renderPatterns();if(v==='new')renderNew();if(v==='sets')renderSets();if(v==='full')renderFull();wayMark();
 }
+/* ---------- the way back ----------
+   The button of the browser, and on a phone the gesture, go back inside Lector and not out of it. A page, a conversation, a day and
+   an open explanation are one step each. What Lector opens by itself is no step of its own */
+const way={at:null,busy:false,h:0,self:false,want:0},wayKey=w=>[w.v,w.s,w.c,!!w.w,w.d].join('|');
+const wayNow=()=>view==='chats'?{v:view,s:tk.src||'',c:tk.id||'',w:wo.on&&wo.node?wo.node.id:'',p:tk.paused||''}:view==='days'?{v:view,d:dy.on||''}:{v:view};
+function wayMark(self){
+  if(way.busy)return;way.want++;if(self)way.self=true;clearTimeout(way.h);
+  way.h=setTimeout(()=>{const n=wayNow(),old=way.at;try{if(!old||way.self||wayKey(n)===wayKey(old))history.replaceState({lector:n},'');else history.pushState({lector:n},'')}catch(e){/* inside another page there may be no history */}way.at=n;way.self=false},0)}
+async function wayTo(n,again){
+  const v={review:'trees',file:'chats',full:'sets'}[n.v]||(Object.values(VIEWS).includes(n.v)||n.v==='slides'&&L?n.v:'chats'),talk=v==='chats'&&n.c&&(n.s!==tk.src||n.c!==tk.id);let ready=null;
+  clearTimeout(way.h);way.at=n;way.busy=true;const mine=way.want;
+  try{menuShut();document.body.classList.remove('drawer');if(wo.on&&(v!=='chats'||!n.w||talk))woClose(true);if(v!==view)setView(v);if(talk){tk.paused=again?n.p||'':tkLast()||n.p||'';ready=tkOpen(n.s,n.c)}if(v==='days'&&n.d&&n.d!==dy.on)dyPick(n.d)}finally{way.busy=false}
+  if(!n.w||v!=='chats')return;await ready;if(way.want===mine&&view==='chats'&&!wo.on&&tk.id===n.c&&tk.tree&&tk.tree.nodes[n.w])woOpen(n.w)}
+addEventListener('popstate',e=>{const n=e.state&&e.state.lector;if(n&&n.v)wayTo(n)});
 /* beside an explanation or a lesson the rail is narrow */
 function shell(){
   const b=document.body,slim=['slides','tree','file','days'].includes(view)||view==='chats'&&wo.on;b.classList.toggle('slim',slim);
@@ -7792,7 +7806,7 @@ async function dyOpen(my){
   if(on!==dy.on||my!==undefined&&my!==dy.gen||view!=='days')return;
   if(d&&(!dy.job||dy.job.day!==on)&&d.map)d.map=dyClean(d.map);
   if(d)dy.day=d;dyDraw()}
-function dyPick(day){if(dy.on===day&&dy.day)return;if(dy.mind)dy.mind.stop();dy.on=day;dy.day=null;dy.see='';dy.err='';dyDraw();dyOpen()}
+function dyPick(day){if(dy.on===day&&dy.day)return;if(dy.mind)dy.mind.stop();dy.on=day;dy.day=null;dy.see='';dy.err='';dyDraw();dyOpen();wayMark()}
 const dyMapNow=()=>dy.job&&dy.job.day===dy.on?dy.job.map:dy.day&&dy.day.day===dy.on&&dy.day.map||null;
 function dySave(day,map){return fetch('api/day',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({day,map})}).then(r=>{if(!r.ok)throw 0}).catch(()=>note(tr('Could not save the tree ({0}).','api/day')))}
 
@@ -9058,7 +9072,7 @@ function applyLook(id,redraw){
 {const k=get('look','');applyLook(k==='current'&&!get('lookPicked',false)?'kolaz':k)}
 document.body.dataset.real=cfg.real;
 if(!L)L=SAMPLE;render(0);icon();words();
-setView({'#projects':'atlas','#settings':'sets','#days':'days'}[location.hash]||'chats');addEventListener('hashchange',()=>{if(location.hash==='#settings')setView('sets')});recent();archBridge();tkHome();
+{const w=(history.state||{}).lector;if(w&&w.v&&w.v!=='slides'&&w.v!=='tree'){way.busy=true;setView('chats');way.busy=false;wayTo(w.v==='chats'?w.p?{...w,w:''}:{v:'chats'}:w,true)}else setView({'#projects':'atlas','#settings':'sets','#days':'days'}[location.hash]||'chats')}addEventListener('hashchange',()=>{if(location.hash==='#settings')setView('sets')});recent();archBridge();tkHome();
 }
 </script>
 <style>
