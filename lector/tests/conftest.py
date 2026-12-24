@@ -10,6 +10,7 @@ def nothing_of_this_computer(tmp_path_factory, monkeypatch):
     folder = tmp_path_factory.mktemp("kept")
     monkeypatch.setenv("LECTOR_KEPT", str(folder / "claude-chats.db"))
     monkeypatch.setenv("LECTOR_SEARCH", str(folder / "search.db"))
+    monkeypatch.setenv("LECTOR_DAYS", str(folder / "days"))
     monkeypatch.setenv("LECTOR_DOWNLOADS", str(folder / "Downloads"))
     monkeypatch.setattr(kept, "_heads", ((), {}))
     monkeypatch.setattr(chats, "_web", {})

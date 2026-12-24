@@ -26,6 +26,7 @@ from urllib.parse import parse_qs, urlparse
 import around
 import chats
 import cloud
+import days
 import every
 import exports
 import find
@@ -616,6 +617,19 @@ class Handler(OwnNames, BaseHTTPRequestHandler):
         if url.path == "/api/find":  # what was said, in all conversations
             self.send_json(200, {"ok": True, **find.search((parse_qs(url.query).get("q") or [""])[0][:200])})
             return
+        if url.path in ("/api/days", "/api/day", "/api/day/text"):  # what was worked on each day, in all conversations
+            query = parse_qs(url.query)
+            skip = tuple(name for name in (query.get("skip") or [""])[0].split(",") if name)
+            try:
+                if url.path == "/api/days":
+                    said = days.history(skip)
+                else:
+                    said = (days.one if url.path == "/api/day" else days.material)((query.get("on") or [""])[0], skip)
+            except ValueError as exc:
+                self.send_json(400, {"error": str(exc)})
+                return
+            self.send_json(200, {"ok": True, **said})
+            return
         if url.path == "/api/chat-sources":  # how many conversations come from where, and what could not be read
             self.send_json(200, {"ok": True, "sources": chats.report()})
             return
@@ -700,6 +714,22 @@ class Handler(OwnNames, BaseHTTPRequestHandler):
                 self.send_json(400, {"error": str(exc)})
                 return
             self.send_json(200, {"ok": True, "settings": now})
+            return
+        if url.path == "/api/day":  # the map that was made of a day; without one the day is forgotten
+            size = int(self.headers.get("Content-Length") or 0)
+            if size > days.LARGEST:
+                self.close_connection = True
+                self.send_json(413, {"error": "too large"})
+                return
+            try:
+                item = json.loads(self.rfile.read(size) or b"{}")
+                if not isinstance(item, dict) or "map" not in item:
+                    raise ValueError("which map?")
+                days.save(str(item.get("day") or ""), item["map"])
+            except (ValueError, OSError) as exc:
+                self.send_json(400, {"error": str(exc)})
+                return
+            self.send_json(200, {"ok": True})
             return
         if url.path == "/api/map/setup":
             self.send_json(200, {"ok": True, "setup": maps.install()})
