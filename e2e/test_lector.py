@@ -155,6 +155,20 @@ def test_the_button_back_goes_back_inside_the_app(apps, visit, wide, high):
     expect(title).to_contain_text("Dlaczego zwrot")
 
 
+def test_no_step_is_lost_when_the_next_key_comes_at_once(apps, visit):
+    page = visit(apps.lector + "/", storage={"lector.v1.cfg": '{"lang":"pl","sound":false,"follow":false}'})
+    expect(page.locator("#tkTurns .tk-t").first).to_be_attached()
+    before = page.evaluate("history.length")
+    page.evaluate("""() => { const row = t => [...document.querySelectorAll('#tkList .tk-row')].find(r => r.innerText.includes(t)), key = k => document.body.dispatchEvent(new KeyboardEvent('keydown', {key: k, bubbles: true}));
+      const next = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0) }); // the next event, sooner than any timer
+      const steps = [() => row('How does').click(), () => row('Dlaczego zwrot').click(), () => key('d'), () => key(',')]; return steps.reduce((p, s) => p.then(s).then(next), Promise.resolve()) }""")
+    expect(page.locator("#setsView")).to_be_visible()
+    assert page.evaluate("history.length") == before + 4
+    page.go_back()
+    page.go_back()
+    expect(page.locator("#tkTitle")).to_contain_text("Dlaczego zwrot")
+
+
 def test_an_open_explanation_is_one_step_and_a_followed_conversation_is_none(apps, visit):
     page = visit(apps.lector + "/", storage=PL)
     expect(page.locator("#tkTurns .tk-t").first).to_be_attached()
@@ -169,3 +183,16 @@ def test_an_open_explanation_is_one_step_and_a_followed_conversation_is_none(app
     page.reload()  # nothing was picked by hand, so the newest conversation goes on being followed
     expect(page.locator("#tkTurns .tk-t").first).to_be_attached()
     assert page.evaluate("history.state.lector.p") == ""
+
+
+@pytest.mark.parametrize("lang", ["pl", "en"])
+@pytest.mark.parametrize("wide", [360, 390])
+def test_the_question_takes_two_lines_on_a_phone(apps, visit, lang, wide):
+    page = visit(apps.lector + "/", wide, 800, storage=PL)
+    page.route("**/api/settings*", lambda route: route.abort())  # both apps share the language, and the other tests speak Polish
+    page.evaluate("lang => localStorage.setItem('lector.v1.cfg', JSON.stringify({lang}))", lang)
+    page.reload()
+    expect(page.locator("#tkQgo")).to_have_text({"pl": "Zapytaj", "en": "Ask"}[lang])
+    expect(page.locator("#tkWhole")).to_be_visible()
+    rows = page.evaluate("[...document.querySelectorAll('#tkAsk > :not([hidden], .menu)')].map(e => { const r = e.getBoundingClientRect(); return Math.round((r.top + r.height / 2) / 12) }).filter((y, i, a) => a.indexOf(y) === i).length")
+    assert rows == 2 and page.evaluate("document.querySelector('#tkWhole').scrollWidth <= document.querySelector('#tkWhole').clientWidth + 1")

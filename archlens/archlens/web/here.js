@@ -58,13 +58,15 @@ function material(x, req) {
   return { here, room: ROOM + 500, about: about + ' There is no conversation with an agent here; the code is what counts. Write the names of types and functions in `backticks`, exactly as in the code: they lead to the map.' };
 }
 
-async function run(prompt, o) {
+/* the words of the browser for a server that is gone say nothing to a person */
+const run = (prompt, o) => answer(prompt, o).catch(e => { throw e && e.name === 'AbortError' ? e : new Error(H.said(String(e && e.message || ''))); });
+async function answer(prompt, o) {
   const r = await fetch('api/shot', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt, provider: H.provider(), tier: H.tier() }), signal: o.signal });
-  if (!r.ok || !r.body) { let why = r.statusText; try { why = (await r.json()).error || why; } catch (_) { /* the status says it */ } throw new Error(H.said(why)); }
+  if (!r.ok || !r.body) { let why = r.statusText; try { why = (await r.json()).error || why; } catch (_) { /* the status says it */ } throw new Error(why); }
   const reader = r.body.getReader(), dec = new TextDecoder(); let rest = '', text = '';
   for (;;) {
     const { value, done } = await reader.read(); rest += done ? dec.decode() : dec.decode(value, { stream: true }); const lines = rest.split('\n'); rest = lines.pop();
-    for (const l of done && rest ? [...lines, rest] : lines) { if (!l.trim()) continue; const e = JSON.parse(l); if (e.error) throw new Error(H.said(e.error)); if (e.text) text += e.text; }
+    for (const l of done && rest ? [...lines, rest] : lines) { if (!l.trim()) continue; const e = JSON.parse(l); if (e.error) throw new Error(e.error); if (e.text) text += e.text; }
     if (o.onText && text) o.onText(text); if (done) return text;
   }
 }

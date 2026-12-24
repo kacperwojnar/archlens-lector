@@ -2277,6 +2277,9 @@ async function answerHere() {
   const q = $('#askQ').value.trim(); if (!await planOk()) return;
   $('#askQ').value = ''; Here.ask(q);
 }
+let beside = ''; // where the map stood after it had made room for an answer
+const standsAt = () => { const t = Levels.on ? Levels.tf : S.tf; return Levels.on + '|' + [t.x, t.y, t.k].map(n => Math.round(n * 100)).join('|'); };
+const fitted = () => Promise.resolve(fitAll()).then(() => { beside = $('#right').hidden ? '' : standsAt(); });
 function mountHere() {
   Here.mount({ box: $('#say'), tr, said, subject: () => { const s = subject(), list = [...s.items.values()]; return { ...s, label: s.name || (list.length ? list.slice(0, 3).map(pickLabel).join(', ') + (list.length > 3 ? ' +' + (list.length - 3) : '') : S.model.meta.repo) }; },
     ix: () => S.ix, state: () => ({ model: S.model, ix: S.ix }), scope: () => S.scope || {}, lang: () => Words.lang, provider, sets: () => Sets, ever: keepWish, tier: () => (Sets.quality === 'best' ? 'best' : 'standard'),
@@ -2285,7 +2288,7 @@ function mountHere() {
     copy: text => { if (navigator.clipboard) navigator.clipboard.writeText(text); toast(tr('Copied.'), '', 1500); },
     help: () => { if (planReady(provider())) return null; const b = el('button', 'pill sm', esc(tr('Settings'))); b.type = 'button'; b.onclick = () => openSets(); return b; },
     wide: (q, as) => { if (as === 'world') { $('#askQ').value = q; sendPack(); } else drawAnswer(q); },
-    shown: (yes, kind) => { const was = $('#right').hidden; if (yes) { Scenes.shut(); $('#right').hidden = false; $('#rightIn').scrollTop = 0; if (Scenes.open && $('#viewport').getBoundingClientRect().width - Scenes.pad().left < 440) Scenes.close(); /* a map between two columns would be a strip that shows nothing */ if (was && kind !== 'place' && S.view === 'map' && !Board.open && !Scenes.open) fitAll(); /* the column takes a part of the map's room */ } else if (!S.sel.type && !S.sel.module) $('#right').hidden = true; } });
+    shown: (yes, kind) => { const was = $('#right').hidden; if (yes) { Scenes.shut(); $('#right').hidden = false; $('#rightIn').scrollTop = 0; if (Scenes.open && $('#viewport').getBoundingClientRect().width - Scenes.pad().left < 440) Scenes.close(); /* a map between two columns would be a strip that shows nothing */ if (was && kind !== 'place' && S.view === 'map' && !Board.open && !Scenes.open) fitted(); /* the column takes a part of the map's room */ } else if (!S.sel.type && !S.sel.module) { $('#right').hidden = true; if (beside && S.view === 'map' && !Board.open && !Scenes.open && beside === standsAt()) fitAll(); /* and gives it back, unless somebody has moved the map since */ beside = ''; } } });
 }
 async function drawAnswer(asked = '') {
   if (Board.state.run) { Board.cancel(); return; }

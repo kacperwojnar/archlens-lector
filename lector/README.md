@@ -210,7 +210,7 @@ The answer stands under the words it is about. No panel opens, and there are no 
 and the whole answer with an example after about four.
 
 - **Ask for it anywhere**: the button under a reply, the star beside a paragraph, any words you select, a question typed at the bottom, or
-  **The conversation in short**.
+  **Conversation in short**.
 - **One key further**: `1` the point, `2` an example, `3` simpler, `4` show me, `5` why, `6` remember. The example is written together with the
   first answer, so it is there at once.
 - **Go deeper** makes a deck of cards of it. It starts from what the short answer already said.

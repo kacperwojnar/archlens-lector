@@ -87,3 +87,27 @@ def test_the_empty_flow_says_in_whole_lines_what_to_do(apps, visit, width, heigh
     expect(box).to_be_visible()
     size = box.bounding_box()
     assert size["width"] > size["height"] * 2 and size["x"] >= 0 and size["x"] + size["width"] <= width
+
+
+def test_a_server_that_is_gone_and_an_answer_that_broke_off_are_said(apps, visit):
+    page = visit(apps.archlens + "/")
+    expect(page.locator("#world")).to_contain_text("PaymentGateway")
+    page.route("**/api/shot", lambda route: route.abort())
+    page.locator("#askSend").click()
+    expect(page.locator("#say")).to_contain_text("archlens nie odpowiada")
+    page.route("**/api/draw", lambda route: route.fulfill(body=""))
+    page.get_by_role("button", name="Narysuj na mapie").first.click()
+    expect(page.locator("#toast")).to_contain_text("Odpowiedź się urwała")
+
+
+def test_the_map_takes_its_room_back_when_the_answer_is_closed(apps, visit):
+    page = visit(apps.archlens + "/", 1440, 900)
+    expect(page.locator("#world")).to_contain_text("PaymentGateway")
+    middle = """() => { const v = document.querySelector('#viewport').getBoundingClientRect(), all = [...document.querySelectorAll('#world .card')].map(c => c.getBoundingClientRect()), a = Math.min(...all.map(r => r.left)), b = Math.max(...all.map(r => r.right)); return Math.abs((a + b) / 2 - (v.left + v.right) / 2) < v.width * .12 }"""
+    page.wait_for_function(middle)
+    page.locator("#askSend").click()
+    expect(page.locator("#say .kt-path")).to_be_visible()
+    page.wait_for_function(middle)
+    page.locator("#say").get_by_role("button", name="Jadę dalej").click()
+    expect(page.locator("#right")).to_be_hidden()
+    page.wait_for_function(middle)
