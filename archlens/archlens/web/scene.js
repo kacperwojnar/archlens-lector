@@ -336,7 +336,7 @@ function askKey(ev) {
     if (A.moved && rows[A.at]) { ev.preventDefault(); choose(rows[A.at]); return true; }
     if (!q) return false;
     ev.preventDefault(); clearTimeout(A.timer); // the answer to the last letters may still be on its way
-    (A.got && A.got.q === q.replace(/\s+/g, ' ') ? Promise.resolve() : understand()).then(() => { const g = A.got; if (g && g.enter && g.readings.length) choose(g.readings[0]); else { shut(); H.sendPack(); } });
+    (A.got && A.got.q === q.replace(/\s+/g, ' ') ? Promise.resolve() : understand()).then(() => { const g = A.got; if (g && g.enter && g.readings.length) choose(g.readings[0]); else { shut(); H.answer(); } });
     return true;
   }
   return false;

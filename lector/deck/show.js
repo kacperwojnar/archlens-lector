@@ -101,7 +101,7 @@ function dkMenu(n) {
 }
 /* the same question in another way: a second explanation beside this one, or the one that is there already */
 function dkWays(n) {
-  const b = $('dkWay'), now = leanOf(n) || 'show'; if (!b) return; menuOpen(b, $('dkMenu'), WAYS.filter(w => w !== 'own' || cfg.tell === 'own').map(w => [tt('way_' + w), tt('wayD_' + w), () => { if (w === now) return; if (genSet.has(n.id)) { note(tt('waitOther')); return; } if (w === 'world') { woTo('world'); return; } const d = (DKWAY[w] || {}).depth; if (d) setCfg('depth', d); woExplain({ ...dkOrigin(n), exact: true, tell: w }); }, w === now ? 'on' : ''])); dkMenuAt(b);
+  const b = $('dkWay'), now = leanOf(n) || 'show'; if (!b) return; menuOpen(b, $('dkMenu'), WAYS.filter(w => w !== 'aim' && (w !== 'quick' || now === 'quick') && (w !== 'own' || cfg.tell === 'own')).map(w => [tt('way_' + w), tt('wayD_' + w), () => { if (w === now) return; if (genSet.has(n.id)) { note(tt('waitOther')); return; } if (w === 'world') { woTo('world'); return; } const d = (DKWAY[w] || {}).depth; if (d) setCfg('depth', d); woExplain({ ...dkOrigin(n), exact: true, tell: w }); }, w === now ? 'on' : ''])); dkMenuAt(b);
 }
 function dkMenuAt(b) {
   if (!$('dkMenu').hidden) { const r = b.getBoundingClientRect(), w = $('wo').getBoundingClientRect(), m = $('dkMenu'); m.style.top = r.bottom - w.top + 6 + 'px'; m.style.left = Math.max(10, Math.min(w.width - m.offsetWidth - 10, r.left - w.left)) + 'px'; m.style.right = 'auto'; m.style.maxHeight = w.bottom - r.bottom - 24 + 'px'; }
@@ -248,8 +248,9 @@ async function dkRun(n, j) {
 let dkTune = false;
 function dkWayPick(after) {
   const box = el('div', 'dk-pick'), ways = el('div', 'dk-ways'), tune = btn(dw('tune') + (dkTune ? ' ▴' : ' ▾'), () => { dkTune = !dkTune; after(); }, 'tk-link'); ways.setAttribute('role', 'group'); ways.setAttribute('aria-label', tt('wayH')); tune.title = dw('tuneT'); tune.setAttribute('aria-expanded', String(dkTune));
-  WAYS.forEach(w => { const b = btn(tt('way_' + w), () => { dkSetWay(w); if (w === 'own') dkTune = true; after(); const on = document.querySelector('.dk-ways [aria-pressed=true]'); if (on) on.focus({ preventScroll: true }); }, 'dk-a'); b.title = tt('wayD_' + w); b.setAttribute('aria-pressed', String(w === cfg.tell)); ways.append(b); });
-  box.append(ways, el('p', '', tt('wayD_' + cfg.tell)), tune); if (dkTune && cfg.tell !== 'world') box.append(dkMixer(after)); return box;
+  /* an answer in place comes first; the ways that always open slides or a story stand behind it, under their own name */
+  WAYS.forEach(w => { const b = btn(tt('way_' + w), () => { dkSetWay(w); if (w === 'own') dkTune = true; after(); const on = document.querySelector('.dk-ways [aria-pressed=true]'); if (on) on.focus({ preventScroll: true }); }, 'dk-a'); b.title = tt('wayD_' + w); b.setAttribute('aria-pressed', String(w === cfg.tell)); if (w === 'show') ways.append(el('i', 'dk-or', tt('wayOr'))); ways.append(b); });
+  box.append(ways, el('p', '', tt('wayD_' + cfg.tell))); if (!nrBrief()) { box.append(tune); if (dkTune && cfg.tell !== 'world') box.append(dkMixer(after)); } return box;
 }
 function dkMixer(after) {
   const box = el('div', 'dk-mix'), m = dkMix(), row = (k, x, d) => { const r = el('div', 'dk-mr'); r.append(el('b', '', dw(k)), x); if (d) r.append(el('small', '', d)); box.append(r); }, save = o => { setCfg('mix', { ...m, ...o }); setCfg('tell', 'own'); after(); };

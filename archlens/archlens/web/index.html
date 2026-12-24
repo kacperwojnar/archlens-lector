@@ -7,6 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23f7f4ed%27/%3E%3Cpath d=%27M3 4L25 3L26 25L4 26Z%27 fill=%27%238fc3e6%27/%3E%3Cpath d=%27M28.5 20.5L20.7 20.4L21.4 28.2L16.6 22.0L11.0 27.4L12.8 19.8L5.1 18.8L12.2 15.5L8.2 8.8L15.2 12.3L17.9 5.0L19.5 12.6L26.9 10.2L22.0 16.3Z%27 fill=%27%231a1917%27/%3E%3C/svg%3E">
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="looks.css">
+<link rel="stylesheet" href="shot.css">
 <script>
 (function () {
   // Collage is the look of the page; another one is used only when it was chosen in the Look list
@@ -122,7 +123,10 @@
       <aside id="right" data-tip="Details" hidden>
         <div id="rightResize" class="resize"></div>
         <button type="button" id="closeInspector" class="ib close" data-tip="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
-        <div id="inspector"></div>
+        <div id="rightIn">
+          <section id="say" data-tip="Explanation" hidden></section>
+          <div id="inspector"></div>
+        </div>
       </aside>
     </div>
 
@@ -133,7 +137,8 @@
         <input id="askQ" class="line" autocomplete="off">
         <button type="button" id="askMic" class="ib mic" data-tip="Say the question"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg></button>
         <button type="button" id="askDraw" class="pill"></button>
-        <button type="submit" id="askSend" class="pill k"><i class="star" aria-hidden="true"></i><span data-t="Explain in Lector"></span></button>
+        <button type="button" id="askLector" class="ib" data-tip="Take this to Lector"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg></button>
+        <button type="submit" id="askSend" class="pill k"><i class="star" aria-hidden="true"></i><span data-t="Explain"></span></button>
       </form>
     </footer>
   </section>
@@ -149,6 +154,10 @@
 <script src="board.js"></script>
 <script src="levels.js"></script>
 <script src="scene.js"></script>
+<script src="aim.js"></script>
+<script src="kit.js"></script>
+<script src="shot.js"></script>
+<script src="here.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

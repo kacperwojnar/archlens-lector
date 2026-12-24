@@ -10,7 +10,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlparse
 
-from . import drawings, open_lector, projects, shared, version
+from . import drawings, open_lector, projects, shared, shot, version
 from .agent_tools import Tools
 from .artist import Cancelled, Run
 from .gitscope import GitError, list_branches, list_prs, repo_info
@@ -20,8 +20,9 @@ from .usage import UsageError
 from .workspace import LIVE_SCOPES, Workspace, scope_of, worktree_stamp  # noqa: F401  (worktree_stamp and LIVE_SCOPES are imported from here)
 
 WEB = os.path.join(os.path.dirname(__file__), "web")
-STATIC = {"/app.js": "application/javascript", "/board.js": "application/javascript", "/press.js": "application/javascript", "/mind.js": "application/javascript", "/fresh.js": "application/javascript", "/words.js": "application/javascript", "/levels.js": "application/javascript", "/scene.js": "application/javascript", "/app.css": "text/css",
-          "/looks.css": "text/css", "/vendor/elk.bundled.js": "application/javascript"}
+STATIC = {"/app.js": "application/javascript", "/board.js": "application/javascript", "/press.js": "application/javascript", "/mind.js": "application/javascript", "/fresh.js": "application/javascript", "/words.js": "application/javascript", "/levels.js": "application/javascript", "/scene.js": "application/javascript",
+          "/aim.js": "application/javascript", "/kit.js": "application/javascript", "/shot.js": "application/javascript", "/here.js": "application/javascript", "/app.css": "text/css", "/looks.css": "text/css", "/shot.css": "text/css",
+          "/vendor/elk.bundled.js": "application/javascript"}
 MAX_BODY = 2_000_000
 LOOPBACK = {"127.0.0.1", "::1", "localhost"}
 Answer = tuple[int, bytes, str]
@@ -249,7 +250,7 @@ def serve_post(handler: BaseHTTPRequestHandler, app: App, path: str, q: dict[str
     raw = handler.rfile.read(size)
     try:
         item = json.loads(raw or b"{}")
-        if path != "/api/draw":
+        if path not in ("/api/draw", "/api/shot"):
             return app.post(path, q, item)
     except (ValueError, RuntimeError, GitError) as exc:
         return as_json(400, {"error": str(exc)})
@@ -266,6 +267,9 @@ def serve_post(handler: BaseHTTPRequestHandler, app: App, path: str, q: dict[str
         handler.wfile.write(json.dumps(event, ensure_ascii=False).encode("utf-8") + b"\n")
         handler.wfile.flush()
 
+    if path == "/api/shot":
+        shot.run(item, send)
+        return None
     host, port = handler.server.server_address[:2]
     host = "127.0.0.1" if host in ("0.0.0.0", "", "::") else f"[{host}]" if ":" in host else host
     app.draw(item, f"http://{host}:{port}{prefix}/mcp", send)

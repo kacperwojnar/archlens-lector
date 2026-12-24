@@ -93,7 +93,7 @@ def test_the_scripts_of_the_page_can_be_read(name, tmp_path):
         page = sync_press.PAGE.read_text(encoding="utf-8")
         code = "\n;\n".join(part.split("</script>", 1)[0] for part in page.split("<script>")[1:])
     else:
-        code = "\n;\n".join(sync_press.SOURCE.with_name(part + ".js").read_text(encoding="utf-8") for part in ("press", "mind", "fresh", "words", "board", "levels", "scene", "app"))
+        code = "\n;\n".join(sync_press.SOURCE.with_name(part + ".js").read_text(encoding="utf-8") for part in ("press", "mind", "fresh", "words", "board", "levels", "scene", "aim", "kit", "shot", "here", "app"))
     (tmp_path / "page.js").write_text(code, encoding="utf-8")
     out = subprocess.run([node, "--check", str(tmp_path / "page.js")], capture_output=True, text=True, encoding="utf-8", timeout=30)
     assert out.returncode == 0, out.stderr[-800:]

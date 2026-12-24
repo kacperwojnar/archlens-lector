@@ -1,0 +1,143 @@
+/* near: one answer inside the conversation (shot.js), under the words it is about. Here is what the page adds to it: where it
+   stands, what the model may know, what is kept with the conversation, and when a question is too big for it.
+   "Choose for me" and "Short" answer here. The other ways are decks and places, and open beside the conversation as they always did. */
+const nr = { live: new Map(), last: '', was: null, focus: null }, NRMOST = 16;
+const nrBrief = () => cfg.tell === 'aim' || cfg.tell === 'quick', nrOff = () => Array.isArray(cfg.toolsOff) ? cfg.toolsOff : [];
+
+/* the forms of the deck are tools too: the shot may take them, drawn as the deck draws them */
+const NRMORE = { map: ['how', 'show', 'where', 'what'], tree: ['show', 'what', 'where'], layers: ['how', 'show', 'what'], cycle: ['how', 'show'], bars: ['numbers', 'diff'], line: ['numbers', 'show', 'risk'], sim: ['numbers', 'rules'], scale: ['numbers'], dots: ['numbers', 'risk'], formula: ['numbers', 'what', 'rules'], decide: ['choose', 'rules', 'do'], quad: ['choose', 'diff'], time: ['numbers', 'why', 'show'], terms: ['remind', 'what'], quiz: ['check'], source: ['what', 'where', 'error'] };
+let nrForms = null;
+function nrMore() {
+  if (nrForms) return nrForms; nrForms = {}; const text = dkForms().split('\n- ').map(x => x.replace(/^- /, ''));
+  Object.entries(NRMORE).forEach(([n, wants]) => {
+    const x = text.find(y => y.startsWith('"' + n + '":')); if (!x) return;
+    nrForms[n] = { for: wants, spec: x.slice(n.length + 3).trim().replace('"block":"' + n + '",', ''), clean: b => { const r = Deck.form({ ...b, block: n }) || blockOf({ ...b, block: n }); return r ? { ...r, block: n, tool: n } : null; }, draw: (s, b) => { s.classList.add('bk', n); (DeckForms.DRAW[n] || BLOCK[n])(s, b); } };
+  });
+  return nrForms;
+}
+/* an engraving stands beside a name only when it shows that thing; the first one at hand would only be in the way */
+const nrFig = (name, size) => { const a = Press.pick(name, null, 'a'), b = Press.pick(name, null, 'b'), c = Press.pick(name, null, 'c'); return a === b && b === c ? figEl(a, { size }) : null; };
+
+/* the box of tools in the settings: folded, because the choice is the model's. What is switched off is not even named to it */
+let nrBoxOpen = false;
+function nrBox(after) {
+  const all = [...Kit.NAMES, ...Object.keys(nrMore())], off = nrOff(), box = el('div', 'dk-pick'), b = btn(tt(nrBoxOpen ? 'less1' : 'details'), () => { nrBoxOpen = !nrBoxOpen; after(); }, 'tk-link'); b.setAttribute('aria-expanded', String(nrBoxOpen)); if (!nrBoxOpen) { box.append(b); return box; }
+  const list = el('div', 'dk-ways nr-tools'); all.forEach(n => { const x = btn(Kit.title(n, cfg.lang), () => { const now = nrOff(), next = now.includes(n) ? now.filter(y => y !== n) : now.concat(n); if (all.length - next.length < 8) { note(tt('toolsMin')); return; } setCfg('toolsOff', next); after(); }, 'dk-a'); x.setAttribute('aria-pressed', String(!off.includes(n))); list.append(x); });
+  box.append(list, b); return box;
+}
+
+/* does this question belong here? One that asks for the whole matter, for each thing of a kind or for a story opens what is made for that */
+const nrWide = a => ({ tell: a.as === 'world' ? 'world' : 'show', lean: a.as === 'world' ? undefined : a.want === 'remind' ? 'recall' : a.plain ? 'easy' : a.want === 'numbers' ? 'facts' : a.want === 'show' ? 'see' : '' });
+function nrTakes(o) {
+  if (!nrBrief() || o.tell || o.lean !== undefined || o.again || o.deep || o.swap || o.tree || o.joins || o.parent || wo.on && wo.face === 'tree') return false;
+  if (!o.q) return true; if (asksAll(o.q)) return false;
+  const a = Aim.read(o.q); if (a.as !== 'world' && (a.size !== 'wide' || cfg.tell !== 'aim')) return true;
+  Object.assign(o, nrWide(a)); const x = nrOn(); if (!o.turn && !o.frag && nrSeen(x)) { o.short = Shot.said(x.api.card); o.q = Shot.subject(o.q, x.api.card && x.api.card.q, x.d.q) || o.q; } return false;
+}
+/* A question inside an open explanation. Who reads a card and asks about one thing on it wants that thing, and not more cards */
+function nrInside(q, n) {
+  if (!nrBrief() || wo.face !== 'world' || asksAll(q)) return false; const a = Aim.read(q), d = nrDeck(), x = d && nr.live.get(d.id);
+  if (a.as === 'world' || a.size === 'wide') { if (x && !d.shut && x.api.card) { x.H.wide({ q, card: x.api.card, as: a.as }); return true; } return false; } nrGo({ q, node: n }); return true;
+}
+
+/* ---------- what the model has to know: less than for a deck, so that the first sentence comes at once ---------- */
+function nrTalk(turn, q) {
+  const ts = tk.turns, ix = turn ? ts.indexOf(turn) : ts.length, got = new Map(), add = (i, n) => { if (ts[i] && i !== ix && (got.get(i) || 0) < n) got.set(i, n); }, text = ts.map(t => tkAnswer(t).slice(0, 6000));
+  for (let i = ix - 1; i >= Math.max(0, ix - 4); i--) add(i, 1300); add(ix + 1, 420); add(ix + 2, 420); add(ts.findIndex(t => t.role === 'user' && t.kind !== 'summary'), 900);
+  /* older messages that speak of what the question names */
+  const ask = Aim.norm(q), words = [...new Set(ask.split(' ').filter(w => w.length > 3).map(w => w.slice(0, 6)))].slice(0, 12);
+  if (words.length) text.map((x, i) => { const s = i === ix ? '' : Aim.norm(x); return [i, words.filter(w => s.includes(w)).length]; }).filter(x => x[1]).sort((a, b) => b[1] - a[1] || b[0] - a[0]).slice(0, 3).forEach(([i]) => add(i, 1500));
+  /* "the second option" names nothing that could be searched for: it is on a list that somebody has written */
+  if (/\b(pierwsz|drug|trzeci|czwart|ostatni|opcj|wariant|sposob|punkt|krok|first|second|third|last|option|other one|point|step)/.test(ask)) text.map((x, i) => i !== ix && /^\s*(?:[-*]|\d+[.)])\s[^]*\n\s*(?:[-*]|\d+[.)])\s/m.test(x) ? i : -1).filter(i => i >= 0).slice(-3).forEach(i => add(i, 1900));
+  /* and a little of all the others, the newest first, so that nothing that was said is unknown */
+  let left = 13000 - [...got].reduce((n, [i, m]) => n + Math.min(m, text[i].length), 0); for (let i = ts.length - 1; i >= 0 && left > 0; i--) if (i !== ix && !got.has(i)) { add(i, 380); left -= Math.min(380, text[i].length); }
+  const t = tk.tree; return (t && t.goal ? `What they are after, as noted earlier: ${t.goal}\n\n` : '') + [...got].sort((a, b) => a[0] - b[0]).map(([i, n]) => tkTell(ts[i], n)).join('\n\n');
+}
+/* the card on the screen in words, and what the other ones are about */
+function nrCard(n) {
+  const w = n && n.world; if (!w) return ''; const data = b => b ? ' ' + JSON.stringify(b, (k, v) => k === 'fp' || k === 'raw' ? undefined : v).slice(0, 2600) : '', all = l => l.length > 1 ? `\n\nThe explanation has these cards: ${l.map((x, i) => `${i + 1}. ${x}`).join(' ').slice(0, 1200)}` : '';
+  if (woDeck(n)) { const st = dkOf(n), s = dkStops(n)[wo.i], c = s && s.c && dkAt(s.c); return (c ? `${c.h}\n${c.say || ''}${data(c.b)}` : `${w.kick || ''} ${w.gist || ''}${data(st.came && st.came.length ? { ledger: st.came } : null)}${st.rule ? ' ' + st.rule : ''}`) + all(st.cards.map(x => dkAt(x).h)); }
+  const s = !woEach(n) && n.slides[wo.i - 1]; return (s ? `${s.title}: ${woSaid(s)}${s.real ? ' In reality: ' + s.real : ''}` : `${w.kick || ''} ${w.gist || ''}`) + all(n.slides.map(x => x.title));
+}
+/* what somebody types may be about any part of the conversation, and not about the message that happens to be the last one */
+const nrLoose = (d, turn) => !d.frag && (d.ask || !!turn && turn === [...tk.turns].reverse().find(x => x.role === 'assistant'));
+async function nrKnow(t, d, req) {
+  const turn = tk.turns.find(x => x.id === d.turn), q = req.q || d.q, title = `Title: ${tk.chat && tk.chat.title || t.topic}\nProject: ${woProject(t) || 'unknown'}\n\n`;
+  if (tkTopic()) return { talk: '', about: 'There is no conversation: they typed only this, perhaps as one bare word. Answer from what is widely known, and say what you are not sure of.' + (req.q ? '' : ` They typed: ${tkSafe(turn ? tkAnswer(turn) : d.q).slice(0, 1500)}`) };
+  const x = nr.live.get(d.id), o = { turn: d.whole ? null : turn, q: q || '', frag: d.frag, tell: 'show', ...(d.whole ? { tree: true } : {}) };
+  /* what the code says is worth a moment and not more; what comes later serves the next question */
+  if (x && x.facts === undefined) { x.facts = ''; x.wait = woFacts(o).then(s => { x.facts = s; }, () => {}); } if (x) await Promise.race([x.wait, new Promise(r => setTimeout(r, 1300))]);
+  const msg = turn ? tkTell(turn, d.frag ? 3600 : 5600) : '';
+  if (d.node) return { talk: tkSafe(title + nrTalk(turn, q) + (turn ? `\n\nThe message that the explanation is about:\n${tkTell(turn, 3000)}` : '')), facts: x && x.facts || '', here: tkSafe(nrCard(wo.on && nrHome(wo.node) === d.node ? wo.node : t.nodes[d.node]) || msg), about: 'They are reading an explanation that was made for them, and asked this about the card that is open. <looking_at> is that card, and a short word in the question points at it.' };
+  return { talk: tkSafe(title + (d.whole ? tkClip(tkContext(null), 8600) : nrTalk(turn, q))), facts: x && x.facts || '', here: tkSafe(d.whole ? '' : d.frag ? `They marked these words:\n«${d.frag}»\n\nin this message:\n${msg}` : msg), about: d.whole ? 'They ask about the whole conversation: what they were after, what is done and has been checked, what is only claimed, what is open, and what waits for them.' : req.q && nrLoose(d, turn) ? 'They typed the question. It may be about any part of the conversation; <looking_at> is only the last message.' : '' };
+}
+
+/* ---------- one answer and its place ---------- */
+function nrMount(t, d) {
+  let x = nr.live.get(d.id); if (x) return x; x = { t, d }; nr.live.set(d.id, x); const src = tk.src;
+  const fix = () => { const p = providerOf(src); return BE && !provReady(p) ? btn(tt('connect_' + p), () => beginSign(p), 'btn') : null; };
+  const H = x.H = { lang: cfg.lang, more: nrMore(), get off() { return nrOff(); }, fig: nrFig, copy: s => tkCopy(s, tt('copied')), help: fix, material: r => nrKnow(t, d, r), save: () => { if (d.cards.length) saveTree(t, t.rootId); },
+    run: async (p, o) => { try { const r = await callAI(p, { signal: o.signal, src, kind: 'shot', onWait: w => { if (o.onWait) o.onWait(w.on === 'retry' ? tt('nrRetry') : ''); }, onText: ({ text }) => { if (o.onText) o.onText(text); } }); addUsage(t, r, p); return r.text; } catch (e) { if (o.signal.aborted) { const a = new Error(''); a.name = 'AbortError'; throw a; } throw new Error(why(e)); } },
+    wide: r => { x.api.shut(); const n = d.node && t.nodes[d.node], c = r.card, q = Shot.subject(r.q, c && c.q, d.q), at = tk.turns.find(y => y.id === (n ? n.turn : d.turn)) || null, turn = tkTopic() || q && nrLoose(d, at) ? null : at, a = Aim.read(r.q || q), short = Shot.said(c);
+      if (n) { const way = r.as === 'world' || n.world && !woEach(n) && tellOf(n) === 'world' ? 'world' : 'show'; woExplain({ q: q || r.q || d.q, parent: n.id, turn, short, ...nrWide({ ...a, as: way === 'world' ? way : '' }) }); return; }
+      woExplain({ short, ...(d.whole && !q ? { whole: true } : { turn, frag: d.frag, ...(q ? { q } : {}), ...(tkTopic() ? { topic: true, q: q || turn && tkAnswer(turn) } : {}) }), ...nrWide({ ...a, as: r.as || '' }), at: tkAt({ currentTarget: x.api.root }) }); },
+    remove: () => { t.shots = (t.shots || []).filter(y => y !== d); nrDrop(d.id); saveTree(t, t.rootId); },
+    close: () => { if (!d.cards.length) { t.shots = (t.shots || []).filter(y => y !== d); nrDrop(d.id); } if (nr.last === d.id) nr.last = ''; $('tkScroll').focus({ preventScroll: true }); } };
+  x.api = Shot.mount(d, H); x.slot = el(d.frag ? 'div' : 'div', 'nr'); x.slot.dataset.id = d.id; x.slot.append(x.api.root);
+  /* it grows while it is written: the page follows as long as nobody scrolls */
+  x.ro = new ResizeObserver(() => { if (x.follow) nrSee(x); }); x.ro.observe(x.slot); return x;
+}
+function nrDrop(id) { const x = nr.live.get(id); if (!x) return; x.api.drop(); x.ro.disconnect(); x.slot.remove(); const li = x.li; if (li) li.remove(); nr.live.delete(id); }
+/* under the block that holds the words, or under the whole message */
+function nrPut(a, x) {
+  const m = a.querySelector('[data-ans]'), flat = s => String(s || '').replace(/\s+/g, ''), want = flat(x.d.frag); x.li = null;
+  if (want && m) {
+    const tail = want.slice(-44), head = want.slice(0, 44), kids = [...m.children].filter(c => !c.classList.contains('nr')), has = (c, s) => flat(c.textContent).includes(s), b = kids.find(c => has(c, want)) || kids.filter(c => has(c, head) || has(c, tail)).pop();
+    if (b) { const li = /^[OU]L$/.test(b.tagName) && [...b.children].find(c => has(c, tail)); if (li) { x.li = el('li', 'nr nr-li'); x.li.dataset.id = x.d.id; x.li.append(x.slot); li.after(x.li); } else b.after(x.slot); return; }
+  }
+  a.append(x.slot);
+}
+/* before a message is painted anew its answers step aside, and afterwards they come back as they were, also the word that is being typed */
+function nrLift(a) { a.querySelectorAll('.nr').forEach(e => { if (e.contains(document.activeElement)) nr.focus = document.activeElement; }); a.querySelectorAll('.nr').forEach(e => e.remove()); }
+/* the explanation on the screen, and the answer that stands over its cards. It has one: further questions go on in it */
+const nrHome = n => n ? n.temp && n.of || n.id : '', nrDeck = () => wo.on && wo.face === 'world' && wo.t === tk.tree && wo.node && (tk.tree.shots || []).find(d => d.node === nrHome(wo.node)) || null;
+function nrIn() {
+  const box = $('woNear'), d = nrDeck(), x = d && nrMount(tk.tree, d); if (!x) { box.replaceChildren(); box.hidden = true; return; }
+  if (x.slot.parentNode !== box) box.replaceChildren(x.slot); box.hidden = false;
+}
+function nrPlace() {
+  const t = tk.tree, box = $('tkTurns'), list = t && t.shots || []; if (!box) return;
+  nr.live.forEach((x, id) => { if (x.t !== t) { x.slot.remove(); if (x.li) x.li.remove(); if (!x.api.busy) nrDrop(id); } });
+  nrIn(); list.forEach(d => { if (d.node) return; const a = [...box.children].find(x => x.dataset.id === d.turn); if (!a) return; const x = nrMount(t, d); if (!a.contains(x.slot)) nrPut(a, x); });
+  if (nr.focus) { const f = nr.focus; nr.focus = null; if (f.isConnected) f.focus({ preventScroll: true }); }
+}
+/* the answer comes to the eyes: all of it when there is room, else from its beginning */
+function nrSee(x, how) {
+  if (x.d.node) { $('woNear').scrollTop = 0; return; } const s = $('tkScroll'); if (!x.slot.isConnected || view !== 'chats') return; const r = x.slot.getBoundingClientRect(), b = s.getBoundingClientRect(), low = r.bottom - b.bottom + 14, high = r.top - b.top - 56;
+  const by = high < 0 ? high : low > 0 ? Math.min(low, high) : 0; if (Math.abs(by) > 2) { x.quiet = performance.now() + 700; s.scrollBy({ top: by, behavior: how === 'now' || reduceMo() ? 'auto' : 'smooth' }); }
+}
+const nrStill = () => nr.live.forEach(x => { x.follow = false; }); // somebody scrolls: from now on they lead
+const nrOn = () => { const x = nr.live.get(nr.last); return x && !x.d.node && x.t === tk.tree && !x.d.shut && x.slot.isConnected ? x : null; };
+const nrSeen = x => { if (!x) return false; const r = x.slot.getBoundingClientRect(), b = $('tkScroll').getBoundingClientRect(); return r.bottom > b.top + 30 && r.top < b.bottom - 30; };
+
+function nrGo(o) {
+  const t = woTree(); if (!t) return; tkStarAt(null); const ts = tk.turns, n = o.node, home = nrHome(n), whole = !!o.whole || o.more >= 0, turn = !whole && o.turn || n && n.turn && ts.find(x => x.id === n.turn) || [...ts].reverse().find(x => x.role === 'assistant') || ts[ts.length - 1]; if (!turn) return;
+  const frag = whole ? '' : (o.frag || '').slice(0, 1500).trim(), size = woSize(turn), open = o.q && !frag && !whole && !o.turn && !n && nrOn(); t.shots = t.shots || [];
+  /* a question typed below goes on in the answer that is before their eyes; the same place asked twice is one answer */
+  let d = nrSeen(open) ? open.d : n ? t.shots.find(x => x.node === home) : t.shots.find(x => !x.node && x.turn === turn.id && x.frag === frag && !!x.whole === whole);
+  if (d && !o.q && (d.size !== size || whole && d.end !== ts.length)) { nrDrop(d.id); t.shots = t.shots.filter(x => x !== d); d = null; } // the message has gone on since
+  const fresh = !d; if (fresh) { d = { id: 'n' + shortId(), turn: turn.id, node: home, frag, q: o.q || '', whole, ask: !!o.q && !o.turn, size, end: ts.length, at: Date.now(), now: '', shut: false, cards: [] }; t.shots.push(d); while (t.shots.length > NRMOST) { const k = t.shots.findIndex(x => x !== d); nrDrop(t.shots[k].id); t.shots.splice(k, 1); } }
+  const i = ts.indexOf(turn); if (!n && i >= 0 && i < tk.low) { tk.low = i; tkPaint(); } const x = nrMount(t, d); nrPlace(); x.follow = !o.self; if (!o.self && !n) { nr.last = d.id; tk.stick = false; }
+  if (fresh || !d.cards.length && !x.api.busy) x.api.ask(whole && !o.q ? { want: 'sum', q: '', key: 'point', bare: false } : Shot.start(o.q)); else { x.api.open(); if (o.q) x.api.type(o.q); }
+  if (!o.self) { nrSee(x); x.api.root.focus({ preventScroll: true }); } return x;
+}
+/* when it was asked for in the settings: the agent has just finished a longer reply, and its point is there before they have read it */
+function nrSelf() {
+  const c = tk.chat, now = c ? { id: tk.src + tk.id, st: c.state } : null, was = nr.was; nr.was = now; if (!cfg.selfShot || !now || !was || was.id !== now.id || !/^(working|writing)$/.test(was.st) || /^(working|writing)$/.test(now.st)) return;
+  const l = tk.turns[tk.turns.length - 1]; if (l && l.role === 'assistant' && tkAnswer(l).length > 420 && !(tk.tree && (tk.tree.shots || []).some(d => d.turn === l.id))) nrGo({ turn: l, self: true });
+}
+/* what was kept with the conversation, read with care; everything comes back folded */
+const nrKept = l => (Array.isArray(l) ? l : []).map(x => { const d = Shot.tidy(x, nrMore()); return d && d.turn ? { ...d, node: typeof x.node === 'string' ? x.node.slice(0, 40) : '', whole: x.whole === true, ask: x.ask === true, size: +x.size || 0, end: +x.end || 0, shut: true } : null; }).filter(Boolean).slice(-NRMOST);
+const nrDoc = t => (t.shots || []).filter(d => d.cards.length && (!d.node || t.nodes[d.node])).slice(-NRMOST).map(d => ({ ...d, cards: d.cards.slice(-9) }));
+/* keys that work without a click into the answer: 1 to 5 and Esc */
+function nrKey(k) { const d = nrDeck(), x = !wo.on ? nrOn() : d && !d.shut && nr.live.get(d.id); if (!x || !wo.on && !nrSeen(x)) return false; if (k === 'Escape') { x.api.shut(); return true; } if (k >= '1' && k <= String(Shot.TABS.length)) { x.follow = true; x.api.pick(Shot.TABS[k - 1]); return true; } return false; }

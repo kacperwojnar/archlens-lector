@@ -56,7 +56,7 @@ def test_every_text_of_the_page_has_its_polish():
     known = words[words.index("const PL = {"):]
     known = known[:known.index("\n};")]
     text = r"'((?:[^'\\\n]|\\.)*)'"
-    asked = {t for name in ("app.js", "board.js") for t in re.findall(r"\btr\(" + text + r"\s*[,)]", page(name))}
+    asked = {t for name in ("app.js", "board.js", "here.js") for t in re.findall(r"\btr\(" + text + r"\s*[,)]", page(name))}
     asked |= {t.replace("'", "\\'") for t in re.findall(r'data-(?:t|tip|ph)="([^"{$]+)"', page("index.html"))}
     assert len(asked) > 120
     missing = [t for t in asked if f"'{t}': " not in known and f"{t}: " not in known]
