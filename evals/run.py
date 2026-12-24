@@ -3,6 +3,7 @@
     python evals/run.py                     the questions of evals/talks.py, each with what follows it
     python evals/run.py outbox-co dubel     only these
     python evals/run.py --chat              and the same question asked in a plain chat, to compare with
+    python evals/run.py --learn             the lessons from the beginning, chapter by chapter
     python evals/run.py --judge             and marks: a second model reads both without knowing which is which
 
 It costs what the questions cost: about 2 cents each, on the Claude account of whoever is signed in. EVAL_MOST (60) is the most
@@ -94,11 +95,50 @@ class Page:
         self.play.stop()
 
 
+def lesson(p, case, name):
+    """A lesson from the beginning, opened where a person would: below the last message, at words that are marked, or for a topic that is typed."""
+    page = p.page
+    if case.get("topic"):
+        page.locator("#tkNew, #newB").first.click() if page.locator("#nwIn").is_hidden() else None
+        page.locator("#nwIn").fill(case["topic"])
+        page.locator("#nwLesson").click()
+    elif case.get("mark"):
+        page.evaluate("""w => { const it = document.createTreeWalker(document.querySelector('#tkTurns .tk-a:last-of-type') || document.querySelector('#tkTurns'), 4); let x; while (x = it.nextNode()) { const i = x.data.indexOf(w); if (i >= 0) { const r = document.createRange(); r.setStart(x, i); r.setEnd(x, i + w.length); getSelection().removeAllRanges(); getSelection().addRange(r); return; } } throw new Error('not there: ' + w); }""", case["mark"])
+        page.locator("#tkPopLearn").click()
+    else:
+        page.locator("#tkTurns .tk-a").last.locator("[data-learn]").click()
+    begun = time.time()
+    page.locator("#woStage .dk-toc button").first.wait_for(timeout=60000)
+    first = round(time.time() - begun, 1)
+    page.locator("#woStage .dk-toc .gen").wait_for(state="detached", timeout=100000)
+    seconds, said, k = round(time.time() - begun, 1), [page.locator("#woStage").inner_text()], 0
+    page.locator("#woStage").screenshot(path=str(OUT / f"{name}-0.png"))
+    while page.locator("#woNextB").is_enabled() and k < 12:
+        page.locator("#woNextB").click()
+        k += 1
+        page.wait_for_timeout(250)
+        until = time.time() + 45
+        while page.locator("#woStage .dk-pic.busy").count() and time.time() < until:
+            page.wait_for_timeout(300)
+        page.evaluate("""() => { const l = document.querySelector('#woStage .wo-sc'), st = document.querySelector('#woStage'); st.style.cssText += ';flex:none;height:' + Math.max(500, l.scrollHeight + 4) + 'px'; }""")
+        page.locator("#woStage").screenshot(path=str(OUT / f"{name}-{k}.png"))
+        page.evaluate("() => { const st = document.querySelector('#woStage'); st.style.flex = st.style.height = ''; }")
+        said.append(page.locator("#woStage").inner_text())
+    return first, seconds, "\n\n----\n\n".join(said)
+
+
 def one(job):
     """One question and what follows it. Gives back what stood on the screen."""
     url, case = job
     p, got = Page(url, case["talk"]), []
     try:
+        if case.get("learn"):
+            first, seconds, text = lesson(p, case, case["id"])
+            got.append({"id": case["id"], "learn": True, "talk": case["talk"], "q": "Naucz mnie tego od podstaw" + (": " + (case.get("topic") or case["mark"]) if case.get("topic") or case.get("mark") else ""), "must": case["must"], "first": first, "seconds": seconds, "tier": p.said[0]["tier"], "asked": len(p.said), "prompt": p.said[0]["prompt"], "text": text})
+            if p.errors:
+                got[-1]["error"] = " | ".join(p.errors)
+            p.close()
+            return got
         shot = p.page.locator("#tkTurns .sx").last
         for n, step in enumerate([case, *case.get("then", [])]):
             before = len(p.said)
@@ -119,7 +159,7 @@ def one(job):
             got.append({"id": name, "talk": case["talk"], "q": step["q"], "must": step["must"], "seconds": seconds, "tier": p.said[-1]["tier"], "asked": len(p.said) - before,
                         "prompt": p.said[-1]["prompt"], "text": shot.locator(".sx-body").inner_text()})
     except Exception as exc:
-        got.append({"id": case["id"], "talk": case["talk"], "q": case["q"], "must": case["must"], "text": "", "error": f"{type(exc).__name__}: {exc}"[:500]})
+        got.append({"id": case["id"], "talk": case["talk"], "q": case["q"], "must": case["must"], "text": "", "error": f"{type(exc).__name__}: {exc}"[:900]})
     if p.errors:
         got[-1]["error"] = " | ".join(p.errors)
     p.close()
@@ -140,7 +180,7 @@ def claude(prompt: str, model: str, effort: str = "low", picture: Path | None = 
 
 def chat(row, model="claude-sonnet-5-6"):
     """The same question where they would have asked it otherwise: below the conversation itself."""
-    said = "\n\n".join(f"[{who}]\n{text}" for turn in talks.TALKS[row["talk"]][1] for who, text in zip(("person", "agent"), turn))
+    said = "\n\n".join(f"[{who}]\n{text}" for turn in (talks.TALKS[row["talk"]][1] if row["talk"] else []) for who, text in zip(("person", "agent"), turn))
     before = "".join(f"\n\n[person]\n{q}\n\n[agent]\n{a}" for q, a in row.get("before", []))
     return claude(f"You are a coding agent in a conversation with a person. Go on with it: answer the last message.\n\n{said}{before}\n\n[person]\n{row['q'] or 'Wytłumacz mi to.'}\n\n[agent]", model)
 
@@ -166,12 +206,12 @@ Write only JSON on one line: {{"1":{{"has":0,"clear":0,"wrong":"","bad":""}},"2"
 
 
 def judge(row, model="claude-opus-5-6"):
-    said = "\n\n".join(f"[{who}]\n{text}" for turn in talks.TALKS[row["talk"]][1] for who, text in zip(("person", "agent"), turn))
+    said = "\n\n".join(f"[{who}]\n{text}" for turn in (talks.TALKS[row["talk"]][1] if row["talk"] else []) for who, text in zip(("person", "agent"), turn))
     before = "".join(f"\n[then they asked] {q}\n[and read] {a}\n" for q, a in row.get("before", []))
     turned = random.Random(row["id"]).random() < .5  # nobody can learn on which side ours stands
     a, b = (row["chat"], row["text"]) if turned else (row["text"], row["chat"])
-    seen, plain = "it is in the picture above, as the person sees it; here are its words", "plain text, in which **bold**, lists and code are shown as such"
-    said = claude(JUDGE.format(how1=plain if turned else seen, how2=seen if turned else plain, talk=said, before=before, q=row["q"] or "(they pressed: explain this message)", must="\n".join("- " + m for m in row["must"]), n=len(row["must"]), a=a, b=b), model, picture=OUT / f"{row['id']}.png")
+    seen, plain = "a lesson of several pages with pictures beside the text; here are the words of its pages" if row.get("learn") else "it is in the picture above, as the person sees it; here is its text", "plain text, in which **bold**, lists and code are shown as such"
+    said = claude(JUDGE.format(how1=plain if turned else seen, how2=seen if turned else plain, talk=said, before=before, q=row["q"] or "(they pressed: explain this message)", must="\n".join("- " + m for m in row["must"]), n=len(row["must"]), a=a, b=b), model, picture=None if row.get("learn") else OUT / f"{row['id']}.png")
     v = json.loads(said[said.index("{"):said.rindex("}") + 1])
     ours, theirs = (v["2"], v["1"]) if turned else (v["1"], v["2"])
     return {"ours": ours, "chat": theirs, "better": 0 if not v["better"] else 1 if (v["better"] == 2) == turned else -1}
@@ -182,12 +222,13 @@ def main():
     say.add_argument("only", nargs="*")
     say.add_argument("--chat", action="store_true")
     say.add_argument("--judge", action="store_true")
+    say.add_argument("--learn", action="store_true")
     say.add_argument("--name", default="answers")
     say.add_argument("-j", type=int, default=4)
     o = say.parse_args()
     OUT.mkdir(exist_ok=True)
     (OUT / "asked").write_text("")
-    cases = [c for c in talks.ASK if not o.only or c["id"] in o.only]
+    cases = [c for c in talks.ASK + talks.LEARN if (c["id"] in o.only if o.only else bool(c.get("learn")) == o.learn)]
     apps = computer(Path(tempfile.mkdtemp(prefix="lector-eval-")))
     try:
         with ProcessPoolExecutor(o.j) as pool:

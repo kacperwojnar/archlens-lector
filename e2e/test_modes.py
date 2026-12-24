@@ -37,7 +37,7 @@ def test_the_imagined_place_is_told_as_it_always_was(apps, visit):
     expect(stage).to_contain_text("Garderoba przed premierą")
     expect(stage).to_contain_text("Dlaczego bramka zwracała pieniądze dwa razy?")
     expect(stage.locator(".wo-troupe .wo-act")).to_have_count(2)
-    expect(page.locator("#woPlace")).to_have_text("Garderoba przed premierą")
+    expect(page.locator("#woPlace")).to_have_text("Główny temat›Garderoba przed premierą")
     expect(page.locator("#woSeg button")).to_have_count(4)  # the answer, two scenes, the whole way
     page.locator("#woNextB").click()
     expect(stage.locator("h2")).to_have_text("Kwit przychodzi pierwszy raz")
@@ -168,7 +168,7 @@ def test_a_card_answers_and_the_answer_stands_right_behind_it(apps, visit):
 def test_all_three_ways_live_in_one_explanation_and_are_kept(apps, visit):
     page = explained(apps, visit, tell="world")
     stage = page.locator("#woStage")
-    expect(page.locator("#woPlace")).to_have_text("Garderoba przed premierą")
+    expect(page.locator("#woPlace")).to_have_text("Główny temat›Garderoba przed premierą")
     expect(page.locator("#woNext")).to_contain_text("Co po restarcie?")
     page.locator("#woShowB").click()
     stage.get_by_role("button").first.click()  # it is made only when somebody asks for it

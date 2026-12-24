@@ -63,3 +63,22 @@ ASK = [
     {"id": "narysuj", "talk": "raport", "q": "narysuj mi jak wyglada ten indeks w srodku", "must": ["wpisy ułożone najpierw po kliencie, potem po dacie"]},
     {"id": "liczby", "talk": "raport", "q": "ile to bedzie brutto jak netto mam 2400 a vat 23", "must": ["2952 zł"]},
 ]
+
+ASK += [
+    {"id": "prosciej-faktury", "talk": "faktury", "q": "co to jest ten outbox i po co nam on", "must": ["zdarzenie zapisuje się w tej samej transakcji co faktura"],
+     "then": [{"press": "Prościej", "must": ["to samo na tym samym przykładzie z fakturą, bez nowej historyjki", "mniejsze kroki po kolei", "słowo transakcja albo outbox wyjaśnione"]},
+              {"q": "ok, a co jak ten proces wysylajacy padnie w polowie", "must": ["wiersz zostaje w tabeli, więc wyśle po restarcie", "może wyjść dwa razy", "nadal ten sam przykład"]}]},
+    {"id": "prosciej-indeks", "talk": "raport", "q": "czemu kolejnosc kolumn w indeksie ma znaczenie?", "must": ["indeks jest posortowany najpierw po pierwszej kolumnie"],
+     "then": [{"press": "Prościej", "must": ["nadal o tenant_id i created_at", "bez infantylnej historyjki", "krok po kroku, co baza robi"]}]},
+]
+
+# lessons from the beginning: from a message, from marked words, from a topic that is typed without any conversation
+LEARN = [
+    {"id": "l-outbox", "talk": "faktury", "q": "", "must": ["zdarzenie i faktura zapisane w jednej transakcji", "osobny proces wysyła później", "bez tego: faktura jest, zdarzenia nie ma", "może wysłać dwa razy, więc odbiorca pamięta, co już obsłużył"]},
+    {"id": "l-sondy", "talk": "deploy", "mark": "liveness", "q": "", "must": ["liveness: czy zrestartować", "readiness: czy wysyłać ruch", "dlaczego baza nie należy do liveness"]},
+    {"id": "l-indeks", "talk": "raport", "mark": "indeks", "q": "", "must": ["indeks to posortowana lista ze wskazaniem na wiersze", "kolejność kolumn decyduje, co da się szybko znaleźć", "kosztuje przy zapisie"]},
+    {"id": "l-temat", "talk": "", "topic": "wstrzykiwanie zależności", "q": "", "must": ["klasa dostaje to, czego potrzebuje, zamiast tworzyć to sama", "łatwiej podmienić, np. w teście", "kto to składa: kontener", "krótki kod"]},
+    {"id": "l-git", "talk": "", "topic": "czym sie rozni rebase od merge w gicie", "q": "", "must": ["merge łączy i zostawia historię, jak była", "rebase przepisuje commity na nowy początek", "nie rebasuj tego, co inni już mają"]},
+]
+for x in LEARN:
+    x["learn"] = True

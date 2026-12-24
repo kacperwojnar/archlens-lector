@@ -76,6 +76,59 @@ RECALL = page(
 MORE = lines({"a": "example", "h": "Zamówienie 1042 wraca po pięciu sekundach", "say": "Drugi zwrot trafia na zapisany numer.", "block": "chain", "items": [{"t": "Sieć zawodzi."}, {"by": "so", "t": "Sklep pyta drugi raz."}, {"by": "but", "t": "Numer już jest.", "k": "good"}]})
 
 
+def lesson(asked: str) -> str:
+    """A lesson as a page: its example first, then the chapters. One chapter more when somebody stops at one of them."""
+    if "You have written a lesson for somebody" in asked:
+        how = re.search(r"They have stopped at chapter (\d+)", asked)
+        return f"""## Jeszcze raz, mniejszymi krokami
+
+Sklep wysyła prośbę o zwrot 1042. {'To dopisek do rozdziału ' + how[1] if how else 'To dopisek'}.
+
+1. Bramka zapisuje 1042.
+2. Dopiero potem wysyła pieniądze."""
+    again = re.search(r"What they want: <<<WISH\n(.*?)\nWISH>>>", asked, re.S)
+    return """Każdy zwrot dostaje numer, żeby pieniądze wyszły tylko raz.
+
+Sieć czasem gubi odpowiedź i sklep pyta drugi raz. Po lekcji będziesz wiedzieć, jak tego nie zapłacić dwa razy.
+
+## STORY
+Sklep z butami oddaje klientce 250 zł. Prośba o zwrot właśnie wyszła do bramki.
+
+- 1042 = numer tego zwrotu
+- `PaymentGateway` = klasa, która wysyła pieniądze
+- bank = oddaje pieniądze klientce
+
+## """ + ("Poprawione: " + again[1][:40] if again else "Zgubiona odpowiedź wygląda jak brak zwrotu") + """
+Sklep wysyła prośbę o **zwrot 1042** i czeka. Bank oddaje 250 zł, ale odpowiedź ginie.
+
+1. sklep pyta
+2. bank płaci
+3. odpowiedź ginie
+
+[[draw: sklep pyta o zwrot 1042, bank płaci, a odpowiedź ginie po drodze]]
+
+## Bramka zapamiętuje numer, zanim zapłaci
+
+```python
+if refund_id in self.done: return   # 1042 już był
+self.done.add(refund_id)            # najpierw zapis
+```
+
+Druga prośba o 1042 trafia na zapisany numer.
+
+| prośba | co robi bramka |
+|---|---|
+| pierwsza | płaci |
+| druga | nic |
+
+## Po restarcie pamięć jest pusta
+Zbiór żyje w procesie, więc numery trzeba trzymać w bazie.
+===
+""" + lines({"title": "Zwrot tylko raz", "rule": "Najpierw zapisz numer, potem płać.", "not": "Zapis w pamięci nie wystarcza, bo znika po restarcie.",
+              "quiz": {"ask": "Bramka padła po zapisie, a przed wysłaniem. Co z pieniędzmi?", "options": [{"t": "Nie wyszły, trzeba sprawdzić stan", "ok": True, "why": "Numer jest, a wypłaty nie było."}, {"t": "Wyszły dwa razy", "ok": False, "why": "Drugiej prośby nikt nie wysłał."}, {"t": "Wyszły raz", "ok": False, "why": "Program padł wcześniej."}]},
+              "words": [{"w": "bramka", "is": "klasa PaymentGateway, która rozmawia z bankiem"}], "next": ["Gdzie trzymać numery?", "Co z dwoma serwerami?"]})
+
+
 def typed(asked: str) -> str:
     """An answer to words of their own, after something was shown. Asked to parrot, it says the first answer again until it is told off."""
     said = asked.split("\nTHE QUESTION\n<question>\n")[1].split("\n</question>")[0]
@@ -185,7 +238,9 @@ def main() -> None:
     if hasattr(sys.stdin, "reconfigure"):
         sys.stdin.reconfigure(encoding="utf-8")
     asked = sys.stdin.read()
-    if "<<<LECTOR\nSKETCH\n" in asked or "\nSKETCH\n" in asked:
+    if "\nLESSON\n" in asked and "HOW YOU TEACH" in asked:
+        text = lesson(asked)
+    elif asked.startswith("SKETCH\n") or "\nSKETCH\n" in asked:
         text = SKETCH if "Write ONLY the line of the tool again" not in asked else AGAIN
     elif "SHOT\nSomebody works with a coding agent" in asked:
         wish = next((t for sign, t in SHOTS.items() if sign and f"want {sign}" in asked), "")

@@ -44,13 +44,15 @@ function nrBox(after) {
 }
 
 /* does this question belong here? One that asks for the whole matter, for each thing of a kind or for a story opens what is made for that */
-const nrWide = a => ({ tell: a.as === 'world' ? 'world' : 'show', lean: a.as === 'world' ? undefined : a.want === 'remind' ? 'recall' : a.plain ? 'easy' : a.want === 'numbers' ? 'facts' : a.want === 'show' ? 'see' : '' });
+/* A big answer to typed words is a lesson, or cards for who has chosen them in the settings or asks for slides. The link under a short answer says itself which one it opens */
+const nrCards = q => /slajd|prezentacj|\bkart(y|ach|ami)?\b|slides?\b|\bcards\b/i.test(q || '');
+const nrWide = (a, o = {}) => { const learn = o.learn != null ? o.learn : cfg.wide !== 'cards' && !nrCards(o.q); return { tell: a.as === 'world' ? 'world' : 'show', lean: a.as === 'world' ? undefined : o.learn ? 'learn' : a.want === 'remind' ? 'recall' : a.plain && !learn ? 'easy' : a.want === 'numbers' ? 'facts' : a.want === 'show' ? 'see' : learn ? 'learn' : '', plain: a.plain }; };
 function nrTakes(o) {
   if (o.want) return true; if (o.q) { const undo = nrEver(o.q); if (undo) note(tt('nrEver'), { run: undo }); }
   if (!nrBrief() || o.tell || o.lean !== undefined || o.again || o.deep || o.swap || o.tree || o.joins || o.parent || wo.on && wo.face === 'tree') return false;
   if (!o.q) return true; if (asksAll(o.q)) return false;
   const a = Aim.read(o.q); if (a.as !== 'world' && (a.size !== 'wide' || cfg.tell !== 'aim')) return true;
-  Object.assign(o, nrWide(a)); const x = nrOn(); if (!o.turn && !o.frag && nrSeen(x)) { o.short = Shot.said(x.api.card); o.q = Shot.subject(o.q, x.api.card && x.api.card.q, x.d.q) || o.q; } return false;
+  Object.assign(o, nrWide(a, { q: o.q })); const x = nrOn(); if (!o.turn && !o.frag && nrSeen(x)) { o.short = Shot.said(x.api.card); o.q = Shot.subject(o.q, x.api.card && x.api.card.q, x.d.q) || o.q; } return false;
 }
 /* A question inside an open explanation. Who reads a card and asks about one thing on it wants that thing, and not more cards */
 function nrInside(q, n) {
@@ -94,11 +96,12 @@ async function nrKnow(t, d, req) {
 function nrMount(t, d) {
   let x = nr.live.get(d.id); if (x) return x; x = { t, d }; nr.live.set(d.id, x); const src = tk.src;
   const fix = () => { const p = providerOf(src); return BE && !provReady(p) ? btn(tt('connect_' + p), () => beginSign(p), 'btn') : null; };
-  const H = x.H = { lang: cfg.lang, more: nrMore(), get off() { return nrOff(); }, get wish() { return cfg.wish; }, get memo() { return cfg.memo; }, get adapt() { return cfg.tell === 'aim'; }, always: nrEver, fig: nrFig, art: nrArt, copy: s => tkCopy(s, tt('copied')), help: fix, material: r => nrKnow(t, d, r), save: () => { if (d.cards.length) { saveTree(t, t.rootId); if (t === tk.tree) tkHead(); } },
+  const H = x.H = { lang: cfg.lang, more: nrMore(), get off() { return nrOff(); }, get how() { return cfg.answer; }, get draws() { return cfg.draw !== false; }, get wish() { return cfg.wish; }, get memo() { return cfg.memo; }, get adapt() { return cfg.tell === 'aim'; }, always: nrEver, fig: nrFig, art: nrArt, copy: s => tkCopy(s, tt('copied')), help: fix, material: r => nrKnow(t, d, r), save: () => { if (d.cards.length) { saveTree(t, t.rootId); if (t === tk.tree) tkHead(); } },
     run: async (p, o) => { try { const r = await callAI(p, { signal: o.signal, src, kind: o.kind || 'shot', onWait: w => { if (o.onWait) o.onWait(w.on === 'retry' ? tt('nrRetry') : ''); }, onText: ({ text }) => { if (o.onText) o.onText(text); } }); addUsage(t, r, p); return r.text; } catch (e) { if (o.signal.aborted) { const a = new Error(''); a.name = 'AbortError'; throw a; } throw new Error(why(e)); } },
     wide: r => { x.api.shut(); const n = d.node && t.nodes[d.node], c = r.card, q = Shot.subject(r.q, c && c.q, d.q), at = tk.turns.find(y => y.id === (n ? n.turn : d.turn)) || null, turn = tkTopic() || q && nrLoose(d, at) ? null : at, a = Aim.read(r.q || q), short = Shot.said(c);
-      if (n) { const way = r.as === 'world' || n.world && !woEach(n) && tellOf(n) === 'world' ? 'world' : 'show'; woExplain({ q: q || r.q || d.q, parent: n.id, turn, short, ...nrWide({ ...a, as: way === 'world' ? way : '' }) }); return; }
-      woExplain({ short, ...(d.whole && !q ? { whole: true } : { turn, frag: d.frag, ...(q ? { q } : {}), ...(tkTopic() ? { topic: true, q: q || turn && tkAnswer(turn) } : {}) }), ...nrWide({ ...a, as: r.as || '' }), at: tkAt({ currentTarget: x.api.root }) }); },
+      if (n) { const way = r.as === 'world' || n.world && !woEach(n) && tellOf(n) === 'world' ? 'world' : 'show'; woExplain({ q: q || r.q || d.q, parent: n.id, turn, short, ...nrWide({ ...a, as: way === 'world' && !r.learn ? way : '' }, { q: r.q, learn: r.learn }) }); return; }
+      woExplain({ short, ...(d.whole && !q ? { whole: true } : { turn, frag: d.frag, ...(q ? { q } : {}), ...(tkTopic() ? { topic: true, q: q || turn && tkAnswer(turn) } : {}) }), ...nrWide({ ...a, as: r.as || '' }, { q: r.q, learn: r.learn }), at: tkAt({ currentTarget: x.api.root }) }); },
+    learn: r => H.wide({ ...r, learn: true }),
     remove: () => { t.shots = (t.shots || []).filter(y => y !== d); nrDrop(d.id); saveTree(t, t.rootId); tkHead(); },
     close: () => { if (!d.cards.length) { t.shots = (t.shots || []).filter(y => y !== d); nrDrop(d.id); } if (nr.last === d.id) nr.last = ''; $('tkScroll').focus({ preventScroll: true }); } };
   x.api = Shot.mount(d, H); x.slot = el(d.frag ? 'div' : 'div', 'nr'); x.slot.dataset.id = d.id; x.slot.append(x.api.root);

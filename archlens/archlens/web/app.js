@@ -2673,7 +2673,7 @@ async function relang() {
 
 // ---------------------------------------------------------------------------------------------------------
 // settings: the ones both apps share lie in one file on this computer, so what is chosen here holds in Lector too
-const Sets = { plan: 'talk', quality: 'auto', memo: 'auto', wish: '', toolsOff: [], cfg: null };
+const Sets = { plan: 'talk', quality: 'auto', memo: 'auto', wish: '', toolsOff: [], answer: 'auto', draw: true, cfg: null };
 const LOOKS = [['kolaz', 'Collage'], ['grafit', 'Night'], ['current', 'AR glasses']];
 const PLANS = { talk: 'Claude explains the map. If only Cursor is connected, Cursor does.', claude: 'Claude explains everything.', cursor: 'Cursor explains everything.' };
 const QUALITY = { fast: 'Drawings come sooner and are simpler.', auto: 'The model fits the question: a stronger one draws the map, a quick one answers short questions in Lector.', best: 'The strongest model every time. It takes longer.' };
@@ -2682,7 +2682,7 @@ const provider = () => (Sets.plan !== 'talk' ? Sets.plan : !planReady('claude') 
 async function useSets(got) {
   if (['talk', 'claude', 'cursor'].includes(got.plan)) Sets.plan = got.plan;
   if (['fast', 'auto', 'best'].includes(got.quality)) Sets.quality = got.quality;
-  for (const k of ['memo', 'wish', 'toolsOff']) if (k in got) Sets[k] = got[k];
+  for (const k of ['memo', 'wish', 'toolsOff', 'answer', 'draw']) if (k in got) Sets[k] = got[k];
   if (got.look && got.look !== lookNow()) await chooseLook(got.look);
   if (got.lang && got.lang !== Words.lang) await Board.setLang(got.lang);
   if ($('#sets').open) renderSets();

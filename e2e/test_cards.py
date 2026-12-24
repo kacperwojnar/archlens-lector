@@ -22,7 +22,7 @@ DECK = [
 
 @pytest.mark.parametrize("wide, high", [(1440, 900), (1280, 720), (390, 844)])
 def test_every_card_can_be_read_without_a_click(apps, visit, wide, high):
-    page = talk(apps, visit, wide, high)
+    page = talk(apps, visit, wide, high, cfg={"wide": "cards"})
     page.route("**/api/generate", lambda r: r.fulfill(status=200, content_type="text/plain; charset=utf-8", body="\n".join(json.dumps(x, ensure_ascii=False) for x in DECK) + "\n"))
     page.locator("#tkQ").fill("wytłumacz dokładnie jak działa kolejka")
     page.locator("#tkQ").press("Enter")

@@ -18,8 +18,8 @@ def told(page, path: str = "/api/generate", sketches: bool = False) -> list:
     return asked
 
 
-def talk(apps, visit, wide=1440, high=900, **more):
-    page = visit(apps.lector + "/", 1440, 900, storage={"lector.v1.cfg": json.dumps({"lang": "pl", "sound": False, **more})})
+def talk(apps, visit, wide=1440, high=900, cfg=None, **more):
+    page = visit(apps.lector + "/", 1440, 900, storage={"lector.v1.cfg": json.dumps({"lang": "pl", "sound": False, **more, **(cfg or {})})})
     page.locator("#tkList .tk-row").filter(has_text="Dlaczego zwrot").first.click()
     expect(page.locator("#tkTurns")).to_contain_text("Popraw to w kodzie")
     page.set_viewport_size({"width": wide, "height": high})
@@ -219,8 +219,9 @@ def test_several_things_are_marked_and_explained_together(apps, visit):
     assert len(asked) == 2 and "dlaczego? (chodzi o: «sklep" in asked[1] and "» · «Bramka pamięta numer" in asked[1] and "they marked on their screen" in asked[1]
 
 
-def test_things_on_a_card_are_asked_about_without_leaving_it(apps, visit):
-    page = talk(apps, visit)
+@pytest.mark.parametrize("longer, stops", [("learn", 7), ("cards", 6)])
+def test_things_on_a_card_are_asked_about_without_leaving_it(apps, visit, longer, stops):
+    page = talk(apps, visit, cfg={"wide": longer})
     page.locator("#tkQ").fill("wytłumacz dokładnie, jak idzie zwrot")
     page.locator("#tkQ").press("Enter")
     toc = page.locator("#woStage .dk-toc li")
@@ -228,7 +229,7 @@ def test_things_on_a_card_are_asked_about_without_leaving_it(apps, visit):
     asked = told(page)
     page.locator("#woAsk").get_by_role("button", name="Zaznacz").click()
     toc.nth(0).click()
-    expect(page.locator("#woCount")).to_have_text("1 z 6")  # it marks, and does not turn the page
+    expect(page.locator("#woCount")).to_have_text(f"1 z {stops}")  # it marks, and does not turn the page
     page.locator(".wo-foot > .sx-marks").get_by_role("button", name="Wytłumacz razem").click()
     near = page.locator("#woNear .sx")
     expect(near.locator("h3")).to_be_visible()
