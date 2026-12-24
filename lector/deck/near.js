@@ -81,15 +81,21 @@ function nrCard(n) {
 }
 /* what somebody types may be about any part of the conversation, and not about the message that happens to be the last one */
 const nrLoose = (d, turn) => !d.frag && (d.ask || !!turn && turn === [...tk.turns].reverse().find(x => x.role === 'assistant'));
+/* What the code says about this very question. The next question names other things, so it is looked up anew; what was found for the last one stays beside it, because an answer often goes on from there.
+   It is worth a moment and not more: what comes later serves the next question */
+async function nrFacts(x, o) {
+  if (!x) return ''; const all = x.facts || (x.facts = new Map()), k = o.q; if (!all.has(k)) { const f = { s: '' }; f.wait = woFacts(o).then(s => { f.s = s; }, () => {}); all.set(k, f); }
+  const f = all.get(k); all.delete(k); all.set(k, f); await Promise.race([f.wait, new Promise(r => setTimeout(r, 1300))]);
+  const last = [...all.values()].filter(y => y !== f && y.s && y.s !== f.s).pop(); return !last ? f.s : f.s ? `${f.s.slice(0, 3600)}\n${last.s.slice(0, 1300)}` : last.s;
+}
 async function nrKnow(t, d, req) {
   const turn = tk.turns.find(x => x.id === d.turn), q = req.q || d.q, title = `Title: ${tk.chat && tk.chat.title || t.topic}\nProject: ${woProject(t) || 'unknown'}\n\n`;
   if (tkTopic()) return { talk: '', about: 'There is no conversation: they typed only this, perhaps as one bare word. Answer from what is widely known, and say what you are not sure of.' + (req.q ? '' : ` They typed: ${tkSafe(turn ? tkAnswer(turn) : d.q).slice(0, 1500)}`) };
   const x = nr.live.get(d.id), o = { turn: d.whole ? null : turn, q: q || '', frag: d.frag, tell: 'show', ...(d.whole ? { tree: true } : {}) };
-  /* what the code says is worth a moment and not more; what comes later serves the next question */
-  if (x && x.facts === undefined) { x.facts = ''; x.wait = woFacts(o).then(s => { x.facts = s; }, () => {}); } if (x) await Promise.race([x.wait, new Promise(r => setTimeout(r, 1300))]);
+  const facts = await nrFacts(x, o);
   const msg = turn ? tkTell(turn, d.frag ? 3600 : 5600) : '';
-  if (d.node) return { talk: tkSafe(title + nrTalk(turn, q) + (turn ? `\n\nThe message that the explanation is about:\n${tkTell(turn, 3000)}` : '')), facts: x && x.facts || '', here: tkSafe(nrCard(wo.on && nrHome(wo.node) === d.node ? wo.node : t.nodes[d.node]) || msg), about: 'They are reading an explanation that was made for them, and asked this about the card that is open. <looking_at> is that card, and a short word in the question points at it.' };
-  return { talk: tkSafe(title + (d.whole ? tkClip(tkContext(null), 8600) : nrTalk(turn, q))), facts: x && x.facts || '', frag: d.frag || (turn && !req.q ? tkAnswer(turn) : ''), points: d.points || 0, here: tkSafe(d.whole ? '' : d.frag ? `They marked these words:\n«${d.frag}»\n\nin this message:\n${msg}` : msg), about: d.whole ? 'They ask about the whole conversation: what they were after, what is done and has been checked, what is only claimed, what is open, and what waits for them.' : req.q && nrLoose(d, turn) ? 'They typed the question. It may be about any part of the conversation; <looking_at> is only the last message.' : '' };
+  if (d.node) return { talk: tkSafe(title + nrTalk(turn, q) + (turn ? `\n\nThe message that the explanation is about:\n${tkTell(turn, 3000)}` : '')), facts, here: tkSafe(nrCard(wo.on && nrHome(wo.node) === d.node ? wo.node : t.nodes[d.node]) || msg), about: 'They are reading an explanation that was made for them, and asked this about the card that is open. <looking_at> is that card, and a short word in the question points at it.' };
+  return { talk: tkSafe(title + (d.whole ? tkClip(tkContext(null), 8600) : nrTalk(turn, q))), facts, frag: d.frag || (turn && !req.q ? tkAnswer(turn) : ''), points: d.points || 0, here: tkSafe(d.whole ? '' : d.frag ? `They marked these words:\n«${d.frag}»\n\nin this message:\n${msg}` : msg), about: d.whole ? 'They ask about the whole conversation: what they were after, what is done and has been checked, what is only claimed, what is open, and what waits for them.' : req.q && nrLoose(d, turn) ? 'They typed the question. It may be about any part of the conversation; <looking_at> is only the last message.' : '' };
 }
 
 /* ---------- one answer and its place ---------- */

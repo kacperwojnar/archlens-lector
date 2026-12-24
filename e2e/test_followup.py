@@ -113,3 +113,17 @@ def test_the_map_of_everything_leads_to_the_very_answer(apps, visit):
     expect(cards.last).to_contain_text("Dlaczego zwrot")
     cards.last.locator("[title$='kto czyści stare numery']").first.click()
     expect(page.locator("#tkTurns .sx h3")).to_contain_text("kto czyści stare")
+
+
+def test_a_question_about_another_class_brings_the_code_of_that_class(apps, visit):
+    page = talk(apps, visit)
+    asked = told(page)
+    shot = explain(page)
+    expect(shot.locator("h3")).to_be_visible()
+    facts = lambda prompt: prompt.split("<code_facts>")[1].split("</code_facts>")[0]
+    assert "class OrderStore" not in facts(asked[0])
+    shot.locator(".sx-ask textarea").fill("a czym zajmuje się OrderStore?")
+    shot.locator(".sx-ask textarea").press("Enter")
+    expect(shot.locator("h3")).to_contain_text("Nowa odpowiedź: a czym zajmuje się OrderStore")
+    assert "class OrderStore" in facts(asked[1])  # looked up for this question, and not only for the first one
+    assert "PaymentGateway" in facts(asked[1])  # what the last answer stood on is still there
