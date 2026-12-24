@@ -8024,7 +8024,7 @@ $('treeBtn').addEventListener('click',()=>{if(view!=='tree')openTree()});
 /* the keys that work everywhere; true when the key was used */
 function placeKey(e){
   const k=e.key.toLowerCase();
-  if(k==='n')setView('new');else if(k==='p')setView('trees');else if(k==='d'&&BE)setView('days');else if(k===',')setView('sets');
+  if(k==='n')setView('new');else if(k==='p')setView('trees');else if(k==='d')pBE.then(b=>b&&setView('days'));else if(k===',')setView('sets');
   else if(k==='/'){const q=view==='trees'?$('trQ'):$('chatQ');if(document.body.classList.contains('slim')||innerWidth<=900)document.body.classList.add('drawer');q.focus()}
   else if(k==='m'){const s=!cfg.sound;setCfg('sound',s);if(view==='sets')renderSets()}
   else return false;

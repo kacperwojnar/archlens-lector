@@ -72,14 +72,14 @@ def test_text_that_the_browser_dropped_is_still_known_and_nothing_is_read_twice(
 
 def test_an_open_page_gets_the_text_once_the_conversation_is_opened_in_claude(stores):
     stores("chrome", ROWS, {B: 2})
-    sent, ticks = [], []
+    sent, ticks, until = [], [], time.monotonic() + 30  # after one slow reading, on a busy computer, the watch rests for seconds
 
     def sleep(_):
         ticks.append(1)
         time.sleep(0.02)  # the watch rests after each reading
         if len(ticks) == 3:
             stores("chrome", ROWS, {A: 2, B: 2})
-        if len(sent) > 1 or len(ticks) > 200:
+        if len(sent) > 1 or time.monotonic() > until:
             raise OSError("the page went away")
 
     chats._groups.clear()

@@ -49,6 +49,15 @@ def test_every_day_says_what_was_worked_on(days):
     expect(page.locator("#tkTurns")).to_contain_text("five million rows")
 
 
+def test_the_key_works_before_the_server_has_answered(apps, visit):
+    """D pressed right after the page has opened, while it does not know yet whether there is a server."""
+    page = visit(apps.lector + "/", 1440, 900, storage=PL)
+    page.route("**/api/config", lambda route: (page.wait_for_timeout(700), route.continue_()))
+    page.reload(wait_until="domcontentloaded")
+    page.keyboard.press("d")
+    expect(page.locator(".dy-day").first).to_be_visible()
+
+
 def test_a_day_becomes_a_map_of_what_was_achieved_thought_and_concluded(days):
     page = made(days())
     mind = page.locator(".dy-mind")
