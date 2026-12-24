@@ -239,6 +239,52 @@ def test_things_on_a_card_are_asked_about_without_leaving_it(apps, visit, longer
     expect(toc.first).to_be_visible()
 
 
+@pytest.mark.parametrize("how, drawn", [("auto", 1), ("text", 0), ("tools", 0)])
+def test_the_form_of_a_short_answer_can_be_chosen(apps, visit, how, drawn):
+    page = talk(apps, visit, cfg={"answer": how})
+    asked, sketches = told(page), told(page, sketches=True)
+    shot = explain(page)
+    expect(shot.locator("h3")).to_have_text("Bramka pamięta numer, więc drugi zwrot nie wychodzi.")
+    if how == "tools":
+        expect(shot.locator(".kt-path, .sx-tool").first).to_contain_text("Tu powtórka się zatrzymuje.")
+        shot.locator('.sx-tab[data-k="example"]').click()  # it has come with the first answer
+        expect(shot.locator(".kt-io")).to_contain_text("numer już znany")
+    else:
+        expect(shot.locator(".sx-say ol li")).to_have_count(3)
+    expect(shot.locator(".sx-pic svg")).to_have_count(drawn)
+    page.wait_for_timeout(300)
+    assert len(asked) == 1 and len(sketches) == drawn
+
+
+def test_pictures_that_come_by_themselves_can_be_switched_off(apps, visit):
+    page = talk(apps, visit)
+    page.locator("#setsB").click()
+    page.locator("#setsView").get_by_role("switch", name="Rysunki na temat").click()
+    page.go_back()
+    sketches = told(page, sketches=True)
+    shot = explain(page)
+    expect(shot.locator(".sx-say ol li")).to_have_count(3)
+    page.wait_for_timeout(300)
+    assert not sketches
+    shot.get_by_role("button", name="Pokaż", exact=True).click()  # whoever asks for a picture gets it all the same
+    expect(shot.locator(".sx-pic svg")).to_be_visible()
+    assert len(sketches) == 1
+
+
+def test_the_model_chooses_something_to_try_over_a_picture(apps, visit):
+    page = talk(apps, visit)
+    asked, sketches = told(page), told(page, sketches=True)
+    page.locator("#tkQ").fill("chcę to wypróbować na numerze 1042")
+    page.locator("#tkQ").press("Enter")
+    shot = page.locator("#tkTurns .sx").last
+    expect(shot.locator(".kt-io")).to_contain_text("numer już znany")
+    assert '- "io":' in asked[0] and asked[1].startswith("TOOL") and "refund dostaje 1042 dwa razy" in asked[1] and not sketches
+    page.wait_for_timeout(500)
+    page.reload()
+    page.locator("#tkTurns .sx-fold").click()  # it waits folded, with what it had
+    expect(page.locator("#tkTurns .sx .kt-io")).to_contain_text("numer już znany")
+
+
 def test_an_order_for_every_time_is_kept_and_can_be_taken_back(apps, visit):
     page = talk(apps, visit)
     asked = told(page)

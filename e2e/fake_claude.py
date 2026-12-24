@@ -225,6 +225,10 @@ refund("1042")  # nic, numer już znany
 2. Ale odpowiedź nie doszła.
 3. Więc sklep pyta jeszcze raz.""", {"draw": "", "next": []}),
 }
+HEAD = {"got": "dlaczego powtórka nie zwraca już pieniędzy", "h": "Bramka pamięta numer, więc drugi zwrot nie wychodzi.", "say": "Numer trafia do `self.done` przed wysłaniem. Po restarcie ta pamięć znika. Powtórka wygląda wtedy jak nowa prośba. Dlatego numer powinien trafić też do bazy. Baza pamięta go po każdym restarcie. Tego zdania nikt nie powinien zobaczyć."}
+SMALL = {"tool": "io", "f": "refund", "rows": [{"in": "1042", "out": "zwrot wysłany", "k": "good", "t": "pierwszy raz"}, {"in": "1042", "out": "nic", "k": "", "t": "numer już znany"}]}
+READY = lines(HEAD, {"tool": "path", "stops": [{"n": "sklep", "t": "prosi o zwrot"}, {"n": "PaymentGateway", "t": "zna już numer"}, {"n": "bank", "t": "nic nie dostaje"}], "at": 1, "k": "good", "t": "Tu powtórka się zatrzymuje."},
+              {"move": "Zdecyduj, gdzie trzymać numery po restarcie.", "next": ["Co po restarcie?"]}, {"ex": {"h": "Ten sam numer drugi raz nic nie wysyła.", "tool": SMALL}})  # for who wants ready-made diagrams
 AGAIN = lines({"tool": "path", "stops": [{"n": "sklep", "t": "prosi"}, {"n": "bramka", "t": "zna numer"}, {"n": "bank", "t": "cisza"}], "at": 1, "k": "good", "t": "Dalej nic nie idzie."})
 
 
@@ -242,6 +246,12 @@ def main() -> None:
         text = lesson(asked)
     elif asked.startswith("SKETCH\n") or "\nSKETCH\n" in asked:
         text = SKETCH if "Write ONLY the line of the tool again" not in asked else AGAIN
+    elif asked.startswith("TOOL\n") or "\nTOOL\nSomebody has just read an answer" in asked:
+        text = lines(SMALL) if '- "io": ' in asked else "nic"
+    elif "SHOT\nSomebody works with a coding agent. " in asked and '{"tool":' in asked and not any(f"want {sign}" in asked for sign in SHOTS if sign):
+        text = AGAIN if "Write ONLY the line of the tool again" in asked else READY
+    elif "chcę to wypróbować" in asked and "SHOT\n" in asked:
+        text = told("Ten sam numer drugi raz nic nie wysyła.\n\nPoślij go dwa razy i zobacz.", {"draw": "refund dostaje 1042 dwa razy, pierwszy raz wysyła zwrot, drugi raz nic", "with": "io", "next": []})
     elif "SHOT\nSomebody works with a coding agent" in asked:
         wish = next((t for sign, t in SHOTS.items() if sign and f"want {sign}" in asked), "")
         text = AGAIN if "Write ONLY the line of the tool again" in asked else wish or (typed(asked) if "\nTHE QUESTION\n" in asked and "<already_shown>\n" in asked else SHOTS[""])
