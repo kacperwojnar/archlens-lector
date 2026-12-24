@@ -7602,18 +7602,20 @@ function setView(v){
 /* ---------- the way back ----------
    The button of the browser, and on a phone the gesture, go back inside Lector and not out of it. A page, a conversation, a day and
    an open explanation are one step each. What Lector opens by itself is no step of its own */
-const way={at:null,busy:false,wait:false,self:false,want:0},wayKey=w=>[w.v,w.s,w.c,!!w.w,w.d].join('|');
+const way={at:null,busy:false,wait:false,self:false,want:0,shut:false},wayKey=w=>[w.v,w.s,w.c,!!w.w,w.d].join('|');
 const wayNow=()=>view==='chats'?{v:view,s:tk.src||'',c:tk.id||'',w:wo.on&&wo.node?wo.node.id:'',p:tk.paused||''}:view==='days'?{v:view,d:dy.on||''}:{v:view};
 function wayMark(self){
   if(way.busy)return;way.want++;if(self)way.self=true;if(way.wait)return;way.wait=true;
   // one click may change the page, the conversation and the panel: that is one step. A timer would lose a step to a key that comes right after
-  queueMicrotask(()=>{way.wait=false;const n=wayNow(),old=way.at;try{if(!old||way.self||wayKey(n)===wayKey(old))history.replaceState({lector:n},'');else history.pushState({lector:n},'')}catch(e){/* inside another page there may be no history */}way.at=n;way.self=false})}
+  queueMicrotask(()=>{way.wait=false;const n=wayNow(),old=way.at;try{const s=history.state||{},was=s.was||'',shut=old&&old.w&&!n.w&&wayKey({...old,w:''})===wayKey(n);
+    if(shut&&!way.self&&was===wayKey(n)){way.shut=true;history.back()} // closed by its own button: the same as one step back, and no step of its own
+    else if(!old||way.self||shut||wayKey(n)===wayKey(old))history.replaceState({lector:n,was},'');else history.pushState({lector:n,was:wayKey(old)},'')}catch(e){/* inside another page there may be no history */}way.at=n;way.self=false})}
 async function wayTo(n,again){
   const v={review:'trees',file:'chats',full:'sets'}[n.v]||(Object.values(VIEWS).includes(n.v)||n.v==='slides'&&L?n.v:'chats'),talk=v==='chats'&&n.c&&(n.s!==tk.src||n.c!==tk.id);let ready=null;
   way.at=n;way.busy=true;const mine=way.want;
   try{menuShut();document.body.classList.remove('drawer');if(wo.on&&(v!=='chats'||!n.w||talk))woClose(true);if(v!==view)setView(v);if(talk){tk.paused=again?n.p||'':tkLast()||n.p||'';ready=tkOpen(n.s,n.c)}if(v==='days'&&n.d&&n.d!==dy.on)dyPick(n.d)}finally{way.busy=false}
   if(!n.w||v!=='chats')return;await ready;if(way.want===mine&&view==='chats'&&!wo.on&&tk.id===n.c&&tk.tree&&tk.tree.nodes[n.w])woOpen(n.w)}
-addEventListener('popstate',e=>{const n=e.state&&e.state.lector;if(n&&n.v)wayTo(n)});
+addEventListener('popstate',e=>{const n=e.state&&e.state.lector,shut=way.shut;way.shut=false;if(n&&n.v){if(shut&&wayKey(n)===wayKey(wayNow()))way.at=n;else wayTo(n)}});
 /* beside an explanation or a lesson the rail is narrow */
 function shell(){
   const b=document.body,slim=['slides','tree','file','days'].includes(view)||view==='chats'&&wo.on;b.classList.toggle('slim',slim);

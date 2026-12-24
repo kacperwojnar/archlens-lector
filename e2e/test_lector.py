@@ -155,6 +155,22 @@ def test_the_button_back_goes_back_inside_the_app(apps, visit, wide, high):
     expect(title).to_contain_text("Dlaczego zwrot")
 
 
+def test_closing_an_explanation_leaves_no_empty_step(apps, visit):
+    page = visit(apps.lector + "/", storage={"lector.v1.cfg": '{"lang":"pl","sound":false,"follow":false}'})
+    title = page.locator("#tkTitle")
+    for words in ("How does the order", "Dlaczego zwrot"):
+        page.locator("#tkList .tk-row").filter(has_text=words).first.click()
+        expect(title).to_contain_text(words)
+    page.locator("#tkQ").fill("wytłumacz dokładnie, od podstaw")
+    page.locator("#tkQ").press("Enter")
+    expect(page.locator("#wo")).to_be_visible()
+    page.locator("#woClose").click()
+    expect(page.locator("#wo")).to_be_hidden()
+    page.wait_for_function("history.state.lector.w === ''")
+    page.go_back()  # one press, and it is the conversation before
+    expect(title).to_contain_text("How does the order")
+
+
 def test_no_step_is_lost_when_the_next_key_comes_at_once(apps, visit):
     page = visit(apps.lector + "/", storage={"lector.v1.cfg": '{"lang":"pl","sound":false,"follow":false}'})
     expect(page.locator("#tkTurns .tk-t").first).to_be_attached()
@@ -180,6 +196,8 @@ def test_an_open_explanation_is_one_step_and_a_followed_conversation_is_none(app
     page.go_back()
     expect(page.locator("#wo")).to_be_hidden()
     expect(page.locator("#chatView")).to_be_visible()
+    page.go_forward()
+    expect(page.locator("#wo")).to_be_visible()
     page.reload()  # nothing was picked by hand, so the newest conversation goes on being followed
     expect(page.locator("#tkTurns .tk-t").first).to_be_attached()
     assert page.evaluate("history.state.lector.p") == ""
