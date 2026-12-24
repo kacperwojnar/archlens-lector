@@ -132,11 +132,42 @@ def lesson(p, case, name):
     return first, seconds, "\n\n----\n\n".join(said)
 
 
+def told(p, case, name):
+    """The other ways of telling: cards, thing by thing, an imagined place. Opened from a short question, looked at page by page."""
+    page = p.page
+    page.locator("#tkQ").fill(case["q"])
+    begun = time.time()
+    page.locator("#tkQ").press("Enter")
+    if case["way"] == "cards":
+        page.locator("#tkTurns .sx-wide").click(timeout=40000)
+    page.locator("#woStage .wo-sc").first.wait_for(timeout=60000)
+    p.settle(0)
+    seconds, said, k = round(time.time() - begun, 1), [], 0
+    page.wait_for_timeout(900)
+    while k < 11:
+        until = time.time() + 40
+        while page.locator("#woStage .wd-alt:disabled").count() and time.time() < until:
+            page.wait_for_timeout(300)
+        page.locator("#woStage").screenshot(path=str(OUT / f"{name}-{k}.png"))
+        said.append(page.locator("#woStage").inner_text())
+        if not page.locator("#woNextB").is_enabled():
+            break
+        page.locator("#woNextB").click()
+        k += 1
+        page.wait_for_timeout(1100)
+    return seconds, "\n\n----\n\n".join(said)
+
+
 def one(job):
     """One question and what follows it. Gives back what stood on the screen."""
     url, case = job
-    p, got = Page(url, case["talk"]), []
+    p, got = Page(url, case["talk"], **({"tell": case["way"]} if case.get("way") in ("world", "all") else {})), []
     try:
+        if case.get("way"):
+            seconds, text = told(p, case, case["id"])
+            got.append({"id": case["id"], "talk": case["talk"], "q": case["q"], "must": case["must"], "seconds": seconds, "tier": case["way"], "text": text, **({"error": " | ".join(p.errors)} if p.errors else {})})
+            p.close()
+            return got
         if case.get("learn"):
             first, seconds, text = lesson(p, case, case["id"])
             got.append({"id": case["id"], "learn": True, "talk": case["talk"], "q": "Naucz mnie tego od podstaw" + (": " + (case.get("topic") or case["mark"]) if case.get("topic") or case.get("mark") else ""), "must": case["must"], "first": first, "seconds": seconds, "tier": p.said[0]["tier"], "asked": len(p.said), "prompt": p.said[0]["prompt"], "text": text})

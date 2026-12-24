@@ -191,13 +191,34 @@ function dkPicNew(c) { document.querySelectorAll('#woStage [data-pic="' + c.id +
 function dkPens(n) {
   if (!woDeck(n) || n.temp) return; const l = dkOf(n).cards, s = dkStops(n)[wo.i], at = s && s.c ? Math.max(0, l.indexOf(s.c)) : 0; l.slice(at, at + 3).filter(c => c.rich && c.draw && !c.svg && !c.grows && !c.nopic && !dkPen.has(c.id)).slice(0, Math.max(0, 2 - dkPen.size)).forEach(c => dkDrawIt(wo.t, n, c));
 }
-async function dkDrawIt(t, n, c) {
-  if (cfg.draw === false) return; const pen = { svg: '' }, x = Deck.at(c, c.base); dkPen.set(c.id, pen); dkPicNew(c);
+async function dkDrawIt(t, n, c, o = {}) {
+  if (cfg.draw === false) return; const pen = { svg: '' }, x = o.x || Deck.at(c, c.base), news = o.news || dkPicNew; dkPen.set(c.id, pen); news(c);
   try {
-    const p = Shot.drawing({ lang: cfg.lang, of: c.draw, about: x.h + '\n' + x.say }), r = await callAI(p, { src: tk.src, kind: 'draw', onText: ({ text }) => { const s = Shot.svgOf(text); if (s.length > pen.svg.length + 160) { pen.svg = s.slice(0, s.lastIndexOf('>') + 1); dkPicNew(c); } } }), got = Shot.read(r.text, {}); addUsage(t, r, p);
+    const p = Shot.drawing({ lang: cfg.lang, of: c.draw, about: x.h + '\n' + x.say }), r = await callAI(p, { src: tk.src, kind: 'draw', onText: ({ text }) => { const s = Shot.svgOf(text); if (s.length > pen.svg.length + 160) { pen.svg = s.slice(0, s.lastIndexOf('>') + 1); news(c); } } }), got = Shot.read(r.text, {}); addUsage(t, r, p);
     if (got.svg && Shot.picture(el('div'), got.svg)) { c.svg = got.svg; c.seen = got.h; } else c.nopic = true;
   } catch (e) { c.nopic = true; } // the words stand, and "Draw it" asks again
-  dkPen.delete(c.id); if (c.svg && t.nodes[n.id]) saveTree(t, n.id); dkPicNew(c); if (wo.on && wo.node === n) dkPens(n);
+  dkPen.delete(c.id); if (c.svg && o.keep) o.keep(c); if (c.svg && t.nodes[n.id]) saveTree(t, n.id); news(c); if (wo.on && wo.node === n) (o.more || dkPens)(n);
+}
+/* A scene of the World gets a picture of its own too: the place, and in it the things that stand for the real ones. The moving picture made of ready forms
+   stands there from the first moment, and stays one click away */
+const wdCards = new WeakMap();
+function wdOf(n, i) {
+  const s = n.slides[i - woHead(n)], w = n.world; if (!s || !w || !w.place || woDeck(n) || woEach(n)) return null; let c = wdCards.get(s); if (c) return c;
+  const cast = w.cast || [], who = (s.who.length ? s.who.map(k => cast[k]) : cast).filter(Boolean), say = s.lines.map(x => x.t).join(' '), fact = s.points.join(' ');
+  c = { id: n.id + '-' + i, svg: s.pic || '', seen: s.seen || '', s, draw: `One moment in an imagined place, "${w.place}"${s.spot ? ', at "' + s.spot + '"' : ''}: ${s.title}. ${say}${who.length ? ' What stands for what: ' + who.map(x => `${x.a} = ${x.r}`).join('; ') + '.' : ''} Draw this place and these things, so that one sees what happens in it, and write the real name in small letters under each thing that stands for one.`.slice(0, 690), x: { h: s.title, say: say + (fact ? '\nWhat it really is: ' + fact : '') } };
+  wdCards.set(s, c); return c;
+}
+function wdPens(n) {
+  if (n.temp || cfg.draw === false || !wo.on || wo.node !== n) return; const at = Math.max(wo.i, woHead(n));
+  for (let i = at; i < at + 2 && dkPen.size < 2; i++) { const c = wdOf(n, i); if (c && !c.svg && !c.nopic && !dkPen.has(c.id)) dkDrawIt(wo.t, n, c, { x: c.x, news: wdNew, more: wdPens, keep: () => { c.s.pic = c.svg; c.s.seen = c.seen; } }); }
+}
+function wdNew(c) { document.querySelectorAll('#woStage [data-scene="' + c.id + '"]').forEach(f => wdIn(f, c)); }
+function wdIn(f, c) {
+  const pic = f.parentNode, s = dkPicOf(c), is = !!s && Shot.picture(f.firstChild, s, c.seen || c.s.title), off = wo.moving && !!c.svg; if (!pic) return;
+  f.hidden = !is || off; pic.classList.toggle('drawn', is && !off); codeIn((f.lastChild.replaceChildren(), f.lastChild), c.seen || ''); const b = pic.querySelector('.wd-alt'); b.hidden = !c.svg && !dkPen.has(c.id); b.disabled = !c.svg; b.textContent = c.svg ? dw(off ? 'toDrawn' : 'toMoving') : dw('drawing');
+}
+function wdPut(pic, n) {
+  const c = wdOf(n, wo.i); if (!c || cfg.draw === false && !c.svg) return; const f = el('figure', 'sx-pic wd'), b = btn('', () => { wo.moving = !wo.moving; wdIn(f, c); }, 'tk-link wd-alt'); f.dataset.scene = c.id; f.append(el('div', 'sx-canvas'), el('figcaption')); pic.append(f, b); wdIn(f, c); wdPens(n);
 }
 /* a lesson as it is being written */
 function dkLearn(t, node, text, o, how, end) {
@@ -247,7 +268,7 @@ function dkCoverFill(n, l) {
 }
 function dkEnd(n, l) {
   const st = dkOf(n), w = n.world, a = el('div', 'dk-l'), h = el('h2'), said = st.rule || w.kick, r = el('div', 'dk-r'), t = el('div', 'dk-t'); h.style.setProperty('--n', said.length); shText(h, [said]); t.append(h); if (st.not) { const p = el('p', 'dk-not'); p.append(el('i', '', dw('notThis') + ' ')); const q = el('span'); q.dataset.say = '1'; q.append(codeIn(el('span'), st.not)); p.append(q); t.append(p); }
-  a.append(el('p', 'wo-kick', dw('stays')), t); if (w.todo) { const p = el('p', 'wo-todo'); p.append(el('b', '', tt('move')), w.todo); t.append(p); } if (st.made && st.made.length) t.append(el('p', 'dk-made', tt('madeK') + ' ' + st.made.join(', '))); l.append(a, r);
+  a.append(el('p', 'wo-kick', dw('stays')), t); if (w.todo) { const p = el('p', 'wo-todo'); p.append(el('b', '', tt('move'))); t.append(codeIn(p, w.todo)); } if (st.made && st.made.length) t.append(el('p', 'dk-made', tt('madeK') + ' ' + st.made.join(', '))); l.append(a, r);
   /* after a lesson: what somebody would ask next, a branch of its own each time, and the way back to what it all began with */
   if (!n.temp && dkLearns(n)) {
     const g = el('div', 'dk-on'), q = (w.next || []).filter(Boolean).slice(0, 3), up = woWayUp(n), root = up[0], from = up[up.length - 1]; if (q.length) r.append(el('h3', '', dw('askNext')), g);

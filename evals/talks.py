@@ -85,6 +85,16 @@ ASK += [
     {"id": "t-async", "talk": "", "topic": "czy async przyspiesza program?", "q": "", "must": ["nie przyspiesza liczenia", "nie blokuje w czasie czekania na sieć lub dysk", "kiedy pomaga, a kiedy nie"]},
 ]
 
+# the other ways of telling: an imagined place, thing by thing, and cards from several sides
+ASK += [
+    {"id": "w-swiat-faktury", "way": "world", "talk": "faktury", "q": "skąd się brały podwójne faktury", "must": ["jedno miejsce, w którym widać powtórkę wiadomości", "co znaczą rzeczy z historii w kodzie"]},
+    {"id": "w-swiat-panel", "way": "world", "talk": "panel", "q": "dlaczego tabela migała", "must": ["nowy obiekt przy każdym rysowaniu", "co znaczą rzeczy z historii w kodzie"]},
+    {"id": "w-kolej-rozmowa", "way": "all", "talk": "rozmowa", "q": "wszystkie te wzorce po kolei", "must": ["każdy z wymienionych tematów osobno", "jedno zdanie, po co jest"]},
+    {"id": "w-kolej-deploy", "way": "all", "talk": "deploy", "q": "każda zmiana w tym pliku po kolei", "must": ["readinessProbe, livenessProbe, preStop, migracje osobno"]},
+    {"id": "w-karty-outbox", "way": "cards", "talk": "faktury", "q": "jak działa outbox", "must": ["zapis razem z fakturą", "osobny proces wysyła"]},
+    {"id": "w-karty-indeks", "way": "cards", "talk": "raport", "q": "jak ten indeks przyspiesza raport", "must": ["czyta tylko jednego klienta i jeden miesiąc", "48 s i 0,9 s"]},
+]
+
 # lessons from the beginning: from a message, from marked words, from a topic that is typed without any conversation
 LEARN = [
     {"id": "l-outbox", "talk": "faktury", "q": "", "must": ["zdarzenie i faktura zapisane w jednej transakcji", "osobny proces wysyła później", "bez tego: faktura jest, zdarzenia nie ma", "może wysłać dwa razy, więc odbiorca pamięta, co już obsłużył"]},

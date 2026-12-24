@@ -460,3 +460,34 @@ def test_the_list_fits_a_phone(apps, visit):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     for tab in page.locator("#woFaces button:visible").all():  # the open one has its name, the others a sign
         assert tab.bounding_box()["width"] >= 30 and tab.locator("> :visible").count() == 1
+
+
+def test_a_scene_of_the_world_is_drawn_and_its_moving_picture_stays_one_click_away(apps, visit):
+    page = explained(apps, visit, tell="world")
+    asked = []
+    page.on("request", lambda r: r.url.endswith("/api/generate") and asked.append(json.loads(r.post_data)["prompt"]))
+    expect(page.locator("#woStage h1")).to_contain_text("bramka nie poznawała żądania")
+    page.keyboard.press("ArrowRight")
+    pic = page.locator("#woStage .wo-pic").last
+    expect(pic.locator(".wd svg text").first).to_be_visible()
+    assert asked[0].startswith("SKETCH") and "Garderoba przed premierą" in asked[0] and "stands for" in asked[0]
+    expect(pic.locator(".wo-play")).to_be_hidden()
+    pic.get_by_role("button", name="Ruchomy obrazek").click()
+    expect(pic.locator(".wo-play")).to_be_visible()
+    expect(pic.locator(".wd")).to_be_hidden()
+    pic.get_by_role("button", name="Rysunek").click()
+    expect(pic.locator(".wd svg")).to_be_visible()
+    page.wait_for_timeout(500)
+    page.reload()
+    page.locator(".tk-stamp").last.click()  # it is kept with the scene, nobody is asked again
+    page.keyboard.press("ArrowRight")
+    expect(page.locator("#woStage .wo-pic").last.locator(".wd svg")).to_be_visible()
+
+
+def test_a_scene_keeps_only_its_moving_picture_when_drawings_are_off(apps, visit):
+    page = explained(apps, visit, tell="world", draw=False)
+    expect(page.locator("#woStage h1")).to_contain_text("bramka nie poznawała żądania")
+    page.keyboard.press("ArrowRight")
+    pic = page.locator("#woStage .wo-pic").last
+    expect(pic.locator(".wo-play")).to_be_visible()
+    expect(pic.locator(".wd-alt, .wd")).to_have_count(0)
