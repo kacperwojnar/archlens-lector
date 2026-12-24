@@ -2,6 +2,8 @@
 a case runs, the word about the version, the sign-in, the common settings and the check of who asks. And copy the deck of cards
 that explains a reply, which is written in lector/deck, into the page.
 
+The days are written in lector/day in the same way.
+
 Lector is one file that also runs inside claude.ai, so it carries its own copies of press.js, mind.js, stage.js and
 fresh.js from archlens/archlens/web, each between two marks. lector/signin.py, shared.py, hosts.py and version.py
 are plain copies of the files in archlens/archlens, because Lector also runs without archlens beside it. Run this after
@@ -29,8 +31,10 @@ FRESH_END = "/* END FRESH */</script>\n"
 NOTE = "a copy of lector/deck/{}; edit there, then run sync_press.py"
 ENGINE = (HERE / "deck" / "engine.js", f"<script>/* DECK ENGINE, {NOTE.format('engine.js')} */\n", "/* END DECK ENGINE */</script>\n")
 DECK = [ENGINE] + [(HERE / "deck" / f"{name}.js", f"/* DECK {name.upper()}, {NOTE.format(name + '.js')} */\n", f"/* END DECK {name.upper()} */\n") for name in ("forms", "prompt", "show")]
-PARTS = [(SOURCE, START, END), (MIND, MIND_START, MIND_END), (STAGE, STAGE_START, STAGE_END), (FRESH, FRESH_START, FRESH_END), *DECK]
-STYLES = [(HERE / "deck" / "deck.css", f"<style>/* DECK CSS, {NOTE.format('deck.css')} */\n", "/* END DECK CSS */</style>\n")]
+DAYS = (HERE / "day" / "day.js", "/* DAYS, a copy of lector/day/day.js; edit there, then run sync_press.py */\n", "/* END DAYS */\n")
+PARTS = [(SOURCE, START, END), (MIND, MIND_START, MIND_END), (STAGE, STAGE_START, STAGE_END), (FRESH, FRESH_START, FRESH_END), *DECK, DAYS]
+STYLES = [(HERE / "deck" / "deck.css", f"<style>/* DECK CSS, {NOTE.format('deck.css')} */\n", "/* END DECK CSS */</style>\n"),
+          (HERE / "day" / "day.css", "<style>/* DAYS CSS, a copy of lector/day/day.css; edit there, then run sync_press.py */\n", "/* END DAYS CSS */</style>\n")]
 
 
 def split(page: str, start: str = START, end: str = END) -> tuple[str, str, str]:
@@ -48,7 +52,7 @@ def main() -> None:
     PAGE.write_text(page, encoding="utf-8")
     for theirs, ours in COPIES:
         ours.write_text(theirs.read_text(encoding="utf-8"), encoding="utf-8")
-    print("Lector has the current press.js, mind.js, stage.js, fresh.js, its deck, " + ", ".join(name.name for _, name in COPIES))
+    print("Lector has the current press.js, mind.js, stage.js, fresh.js, its deck, its days, " + ", ".join(name.name for _, name in COPIES))
 
 
 if __name__ == "__main__":

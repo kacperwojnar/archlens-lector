@@ -19,7 +19,7 @@ import sys
 import tempfile
 import threading
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 from urllib.request import url2pathname
@@ -360,6 +360,23 @@ def _clean_user(text: str) -> str:
     return text[:TEXT_MAX]
 
 
+SAID_AT = re.compile(r"<timestamp>\s*\w+, (\w{3})\w* (\d{1,2}), (\d{4}),? (\d{1,2}:\d{2}) ?([AP]M) \(UTC([+-]\d{1,2})?(?::(\d{2}))?\)\s*</timestamp>")
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def _said_at(text: str) -> str:
+    """The time that Cursor writes above a question, "" when there is none or it is written in another way."""
+    found = SAID_AT.search(text)
+    if not found or found[1] not in MONTHS:
+        return ""
+    try:
+        hour, minute = map(int, found[4].split(":"))
+        ahead = timedelta(hours=int(found[6] or 0), minutes=int((found[6] or "+")[0] + (found[7] or "0")))
+        return datetime(int(found[3]), MONTHS.index(found[1]) + 1, int(found[2]), hour % 12 + (12 if found[5] == "PM" else 0), minute, tzinfo=timezone(ahead)).isoformat()
+    except ValueError:
+        return ""
+
+
 def _looks_like_id(text: str) -> bool:
     return bool(UUID_RE.match(text.strip()))
 
@@ -437,9 +454,10 @@ def parse_cursor(rows: list[dict]) -> list[dict]:
         content = message.get("content")
         if role == "user":
             push_assistant()
-            text = _clean_user(_blocks_text(content))
+            raw = _blocks_text(content)
+            text = _clean_user(raw)
             if text:
-                turns.append({"role": "user", "text": text, "tools": []})
+                _push_user(turns, text, at=_said_at(raw))
             current = _new_reply()
         elif role == "assistant":
             if current is None:
@@ -903,6 +921,16 @@ def _bubble_text(bubble: dict) -> str:
     return ""
 
 
+def _bubble_at(bubble: dict) -> str:
+    """When it was said. Newer versions of Cursor write that down, in one of several places."""
+    timing = bubble.get("timingInfo") if isinstance(bubble.get("timingInfo"), dict) else {}
+    for value in (bubble.get("createdAt"), timing.get("clientEndTime"), timing.get("clientRpcSendTime"), timing.get("clientStartTime")):
+        at = kept.when(value) if value and isinstance(value, (int, float, str)) else 0.0
+        if at > 1_500_000_000:  # some versions keep there how long it took
+            return datetime.fromtimestamp(at, timezone.utc).isoformat()
+    return ""
+
+
 def _bubble_steps(bubble: dict) -> list[dict]:
     tool = bubble.get("toolFormerData")
     if isinstance(tool, dict):
@@ -950,13 +978,15 @@ def _turns_from_composer(con: sqlite3.Connection, chat_id: str, data: dict) -> l
         role = "user" if kind == 1 else "assistant" if kind == 2 else ""
         if not role:
             continue
-        bubble_id = str(bubble.get("bubbleId") or "")
+        bubble_id, at = str(bubble.get("bubbleId") or ""), _bubble_at(bubble)
         if role == "user":
             text = _clean_user(_bubble_text(bubble))
             if text:
-                _push_user(turns, text, id=bubble_id)
+                _push_user(turns, text, id=bubble_id, at=at)
             continue
         _push_reply(turns, _bubble_text(bubble), _bubble_steps(bubble), id=bubble_id)
+        if at:
+            turns[-1]["at"] = at
     return _filled(turns)
 
 
@@ -1176,9 +1206,9 @@ def _cli_turns(session: Path) -> list[dict]:
                     if isinstance(name, str):
                         steps.append(_step(name, block.get("args") or block.get("input")))
         if role == "user":
-            text = _clean_user(text)
+            at, text = _said_at(text), _clean_user(text)
             if text:
-                _push_user(turns, text)
+                _push_user(turns, text, at=at)
         elif text.strip() or steps:
             _push_reply(turns, text, steps)
     return _filled(turns)

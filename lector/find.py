@@ -1,8 +1,8 @@
 """Search in what was said, in all conversations at once.
 
-The list knows titles; this knows every word. The text of each conversation is read once, newest first, and kept in one small
-database, ~/.lector/search.db, on this computer only; after that only conversations that changed are read again. Deleting the
-file costs nothing but a slower next search.
+The list knows titles; this knows every word, and when it was said (days.py). The text of each conversation is read once, newest
+first, and kept in one small database, ~/.lector/search.db, on this computer only; after that only conversations that changed are
+read again. Deleting the file costs nothing but a slower next search.
 """
 from __future__ import annotations
 
@@ -21,7 +21,8 @@ MOST = 200  # conversations with a quotation in one answer
 AROUND = 60  # letters shown on each side of what was found
 LETTERS = 60_000  # of one turn; pasted files can be much longer
 AGAIN = 60.0  # seconds after which a store that failed is tried again
-VERSION = 1
+VERSION = 2
+FILES = 40  # names of changed files kept with one turn
 
 _lock = threading.Lock()
 _reading: threading.Thread | None = None
@@ -80,8 +81,9 @@ def _open() -> sqlite3.Connection:
             con.execute("DROP TABLE IF EXISTS talks")
             con.execute("DROP TABLE IF EXISTS turns")
             con.execute("CREATE TABLE talks (key TEXT PRIMARY KEY, stamp TEXT)")
-            con.execute("CREATE TABLE turns (key TEXT, n INTEGER, id TEXT, role TEXT, text TEXT, fold TEXT)")
+            con.execute("CREATE TABLE turns (key TEXT, n INTEGER, id TEXT, role TEXT, text TEXT, fold TEXT, at REAL, asked REAL, sure INTEGER, files TEXT)")
             con.execute("CREATE INDEX turns_key ON turns (key, n)")
+            con.execute("CREATE INDEX turns_day ON turns (asked, key, role, at, sure)")
             con.execute(f"PRAGMA user_version={VERSION}")
     return con
 
@@ -94,15 +96,37 @@ def _stamp(item: dict) -> str:
     return f"{item.get('updated') or ''}|{item.get('turns') or 0}"
 
 
-def _put(con: sqlite3.Connection, key: str, stamp: str, turns: list[dict]) -> None:
-    rows = []
-    for turn in turns:
-        text = (turn.get("text") or "")[:LETTERS]
-        if text.strip():
-            rows.append((key, turn["n"], str(turn.get("id") or ""), turn["role"], text, fold(text)))
+def _times(turns: list[dict], before: dict[int, float], updated: float) -> list[tuple[float, float, int]]:
+    """For each turn: when it was said, when the question was asked that it belongs to, and whether its source knows the time.
+    An answer belongs to its question, also when it ends after midnight. Some programs write no times down. Then a turn has
+    the time at which the conversation was last seen to grow, so whoever looks every day still gets the right days."""
+    own = [kept.when(turn["at"]) if turn.get("at") else 0.0 for turn in turns]
+    known, out, last, asked = any(own), [], next((at for at in own if at), 0.0), 0.0
+    for turn, at in zip(turns, own):
+        sure = bool(at)
+        at = last = at or (last if known else before.get(turn["n"]) or updated)
+        if turn.get("kind") == "summary":  # written by the program, about what was said before
+            out.append((at, 0.0, int(sure)))
+            continue
+        asked = at if turn["role"] == "user" or not asked else asked
+        out.append((at, asked, int(sure)))
+    return out
+
+
+def _files(turn: dict) -> str:
+    """The names of the files that this turn changed."""
+    return "\n".join(list(dict.fromkeys(chats._leaf(edit["p"]) for part in turn.get("parts") or [] for edit in part.get("e") or []))[:FILES])
+
+
+def _put(con: sqlite3.Connection, key: str, stamp: str, turns: list[dict], updated: object = "") -> None:
+    rows, before = [], dict(con.execute("SELECT n, at FROM turns WHERE key = ? AND sure = 0", (key,)))
+    for turn, (at, asked, sure) in zip(turns, _times(turns, before, kept.when(updated))):
+        text, files = (turn.get("text") or "")[:LETTERS], _files(turn)
+        if text.strip() or files:
+            rows.append((key, turn["n"], str(turn.get("id") or ""), turn["role"], text, fold(text), at, asked, sure, files))
     with con:
         con.execute("DELETE FROM turns WHERE key = ?", (key,))
-        con.executemany("INSERT INTO turns VALUES (?, ?, ?, ?, ?, ?)", rows)
+        con.executemany("INSERT INTO turns VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
         con.execute("INSERT OR REPLACE INTO talks VALUES (?, ?)", (key, stamp))
 
 
@@ -116,7 +140,7 @@ def _read(items: list[dict]) -> None:
                 turns = (chats.read_chat(item["source"], item["id"]) or {}).get("turns") or []
             except Exception:  # one conversation that cannot be read hides no other; the list says what is wrong with it
                 turns = []
-            _put(con, _key(item), _stamp(item), turns)
+            _put(con, _key(item), _stamp(item), turns, item.get("updated"))
             with _more:
                 _left = len(items) - number - 1
     except sqlite3.Error as exc:  # a full disk, a broken file: answer with what there is, and try again in a while
