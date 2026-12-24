@@ -177,6 +177,8 @@ def test_a_pasted_list_is_no_code_and_can_be_remembered_at_once(apps, visit):
     page.locator("#nwKeep").click()
     expect(page.locator("#tkTurns .kt-memo")).to_be_visible()
     assert "exactly 3 items" in asked[0]
+    expect(page.locator("#tkTitle")).to_have_text("Typowe przypadki brzegowe")
+    expect(page.locator("#tkTurns .tk-said.parts > b")).to_have_text("Typowe przypadki brzegowe:")  # one headline, and not a headline of eight lines
 
 
 def test_several_things_are_marked_and_explained_together(apps, visit):
@@ -280,6 +282,20 @@ def test_every_tool_is_drawn_and_none_is_wider_than_its_place(apps, visit, wide,
           if (s.offsetHeight < 60) bad.push([c.tool, 'empty']); if (b.scrollWidth > s.clientWidth + 1) bad.push([c.tool, b.scrollWidth, s.clientWidth]);
           const on = s.querySelector('.kt-on'); if (on) for (let i = 0; i < 4; i++) on.click(); s.querySelectorAll('.kt button').forEach(e => e.isConnected && e.click()); }
         return bad; }""", CASES)
+    assert bad == []
+
+
+@pytest.mark.parametrize("wide", [400, 330])
+def test_every_tool_keeps_inside_its_frame_beside_the_map_too(apps, visit, wide):
+    """archlens has rules of its own, and none of them may reach into a tool: a row of buttons once stuck out of its frame."""
+    page = visit(apps.archlens + "/", 1440, 900)
+    page.wait_for_function("typeof Kit === 'object' && window.Archlens && Archlens.model")
+    bad = page.evaluate("""([cases, wide]) => { const box = document.createElement('div'); box.style.cssText = `position:fixed;inset:0 auto 0 0;width:${wide}px;overflow:auto;z-index:99;background:var(--bg)`; document.body.append(box); const bad = [];
+        for (const c of cases) { const s = document.createElement('section'), b = document.createElement('div'); s.className = 'sx'; b.className = 'sx-body'; s.append(b); box.append(s);
+          const x = Kit.clean(JSON.parse(JSON.stringify(c))); if (!x || !Kit.draw(b, x, { lang: 'pl', copy() {} })) { bad.push([c.tool, 'nothing']); continue; }
+          if (b.scrollWidth > s.clientWidth + 1) bad.push([c.tool, 'wide', b.scrollWidth]);
+          for (const e of s.querySelectorAll('.kt button')) { const r = e.getBoundingClientRect(); for (let p = e.parentElement; p && p !== s; p = p.parentElement) { const q = p.getBoundingClientRect(); if (r.height && getComputedStyle(p).overflow === 'visible' && r.bottom > q.bottom + 3) { bad.push([c.tool, p.className, Math.round(r.bottom - q.bottom)]); break; } } } }
+        return bad; }""", [CASES, wide])
     assert bad == []
 
 

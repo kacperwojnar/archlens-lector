@@ -3,8 +3,8 @@
 # Lector
 
 Lector sits next to the conversation you are having with a coding agent. It shows that conversation as it happens,
-and when a reply is hard to follow, **Explain this** gives you what is missing in it: a run step by step, a comparison, a list of
-everything, what to do, or an imagined place where the same thing happens in front of you. Every question you add grows a tree beside that conversation. Now and then you may want a lesson about a
+and when a reply is hard to follow, **Explain this** answers right under it: one sentence, one thing to look at, and back to work. Only
+when you want the whole matter does it become a deck of cards, or an imagined place where the same thing happens in front of you. Now and then you may want a lesson about a
 topic or a piece of code instead: Lector is also a narrated, visual [lesson player](#lessons-in-short).
 
 ![A conversation with an agent, open in Lector](../docs/images/lector-chat.jpg)
@@ -114,12 +114,12 @@ There are no bars of settings around the content. The left side has your convers
 
 | place | what is there |
 | --- | --- |
-| **New** (`N`) | one box for everything that is not in a live conversation: paste a chat, code or a diff, drop files, or type a topic ("what do I get from OOP"). Lector recognises what it is, says what you will get and asks [how to explain it](#how-to-explain). A topic can also become a [lesson](#lessons). |
+| **New** (`N`) | one box for everything that is not in a live conversation: paste a chat, code or a diff, drop files, or type a topic ("what do I get from OOP"). Lector recognises what it is, says what you will get and asks [how to explain it](#how-to-explain). A topic can also become a [lesson](#lessons), and a passage [one picture to remember](#remember-a-passage-as-one-picture). |
 | **Days** (`D`) | what you worked on each day in all conversations, and a map of the thoughts of one day |
 | **Trees** (`P`) | everything explained so far, by project: conversations, lessons, places to come back to |
 | **Settings** (`,`) | every setting, on one page |
 
-An open explanation can be told in several ways, always in the same corner: **Straight**, **One by one** and **World**. Beside them are the **Map**
+A short answer stands in the conversation itself. A whole explanation opens beside it and can be told in several ways, always in the same corner: **Straight**, **One by one** and **World**. Beside them are the **Map**
 of the code and the map of **Thoughts**. Changing the way takes nothing away: each one that was made is kept. Under them is one
 player and one field to ask further. Everything rare (another world, more depth, notes, delete) is under **⋯**. On a phone the left side
 is a drawer, and the explanation takes the whole screen.
@@ -198,27 +198,79 @@ incognito chat is shown while the browser has it, but it is not written down.
 
 **Explain this**
 
-Nothing is explained by itself. You choose what: **Visualise the conversation** at the bottom, the button under a reply, the
-star next to a paragraph, any words you select, or a question typed at the bottom. Lector reads the conversation
-around it (the goal, earlier decisions, the agent's steps, the last replies), the **code that this message changed**, and what the names in
-it are in the project: where they are defined and who uses them. Then it tells the matter in one of three ways:
+![The answer right under the reply: one sentence, the three lines of code that matter, your move, and buttons for an example, simpler, a picture, the reason](../docs/images/lector-here.jpg)
 
-| way | what it is | good for |
-| --- | --- | --- |
-| **Straight** (first, unless you choose otherwise) | the real things, in the form that is missing | understanding, deciding, doing |
-| **One by one** | every single thing of a kind, none left out | "explain all 15 consumers", "what does each endpoint do" |
-| **World** | the same events in an imagined place | remembering |
+The answer stands under the words it is about. No panel opens, and there are no slides to walk through:
+
+1. **the point** in one sentence, and at most two more;
+2. **one thing to look at**, in the form that this question needs;
+3. **your move**, when something waits for you.
+
+`Esc` or **Back to work** folds it into one line, which stays with the conversation. In our runs the first sentence came after about a second,
+and the whole answer with an example after about four.
+
+- **Ask for it anywhere**: the button under a reply, the star beside a paragraph, any words you select, a question typed at the bottom, or
+  **The conversation in short**.
+- **One key further**: `1` the point, `2` an example, `3` simpler, `4` show me, `5` why, `6` remember. The example is written together with the
+  first answer, so it is there at once.
+- **Go deeper** makes a deck of cards of it. It starts from what the short answer already said.
+- **Nothing is explained by itself**, unless you switch on *Settings → The point without asking*: then a longer reply of the agent comes with its point.
+  It uses your plan, so it is off.
+
+#### It reads what you want from how you ask
+
+There is nothing to set before a question. The words decide the size, the form and the language:
+
+| you write | you get |
+| --- | --- |
+| "give me a simple example" | an example, in plain words, and nothing around it |
+| "in short", "tldr" | the point |
+| "what is the difference", "in a table" | a comparison |
+| "why" | the reason, link by link |
+| "in depth", "from scratch" | a deck of cards |
+| "what does each consumer do" | the list, [one by one](#how-to-explain) |
+| "I want to remember this", "picture this on one slide" | [one picture for the memory](#remember-a-passage-as-one-picture) |
+| "from now on always give examples in Python" | that answer, and every later one the same way. A line at the bottom says so and takes it back |
+
+The answer says in grey what was understood. When that is wrong, one more sentence puts it right. When you take the same button after three of the last four
+answers, the next answer takes that into account.
+
+**46 tools.** For each answer the agent gets the ones that suit the question and takes the one that shows the matter soonest: code line by line with its values,
+input and output, without and with, a chain of causes, a path and where it breaks, states you click through, conditions you switch, a matrix, a
+screen, a timeline, a calculation and more. Every tool has limits that the code enforces, so an answer stays short whatever the
+model writes. *Settings → Tools* shows them all, and there you switch off the ones you do not like.
+
+Lector reads the conversation around it (the goal, earlier decisions, the agent's steps, the last replies), the **code that this message changed**, and
+what the names in it are in the project: where they are defined and who uses them.
+
+#### Several things together
+
+**Mark** in the corner of an answer, or `Ctrl` + click, lets you pick lines, cells, figures or whole messages, also on the cards of a deck. Then **Explain together**, **Example**
+or your own question is about exactly these, and what joins them. `Esc` leaves the marking and keeps the answer.
+
+#### Remember a passage as one picture
+
+![A list of seven edge cases as one scene at a shop checkout: an empty basket, one small parcel, two equal tickets, a huge coin, a broken door](../docs/images/lector-remember.jpg)
+
+Select a passage, or paste it in **New**, and choose **Remember**. You get one picture in the context of the conversation, in which every item of the passage has
+a figure, and the figure *does* what the item means: *empty* is an empty basket, *duplicates* are two of the same ticket, *very large* is larger than the rest.
+
+- **Cover the names**, look at the figures and say what they stood for. A click shows each one.
+- When the passage has more items than the picture, Lector asks the model once more, so nothing is left out quietly.
+- *Settings → The picture to remember* decides how the items hang together: one scene, a walk through a place, letters, a story, or groups. **Choose for me** fits it to the passage. A word made of
+  first letters is shown only when the letters really spell it.
 
 #### How to explain
 
-Choose it before you ask: under the box in **New**, beside the question field of a conversation, or in **Settings**. It is one choice,
-shown in three places. On an open explanation the first button changes it.
+**Choose for me** gives the short answer in place, and cards when you ask for them. **Short** never gives cards by itself. Somebody who always wants
+another way finds the rest under **or always…**, in **New**, beside the question field of a conversation and in **Settings**. It is one choice, shown in three places.
+On an open deck it stands under **Fine-tune**.
 
 | choice | what you get |
 | --- | --- |
-| **Choose for me** (default) | the cards that this question needs |
+| **Choose for me** (default) | the short answer in place, and a deck when the question asks for depth |
+| **Short** | the short answer in place |
 | **Remind me** | for something you once knew, before an interview or a meeting: the main terms on one page, what gets mixed up, and what people ask. No basics, no everyday comparisons |
-| **Quick** | two or three cards, the answer first |
 | **Simple** | plain words: the trouble that the thing takes away, and one small real example without it and with it. No story, no jargon |
 | **As a picture** | cards to look at, step through or move, with few words |
 | **Hard data** | amounts, limits and conditions in charts and tables. Every number says where it comes from: the conversation, the code, a calculation, or the memory of the model. When there are no honest numbers it says so, and tells you how to measure it |
@@ -226,18 +278,27 @@ shown in three places. On an open explanation the first button changes it.
 | **My set** | your own length and up to five angles, which you choose once |
 | **World** | the imagined place |
 
+The whole matter is told in one of three ways:
+
+| way | what it is | good for |
+| --- | --- | --- |
+| **Straight** | the real things, in the form that is missing | understanding, deciding, doing |
+| **One by one** | every single thing of a kind, none left out | "explain all 15 consumers", "what does each endpoint do" |
+| **World** | the same events in an imagined place | remembering |
+
 A question about every thing of a kind always gets **One by one**. Explaining the same message in another way adds a second explanation and keeps the first.
 
 **Straight** is a deck of cards. Each card says one thing and shows it:
 
-![A card of a deck: its sentence on the coloured side, the real thing it is about beside it, the depths and the angles above, the player below](../docs/images/lector-straight.jpg)
+![A card of a deck: its sentence on the coloured side, the real thing it is about beside it, the three depths above, the player below](../docs/images/lector-straight.jpg)
 
 - **You turn the cards.** Nothing moves until you press play or go on. Then you can stop, go back, jump to any card and change the
-  speed. The arrows `←` `→` turn, space plays and stops. One button shows the same deck as one page.
+  speed. The arrows `←` `→` turn, space plays and stops.
+- **A question gets its short answer over the card.** You stay where you are, and `Esc` gives the card back.
 - **Three depths**: **Simple**, **Normal** and **Exact**, for the whole deck, with `↑` and `↓`. You stay on the card you are on. A depth that is
   not there yet is written when you ask for it.
-- **Angles** stand above the cards: the point, how it works, an example, numbers, pitfalls, when yes and when no, what people ask, and more.
-  Those with a **+** are made on a click and join the deck.
+- **Fine-tune** opens the rest: another way, the same deck as one page, and the **angles**: the point, how it works, an example, numbers, pitfalls, when yes and when no, what people ask, and
+  more. Those with a **+** are made on a click and join the deck.
 - **On every card**: say it differently, give an example, draw it, why? The answer comes as a new card right behind it.
 
 What a card shows depends on what is missing, not on the subject, so it works for a contract or a recipe as well as for code:
@@ -348,18 +409,18 @@ into the agent's window. Its answer then appears here by itself.
 | `Q` | ask a question | `F` | full screen |
 | `M` | voice on / off | `V` | dictate a question |
 | `Esc` | one step back | `G` | the code on the map, and back |
-| `R` | swap the picture and the reality | | |
+| `R` | swap the picture and the reality | `1` to `6` | the point, an example, simpler, show me, why, remember |
+| `Ctrl` + click | mark a thing in an answer | | |
 
 ## Settings
 
-![The settings page with a preview of the imagined place](../docs/images/lector-settings.jpg)
+![The settings page: how to explain, the tools, the picture to remember and what to always keep in mind](../docs/images/lector-settings.jpg)
 
-The settings shape the picture you get in your head, not what is said. The content of an explanation comes from the
-conversation.
+Most of them can stay as they are: how you ask already decides the size and the form. What people seldom touch is folded behind **Details**.
 
 | section | what you choose |
 | --- | --- |
-| **Explanations** | [how to explain](#how-to-explain), one of nine ways, and the depth to begin with |
+| **Explanations** | [how to explain](#how-to-explain); which of the 46 tools may be used; how [the picture to remember](#remember-a-passage-as-one-picture) hangs together; **Always keep in mind**, your own wishes in your own words ("Examples in Python. Do not explain what Git is."), shared with archlens; the point without asking |
 | **Imagination** | one place per conversation, per project, or always a new one; worlds you know (theatre, railway, your own…), which Lector then prefers; how many real names you see beside the scene. A preview shows the result. |
 | **Narrator** | voice, speed, captions in lessons and their size, whether scenes change by themselves |
 | **Conversations** | follow me, a notification when the agent waits for your decision, where conversations come from, [check questions](#check-questions-optional) in lessons |
@@ -369,11 +430,13 @@ conversation.
 
 **Quality** decides which Claude model answers:
 
-| choice | short questions | Straight | One by one, World | whole conversations, trees and maps |
+| choice | the short answer in place | Straight | One by one, World | whole conversations, trees and maps |
 | --- | --- | --- | --- | --- |
-| **Faster** | Haiku 5.5 | Sonnet 5.6 | Sonnet 5.6 | Sonnet 5.6 |
-| **Choose for me** (default) | Haiku 5.5 | Opus 5.6, low effort | Sonnet 5.6 | Opus 5.6 |
+| **Faster** | Sonnet 5.6 | Sonnet 5.6 | Sonnet 5.6 | Sonnet 5.6 |
+| **Choose for me** (default) | Sonnet 5.6 | Opus 5.6, low effort | Sonnet 5.6 | Opus 5.6 |
 | **More precise** | Opus 5.6 | Opus 5.6 | Opus 5.6 | Opus 5.6 |
+
+Quick questions inside a lesson go to Haiku 5.5.
 
 Other models can be set before the server starts with `LECTOR_CLAUDE_QUICK`, `LECTOR_CLAUDE_STANDARD` and `LECTOR_CLAUDE_BEST`; for
 drawings on the map, with `ARCHLENS_CLAUDE_MODEL` and `ARCHLENS_CLAUDE_BEST`.

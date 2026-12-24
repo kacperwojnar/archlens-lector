@@ -134,16 +134,18 @@ def test_the_marks_stay_on_their_cards_while_the_camera_moves(billing, visit):
     assert page.evaluate(far) == {"hidden": 0, "cards": 3, "off": 0}
 
 
-def test_what_the_code_does_not_know_is_said_and_goes_to_lector(billing, visit):
+def test_what_the_code_does_not_know_is_said_and_is_answered_beside_the_map(billing, visit):
     page = visit(billing[0] + "/#scope=none")
     sent = []
-    page.route("**/api/pack", lambda route: (sent.append(route.request.post_data_json), route.fulfill(json={"error": "stop"}, status=500)))
+    page.route("**/api/shot", lambda route: (sent.append(route.request.post_data_json), route.fulfill(body='{"text": "{\\"h\\":\\"W tym kodzie nie ma kuriera.\\"}"}\n{"done": true}\n')))
     page.locator("#askQ").click()
     page.locator("#askQ").press_sequentially("dlaczego kurier czeka")
     expect(page.locator("#hint")).to_contain_text("Nie ma w tym kodzie: „kurier”")
     page.locator("#askQ").press("Enter")
     expect(page.locator("#hint")).to_be_hidden()
     expect(page.locator("#scene")).to_be_hidden()
+    expect(page.locator("#say h3")).to_have_text("W tym kodzie nie ma kuriera.")
+    assert "dlaczego kurier czeka" in sent[0]["prompt"]
 
 
 def test_the_scenes_of_the_header_open_and_close(billing, visit):
