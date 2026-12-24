@@ -32,6 +32,7 @@ slides rarely look alike.
 - **Go deeper**: select any phrase or label for a quick answer or a new branch. Every branch grows a topic tree.
 - **Projects**: an atlas of a whole application, with entry points you can trace through the code.
 - **Chats**: `/tolearn` sends a chat to Lector as a lesson.
+- **Days**: what you worked on each day in all conversations, and [a map of the day](lector/README.md#days-what-you-worked-on-and-a-map-of-the-day): achieved, thought, open, and what follows from it.
 - **Your plan**: lessons run on your Claude plan or your Cursor plan.
 - **Check questions**, optional: guess first, predictions, recall questions, spaced review.
 
@@ -222,12 +223,14 @@ archlens/                 the map: Python backend (tree-sitter, git) + vanilla J
 lector/
   index.html              the whole Lector app (one file, published as a Claude artifact)
   deck/                   the explanations as cards: what is asked for, what is checked, how it is drawn and played
-  sync_press.py           puts the deck and what both apps share from archlens into the app after an edit
+  day/                    the Days page: the calendar of the work and the map of one day
+  sync_press.py           puts the deck, the days and what both apps share from archlens into the app after an edit
   serve.py                local server: Claude or Cursor as the usage source
   chats.py, live.py       read conversations from Claude Code, Cursor and claude.ai, and stream the open one
   around.py               what the names in a message are in the project: where they are defined and who uses them
   every.py                all things of a kind in the project, with what reaches them and what they send on
   find.py                 the search in every word of every conversation
+  days.py                 what was said on each day, and the kept maps of the days
   kept.py, exports.py     keep claude.ai conversations whole, and take them from the file of Claude's Export data
   addon/, cloud.py        the add-on for the browser that brings conversations from Claude's servers, and what takes them in
   maps.py, packs.py       the archlens map beside a conversation, and what is sent from the map

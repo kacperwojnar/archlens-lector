@@ -297,6 +297,12 @@ html:not([data-look=kolaz]) :is(.mi-n .shade){display:none}html:not([data-look=k
       }
       M.tieLine = S('path', { class: 'mi-l tie' }, lines); if (!M.only) M.reach = reach; // a thread that swings outside is still a part of the picture
     }
+    /* some thoughts together on one screen, beside something that covers a part of it: over = {right, bottom} in pixels */
+    function frame(ids, over = {}, ms) {
+      const b = box(), P = ids.filter(i => M.by.has(i)).map(i => rectOf(M.by.get(i))); if (!P.length || !b.width) return Promise.resolve(); M.free = true;
+      const w = b.width - (over.right || 0), hh = b.height - (over.bottom || 0), x0 = Math.min(...P.map(r => r.x)) - 40, x1 = Math.max(...P.map(r => r.x + r.w)) + 40, y0 = Math.min(...P.map(r => r.y)) - 40, y1 = Math.max(...P.map(r => r.y + r.h)) + 60, k = Math.max(.16, Math.min(1.05, w / (x1 - x0), hh / (y1 - y0)));
+      return to({ k, x: (w - (x1 - x0) * k) / 2 - x0 * k, y: (hh - (y1 - y0) * k) / 2 - y0 * k }, ms);
+    }
     /* both ends of a thread on one screen */
     function pair(l) { const b = box(), P = [l.a, l.b].map(i => rectOf(M.by.get(i))), x0 = Math.min(...P.map(r => r.x)) - 40, x1 = Math.max(...P.map(r => r.x + r.w)) + 40, y0 = Math.min(...P.map(r => r.y)) - 40, y1 = Math.max(...P.map(r => r.y + r.h)) + 60, k = Math.min(1.3, b.width / (x1 - x0), b.height / (y1 - y0)); to({ k, x: (b.width - (x1 - x0) * k) / 2 - x0 * k, y: (b.height - (y1 - y0) * k) / 2 - y0 * k }); }
     function select(id, quietly) {
@@ -320,8 +326,8 @@ html:not([data-look=kolaz]) :is(.mi-n .shade){display:none}html:not([data-look=k
       if (o.placed && Object.keys(placed).length) o.placed(placed);
       if (!M.free) view();
     }
-    /* how the map opens: all of it when it can be read that way, else the thought the person stands at. A hand on the map ends this */
-    function view(ms = 0) { const b = box(); if (!b.width) return; fit(0); if (M.tf.k < .5 && M.nodes.length > 7) focus(M.on || (M.nodes[0] || {}).id, .72, ms); }
+    /* how the map opens: all of it when it can be read that way, else the thought the person stands at. A map that asks for it (o.whole) is always shown whole. A hand on the map ends this */
+    function view(ms = 0) { const b = box(); if (!b.width) return; fit(0); if (!o.whole && M.tf.k < .5 && M.nodes.length > 7) focus(M.on || (M.nodes[0] || {}).id, .72, ms); }
     if (window.ResizeObserver) { const ro = new ResizeObserver(() => { if (!host.isConnected) { ro.disconnect(); return; } if (!M.free && M.by) view(); }); ro.observe(host); }
 
     /* ---- connecting two thoughts ---- */
@@ -452,7 +458,7 @@ html:not([data-look=kolaz]) :is(.mi-n .shade){display:none}html:not([data-look=k
     }
     host.addEventListener('keydown', ev => { if (ev.target.closest('.mi-find')) return; if (ev.target.closest('.mi-do,.mi-hud,.mi-tag') && (ev.key === 'Enter' || ev.key === ' ')) return; if (key(ev)) { ev.preventDefault(); ev.stopPropagation(); } });
     apply();
-    return { set, fit, focus, walk, evolve, trail, seek, unseek, poster, save, stop, select, key, tie, pair, get walking() { return !!M.walking; }, get tying() { return !!M.tie; }, get tf() { return M.tf; }, set tf(t) { M.tf = t; apply(); }, get at() { return M.at; }, forget() { M.fixed = {}; M.seen = null; M.free = false; }, get nodes() { return M.nodes; }, destroy() { stop(); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); host.replaceChildren(); host.classList.remove('mind'); } };
+    return { set, fit, focus, frame, walk, evolve, trail, seek, unseek, poster, save, stop, select, key, tie, pair, get walking() { return !!M.walking; }, get tying() { return !!M.tie; }, get tf() { return M.tf; }, set tf(t) { M.tf = t; apply(); }, get at() { return M.at; }, forget() { M.fixed = {}; M.seen = null; M.free = false; }, get nodes() { return M.nodes; }, destroy() { stop(); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); host.replaceChildren(); host.classList.remove('mind'); } };
   }
   return { mount, layout, shared, dots, own, route, hull, size, css };
 })();

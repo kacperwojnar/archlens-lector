@@ -39,6 +39,7 @@ inks, a new pair on every slide. See [The look](#the-look).
 - [Projects: the atlas of a whole application](#projects-the-atlas-of-a-whole-application)
 - [Lessons from chats: /tolearn](#lessons-from-chats-tolearn)
 - [archlens](#archlens)
+- [Days: what you worked on, and a map of the day](#days-what-you-worked-on-and-a-map-of-the-day)
 - [Trees, patterns and notes](#trees-patterns-and-notes)
 - [Check questions (optional)](#check-questions-optional)
 - [Voice and full screen](#voice-and-full-screen)
@@ -93,7 +94,7 @@ says whose plan pays:
 
 Connecting opens the program's own page in the browser and waits until the program says that you are signed in; pressing it again opens the page once more. If it fails, the page shows what the program said. You can also run `agent login` or `claude auth login` in a terminal: Lector notices it when you come back to the page.
 
-The server answers `GET api/config`, streaming `POST api/generate`, `GET api/usage?provider=claude|cursor`, `POST api/login`, `GET` and `POST api/settings` (what is shared with archlens), `GET api/chats`, `GET api/chats/<source>/<id>`, `GET api/changed?source=&id=&turn=`, the code that a message changed, `GET api/around`, what the names in it are in the project, `GET api/every`, all things of a kind in the project, and `GET api/live?source=&id=`, a stream of server-sent events with the list of conversations and the open one as it grows. `api/map` and `/map/…` serve the [archlens map](#the-code-on-the-map) of a conversation's repository, and `api/packs…` what archlens sends. Usage for each source is kept separately in `~/.lector/usage.json`. Without Claude and without the local server, only the built-in sample lesson plays.
+The server answers `GET api/config`, streaming `POST api/generate`, `GET api/usage?provider=claude|cursor`, `POST api/login`, `GET` and `POST api/settings` (what is shared with archlens), `GET api/chats`, `GET api/chats/<source>/<id>`, `GET api/days`, `GET api/day?on=<date>`, `GET api/day/text?on=<date>` and `POST api/day` ([the days](#days-what-you-worked-on-and-a-map-of-the-day)), `GET api/changed?source=&id=&turn=`, the code that a message changed, `GET api/around`, what the names in it are in the project, `GET api/every`, all things of a kind in the project, and `GET api/live?source=&id=`, a stream of server-sent events with the list of conversations and the open one as it grows. `api/map` and `/map/…` serve the [archlens map](#the-code-on-the-map) of a conversation's repository, and `api/packs…` what archlens sends. Usage for each source is kept separately in `~/.lector/usage.json`. Without Claude and without the local server, only the built-in sample lesson plays.
 
 The server listens on this computer only, and answers only when it is opened as `127.0.0.1`, `localhost` or `[::1]`, on any port. A request for another name gets 403, so that a web page which points its own name at your computer (DNS rebinding) cannot read your conversations and code. A port forwarded to `localhost`, as `ssh -L` does, needs nothing more. If you open Lector under another name, through a tunnel or a proxy, list that name in `LECTOR_HOSTS` before the server starts, several separated by commas, without `http://`; the port does not matter:
 
@@ -114,6 +115,7 @@ There are no bars of settings around the content. The left side has your convers
 | place | what is there |
 | --- | --- |
 | **New** (`N`) | one box for everything that is not in a live conversation: paste a chat, code or a diff, drop files, or type a topic ("what do I get from OOP"). Lector recognises what it is, says what you will get and asks [how to explain it](#how-to-explain). A topic can also become a [lesson](#lessons). |
+| **Days** (`D`) | what you worked on each day in all conversations, and a map of the thoughts of one day |
 | **Trees** (`P`) | everything explained so far, by project: conversations, lessons, places to come back to |
 | **Settings** (`,`) | every setting, on one page |
 
@@ -558,6 +560,37 @@ not available (Claude Code without the artifacts connector), the skill prints th
 
 ![The project atlas from archlens, with the explained change and a lesson about it](../docs/images/lector-project-changes.jpg)
 
+## Days: what you worked on, and a map of the day
+
+**Days** (`D`) puts all conversations on one calendar: Claude Code, Cursor, and those from claude.ai and the cloud once they
+are connected. Each day says how many conversations there were, in which projects and at what hours; under it they stand by
+project, with the time, how many messages you wrote and which files changed. A click opens the conversation at that day.
+It needs the local server, and counting the days asks no model anything.
+
+**Make the map of this day** lets Claude or Cursor (the one with more messages that day) read the day and draw it as thoughts,
+within your plan and only when you click. The map has four parts, always in the same place and colour:
+
+| part | what is in it |
+|---|---|
+| **Achieved** | results that were not there in the morning; *checked* when a test, a run or you confirmed them, *the agent says so* when only the agent did |
+| **Thoughts** | what you came to: decisions, ideas, things you understood, doubts |
+| **Open** | troubles without a solution, questions without an answer, places where the agent waits for you |
+| **Conclusions** | what shows only when the day is seen as a whole; each rests on at least two of the thoughts and says whether the conversations show it or it is a guess |
+
+- **Dotted threads** join thoughts that belong together although nobody said so, with the reason on the thread.
+- **Click a thought** to read it whole with the very words it comes from. A click on those words opens the conversation at
+  that message. A thought without a message behind it is thrown away before you see it, and so is a conclusion that rests
+  on fewer than two thoughts.
+- When there is nothing to put in a part, it says so.
+- **Walk the map**, search, move the cards and save the picture as on [the map of thoughts](#the-map-of-thoughts). **⋯** has
+  the notes as Markdown, *Make it again* and *Delete the map*. When conversations were added since, the page says how many.
+- A very long day does not fit in one question. The page then says how many messages were not read.
+- Old Cursor conversations do not always say when a message was written. Such messages stand on the day on which their
+  conversation last changed, and the hours are shown as unknown.
+
+Each map is one file, `~/.lector/days/<date>.json`, with its thoughts, threads, conclusions and the words they rest on, so
+days can later be put side by side without reading the conversations again.
+
 ## Trees, patterns and notes
 
 - **Trees** (`P`) is the library: conversations with explanations, grouped by project, and lessons. Search it, or show only what you
@@ -603,7 +636,7 @@ its sources and how sure we are of each, is in [How the explanations are built](
 
 ## Keyboard
 
-Everywhere: `N` new, `P` trees, `,` settings, `/` search, `M` voice on or off, `Esc` one step back. The keys of a conversation are in
+Everywhere: `N` new, `D` days, `P` trees, `,` settings, `/` search, `M` voice on or off, `Esc` one step back. The keys of a conversation are in
 [its own table](#the-map-of-thoughts). In a lesson:
 
 | key | action | key | action |
@@ -631,6 +664,7 @@ Inside Claude, **Claude** uses your Claude plan's limits like ordinary messages:
 | project code | this browser's IndexedDB; never stored in the database |
 | conversations with agents | read from the files of Claude Code, the Claude app and Cursor on your computer, never copied or changed |
 | the words for the search | `~/.lector/search.db` on your computer, made from those files. Deleting it only makes the next search slower |
+| maps of the days | `~/.lector/days` on your computer, one file for each day. Deleting a file forgets that map |
 | conversations from claude.ai | `~/.lector/claude-chats.db` on your computer, once their text came from the browser, its add-on or Claude's export. A chat that you delete in Claude stays there; delete the file to forget them all |
 | Claude Code sessions from the cloud | `~/.lector/cloud`, a folder for each repository, once the add-on has brought them |
 | explanations of conversations and their trees | this browser's `localStorage` (the 40 newest conversations); when Lector runs as an artifact, its database |

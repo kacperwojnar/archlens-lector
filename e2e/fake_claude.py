@@ -89,6 +89,23 @@ def each(asked: str) -> str:
     return lines(*out, *([{"odd": ["Dwa z nich czekają na tę samą wiadomość."], "next": ["Co przy powtórce?"]}] if first == 1 else []))
 
 
+def day(asked: str) -> str:
+    """A day as a map of thoughts. Some of its lines say things that rest on nothing; the page has to leave them out."""
+    said = re.findall(r"^\[(\d+\.\d+)\]", asked.split("<<<DAY")[1].split("DAY>>>")[0], re.M)
+    first, last = said[0], said[-1]
+    return lines(
+        {"gist": "Zwrot idzie już tylko raz, a klucz ma swoje miejsce w bramce.", "title": "Zwrot tylko raz"},
+        {"id": "a1", "in": "done", "k": "said", "h": "Bramka pamięta numer zwrotu", "say": "`refund` sprawdza `self.done`, zanim wyśle pieniądze.", "from": [last]},
+        {"id": "a2", "in": "think", "k": "decision", "h": "Klucz zapisany przed wysłaniem", "say": "Powtórka po awarii też go wtedy znajdzie.", "from": [f"[{first}]", "99.9"]},
+        {"id": "a3", "in": "open", "k": "problem", "h": "Pamięć znika po restarcie", "say": "Zbiór `self.done` żyje tylko w procesie.", "from": [last, first]},
+        {"id": "a4", "in": "done", "k": "checked", "h": "Myśl bez źródła", "say": "Nikt tego nie powiedział.", "from": ["99.1"]},
+        {"a": "a2", "b": "a3", "how": "gdzie mieszka klucz"},
+        {"a": "a2", "b": "zz", "how": "nić donikąd"},
+        {"id": "c1", "in": "sum", "k": "guess", "h": "Klucz musi trafić do bazy", "say": "Decyzja o zapisie przed wysłaniem działa dopiero, gdy zapis przetrwa restart.", "of": ["a2", "a3"]},
+        {"id": "c2", "in": "sum", "k": "seen", "h": "Wniosek z jednej myśli", "say": "Za mało.", "of": ["a1", "a4"]},
+        {"next": ["Gdzie trzymać numery zwrotów?"]})
+
+
 def main() -> None:
     args = sys.argv[1:]
     if args[:2] == ["auth", "status"]:
@@ -99,7 +116,9 @@ def main() -> None:
     if hasattr(sys.stdin, "reconfigure"):
         sys.stdin.reconfigure(encoding="utf-8")
     asked = sys.stdin.read()
-    if "what it does not say" in asked:
+    if "<<<DAY" in asked:
+        text = day(asked)
+    elif "what it does not say" in asked:
         text = each(asked)
     elif "You add to it." in asked:
         text = deeper(asked) if "wants these cards at another depth" in asked else MORE
