@@ -185,14 +185,23 @@ def test_an_open_explanation_is_one_step_and_a_followed_conversation_is_none(app
     assert page.evaluate("history.state.lector.p") == ""
 
 
-@pytest.mark.parametrize("lang", ["pl", "en"])
+@pytest.mark.parametrize("lang, spaced", [("pl", False), ("en", False), ("en", True)])
 @pytest.mark.parametrize("wide", [360, 390])
-def test_the_question_takes_two_lines_on_a_phone(apps, visit, lang, wide):
+def test_the_question_takes_two_lines_on_a_phone(apps, visit, lang, spaced, wide):
     page = visit(apps.lector + "/", wide, 800, storage=PL)
     page.route("**/api/settings*", lambda route: route.abort())  # both apps share the language, and the other tests speak Polish
     page.evaluate("lang => localStorage.setItem('lector.v1.cfg', JSON.stringify({lang}))", lang)
     page.reload()
     expect(page.locator("#tkQgo")).to_have_text({"pl": "Zapytaj", "en": "Ask"}[lang])
+    if spaced:  # not every computer has the same letters, and some are wider
+        page.add_style_tag(content="#tkAsk * { letter-spacing: .06em !important }")
     expect(page.locator("#tkWhole")).to_be_visible()
     rows = page.evaluate("[...document.querySelectorAll('#tkAsk > :not([hidden], .menu)')].map(e => { const r = e.getBoundingClientRect(); return Math.round((r.top + r.height / 2) / 12) }).filter((y, i, a) => a.indexOf(y) === i).length")
     assert rows == 2 and page.evaluate("document.querySelector('#tkWhole').scrollWidth <= document.querySelector('#tkWhole').clientWidth + 1")
+
+
+def test_a_word_that_is_nowhere_is_said_as_such(apps, visit):
+    page = visit(apps.lector + "/", storage=PL)
+    expect(page.locator("#tkList .tk-row").first).to_be_visible()
+    page.locator("#chatQ").fill("zwrotnicaxyz")
+    expect(page.locator("#tkList")).to_contain_text("Tego słowa nie ma w żadnej rozmowie")

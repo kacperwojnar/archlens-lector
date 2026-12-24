@@ -700,7 +700,8 @@ its sources and how sure we are of each, is in [How the explanations are built](
 ## Keyboard
 
 Everywhere: `N` new, `D` days, `P` trees, `,` settings, `/` search, `M` voice on or off, `Esc` one step back. The keys of a conversation are in
-[its own table](#the-map-of-thoughts). In a lesson:
+[its own table](#the-map-of-thoughts). The Back button of the browser, and the gesture on a phone, go back through the pages, conversations, days and
+explanations you have opened. In a lesson:
 
 | key | action | key | action |
 | --- | --- | --- | --- |
