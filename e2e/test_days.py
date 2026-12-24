@@ -128,4 +128,5 @@ def test_a_phone_has_the_days_in_a_row_above_the_day(days):
     shot(page, "days-phone")
     page.locator(".dy-day").first.click()
     made(page)
+    assert page.locator(".dy-mind .mi-hud .go").bounding_box()["x"] >= 0  # no button is cut off by the edge
     shot(page, "days-phone-map")

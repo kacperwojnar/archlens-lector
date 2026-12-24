@@ -1495,7 +1495,7 @@ html:not([data-look=kolaz]) .mi-cap{border:1px solid var(--mi-mute);border-radiu
 html:not([data-look=kolaz]) :is(.mi-n .shade){display:none}html:not([data-look=kolaz]) .mi-tag{clip-path:none;border-radius:8px}html:not([data-look=kolaz]) .mi-tag.same{border:1px solid var(--mi-mute)}
 @media (prefers-reduced-motion:no-preference){.mi-n.new{animation:mi-in .55s steps(6) both}.mi-tag.new{animation:mi-in .5s steps(5) .35s both}@keyframes mi-in{from{opacity:0;scale:.55;rotate:-7deg}60%{opacity:1;scale:1.06;rotate:1.5deg}}}
 @media (prefers-reduced-motion:reduce){.mi-n.gen .edge,.mi-l.tie{animation:none}}
-@media (max-width:640px){.mi-hud .go{padding:0 13px}.mi-cap{padding:12px 16px 14px}}`;
+@media (max-width:640px){.mi-hud{left:16px;flex-wrap:wrap;justify-content:flex-end;pointer-events:none}.mi-hud>*{pointer-events:auto}.mi-hud .go{padding:0 13px;white-space:nowrap}.mi-cap{padding:12px 16px 14px;bottom:118px}}`;
 
   const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const S = (tag, a, p) => { const e = document.createElementNS(NS, tag); for (const k in a) if (a[k] != null) e.setAttribute(k, a[k]); if (p) p.append(e); return e; };
