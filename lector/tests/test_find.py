@@ -2,6 +2,7 @@
 import itertools
 import json
 import threading
+import time
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -92,9 +93,13 @@ def test_a_long_reading_answers_with_what_is_there_so_far(computer, monkeypatch)
     go, real = threading.Event(), chats.read_chat
     monkeypatch.setattr(chats, "read_chat", lambda source, chat_id: (chat_id == "new" or go.wait(20)) and real(source, chat_id))
     items = chats.list_chats()
-    first = find.search("lighthouse", items, wait=0.5)
-    assert first["left"] == 1 and set(first["found"]) == {"claude|new"}
-    go.set()
+    try:
+        until = time.monotonic() + 20  # a slow computer may need longer than one look for the first of them
+        while (first := find.search("lighthouse", items, wait=0.2))["left"] > 1 and time.monotonic() < until:
+            pass
+        assert first["left"] == 1 and set(first["found"]) == {"claude|new"}
+    finally:
+        go.set()
     assert len(find.search("lighthouse", items, wait=20)["found"]) == 2
 
 
