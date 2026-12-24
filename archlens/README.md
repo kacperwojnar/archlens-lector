@@ -297,11 +297,12 @@ Pick what you want explained, as many pieces as you like:
 - **more of them**: Shift+click (or Ctrl+click) on the map, or steps in **Flow**;
 - **connections**: click an arrow between two cards (it turns solid black).
 
-× on a chip takes that piece out, and `Esc` takes out all of them. Type the question, or press the microphone and say it
+× on a chip takes that piece out, and `Esc` takes out all of them. Type the question, as long as it needs
+(the field grows, `Shift+Enter` begins a new line), or press the microphone and say it
 ("explain this object and its connections"): it goes as soon as you stop speaking. Then choose where the answer goes:
 
 - **Explain** (`E`, or `Enter` when the map has nothing to show for it): the answer comes [beside the map](#the-answer-beside-the-map);
-- **Draw on the map** (`Shift+Enter`): an agent draws it here (see [Lenses and drawings](#lenses-and-drawings-any-level-of-abstraction-on-the-same-map));
+- **Draw on the map** (`Ctrl+Enter`): an agent draws it here (see [Lenses and drawings](#lenses-and-drawings-any-level-of-abstraction-on-the-same-map));
 - **the speech bubble**: Lector explains it as a story you can keep asking about.
 
 Leave the field empty for "explain these pieces and how they connect".

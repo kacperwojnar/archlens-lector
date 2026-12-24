@@ -35,6 +35,21 @@ def test_a_drawing_that_failed_says_why_and_can_be_asked_for_again(apps, visit):
     assert len(asked) == 2 and asked[0]["question"] == asked[1]["question"] and asked[0]["picks"] == asked[1]["picks"]
 
 
+@pytest.mark.parametrize("wide, high", [(1440, 900), (390, 844)])
+def test_what_the_agent_does_while_it_draws_can_be_read(apps, visit, wide, high):
+    """The line lay under the switch of the levels, so a drawing that took a minute looked like nothing at all."""
+    page = visit(apps.archlens + "/", wide, high)
+    expect(page.locator("#lift")).to_be_visible()
+    page.route("**/api/draw", lambda route: None)  # it goes on drawing
+    page.locator("#askQ").fill("Skąd wiadomo, że zwrot już był?")
+    page.locator("#askDraw").click()
+    line = page.locator(".bd-work")
+    expect(line).to_contain_text("Agent rozgląda się po mapie")
+    assert line.evaluate("""e => { const r = e.getBoundingClientRect(); return [.1, .5, .9].every(x => e.contains(document.elementFromPoint(r.left + r.width * x, r.top + r.height / 2))) }""")
+    page.locator("#askDraw").click()
+    expect(line).to_be_hidden()
+
+
 def scene(page, name):
     page.locator("#lensSlot").get_by_role("button", name=name).click()
     expect(page.locator("#scene")).to_be_visible()
@@ -74,7 +89,7 @@ def test_a_question_answered_in_words_leaves_no_old_scene_beside_it(apps, visit)
     page.locator("#askQ").fill("dlaczego refund może pójść dwa razy")
     expect(page.locator("#hint")).to_contain_text("krótka odpowiedź od razu tutaj")
     page.locator("#askQ").press("Enter")
-    expect(page.locator("#say .kt-chain")).to_be_visible()
+    expect(page.locator("#say .sx-say")).to_contain_text("odpowiedź nie doszła")
     expect(page.locator("#scene")).to_be_hidden()
     assert page.locator("#viewport").bounding_box()["width"] > 250
 
@@ -106,7 +121,7 @@ def test_the_map_takes_its_room_back_when_the_answer_is_closed(apps, visit):
     middle = """() => { const v = document.querySelector('#viewport').getBoundingClientRect(), all = [...document.querySelectorAll('#world .card')].map(c => c.getBoundingClientRect()), a = Math.min(...all.map(r => r.left)), b = Math.max(...all.map(r => r.right)); return Math.abs((a + b) / 2 - (v.left + v.right) / 2) < v.width * .12 }"""
     page.wait_for_function(middle)
     page.locator("#askSend").click()
-    expect(page.locator("#say .kt-path")).to_be_visible()
+    expect(page.locator("#say .sx-say ol")).to_be_visible()
     page.wait_for_function(middle)
     page.locator("#say").get_by_role("button", name="Jadę dalej").click()
     expect(page.locator("#right")).to_be_hidden()

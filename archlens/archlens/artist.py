@@ -3,7 +3,7 @@
 It gets a question, what was said in the conversation and what changed in the code, reads the repository with the map's
 own tools, chooses the level of abstraction itself, and draws. Each drawing is checked against the code while it is being
 written, and the agent hears what the code does not confirm, so it can put it right. Where the agent has no tools (Cursor,
-an API key), it gets the facts in the question and one round of corrections.
+an API key, or a Claude Code that does not get to them), it gets the facts in the question and one round of corrections.
 """
 from __future__ import annotations
 
@@ -29,10 +29,15 @@ MODELS = {"standard": os.environ.get("ARCHLENS_CLAUDE_MODEL") or usage.CLAUDE_MO
 
 
 RETRY_AFTER = float(os.environ.get("ARCHLENS_RETRY_AFTER") or 1.5)  # seconds before the one more try
+TOOLS_AFTER = float(os.environ.get("ARCHLENS_TOOLS_SECONDS") or 25)  # so long the way with tools may be silent at the start
 
 
 class Cancelled(Exception):
     pass
+
+
+class Silent(usage.UsageError):
+    """Claude Code has started and says nothing: it waits for its tools. Then the drawing is made without them."""
 
 
 def closed(text: str) -> dict | None:
@@ -133,6 +138,8 @@ of a mistake, who has to wait for whom, what was possible before and what is pos
 
 The craft, in order of importance:
 - Answer first. "kick" is the whole answer in one sentence that the person could repeat to somebody else. The drawing only makes that sentence believable.
+- Answer what was asked. Somebody who asks how a thing goes gets "kick" and the steps about how it goes, from its beginning to its end. A mistake or a risk that you see on the way
+  is told in the last step, and it becomes the matter of the drawing only when they ask what is wrong, what can fail or what to improve.
 - Open a gap, then close it. "pull" names the one thing here that is surprising or goes against what most people would guess. It is a pull, not a test: never ask the person to answer.
 - Cause, not list. Between two steps stands "but" or "so" ("by"), not "and then". If two steps could swap places, the story has no spine yet.
 - One click. The steps before "aha" lay out the clues; its last sentence is the one in which they fall together. The nodes that would give it away get "cover": they lie face down
@@ -253,7 +260,11 @@ class Run:
         signed = provider == "claude" and usage.claude_status().get("signedIn")
         for more in (True, False):  # one more try when the program or the way to it stumbled; the person would only press the button again
             try:
-                spent = self._with_tools(tier, mcp_url) if signed and mcp_url else self._without_tools(provider)
+                try:
+                    spent = self._with_tools(tier, mcp_url) if signed and mcp_url else self._without_tools(provider, tier)
+                except Silent as exc:
+                    self.send({"retry": str(exc)})
+                    spent = self._without_tools(provider, tier)
                 usage.add_usage(provider, spent)
                 if not self.last:
                     raise usage.UsageError("The agent finished without a drawing.")
@@ -302,7 +313,14 @@ class Run:
         threading.Thread(target=feed, daemon=True).start()
         threading.Thread(target=self._watch, args=(proc,), daemon=True).start()
         spent, writing, size, at, failed = {"inputTokens": 0, "outputTokens": 0}, "", (0, 0, 0), 0.0, ""
-        drawing = False
+        drawing, silent = False, threading.Event()
+
+        def give_up() -> None:
+            silent.set()
+            proc.kill()
+
+        clock = threading.Timer(TOOLS_AFTER, give_up)
+        clock.start()
         try:
             for line in proc.stdout:
                 if self.cancelled.is_set():
@@ -312,6 +330,8 @@ class Run:
                 except json.JSONDecodeError:
                     continue
                 kind = event.get("type")
+                if kind in ("stream_event", "result"):
+                    clock.cancel()
                 if kind == "stream_event":
                     inner = event.get("event") or {}
                     block, delta = inner.get("content_block") or {}, inner.get("delta") or {}
@@ -330,9 +350,12 @@ class Run:
                     spent = {"inputTokens": int(raw.get("input_tokens") or 0), "outputTokens": int(raw.get("output_tokens") or 0)}
             code = proc.wait(timeout=30)
         finally:
+            clock.cancel()
             if proc.poll() is None:
                 proc.kill()
             shutil.rmtree(work, ignore_errors=True)
+        if silent.is_set() and not self.last:
+            raise Silent("Claude Code did not get to the tools of the map.")
         if not self.last and (failed or code):
             raise usage.UsageError((failed or "".join(errors).strip() or f"Claude Code exited with {code}."))
         return spent
@@ -345,12 +368,28 @@ class Run:
                     proc.kill()
                 return
 
-    def _without_tools(self, provider: str) -> dict:
+    def _written(self, tier: str, text: str) -> tuple[str, dict]:
+        """The answer of Claude Code without tools; the sheet fills while it is being written."""
+        from . import shot
+        got, size, at = "", (0, 0, 0), 0.0
+
+        def more(event: dict) -> None:
+            nonlocal got, size, at
+            got += event["text"]
+            if "{" in got and time.monotonic() - at > .3:
+                size, at = self._draft(got[got.index("{"):], size), time.monotonic()
+
+        return shot._written(tier, text, more)
+
+    def _without_tools(self, provider: str, tier: str = "standard") -> dict:
         text = prompt(self.ws, self.scope, self.ask, False)
         spent = {"inputTokens": 0, "outputTokens": 0}
         for turn in range(2):
             self.send({"drawing_starts": True, "again": turn > 0})
-            answer, used = (usage.run_cursor if provider == "cursor" else usage.run_claude)(text)
+            if provider == "claude" and usage.claude_status().get("signedIn"):
+                answer, used = self._written(tier, text)
+            else:
+                answer, used = (usage.run_cursor if provider == "cursor" else usage.run_claude)(text)
             spent = {k: spent[k] + int(used.get(k) or 0) for k in spent}
             a, b = answer.find("{"), answer.rfind("}")
             raw = None

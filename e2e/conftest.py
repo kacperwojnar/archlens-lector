@@ -219,6 +219,8 @@ def chromium():
 @pytest.fixture
 def visit(chromium, request):
     """Opens an address in a clean browser. A test fails when a page it opened had an error of its own."""
+    if "apps" in request.fixturenames:  # what the last test chose lies in the file that both apps share; the next one starts without it
+        (request.getfixturevalue("apps").home / ".archlens" / "settings.json").unlink(missing_ok=True)
     contexts, errors = [], []
 
     def opened(url: str, width: int = 1280, height: int = 800, storage: dict | None = None, **more):

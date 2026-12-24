@@ -100,6 +100,7 @@ def test_the_map_is_there_again_and_can_be_kept_as_notes_or_deleted(days, apps):
     expect(page.locator(".dy-day.made")).to_contain_text("Zwrot tylko raz")
     more = page.locator(".dy-more > button")
     more.click()
+    page.evaluate("dyDraw()")  # news that come while the menu is open do not take it away
     page.locator(".dy-more .menu button").filter(has_text="Notatki").click()
     text = page.locator("#exText").input_value()
     assert text.startswith("# Zwrot tylko raz") and "## Osiągnięte" in text and "- **Klucz musi trafić do bazy** (przypuszczenie)" in text and "Gdzie trzymać numery zwrotów?" in text

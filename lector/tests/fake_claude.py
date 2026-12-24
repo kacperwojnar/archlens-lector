@@ -6,13 +6,17 @@ import os
 import sys
 from pathlib import Path
 
-LOG = Path(__file__).with_name("fake_claude_argv.json")
 MARK = Path(os.environ.get("LECTOR_FAKE_CLAUDE_MARK") or Path(__file__).with_name("fake_claude_signed_in"))
+
+
+def keep(args: list[str]) -> None:
+    """What it was asked with, for the test that wants to know. Tests run side by side, so each one names a file of its own."""
+    if os.environ.get("FAKE_ARGV"):
+        Path(os.environ["FAKE_ARGV"]).write_text(json.dumps(args), encoding="utf-8")
 
 
 def main() -> None:
     args = sys.argv[1:]
-    LOG.write_text(json.dumps(args), encoding="utf-8")
     if args[:2] == ["auth", "status"]:
         if MARK.is_file():
             print(json.dumps({"loggedIn": True, "authMethod": "claude.ai"}))
@@ -23,6 +27,7 @@ def main() -> None:
         print("Open https://claude.ai/login-test", flush=True)
         MARK.write_text("1", encoding="utf-8")
         return
+    keep(args)
     prompt = sys.stdin.read()
     if "LECTOR" not in prompt:
         print("missing prompt", file=sys.stderr)

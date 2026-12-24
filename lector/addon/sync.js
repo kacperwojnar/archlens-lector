@@ -49,9 +49,9 @@ async function list(kind, whole, page) {
 }
 const slimRow = x => Object.fromEntries(Object.entries(x).filter(([k, v]) => v == null || typeof v !== 'object' || ['session_context', 'sources', 'config', 'outcomes'].includes(k)));
 
-async function chats(org, whole) {
+async function chats(org, whole, few = 0) {
   const at = '/api/organizations/' + org + '/chat_conversations', updated = {};
-  const need = await list('chat', whole, async n => { const r = await read(`${at}?limit=${PAGE}&offset=${n * PAGE}`), rows = rowsOf(r); rows.forEach(x => { updated[idOf(x)] = x.updated_at || ''; }); return { rows, more: rows.length >= PAGE }; });
+  const need = await list('chat', whole, async n => { const r = await read(`${at}?limit=${few || PAGE}&offset=${n * PAGE}`), rows = rowsOf(r); rows.forEach(x => { updated[idOf(x)] = x.updated_at || ''; }); return { rows, more: !few && rows.length >= PAGE }; });
   const ids = Object.keys(need); let i = 0;
   for (const id of ids) {
     await say('chat', i++, ids.length); let talk = null;
@@ -62,8 +62,9 @@ async function chats(org, whole) {
 
 /* ---------- Claude Code in the cloud ---------- */
 const CODE = ['/v1/code/sessions', '/v1/sessions'];
+const asked = org => ({ 'anthropic-version': '2023-06-01', 'anthropic-beta': 'ccr-byoc-2025-07-29', 'x-organization-uuid': org });
 async function code(org, whole) {
-  const headers = { 'anthropic-version': '2023-06-01', 'anthropic-beta': 'ccr-byoc-2025-07-29', 'x-organization-uuid': org }, known = (await chrome.storage.local.get('code')).code;
+  const headers = asked(org), known = (await chrome.storage.local.get('code')).code;
   let base = '', first = null, no = null;
   for (const path of known ? [known, ...CODE.filter(x => x !== known)] : CODE) try { first = await read(path + '?limit=50', headers); base = path; break; } catch (e) { if (!(e instanceof Refused)) throw e; no = no || e; }
   if (!base) throw no;
@@ -77,13 +78,13 @@ async function code(org, whole) {
   const ids = Object.keys(need); let i = 0;
   for (const id of ids) {
     await say('code', i++, ids.length); let got = { events: [], at: need[id] };
-    try { got = await events(base + '/' + id + '/events', headers, need[id]); } catch (e) { if (![400, 403, 404].includes(e.status)) throw e; }
+    try { got = await events(base + '/' + id + '/events', headers, need[id], !!need[id] && along.get(id) === need[id]); } catch (e) { if (![400, 403, 404].includes(e.status)) throw e; }
     for (let k = 0; k === 0 || k < got.events.length; k += PIECE) await tell({ do: 'text', kind: 'code', id, events: got.events.slice(k, k + PIECE), last: k + PIECE >= got.events.length, at: got.at, updated: updated[id] || '' });
   }
 }
 /* Everything said in a session after the event `from`, in order. Without `from` the server may begin at either end of the
    session, so the way that brings something new is the way to go on. */
-async function events(path, headers, from) {
+async function events(path, headers, from, only = false) {
   const all = new Map(), time = x => String(x && x.created_at || ''), key = x => String(x.uuid || x.id || (x.user || x.assistant || {}).uuid || JSON.stringify(x).slice(0, 300)); let at = from, newest = '';
   const ask = async more => {
     const r = await read(path + '?limit=500' + more, headers), rows = rowsOf(r), fresh = rows.filter(x => !all.has(key(x))), top = rows.map(time).sort().at(-1) || ''; fresh.forEach(x => all.set(key(x), slim(x)));
@@ -93,7 +94,7 @@ async function events(path, headers, from) {
   const on = p => p.cursor ? '&cursor=' + encodeURIComponent(p.cursor) : '&after_id=' + encodeURIComponent(p.last), back = p => '&before_id=' + encodeURIComponent(p.first);
   const walk = async (p, step) => { for (let n = 0; p.more && p.fresh && n < MOST; n++) p = await ask(step(p)); };
   if (from) await walk(await ask('&after_id=' + encodeURIComponent(from)), on);
-  if (!all.size) { const p = await ask(''); if (p.more) { const q = await ask(on(p)); if (q.fresh) await walk(q, on); else await walk(await ask(back(p)), back); } }
+  if (!all.size && !only) { const p = await ask(''); if (p.more) { const q = await ask(on(p)); if (q.fresh) await walk(q, on); else await walk(await ask(back(p)), back); } }
   return { events: [...all.values()].filter(x => x.said).sort((a, b) => time(a) < time(b) ? -1 : time(a) > time(b) ? 1 : 0), at };
 }
 /* results of tools and pictures stay in the browser: Lector does not show them, and they are most of the weight */
@@ -113,6 +114,7 @@ async function round() {
     let orgs; try { orgs = rowsOf(await read('/api/organizations')); } catch (e) { if ([401, 403].includes(e.status)) { await say('signin', 0, 0, e.message); return; } throw e; }
     orgs = orgs.filter(o => idOf(o) && (!Array.isArray(o.capabilities) || o.capabilities.some(c => /chat|claude|raven/.test(c))));
     if (!orgs.length) { await say('signin'); return; }
+    await chrome.storage.local.set({ orgs: orgs.map(idOf) });
     const whole = !(kept.whole > Date.now() - WHOLE);
     for (const o of orgs) for (const part of [code, chats]) try { await part(idOf(o), whole); } catch (e) { if (!(e instanceof Refused)) throw e; wrong.push(e.message); }
     if (whole && !wrong.length) await chrome.storage.local.set({ whole: Date.now() });
@@ -124,8 +126,32 @@ async function go() {
   const awake = setInterval(() => chrome.runtime.getPlatformInfo(() => {}), 2e4);  // the browser stops an add-on that looks idle
   try { do { again = false; await round(); } while (again); } finally { running = false; clearInterval(awake); }
 }
+/* ---------- while somebody looks at Lector ----------
+   Lector knows what is on its screen. This asks it what to do and is held there until there is something: the conversation that is
+   open, every few seconds and with one question, or the lists. While nobody looks nothing is asked of Claude here, and the alarm
+   goes on every minute as before. */
+let near = false;
+const along = new Map();  // sessions that were followed here, and up to where: their next question need not begin from the beginning
+async function one(w) {
+  if (running) return; running = true;
+  try {
+    const orgs = (await chrome.storage.local.get('orgs')).orgs || [];
+    for (const org of orgs) try { await (w.go === 'code' ? grown(org, w) : chats(org, false, 15)); } catch (e) { if (!(e instanceof Refused)) throw e; if (e.status !== 404) await say('ready', 0, 0, e.message); }
+  } catch (e) { if (e.lector) throw e; } finally { running = false; }
+}
+async function grown(org, w) {
+  const base = (await chrome.storage.local.get('code')).code; if (!base || !w.at) return;
+  const got = await events(base + '/' + w.id + '/events', asked(org), w.at, true); along.set(w.id, got.at);
+  if (got.events.length) await tell({ do: 'text', kind: 'code', id: w.id, events: got.events, at: got.at });
+}
+async function follow() {
+  if (near) return; near = true; const awake = setInterval(() => chrome.runtime.getPlatformInfo(() => {}), 2e4);
+  try { for (;;) { const w = await tell({ do: 'wait' }); if (typeof w.go !== 'string') break; if (w.go === 'lists') await go(); else if (w.go) await one(w); } } catch (e) { /* Lector was closed, or it is an older one; the alarm tries again */ }
+  finally { near = false; clearInterval(awake); }
+}
+const both = () => { go(); follow(); };
 chrome.alarms.get('look', a => { if (!a) chrome.alarms.create('look', { periodInMinutes: 1 }); });
-chrome.alarms.onAlarm.addListener(go);
-chrome.runtime.onInstalled.addListener(go);
-chrome.runtime.onStartup.addListener(go);
-chrome.action.onClicked.addListener(() => { chrome.tabs.create({ url: LECTOR }); go(); });
+chrome.alarms.onAlarm.addListener(both);
+chrome.runtime.onInstalled.addListener(both);
+chrome.runtime.onStartup.addListener(both);
+chrome.action.onClicked.addListener(() => { chrome.tabs.create({ url: LECTOR }); both(); });

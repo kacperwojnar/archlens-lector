@@ -37,7 +37,7 @@ def test_the_imagined_place_is_told_as_it_always_was(apps, visit):
     expect(stage).to_contain_text("Garderoba przed premierą")
     expect(stage).to_contain_text("Dlaczego bramka zwracała pieniądze dwa razy?")
     expect(stage.locator(".wo-troupe .wo-act")).to_have_count(2)
-    expect(page.locator("#woPlace")).to_have_text("Garderoba przed premierą")
+    expect(page.locator("#woPlace")).to_have_text("Główny temat›Garderoba przed premierą")
     expect(page.locator("#woSeg button")).to_have_count(4)  # the answer, two scenes, the whole way
     page.locator("#woNextB").click()
     expect(stage.locator("h2")).to_have_text("Kwit przychodzi pierwszy raz")
@@ -54,6 +54,28 @@ def test_the_imagined_place_is_told_as_it_always_was(apps, visit):
     expect(stage).to_contain_text("Prawdziwa bramka nie pamięta twarzy.")
     page.locator("#woMore").click()
     expect(page.locator("#woMenu")).to_contain_text("Inny świat")
+
+
+def test_the_first_page_explains_the_words_that_will_be_used(apps, visit):
+    page = explained(apps, visit, tell="show")
+    book = page.locator("#woStage .dk-words")
+    expect(book).to_contain_text("Słowa, które tu padną")
+    expect(book.locator("dt")).to_have_text(["self.done", "bramka"])
+    expect(book.locator("dd").first).to_have_text("zbiór numerów, które już obsłużono")
+
+
+def test_going_on_never_skips_the_answer_of_the_riddle(apps, visit):
+    page = explained(apps, visit, tell="world")
+    stage = page.locator("#woStage")
+    expect(stage.locator("h1")).to_contain_text("bramka nie poznawała żądania")
+    page.locator("#woNextB").click()
+    page.locator("#woNextB").click()
+    expect(stage.locator(".wo-veil")).to_have_count(1)
+    page.locator("#woNextB").click()  # once: what was covered
+    expect(stage.locator("h2")).to_have_text("Ten sam kwit wraca")
+    expect(stage.locator(".wo-real")).to_be_visible()
+    page.locator("#woNextB").click()  # twice: on to the end
+    expect(stage.locator(".wo-stop")).to_have_count(2)
 
 
 def test_a_place_picked_for_one_matter_is_not_forced_on_another(apps, visit):
@@ -168,7 +190,7 @@ def test_a_card_answers_and_the_answer_stands_right_behind_it(apps, visit):
 def test_all_three_ways_live_in_one_explanation_and_are_kept(apps, visit):
     page = explained(apps, visit, tell="world")
     stage = page.locator("#woStage")
-    expect(page.locator("#woPlace")).to_have_text("Garderoba przed premierą")
+    expect(page.locator("#woPlace")).to_have_text("Główny temat›Garderoba przed premierą")
     expect(page.locator("#woNext")).to_contain_text("Co po restarcie?")
     page.locator("#woShowB").click()
     stage.get_by_role("button").first.click()  # it is made only when somebody asks for it
@@ -447,6 +469,24 @@ def test_a_question_about_all_of_them_gets_every_one_and_no_slides(apps, visit):
     expect(stage.locator(".ev-i")).to_have_count(10)
 
 
+def test_options_are_compared_by_their_own_measures(apps, visit):
+    """What is no part of a program receives and sends nothing: it has what it costs and what it gives, the same for each."""
+    page = visit(apps.lector + "/", 1440, 900, storage=cfg())
+    page.route("**/api/every?*", lambda route: route.fulfill(json={"items": []}))
+    page.locator("#tkList .tk-row").filter(has_text="Dlaczego zwrot").first.click()
+    expect(page.locator("#tkTurns")).to_contain_text(LAST)
+    page.locator("#tkTurns .tk-a").last.get_by_role("button", name="Wytłumacz to").click()
+    expect(page.locator("#woNext")).to_contain_text("Co po restarcie?")
+    page.locator("#woQ").fill("opisz te trzy opcje po kolei")
+    page.locator("#woQ").press("Enter")
+    things = page.locator("#woStage .ev-i")
+    expect(things).to_have_count(3)
+    for i in range(3):
+        expect(things.nth(i).locator("dt")).to_have_text(["Koszt", "Po restarcie"])
+    expect(things.nth(1).locator("dd")).to_have_text(["1 dzień pracy", "numery zostają"])
+    expect(page.locator("#woStage")).not_to_contain_text("Wysyła")
+
+
 def test_the_list_fits_a_phone(apps, visit):
     page = visit(apps.lector + "/", 390, 844, storage=cfg())
     page.route("**/api/every?*", lambda route: route.fulfill(json=FOUND))
@@ -460,3 +500,35 @@ def test_the_list_fits_a_phone(apps, visit):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     for tab in page.locator("#woFaces button:visible").all():  # the open one has its name, the others a sign
         assert tab.bounding_box()["width"] >= 30 and tab.locator("> :visible").count() == 1
+
+
+def test_a_scene_of_the_world_is_drawn_and_its_moving_picture_stays_one_click_away(apps, visit):
+    page = explained(apps, visit, tell="world")
+    asked = []
+    page.on("request", lambda r: r.url.endswith("/api/generate") and asked.append(json.loads(r.post_data)["prompt"]))
+    expect(page.locator("#woStage h1")).to_contain_text("bramka nie poznawała żądania")
+    page.keyboard.press("ArrowRight")
+    pic = page.locator("#woStage .wo-pic").last
+    expect(pic.locator(".wd svg text").first).to_be_visible()
+    drawn = [x for x in asked if x.startswith("SKETCH")]  # a slow computer may still have sent the question for the World itself
+    assert drawn and all("Garderoba przed premierą" in x and "stands for" in x for x in drawn)
+    expect(pic.locator(".wo-play")).to_be_hidden()
+    pic.get_by_role("button", name="Ruchomy obrazek").click()
+    expect(pic.locator(".wo-play")).to_be_visible()
+    expect(pic.locator(".wd")).to_be_hidden()
+    pic.get_by_role("button", name="Rysunek").click()
+    expect(pic.locator(".wd svg")).to_be_visible()
+    page.wait_for_timeout(500)
+    page.reload()
+    page.locator(".tk-stamp").last.click()  # it is kept with the scene, nobody is asked again
+    page.keyboard.press("ArrowRight")
+    expect(page.locator("#woStage .wo-pic").last.locator(".wd svg")).to_be_visible()
+
+
+def test_a_scene_keeps_only_its_moving_picture_when_drawings_are_off(apps, visit):
+    page = explained(apps, visit, tell="world", draw=False)
+    expect(page.locator("#woStage h1")).to_contain_text("bramka nie poznawała żądania")
+    page.keyboard.press("ArrowRight")
+    pic = page.locator("#woStage .wo-pic").last
+    expect(pic.locator(".wo-play")).to_be_visible()
+    expect(pic.locator(".wd-alt, .wd")).to_have_count(0)

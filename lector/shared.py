@@ -13,7 +13,7 @@ import threading
 from pathlib import Path
 
 VALUES = {"lang": ("pl", "en"), "look": ("kolaz", "grafit", "current", "porcelana", "tusze"), "plan": ("talk", "claude", "cursor"), "quality": ("fast", "auto", "best"),
-          "memo": ("auto", "scene", "places", "word", "story", "groups")}
+          "memo": ("auto", "scene", "places", "word", "story", "groups"), "answer": ("auto", "text", "tools"), "draw": (True, False)}
 WISH = 600  # letters of what somebody always wants; it goes with every question
 _lock = threading.Lock()
 
@@ -25,7 +25,7 @@ def path() -> Path:
 def _known(item: object) -> dict[str, object]:
     if not isinstance(item, dict):
         return {}
-    known: dict[str, object] = {key: item[key] for key, values in VALUES.items() if item.get(key) in values}
+    known: dict[str, object] = {key: item[key] for key, values in VALUES.items() if item.get(key) in values and type(item[key]) is type(values[0])}
     if isinstance(item.get("wish"), str):
         known["wish"] = " ".join(item["wish"].split())[:WISH]
     if isinstance(item.get("toolsOff"), list):

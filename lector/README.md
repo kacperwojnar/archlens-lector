@@ -172,7 +172,9 @@ add-on for the browser hands them to Lector. You set it up once, in Chrome, Edge
 2. Click **Load unpacked** and choose the folder `lector/addon`. **Add them once** above the list shows its full path.
 3. Sign in to claude.ai in that browser.
 
-From then on it looks every minute while the browser and Lector are running. The first time it loads everything, one conversation after
+From then on it looks every minute while the browser and Lector are running. While you look at Lector it is quicker: the conversation that
+is open is asked for every 8 seconds with one question, and the lists every 25 seconds. *Settings → Conversations from the cloud as they go on*
+switches that off. The first time it loads everything, one conversation after
 another; later it asks only for what is new or has grown. Lector shows how far it is and says when something could not be loaded.
 
 - **What it may do.** It reads your own conversations on claude.ai and sends them to `127.0.0.1`, this computer, and nowhere else.

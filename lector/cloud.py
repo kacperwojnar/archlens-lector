@@ -27,9 +27,13 @@ import kept
 ADDON = Path(__file__).resolve().parent / "addon"
 AWAY = 200.0  # the add-on speaks every minute; after this long without a word the browser is closed
 LARGEST = 64_000_000
+HOLD = 20.0  # so long the add-on waits here for a word; the browser gives up a request after 30 seconds
+OPEN, LIST = float(os.environ.get("LECTOR_NEAR") or 8), 25.0  # how often the conversation on the screen and the lists are looked at while somebody looks at Lector
 STATE = ("on", "done", "total", "error")
 state: dict = {"on": "", "done": 0, "total": 0, "error": ""}
 _heard = 0.0
+_looks: dict[str, float] = {}  # what is on a screen now: the id of a conversation, or "", and when it was last seen there
+_asked = {"open": 0.0, "list": 0.0}  # when the add-on was last sent to look
 _lock = threading.Lock()
 _counted: tuple = ()
 _known: dict[str, tuple[tuple, set[str], str]] = {}  # of each file: how it looked, the ids in it, its last time
@@ -68,6 +72,43 @@ def show() -> bool:
     return True
 
 
+def looks(chat_id: str) -> None:
+    """Somebody has Lector on the screen, with this conversation open. The live view says so as long as it runs."""
+    if len(_looks) > 50:
+        _looks.clear()
+    _looks[chat_id] = time.monotonic()
+
+
+def _errand() -> dict | None:
+    """What the add-on should look at now: the conversation on the screen, more seldom the lists, and nothing while nobody looks."""
+    now = time.monotonic()
+    seen = [chat_id for chat_id, at in list(_looks.items()) if now - at < 3]
+    if not seen:
+        return None
+    if now - _asked["list"] >= (LIST if state["on"] != "signin" else 2 * LIST):
+        _asked.update(open=now, list=now)
+        return {"go": "lists"}
+    if state["on"] == "ready" and now - _asked["open"] >= OPEN:
+        for kind in ("code", "chat"):
+            known = kept.listed(kind)
+            for chat_id in seen:
+                if chat_id in known and not known[chat_id].get("archived"):
+                    _asked["open"] = now
+                    return {"go": kind, "id": chat_id, "at": known[chat_id].get("at") or ""}
+    return None
+
+
+def wait(sleep=time.sleep) -> dict:
+    """The add-on asks what to do and is held until there is something, so it need not ask again and again."""
+    end = time.monotonic() + HOLD
+    while time.monotonic() < end:
+        errand = _errand()
+        if errand:
+            return errand
+        sleep(.25)
+    return {"go": ""}
+
+
 def take(item: dict) -> dict:
     """One message of the add-on."""
     global _heard
@@ -82,7 +123,11 @@ def take(item: dict) -> dict:
         return {"ok": True, "need": _list(str(item.get("kind")), item.get("rows"))}
     elif do == "text":
         return {"ok": True, "new": _text(item)}
-    elif do != "hello":
+    elif do == "wait":
+        return {"ok": True, **wait()}
+    elif do == "hello":
+        _asked["list"] = time.monotonic()  # it is about to read the lists
+    else:
         raise ValueError("what should be done?")
     return {"ok": True, "v": manifest()["version"]}
 

@@ -213,6 +213,18 @@ def test_a_question_that_cannot_be_written_says_why(app, site, monkeypatch):
     assert events == [{"error": "KeyError: 'line'"}] and app.runs == {}
 
 
+def test_an_agent_that_waits_for_its_tools_draws_without_them(app, site, monkeypatch):
+    """Claude Code can stand still before its first word, for a minute or for good. Nobody should look at an empty map that long."""
+    monkeypatch.setenv("ARCHLENS_CLAUDE", str(Path(__file__).with_name("fake_artist.py")))
+    monkeypatch.setenv("FAKE_ARTIST_SILENT", "1")
+    monkeypatch.setattr(artist, "TOOLS_AFTER", .8)
+    begun = time.monotonic()
+    events = [json.loads(line) for line in open_url(site + "/api/draw", {"question": "Explain it", "scope": WORK, "provider": "claude", "tier": "best"})[1].splitlines()]
+    assert events[0] == {"retry": "Claude Code did not get to the tools of the map."} and time.monotonic() - begun < 15
+    assert next(e for e in events if e.get("draft"))["draft"]["nodes"][0]["label"] == "Cancel"
+    assert events[-1]["done"] and events[-1]["drawing"]["count"]["none"] == 0 and events[-1]["usage"]["outputTokens"] == 2
+
+
 def test_a_model_without_tools_gets_one_chance_to_correct(app, monkeypatch):
     asked = []
 

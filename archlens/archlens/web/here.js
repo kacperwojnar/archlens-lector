@@ -49,19 +49,20 @@ function project() {
 
 /* ---------- what the model has to know ---------- */
 function material(x, req) {
-  const q = req.q || x.d.q, ix = H.ix(); let items = x.items, said = q ? spoken(q) : new Map(), about;
+  const q = req.q || req.of || x.d.q, ix = H.ix(); let items = x.items, said = q ? spoken(q) : new Map(), about;
   if (x.kind === 'none') { items = said; about = 'They look at a map of this project. Nothing is picked and nothing has changed.'; }
   else if (x.kind === 'change') about = 'They look at a map of the code with a change on it. <looking_at> is the whole change. Say what it does for the application and what they should know about it, not which files it touches.';
   else { about = `They look at a map of the code and have picked ${x.name} on it. <looking_at> is that place: its code, what it is connected with, and what the current change did to it. Say what it is for in this application, or what they ask about it. Do not retell the code line by line.`; if (said.size && items.size < 8) items = new Map([...items, ...said]); }
   items = new Map([...items].filter(([, p]) => (p.kind === 'm' ? ix.members.has(p.id) : p.kind === 'e' ? ix.types.has(p.s) && ix.types.has(p.t) : ix.types.has(p.id))));
   const here = items.size ? H.pack(items, ROOM) : project();
-  return { here, room: ROOM + 500, about: about + ' There is no conversation with an agent here; the code is what counts. Write the names of types and functions in `backticks`, exactly as in the code: they lead to the map.' };
+  const task = x.kind === 'change' || x.kind === 'none' ? '' : 'They asked nothing in words: they picked a place in the code and pressed "explain". The first line says what it is for in this application, in everyday words. Below it: when it comes into play, what it then does step by step with real values, and which of its neighbours it needs or serves. A mistake that you see in it stands last, in one or two sentences under a line of its own in **bold**, and never in the first line.\n';
+  return { here, task, room: ROOM + 500, large: x.kind === 'change' && items.size > 4, about: about + ' There is no conversation with an agent here; the code is what counts. Write the names of types and functions in `backticks`, exactly as in the code: they lead to the map.' };
 }
 
 /* the words of the browser for a server that is gone say nothing to a person */
 const run = (prompt, o) => answer(prompt, o).catch(e => { throw e && e.name === 'AbortError' ? e : new Error(H.said(String(e && e.message || ''))); });
 async function answer(prompt, o) {
-  const r = await fetch('api/shot', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt, provider: H.provider(), tier: H.tier() }), signal: o.signal });
+  const r = await fetch('api/shot', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt, provider: H.provider(), tier: o.kind === 'draw' ? 'standard' : H.tier(o.long) }), signal: o.signal });
   if (!r.ok || !r.body) { let why = r.statusText; try { why = (await r.json()).error || why; } catch (_) { /* the status says it */ } throw new Error(why); }
   const reader = r.body.getReader(), dec = new TextDecoder(); let rest = '', text = '';
   for (;;) {
@@ -76,7 +77,7 @@ const keyOf = s => s.kind + ':' + (s.kind === 'change' || s.kind === 'none' ? ''
 const print = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return s.length + '.' + h; };
 function make(s, key, sum) {
   const d = { id: 'h' + Date.now().toString(36), q: '', cards: [], now: '', shut: false }, x = { d, key, sum, kind: s.kind, items: new Map(s.items), name: s.label };
-  x.api = Shot.mount(d, { lang: H.lang(), say: { wait: H.tr('Reading the code for the point…'), wide: H.tr('Draw on the map'), wide_t: H.tr('The whole matter, step by step, on the map') }, material: r => material(x, r), run, get wish() { return H.sets().wish; }, get memo() { return H.sets().memo; }, get off() { return H.sets().toolsOff; }, always: q => H.ever(q),
+  x.api = Shot.mount(d, { lang: H.lang(), say: { wait: H.tr('Reading the code for the point…'), wide: H.tr('Draw on the map'), wide_t: H.tr('The whole matter, step by step, on the map') }, material: r => material(x, r), run, get wish() { return H.sets().wish; }, get memo() { return H.sets().memo; }, get off() { return H.sets().toolsOff; }, get how() { return H.sets().answer; }, get draws() { return H.sets().draw !== false; }, always: q => H.ever(q),
     art: (f, size, i) => { const e = document.createElement('span'); e.setAttribute('aria-hidden', 'true'); e.innerHTML = `<svg viewBox="0 0 ${size} ${size}" width="100%" height="100%" style="display:block;overflow:visible">${Press.figure(f, size / 2, size / 2, size * .94, { color: Object.values(Press.INK)[[1, 5, 2, 0][i % 4]], res: 1.6 })}</svg>`; return e; },
     copy: s2 => H.copy(s2), help: () => H.help(), wide: r => { const c = r.card; hide(); H.wide(Shot.subject(r.q, c && c.q, d.q) || c && c.key !== 'point' && c.got || '', r.as || '', [...x.items.values()]); }, close: () => { if (!d.cards.length) made.delete(key); hide(); } });
   made.set(key, x); while (made.size > MOST) { const [k, old] = made.entries().next().value; if (old === on) break; old.api.drop(); made.delete(k); } return x;

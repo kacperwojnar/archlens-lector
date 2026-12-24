@@ -41,6 +41,102 @@ def test_the_wish_is_read_from_the_words_and_nothing_is_guessed():
         assert (r["want"], r["size"]) == (want, size) and (plain is None or r["plain"] == plain), (text, r)
 
 
+PEOPLE = [  # questions as people really type them after a reply: what has it done is not what is to be done
+    ("nie rozumiem tego", "", True, ""),
+    ("po co to jest", "what", False, "shot"),
+    ("po co mi ten outbox", "what", False, "shot"),
+    ("co on wlasciwie zrobil", "", False, ""),
+    ("co zostalo zrobione a co nie", "", False, ""),
+    ("czy to na pewno dziala", "", False, ""),
+    ("czy to jest bezpieczne", "risk", False, "shot"),
+    ("skad on to wzial", "", False, ""),
+    ("a czemu tak a nie inaczej", "why", False, "shot"),
+    ("da sie to zrobic prosciej", "choose", False, "shot"),
+    ("jest jakis lepszy sposob", "choose", False, "shot"),
+    ("ile to zajmie", "numbers", False, "shot"),
+    ("ile to bedzie kosztowac miesiecznie", "numbers", False, "shot"),
+    ("co mam z tym zrobic", "do", False, "shot"),
+    ("i co teraz", "do", False, "shot"),
+    ("mam to zmergowac czy nie", "choose", False, "shot"),
+    ("czy moge to usunac", "", False, ""),
+    ("co sie stanie jak tego nie zrobie", "risk", False, "shot"),
+    ("a jak padnie baza", "risk", False, "shot"),
+    ("kiedy tego uzywac", "choose", False, "shot"),
+    ("kiedy uzywac kolejki a kiedy zwyklego wywolania", "choose", False, "shot"),
+    ("czym to sie rozni od webhooka", "diff", False, "shot"),
+    ("roznica miedzy token a sesja", "diff", False, "shot"),
+    ("co oznacza ten blad", "error", False, "shot"),
+    ("wywala mi blad 500 co jest", "error", False, "shot"),
+    ("nie dziala mi logowanie", "error", False, "shot"),
+    ("czemu to tak wolno chodzi", "why", False, "shot"),
+    ("pokaz mi jak to wyglada", "show", False, "shot"),
+    ("pokaz na jakims rysunku", "show", False, "shot"),
+    ("narysuj mi przeplyw", "show", False, "shot"),
+    ("rozpisz to krok po kroku", "how", False, "shot"),
+    ("jak to dziala krok po kroku", "how", False, "shot"),
+    ("wytlumacz jak dziecku", "", True, ""),
+    ("wytlumacz jak 5 latkowi", "", True, ""),
+    ("wytlumacz mi to jeszcze raz", "", False, ""),
+    ("nadal nie kumam", "", True, ""),
+    ("nie o to pytalem", "", False, ""),
+    ("mozesz to rozwinac", "", False, "wide"),
+    ("opowiedz wiecej", "", False, "wide"),
+    ("streszcz to", "sum", False, "shot"),
+    ("tldr", "sum", False, "shot"),
+    ("w jednym zdaniu", "sum", False, "shot"),
+    ("jakie sa opcje", "", False, ""),
+    ("co wybrac", "choose", False, "shot"),
+    ("co polecasz", "choose", False, "shot"),
+    ("co bys zrobil na moim miejscu", "choose", False, "shot"),
+    ("gdzie to jest w kodzie", "where", False, "shot"),
+    ("w ktorym pliku to jest", "where", False, "shot"),
+    ("kto to wywoluje", "where", False, "shot"),
+    ("co to jest race condition", "what", False, "shot"),
+    ("co to znaczy idempotentny", "what", False, "shot"),
+    ("co robi ta funkcja", "what", False, "shot"),
+    ("co robi ten serwis", "what", False, "shot"),
+    ("jak to przetestowac", "do", False, "shot"),
+    ("jak sprawdzic czy dziala", "do", False, "shot"),
+    ("jak to uruchomic lokalnie", "do", False, "shot"),
+    ("daj mi przyklad z zycia", "example", False, "shot"),
+    ("podaj konkretny przypadek", "example", False, "shot"),
+    ("jakies cwiczenie na to", "check", False, "shot"),
+    ("sprawdz czy dobrze rozumiem: outbox to tabela", "", False, ""),
+    ("czyli jak dobrze rozumiem to refund idzie dwa razy?", "", False, ""),
+    ("naucz mnie tego", "", False, "wide"),
+    ("chce to zrozumiec od podstaw", "", False, "wide"),
+    ("zrob mi lekcje z tego", "", False, "wide"),
+    ("daj mi to na slajdach", "", False, "wide"),
+    ("porownaj to z poprzednim rozwiazaniem", "diff", False, "shot"),
+    ("jakie sa wady i zalety", "choose", False, "shot"),
+    ("plusy i minusy", "choose", False, "shot"),
+    ("co moze pojsc nie tak", "risk", False, "shot"),
+    ("na co uwazac", "risk", False, "shot"),
+    ("jakie sa zasady solid", "", False, ""),
+    ("przypomnij mi cap theorem", "remind", False, "shot"),
+    ("czy to jest zgodne z tym o co prosilem", "", False, ""),
+    ("ktora wersja jest nowsza", "", False, ""),
+    ("od czego zalezy wynik", "", False, ""),
+    ("dlaczego akurat 30 sekund", "why", False, "shot"),
+    ("a co z testami", "", False, ""),
+    ("why did it pick redis", "why", False, "shot"),
+    ("what does this do", "what", False, "shot"),
+    ("is this safe to merge", "risk", False, "shot"),
+    ("walk me through it", "", False, "wide"),
+    ("how much memory does it need", "numbers", False, "shot"),
+    ("in plain english please", "", True, ""),
+    ("co się zepsuje, jak to zmienię", "risk", False, "shot"),
+    ("jak to zmienić", "do", False, "shot"),
+    ("kto to wywołuje i co się zepsuje jak to zmienię", "risk", False, "shot"),
+    ("co zmienił w bazie", "diff", False, "shot"),
+]
+
+
+def test_everyday_questions_are_understood():
+    got = in_node("console.log(JSON.stringify(%s.map(x => Aim.read(x))));" % json.dumps([w[0] for w in PEOPLE], ensure_ascii=False))
+    assert [(w[0], r["want"], r["plain"], r["size"]) for w, r in zip(PEOPLE, got)] == PEOPLE
+
+
 MATTER = [  # words of the trade that look like a wish. A lesson, a story or a picture to remember in answer to these would only be in the way
     ("jakie jest rozwiązanie tego problemu", "", ""), ("jak rozwiązać ten problem", "", ""), ("co w szczególności zmieniłeś", "diff", "shot"), ("na czym polega szczególny przypadek", "", ""),
     ("szerokość kolumny jest zła, czemu?", "why", "shot"), ("głębokość rekurencji, ile?", "numbers", "shot"), ("rozwijana lista nie działa", "error", "shot"), ("czy dokładnie jeden raz to się wykona", "", ""),
@@ -68,8 +164,8 @@ def test_a_table_of_a_database_is_not_a_form():
 def test_a_list_with_a_line_for_each_is_only_for_who_asks_about_each():
     page = PAGE.read_text(encoding="utf-8")
     code = page[page.index("const evWords="):page.index("/* a message is told one by one")]
-    yes = ["wytłumacz mi wszystkich 15 consumerów", "co robi każdy consumer", "jakie są endpointy", "opisz te 5 endpointów", "opisz moduły", "podsumuj każdy moduł", "explain the 4 workers"]
-    no = ["co robi linia 42 w pliku orders", "co znaczy 500 z endpointu refunds", "podsumuj wszystkie zmiany", "wszystkie zmiany w skrócie", "porównaj 2 opcje", "która z 3 opcji lepsza", "wszystkie testy przechodzą?", "dlaczego wszystkie testy padają"]
+    yes = ["wytłumacz mi wszystkich 15 consumerów", "co robi każdy consumer", "jakie są endpointy", "opisz te 5 endpointów", "opisz moduły", "podsumuj każdy moduł", "explain the 4 workers", "opisz te trzy opcje", "każda pozycja z rachunku po kolei", "wyjaśnij te cztery przyczyny", "wytłumacz każdą decyzję", "describe the three causes"]
+    no = ["co robi linia 42 w pliku orders", "co znaczy 500 z endpointu refunds", "podsumuj wszystkie zmiany", "wszystkie zmiany w skrócie", "porównaj 2 opcje", "która z 3 opcji lepsza", "wszystkie testy przechodzą?", "dlaczego wszystkie testy padają", "która z trzech opcji lepsza", "porównaj trzy podejścia", "jaki jest koszt NAT", "co było przyczyną błędu", "problem z trzema testami"]
     assert in_node(code + "console.log(JSON.stringify([%s.filter(x => !asksAll(x)), %s.filter(asksAll)]));" % (json.dumps(yes, ensure_ascii=False), json.dumps(no, ensure_ascii=False))) == [[], []]
 
 
@@ -125,7 +221,7 @@ def test_wishes_for_every_time_are_joined_and_do_not_grow_for_ever():
 def test_what_they_go_on_to_three_times_out_of_four_comes_at_once():
     seen = lambda *k: in_node("console.log(JSON.stringify(Shot.habit(%s)));" % json.dumps([{"id": str(i), "k": x} for i, x in enumerate(k)]))
     assert [seen("example", "example", "", "example"), seen("example", "", "example", ""), seen("why", "example", "example", "example"), seen("keep", "keep", "keep", "keep"), seen()] == ["example", "", "example", "", ""]
-    first, asked = in_node("""const o = { lang: 'pl', here: 'x', want: '', habit: 'example' }; console.log(JSON.stringify([Shot.prompt(o), Shot.prompt({ ...o, q: 'dlaczego?' })]));""")
+    first, asked = in_node("""const o = { lang: 'pl', here: 'x', want: 'keep', habit: 'example' }; console.log(JSON.stringify([Shot.prompt(o), Shot.prompt({ ...o, q: 'dlaczego?' })]));""")
     assert "asked for an example nearly every time" in first and "nearly every time" not in asked
 
 
@@ -220,16 +316,16 @@ def test_the_first_words_are_there_while_the_rest_is_still_being_written():
 
 
 def test_an_answer_in_a_fence_or_in_plain_words_is_still_an_answer():
-    r = read("Here it is:\n```json\n" + ANSWER + "\n```", "Sklep pyta drugi raz. Nie doczekał odpowiedzi.", '{"h":"Zdanie",\n"say":"złamane\nw środku",}')
+    r = read("Here it is:\n```json\n" + ANSWER + "\n```", "Sklep pyta drugi raz.\n\nNie doczekał odpowiedzi.", '{"h":"Zdanie",\n"say":"złamane\nw środku",}')
     assert r[0]["h"].startswith("Sklep pyta") and r[0]["tool"]
     assert r[1]["h"] == "Sklep pyta drugi raz." and r[1]["say"] == "Nie doczekał odpowiedzi."
     assert r[2]["h"] == "Zdanie" and "złamane" in r[2]["say"]
 
 
 def test_who_asks_for_an_example_gets_one_or_the_model_is_asked_again():
-    script = """const c = %s; console.log(JSON.stringify([Shot.kept('example', { tool: null }), Shot.kept('example', { tool: { tool: 'code' } }), Shot.kept('example', { tool: { tool: 'verdict' } }),
-        Shot.kept('show', { tool: null }), Shot.kept('why', { tool: null })]));""" % "{}"
-    assert in_node(script) == [False, True, False, False, True]
+    script = """console.log(JSON.stringify([Shot.kept('example', { tool: null }), Shot.kept('keep', { tool: null }), Shot.kept('keep', { tool: { tool: 'verdict' } }), Shot.kept('keep', { tool: { tool: 'memo' } }),
+        Shot.kept('show', { tool: null }), Shot.kept('show', { svg: '<svg viewBox="0 0 700 300">' }), Shot.kept('why', { tool: null })]));"""
+    assert in_node(script) == [True, False, False, True, False, True, True]  # an example is written; what has to be seen is a picture or a tool
 
 
 def prompt(**o) -> str:
@@ -238,9 +334,13 @@ def prompt(**o) -> str:
 
 def test_the_model_is_asked_for_one_thing_in_the_terms_of_the_person():
     text = prompt(want="example", q="daj prosty przykład zwrotu", plain=True, talk="Ty: zwroty idą dwa razy")
-    assert "They want AN EXAMPLE" in text and "daj prosty przykład zwrotu" in text and "Write in Polish" in text and "SIMPLE words" in text
-    assert '- "io"' in text and '- "verdict"' not in text and '"ex"' not in text  # only what gives an example, and no second one beside it
-    assert '"ex"' in prompt(want="point", ex=True) and len(prompt(want="point", talk="x" * 90000, here="y" * 90000)) < 32000
+    assert "They want AN EXAMPLE" in text and "daj prosty przykład zwrotu" in text and "Write in Polish" in text and "simple words" in text
+    assert "TOOLS" not in text and "Never one long paragraph" in text  # it is written like a page, and not filled into a form
+    assert len(text) < 9000 and len(prompt(want="point", talk="x" * 90000, here="y" * 90000)) < 32000
+    shown = prompt(want="show", form="table", q="pokaż w tabeli")
+    assert '- "table"' in shown and '- "verdict"' not in shown  # a form that they name is the form that they get
+    drawn = prompt(want="show", q="narysuj, jak idzie zwrot", talk="Ty: zwroty idą dwa razy")
+    assert drawn.startswith("SKETCH") and "narysuj, jak idzie zwrot" in drawn and "zwroty idą dwa razy" in drawn and prompt(want="show", off=["sketch"]).startswith("SHOT")
 
 
 def test_material_cannot_close_its_own_brackets():
@@ -253,3 +353,59 @@ def test_what_was_kept_is_read_with_care():
     got = in_node("console.log(JSON.stringify([%s, {}, null, { cards: [] }, { cards: 'x' }].map(x => Shot.tidy(x))));" % json.dumps(keep, ensure_ascii=False))
     assert got[1:] == [None] * 4 and got[0]["now"] == "point" and len(got[0]["cards"]) == 1
     assert got[0]["cards"][0]["tool"] is None and got[0]["cards"][0]["next"] == ["a"]
+
+
+# ---------- what they ask next ----------
+LONG = [  # half a page has many words in it that look like a wish. Only an order in a sentence of its own is one
+    ("Mam taki problem: zwrot idzie dwa razy, czasem leci błąd z sieci i sklep pyta jeszcze raz. Gdzie w takim razie mam trzymać numer, żeby przetrwał restart, i co się stanie, jak dwa serwery dostaną to samo żądanie naraz?", ""),
+    ("no dobra, ale nie o to mi chodzi. rozumiem, że numer jest zapamiętany, tylko nie rozumiem, czemu to musi być przed wysłaniem, a nie po, skoro jak wysyłka się nie uda, to numer i tak zostanie", ""),
+    ("W naszym projekcie mamy kilka serwisów, które rozmawiają przez kolejkę, i każdy ma swoją bazę. Nie rozumiem, po co w takim razie saga, skoro można by zrobić jedną transakcję. Daj przykład.", "example"),
+    ("Czym to się różni od zwykłego locka w bazie? I kiedy lepiej go użyć?", ""),
+]
+
+
+def test_a_long_question_is_read_as_a_question_and_not_as_a_cue():
+    got = in_node("console.log(JSON.stringify(%s.map(x => Aim.read(x))));" % json.dumps([t for t, _ in LONG], ensure_ascii=False))
+    assert [(r["long"], r["want"], r["size"]) for r in got] == [(True, want, "") for _, want in LONG]
+    assert not in_node("console.log(JSON.stringify(Aim.read('a jak przyjdą dwa naraz?').long || Aim.read('daj prosty przykład').long));")
+
+
+@pytest.mark.parametrize("text, want", [
+    ("co mi daje taki zapis", "what"), ("wady i zalety kolejki", "choose"), ("rozbij to na kroki", "how"), ("pros and cons of a queue", "choose"), ("zilustruj to", "show"), ("przygotuj mnie do rozmowy o SOLID", "remind")])
+def test_more_ways_to_say_it_are_understood(text, want):
+    assert in_node("console.log(JSON.stringify(Aim.read(%s)));" % json.dumps(text))["want"] == want
+
+
+def test_the_question_is_the_last_thing_the_model_reads():
+    text = prompt(q="a czemu nie w bazie?", before=[{"key": "", "h": "Bramka pamięta numer.", "say": "Po restarcie zapomina."}])
+    assert text.rstrip().rfind("<question>") > text.index("<already_shown>") and "a czemu nie w bazie?" in text[text.index("THE QUESTION\n<question>"):]
+
+
+def test_a_long_question_or_a_large_matter_gets_more_room():
+    rooms = in_node("""console.log(JSON.stringify([{want: ''}, {want: 'example'}, {want: '', q: 'a po restarcie?'}, {want: '', q: %s}, {want: ''}].map((o, i) => Shot.roomOf(o, i === 4))));""" % json.dumps(LONG[0][0]))
+    assert rooms == [1, 1, 1, 2, 2]
+
+
+def test_the_same_answer_again_is_told_from_a_new_one():
+    cards = [{"key": "", "h": "Bramka pamięta numer, więc drugi zwrot nie wychodzi.", "say": "Numer trafia do zbioru przed wysłaniem. Po restarcie ta pamięć znika."}]
+    new = [{"h": "Bramka pamięta numer, więc drugi zwrot nie wychodzi."}, {"h": "Drugi zwrot nie wychodzi, bo bramka pamięta numer.", "say": "Numer trafia do zbioru przed wysłaniem. Po restarcie pamięć znika."},
+           {"h": "Baza pamięta numer także po restarcie.", "say": "Zapis leży na dysku, więc program po starcie dalej wie, które pieniądze już wyszły."}, {"h": ""}]
+    assert in_node("console.log(JSON.stringify(%s.map(c => Shot.echo(c, %s))));" % (json.dumps(new, ensure_ascii=False), json.dumps(cards, ensure_ascii=False))) == [True, True, False, False]
+
+
+def test_an_answer_in_parts_is_read_kept_and_never_grows_out_of_bounds():
+    text = '{"got":"dwie rzeczy","h":"Trzymaj numer w bazie.","say":""}\n{"parts":[%s,{"q":"","a":""}]}\n{"tool":""}' % ",".join('{"q":"Część %d","a":"Pierwsze zdanie. Drugie zdanie."}' % i for i in range(9))
+    c = in_node("console.log(JSON.stringify(Shot.read(%s, {}, 2)));" % json.dumps(text, ensure_ascii=False))
+    assert [p["q"] for p in c["parts"]] == [f"Część {i}" for i in range(7)] and c["parts"][0]["a"] == "Pierwsze zdanie. Drugie zdanie."
+    d = {"id": "a", "turn": "t", "cards": [{**c, "key": "q:x", "mark": "back", "xy": [1, 2], "at": 5}, {"key": "", "h": "Pierwsza", "mark": "zmyślone", "xy": ["a", 2]}], "now": "q:x", "at": 3}
+    kept = in_node("console.log(JSON.stringify(Shot.tidy(%s, {})));" % json.dumps(d, ensure_ascii=False))
+    assert len(kept["cards"][0]["parts"]) == 7 and (kept["cards"][0]["mark"], kept["cards"][0]["xy"], kept["cards"][0]["at"], kept["at"]) == ("back", [1, 2], 5, 3)
+    assert "mark" not in kept["cards"][1] and "xy" not in kept["cards"][1]
+
+
+def test_an_answer_may_begin_with_a_name_in_backticks():
+    first, code, picture = read("`INVALID` to stan indeksu, który nie powstał do końca.\n\nBaza go nie używa.\n===\n{\"draw\":\"\",\"next\":[]}", '```json\n{"h":"Zwykła odpowiedź w starej formie.","say":""}\n```',
+                                "`INVALID` zostaje po przerwanej budowie.\n\n<svg viewBox=\"0 0 760 260\"><rect x=\"1\" y=\"1\" width=\"9\" height=\"9\"/></svg>")
+    assert first["h"] == "`INVALID` to stan indeksu, który nie powstał do końca." and first["say"] == "Baza go nie używa."
+    assert code["h"] == "Zwykła odpowiedź w starej formie."
+    assert picture["svg"].startswith("<svg") and "INVALID" in picture["h"]

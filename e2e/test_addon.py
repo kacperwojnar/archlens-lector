@@ -25,7 +25,7 @@ class Desk:
         self.env = {**{k: v for k, v in os.environ.items() if k in ("PATH", "SYSTEMROOT", "TEMP", "LANG")}, "HOME": str(home), "USERPROFILE": str(home), "APPDATA": str(home), "LOCALAPPDATA": str(home), "LECTOR_PORT": str(self.port),
                     "LECTOR_CLAUDE_PROJECTS": str(home / "none"), "LECTOR_CURSOR_PROJECTS": str(home / "none"), "LECTOR_CURSOR_DB": str(home / "none.vscdb"), "LECTOR_CURSOR_CHATS": str(home / "none"),
                     "LECTOR_DOWNLOADS": str(home / "Downloads"), "LECTOR_KEPT": str(home / "kept" / "kept.db"), "LECTOR_CLAUDE": str(ROOT / "e2e" / "fake_claude.py"), "LECTOR_CURSOR_AGENT": str(home / "none"),
-                    "ARCHLENS_NO_UPDATE_CHECK": "1", "PYTHONUTF8": "1"}
+                    "ARCHLENS_NO_UPDATE_CHECK": "1", "PYTHONUTF8": "1", "LECTOR_NEAR": "1"}
         addon = base / "addon"
         shutil.copytree(ROOT / "lector" / "addon", addon)
         where = addon / "where.js"
@@ -142,12 +142,12 @@ def test_nobody_else_can_hand_over_conversations(desk):
 
 def test_the_page_says_what_is_missing_and_shows_it_coming(desk):
     quick(desk)
+    desk.worker.evaluate("async () => { while (running) await new Promise(r => setTimeout(r, 20)); running = true }")  # as if it were not there yet: silent before Lector starts
     desk.begin()
     page, errors = desk.context.new_page(), []
     page.on("pageerror", lambda error: errors.append(str(error)))
     shots = os.environ.get("E2E_SHOTS")
     snap = lambda name: shots and page.screenshot(path=os.path.join(shots, f"addon-{name}.png"))
-    desk.worker.evaluate("() => { running = true }")  # as if it were not there yet
     page.goto(desk.url)
     page.locator(".tk-miss").wait_for()
     snap("missing")
@@ -172,3 +172,29 @@ def test_the_page_says_what_is_missing_and_shows_it_coming(desk):
     page.wait_for_timeout(500)
     snap("phone")
     assert not errors
+
+
+def test_the_conversation_on_the_screen_goes_on_by_itself(desk):
+    """Nobody waits a minute for the next words of a session in the cloud, and nothing is asked of Claude when nobody looks."""
+    quick(desk)
+    desk.site.session("session_01BBBB", "Długa sesja", list(SAID))
+    desk.begin()
+    desk.sign_in()
+    desk.round()
+    page = desk.context.new_page()
+    page.goto(desk.url)
+    page.locator(".tk-row", has_text="Długa sesja").click()
+    page.get_by_text("Wypowiedź 10").first.wait_for()
+    desk.worker.evaluate("() => { follow() }")  # what the alarm does every minute
+    desk.site.sessions["session_01BBBB"]["events"] += [said("user", 11, "Dopisane przed chwilą"), said("assistant", 12, "Odpowiedziane od razu")]
+    page.get_by_text("Odpowiedziane od razu").first.wait_for(timeout=9000)
+    lines = [path for path in desk.site.asked if "session_01BBBB/events" in path]
+    assert all("after_id" in path for path in lines[-2:])  # only what is new is asked for
+    page.close()
+    page = desk.context.new_page()
+    for _ in range(6):  # the server hears within a few seconds that the page has gone
+        before = len(desk.site.asked)
+        page.wait_for_timeout(2500)
+        if len(desk.site.asked) == before:
+            break
+    assert len(desk.site.asked) == before

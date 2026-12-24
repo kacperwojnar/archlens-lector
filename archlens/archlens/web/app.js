@@ -2132,7 +2132,9 @@ function markPicks() {
   for (const [id, r] of S.dom.rows) r.classList.toggle('picked', Pick.items.has('m:' + id));
   for (const e of S.dom.edges) e.el.classList.toggle('picked', Pick.items.has('e:' + e.s + '>' + e.t));
 }
-function buildPack(question, items, most = 30000) {
+/* `beside`: the code of the neighbours goes in as well, as long as there is room. A short answer on this page has nothing else to
+   look into; Lector reads on in the project by itself */
+function buildPack(question, items, most = 30000, beside = false) {
   const ix = S.ix, NL = String.fromCharCode(10);
   const nm = id => { const m = ix.members.get(id); return m ? `${nameT2(m.t)}.${m.name}` : id; };
   const types = new Set(), code = new Map(), why = new Map(), links = [], around = new Map();
@@ -2203,6 +2205,7 @@ function buildPack(question, items, most = 30000) {
     links.push(`//  * ${nameT2(a)} → ${nameT2(b)}: ` + [base ? base[2] : '', consumes ? 'consumes this message' : '', calls.length ? calls.slice(0, 4).map(([m, tm]) => `${m.name} calls ${tm.name}`).join(', ') : '',
       [...new Set(other)].slice(0, 4).join(', '), msgs.map(([m, msg]) => `${m.name} publishes ${msg}`).join(', ')].filter(Boolean).join('; '));
   }
+  const near = new Map(), alone = [];
   // what is around them: callers, callees and consumers outside the pick (signatures only)
   for (const tid of types) {
     for (const e of [...(ix.out.get(tid) || []), ...(ix.in.get(tid) || [])]) {
@@ -2212,6 +2215,11 @@ function buildPack(question, items, most = 30000) {
       if (around.has(key)) continue;
       const pairs = e.s === tid ? callsBetween(tid, other) : callsBetween(other, tid);
       const msgs = e.s === tid ? messagesBetween(tid, other) : messagesBetween(other, tid);
+      if (beside) {
+        const mine = e.s === tid ? pairs.map(([, tm]) => tm) : pairs.map(([m]) => m), named = e.s === tid ? new Set(namesTo(tid, other)) : null;
+        const them = mine.length ? mine : (ix.typeMembers.get(other) || []).filter(m => m.kind !== 'field' && (named ? !named.size || named.has(m.name) : (m.calls || []).some(c => c[5] === tid || (ix.members.get(c[4]) || {}).t === tid)));
+        [...new Set(them)].slice(0, 6).forEach(m => { if (m.file && m.line && m.side !== 'base' && !near.has(m.id)) near.set(m.id, m); });
+      }
       const bits = [...new Set(pairs.map(([m, tm]) => (e.s === tid ? tm : m)).map(x => x.sig || x.name))].slice(0, 3);
       if (!bits.length) { const n = e.s === tid ? namesTo(tid, other) : namesTo(other, tid); if (n.length) bits.push((e.s === tid ? 'calls ' : 'called as ') + n.slice(0, 5).join(', ')); }
       if (msgs.length) bits.push('message ' + [...new Set(msgs.map(x => x[1]))].join(', '));
@@ -2220,6 +2228,7 @@ function buildPack(question, items, most = 30000) {
       around.set(key, `//  ${nameT2(tid)} ${dir} ${nameT2(other)} (${ix.types.get(other).kind}): ` + bits.join(' | '));
       if (around.size >= 18) break;
     }
+    if (beside && !(ix.in.get(tid) || []).some(e => e.s !== tid)) alone.push(nameT2(tid));
   }
   // the pack
   const meta = S.model.meta;
@@ -2232,7 +2241,8 @@ function buildPack(question, items, most = 30000) {
     head.push(`//  - ${p.kind === 'm' ? 'member' : t.kind} ${pickLabel(p)}${st ? ' (' + st + ' in this change)' : ''}${p.kind === 't' && t.doc ? ': ' + t.doc : ''}`);
   }
   if (links.length) head.push('// How they connect:', ...links.slice(0, 30));
-  if (around.size) head.push('// What is around them (shown only by signature):', ...[...around.values()]);
+  if (around.size) head.push(beside ? '// What is around them:' : '// What is around them (shown only by signature):', ...[...around.values()]);
+  if (alone.length) head.push(`// The whole project has been read for this map, its tests too: no code in it calls or uses ${alone.slice(0, 12).join(', ')}. That may come from outside (another program, a command, a framework that finds it by name).`);
   const MAX = most, blocks = [], byFile = new Map();
   let total = head.join(NL).length;
   [...code.values()].sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line).forEach(m => { if (!byFile.has(m.file)) byFile.set(m.file, []); byFile.get(m.file).push(m); });
@@ -2253,6 +2263,13 @@ function buildPack(question, items, most = 30000) {
       block += part;
     }
     if (block.split(NL).length > 2) { total += block.length; blocks.push(block); }
+  }
+  let lead = '// The code of what is around them:' + NL;
+  for (const m of near.values()) {
+    if (code.has(m.id) || [...code.values()].some(d => d.decl && d.t === m.t)) continue;
+    const part = `// --- ${m.file}: ${nameT2(m.t)}.${m.name}, lines ${m.line}-${m.end}` + NL + (linesOf(m.file) || []).slice(m.line - 1, m.end).join(NL) + NL;
+    if (total + lead.length + part.length > MAX) continue;
+    blocks.push(lead + part); total += lead.length + part.length; lead = '';
   }
   if (skipped.length) head.push('// Left out to keep the pack short: ' + skipped.slice(0, 20).join(', '));
   return head.join(NL) + NL + NL + blocks.join(NL);
@@ -2282,8 +2299,8 @@ const standsAt = () => { const t = Levels.on ? Levels.tf : S.tf; return Levels.o
 const fitted = () => Promise.resolve(fitAll()).then(() => { beside = $('#right').hidden ? '' : standsAt(); });
 function mountHere() {
   Here.mount({ box: $('#say'), tr, said, subject: () => { const s = subject(), list = [...s.items.values()]; return { ...s, label: s.name || (list.length ? list.slice(0, 3).map(pickLabel).join(', ') + (list.length > 3 ? ' +' + (list.length - 3) : '') : S.model.meta.repo) }; },
-    ix: () => S.ix, state: () => ({ model: S.model, ix: S.ix }), scope: () => S.scope || {}, lang: () => Words.lang, provider, sets: () => Sets, ever: keepWish, tier: () => (Sets.quality === 'best' ? 'best' : 'standard'),
-    pack: (items, most) => buildPack('', items, most).replace(/^\/\/ Question:[^\n]*\n/, ''),
+    ix: () => S.ix, state: () => ({ model: S.model, ix: S.ix }), scope: () => S.scope || {}, lang: () => Words.lang, provider, sets: () => Sets, ever: keepWish, tier: long => (Sets.quality === 'best' || long && Sets.quality !== 'fast' ? 'best' : 'standard'), // a question that was written out is worth the better model
+    pack: (items, most) => buildPack('', items, most, true).replace(/^\/\/ Question:[^\n]*\n/, ''),
     go: id => { if (S.ix.members.has(id)) selectMember(id, { center: S.view === 'map' }); else if (S.ix.types.has(id)) selectType(id, { center: S.view === 'map' }); },
     copy: text => { if (navigator.clipboard) navigator.clipboard.writeText(text); toast(tr('Copied.'), '', 1500); },
     help: () => { if (planReady(provider())) return null; const b = el('button', 'pill sm', esc(tr('Settings'))); b.type = 'button'; b.onclick = () => openSets(); return b; },
@@ -2397,7 +2414,8 @@ function wireAsk() {
   $('#askDraw').addEventListener('click', () => { Scenes.shut(); drawAnswer(); });
   $('#askMic').hidden = !SpeechRec();
   $('#askMic').addEventListener('click', () => listen($('#askQ'), $('#askMic'), { onFinal: () => $('#askQ').focus() }));
-  $('#askQ').addEventListener('keydown', ev => { ev.stopPropagation(); if (Scenes.askKey(ev)) return; if (ev.key === 'Enter' && ev.shiftKey) { ev.preventDefault(); if (SERVER) { Scenes.shut(); drawAnswer(); } } if (ev.key === 'Escape') Scenes.shut(); });
+  $('#askQ').addEventListener('keydown', ev => { ev.stopPropagation(); if (Scenes.askKey(ev)) return; if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); if (SERVER) { Scenes.shut(); drawAnswer(); } } if (ev.key === 'Escape') Scenes.shut(); });
+  Shot.grows($('#askQ')); // after the line above: a key that belongs to a scene is taken before the form is sent
   // arrows: click one to pick that connection
   const world = $('#world');
   world.addEventListener('click', ev => {
@@ -2672,7 +2690,7 @@ async function relang() {
 
 // ---------------------------------------------------------------------------------------------------------
 // settings: the ones both apps share lie in one file on this computer, so what is chosen here holds in Lector too
-const Sets = { plan: 'talk', quality: 'auto', memo: 'auto', wish: '', toolsOff: [], cfg: null };
+const Sets = { plan: 'talk', quality: 'auto', memo: 'auto', wish: '', toolsOff: [], answer: 'auto', draw: true, cfg: null };
 const LOOKS = [['kolaz', 'Collage'], ['grafit', 'Night'], ['current', 'AR glasses']];
 const PLANS = { talk: 'Claude explains the map. If only Cursor is connected, Cursor does.', claude: 'Claude explains everything.', cursor: 'Cursor explains everything.' };
 const QUALITY = { fast: 'Drawings come sooner and are simpler.', auto: 'The model fits the question: a stronger one draws the map, a quick one answers short questions in Lector.', best: 'The strongest model every time. It takes longer.' };
@@ -2681,7 +2699,7 @@ const provider = () => (Sets.plan !== 'talk' ? Sets.plan : !planReady('claude') 
 async function useSets(got) {
   if (['talk', 'claude', 'cursor'].includes(got.plan)) Sets.plan = got.plan;
   if (['fast', 'auto', 'best'].includes(got.quality)) Sets.quality = got.quality;
-  for (const k of ['memo', 'wish', 'toolsOff']) if (k in got) Sets[k] = got[k];
+  for (const k of ['memo', 'wish', 'toolsOff', 'answer', 'draw']) if (k in got) Sets[k] = got[k];
   if (got.look && got.look !== lookNow()) await chooseLook(got.look);
   if (got.lang && got.lang !== Words.lang) await Board.setLang(got.lang);
   if ($('#sets').open) renderSets();

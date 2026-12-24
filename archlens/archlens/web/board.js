@@ -40,6 +40,7 @@ const B = { open: false, d: null, step: -1, lang: 'en', nodes: new Map(), edges:
   lenses: [], drawings: [], stamp: '', seen: null, run: null, lit: [], playing: 0, torn: new Set(), el: {}, on: {}, cache: null };
 const T = (k, ...a) => (TEXT[B.lang] || TEXT.en)[k].replace(/\{(\d)\}/g, (_, i) => a[i] ?? '');
 const q = (s, r) => r.querySelector(s);
+const named = s => H.esc(s).replace(/`([^`\n]+)`/g, '<code>$1</code>'); // a name from the code, as the author marked it
 const api = (path, p = {}) => fetch(path + '?' + new URLSearchParams({ ...(H.scope() || {}), lang: B.lang, ...p })).then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.error || r.statusText); return d; });
 const post = (path, body) => fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 const say = (name, ...a) => { const f = B.on[name]; if (f) try { return f(...a); } catch (e) { console.error(e); } };
@@ -63,7 +64,7 @@ function dress(e, n) {
   const down = n.cover && hidden(B.d), pic = down ? '' : picture(n); e.classList.toggle('down', !!down); e.title = down ? T('covered') : '';
   if (down) { e.classList.remove('pic'); e.innerHTML = '<span class="bn-t"><span class="bn-l">?</span></span>'; e.setAttribute('aria-label', T('covered')); return; }
   e.classList.toggle('pic', !!pic);
-  e.innerHTML = `${pic}<span class="bn-t"><span class="bn-l">${soft(n.label)}</span>${n.note ? `<span class="bn-n">${H.esc(n.note)}</span>` : ''}</span>${n.change ? `<span class="bn-c">${{ added: '+', removed: '−', modified: '±' }[n.change]}</span>` : ''}${n.proof === 'none' ? '<span class="bn-q">?</span>' : ''}`;
+  e.innerHTML = `${pic}<span class="bn-t"><span class="bn-l">${soft(n.label)}</span>${n.note ? `<span class="bn-n">${named(n.note)}</span>` : ''}</span>${n.change ? `<span class="bn-c">${{ added: '+', removed: '−', modified: '±' }[n.change]}</span>` : ''}${n.proof === 'none' ? '<span class="bn-q">?</span>' : ''}`;
   e.setAttribute('aria-label', `${n.label}. ${proofText(n)}`);
 }
 /* a long name from the code breaks where its words do */
@@ -391,7 +392,7 @@ function explain(id, edge) {
   const label = i => (B.nodes.get(i) || { n: { label: i } }).n.label, title = id ? x.label : `${label(x.from)} → ${label(x.to)}`;
   const rows = x.places.slice(0, 5).map((p, i) => { const text = p.file ? H.line(p.file, p.line).trim() : ''; return `<button type="button" class="bp-p" data-i="${i}"><b>${H.esc(p.name || p.file)}</b><span class="bp-f">${H.esc(p.file ? p.file.split('/').pop() + ':' + p.line : '')}</span>${text ? `<code>${H.esc(text.slice(0, 160))}</code>` : ''}</button>`; }).join('');
   const el = B.el.note; el.className = 'bd-note p-' + x.proof;
-  el.innerHTML = `<div class="bp-h"><b>${H.esc(title)}</b><button type="button" class="bp-x" aria-label="${T('close')}">×</button></div>${x.label && !id ? `<div class="bp-n">${H.esc(x.label)}</div>` : ''}${x.note ? `<div class="bp-n">${H.esc(x.note)}</div>` : ''}
+  el.innerHTML = `<div class="bp-h"><b>${H.esc(title)}</b><button type="button" class="bp-x" aria-label="${T('close')}">×</button></div>${x.label && !id ? `<div class="bp-n">${H.esc(x.label)}</div>` : ''}${x.note ? `<div class="bp-n">${named(x.note)}</div>` : ''}
     <div class="bp-w"><i></i>${H.esc(proofText(x))}</div>${rows}${x.places.length > 5 ? `<div class="bp-m">${T('left', x.places.length - 5)}</div>` : ''}
     ${id && H.server ? `<button type="button" class="btn small bp-c">${T('closer')}</button>` : ''}`;
   q('.bp-x', el).onclick = closeNote;
@@ -411,7 +412,7 @@ function narration() {
   const N = n + (whole() ? 1 : 0), end = B.step >= n, s = d.steps[B.step] || d.steps[end ? n - 1 : 0], last = B.step >= N - 1, down = s.aha && !end && hidden(d), said = parts(s.say), by = s.by && !end ? `<b class="bs-by">${T(s.by)}</b>` : '';
   const text = end ? `<ol class="bs-w">${d.steps.map((x, i) => `<li${x.aha ? ' class="aha"' : ''}><button type="button" data-i="${i}">${x.by && i ? `<b class="bs-by">${T(x.by)}</b>` : ''}${H.esc(x.h)}</button></li>`).join('')}</ol>`
     : down ? `<button type="button" class="bs-veil"><i>${T('pull')}</i><b>${H.esc(d.pull || '?')}</b><span>${T('turn')}</span></button>${said.length > 1 ? `<p>${H.esc(said.slice(0, -1).join(' '))}</p>` : ''}`
-      : `<h3>${H.esc(s.h)}</h3><p>${s.aha && said.length > 1 ? `${H.esc(said.slice(0, -1).join(' '))} <b>${H.esc(said[said.length - 1])}</b>` : H.esc(s.say)}</p>${s.r ? `<p class="bs-r">${H.esc(s.r)}</p>` : ''}`;
+      : `<h3>${H.esc(s.h)}</h3><p>${s.aha && said.length > 1 ? `${named(said.slice(0, -1).join(' '))} <b>${named(said[said.length - 1])}</b>` : named(s.say)}</p>${s.r ? `<p class="bs-r">${named(s.r)}</p>` : ''}`;
   el.innerHTML = `<div class="bs-n">${end ? T('whole') : T('step', B.step + 1, N)}${by}</div>${text}
     <div class="bs-b"><button type="button" class="btn small bs-prev"${B.step ? '' : ' disabled'}>${T('prev')}</button><button type="button" class="btn small bs-play">${T(B.playing ? 'pause' : 'play')}</button><button type="button" class="btn small bs-next"${last ? ' disabled' : ''}>${T('next')}</button></div>
     ${last && d.next.length && H.server ? `<div class="bs-q">${d.next.map(x => `<button type="button">${H.esc(x)}</button>`).join('')}</div>` : ''}`;

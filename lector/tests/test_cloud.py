@@ -23,6 +23,8 @@ def fresh(tmp_path, monkeypatch):
     monkeypatch.setattr(cloud, "_known", {})
     monkeypatch.setattr(cloud, "state", {"on": "", "done": 0, "total": 0, "error": ""})
     monkeypatch.setattr(kept, "_listed", {})
+    monkeypatch.setattr(cloud, "_looks", {})
+    monkeypatch.setattr(cloud, "_asked", {"open": 0.0, "list": 0.0})
 
 
 def row(chat_id="session_01", title="Popraw zwroty", updated="2026-12-01T10:00:00Z", **more):
@@ -183,3 +185,51 @@ def test_a_database_on_a_share_is_opened_by_a_path_sqlite_takes(monkeypatch):
             return "file://wsl.localhost/Ubuntu/home/x/state.vscdb"
 
     assert chats._db_uri(Share()) == "file:////wsl.localhost/Ubuntu/home/x/state.vscdb?mode=ro"
+
+
+class Clock:
+    def __init__(self, monkeypatch):
+        self.now = 1000.0
+        monkeypatch.setattr(cloud.time, "monotonic", lambda: self.now)
+
+    def sleep(self, seconds):
+        self.now += seconds
+
+
+def test_the_addon_is_sent_to_the_conversation_on_the_screen_and_nowhere_while_nobody_looks(monkeypatch):
+    clock = Clock(monkeypatch)
+    cloud.take({"do": "hello"})
+    listing("code", row())
+    text("session_01", event(1), updated="2026-12-01T10:00:00Z")
+    cloud.take({"do": "state", "on": "ready"})
+    begun = clock.now
+    assert cloud.wait(clock.sleep) == {"go": ""} and clock.now - begun >= cloud.HOLD  # held, so that it does not ask again and again
+
+    def watched(chat_id):
+        def sleep(seconds):
+            clock.sleep(seconds)
+            cloud.looks(chat_id)
+        cloud.looks(chat_id)
+        return cloud.wait(sleep)
+
+    cloud.take({"do": "hello"})  # the minute's round has just read the lists
+    sent = [(clock.now, watched("session_01")) for _ in range(8)]
+    kinds = [errand["go"] for _, errand in sent if errand["go"]]
+    assert sent[0][1] == {"go": "code", "id": "session_01", "at": "e9"} and kinds.count("lists") >= 1
+    assert clock.now - begun < 120 and len(kinds) <= (clock.now - begun) / cloud.OPEN + 3  # never quicker than it was said
+    assert {errand["go"] for errand in (watched("") for _ in range(4))} <= {"", "lists"}  # a conversation of this computer needs nothing from there
+
+
+def test_the_addon_does_not_hurry_when_nobody_is_signed_in(monkeypatch):
+    clock = Clock(monkeypatch)
+    cloud.take({"do": "hello"})
+    cloud.take({"do": "state", "on": "signin"})
+
+    def sleep(seconds):
+        clock.sleep(seconds)
+        cloud.looks("session_01")
+
+    begun = clock.now
+    while cloud.wait(sleep)["go"] != "lists":
+        pass
+    assert clock.now - begun >= 2 * cloud.LIST - 1

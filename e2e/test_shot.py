@@ -11,15 +11,15 @@ CASES = json.loads((Path(__file__).resolve().parents[1] / "lector" / "tests" / "
 CFG = {"lector.v1.cfg": json.dumps({"lang": "pl", "sound": False})}
 
 
-def told(page, path: str = "/api/generate") -> list:
-    """What the model was asked, one text for each time."""
+def told(page, path: str = "/api/generate", sketches: bool = False) -> list:
+    """What the model was asked, one text for each time. The drawings that come beside an answer by themselves are counted only on request."""
     asked = []
-    page.on("request", lambda r: asked.append(json.loads(r.post_data)["prompt"]) if r.url.endswith(path) else None)
+    page.on("request", lambda r: r.url.endswith(path) and json.loads(r.post_data)["prompt"].startswith("SKETCH") == sketches and asked.append(json.loads(r.post_data)["prompt"]))
     return asked
 
 
-def talk(apps, visit, wide=1440, high=900, **more):
-    page = visit(apps.lector + "/", 1440, 900, storage={"lector.v1.cfg": json.dumps({"lang": "pl", "sound": False, **more})})
+def talk(apps, visit, wide=1440, high=900, cfg=None, **more):
+    page = visit(apps.lector + "/", 1440, 900, storage={"lector.v1.cfg": json.dumps({"lang": "pl", "sound": False, **more, **(cfg or {})})})
     page.locator("#tkList .tk-row").filter(has_text="Dlaczego zwrot").first.click()
     expect(page.locator("#tkTurns")).to_contain_text("Popraw to w kodzie")
     page.set_viewport_size({"width": wide, "height": high})
@@ -32,18 +32,24 @@ def explain(page):
 
 
 @pytest.mark.parametrize("wide, high", [(1440, 900), (390, 844)])
-def test_the_point_stands_under_the_message_and_an_example_is_there_at_once(apps, visit, wide, high):
+def test_the_answer_is_written_under_the_message_and_a_picture_of_it_follows(apps, visit, wide, high):
     page = talk(apps, visit, wide, high)
-    asked = told(page)
+    asked, drawn = told(page), told(page, sketches=True)
     shot = explain(page)
     expect(shot.locator("h3")).to_have_text("Bramka pamięta numer, więc drugi zwrot nie wychodzi.")
-    expect(shot.locator(".sx-say")).not_to_contain_text("nikt nie")  # a third sentence is cut, whatever the model writes
-    expect(shot.locator(".kt-path li")).to_have_count(3)
-    expect(shot.locator(".sx-move")).to_contain_text("Twój ruch")
+    expect(shot.locator(".sx-say ol li")).to_have_count(3)  # steps are steps, and a decision stands under a line of its own
+    expect(shot.locator(".sx-say .sx-part")).to_have_text("Do Twojej decyzji")
+    picture = shot.locator(".sx-pic svg")
+    expect(picture.locator("text")).to_have_count(3)
+    expect(shot.locator(".sx-pic figcaption")).to_have_text("Numer 1042 zatrzymuje drugą prośbę.")
+    assert picture.locator("script, style, image, [onclick]").count() == 0 and page.title() != "x" and picture.locator("line").get_attribute("marker-end").startswith("url(#sk")  # shapes and letters, and nothing that could run
+    assert len(drawn) == 1 and "sklep prosi drugi raz o zwrot 1042" in drawn[0] and "Numer trafia do `self.done`" in drawn[0]  # about this very answer
+    box = picture.bounding_box()
+    assert box["width"] > (280 if wide < 500 else 420) and box["height"] < high * .7
     expect(page.locator("#woStage")).to_be_hidden()  # no slides, no panel
     shot.get_by_role("button", name="Przykład").click()
-    expect(shot.locator(".kt-io")).to_contain_text("1042")
-    assert len(asked) == 1 and asked[0].startswith("SHOT")  # it was written together with the first answer
+    expect(shot.locator(".sx-say pre")).to_contain_text('refund("1042")  # nic')
+    assert len(asked) == 2 and asked[0].startswith("SHOT") and "They want AN EXAMPLE" in asked[1] and "They have read that" in asked[1]
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
@@ -51,11 +57,12 @@ def test_the_keyboard_is_enough_and_back_to_work_leaves_one_line(apps, visit):
     page = talk(apps, visit)
     asked = told(page)
     shot = explain(page)
-    expect(shot.locator(".kt-path")).to_be_visible()
+    expect(shot.locator(".sx-pic figcaption")).to_contain_text("1042")
     page.keyboard.press("5")
-    expect(shot.locator(".kt-chain")).to_contain_text("odpowiedź nie doszła")
+    expect(shot.locator(".sx-say")).to_contain_text("odpowiedź nie doszła")
+    expect(shot.locator(".sx-pic")).to_have_count(0)  # there is nothing to see in it, so nothing is drawn
     page.keyboard.press("1")
-    expect(shot.locator(".kt-path")).to_be_visible()  # what was there comes back, nobody is asked again
+    expect(shot.locator(".sx-pic svg")).to_be_visible()  # what was there comes back with its picture, nobody is asked again
     assert len(asked) == 2 and "THE REASON" in asked[1]
     page.keyboard.press("Escape")
     expect(shot.locator("h3")).to_have_count(0)
@@ -65,21 +72,26 @@ def test_the_keyboard_is_enough_and_back_to_work_leaves_one_line(apps, visit):
     fold = page.locator("#tkTurns .sx-fold")
     expect(fold).to_contain_text("Bramka pamięta numer")  # kept with the conversation
     fold.click()
-    expect(page.locator("#tkTurns .sx .kt-path li")).to_have_count(3)
+    expect(page.locator("#tkTurns .sx .sx-say ol li")).to_have_count(3)
+    expect(page.locator("#tkTurns .sx .sx-pic svg text")).to_have_count(3)  # the picture is kept too
     page.keyboard.press("Escape")
     page.locator("#tkTurns .sx-off").click()
     expect(page.locator("#tkTurns .sx")).to_have_count(0)
 
 
 def test_a_wish_that_the_model_did_not_keep_is_asked_for_again_without_a_word(apps, visit):
-    """The invented model answers "show me" with a tool that does not exist."""
+    """"Show me" is drawn for this very matter. Another way takes a tool from the box, and there the invented model names one that does not exist."""
     page = talk(apps, visit)
     asked = told(page)
     shot = explain(page)
-    expect(shot.locator(".kt-path")).to_be_visible()
+    expect(shot.locator(".sx-pic figcaption")).to_be_visible()
     shot.get_by_role("button", name="Pokaż", exact=True).click()
+    expect(shot.locator("h3")).to_have_text("Numer 1042 zatrzymuje drugą prośbę.")
+    expect(shot.locator(".sx-pic svg text")).to_have_count(3)
+    assert len(asked) == 1
+    shot.get_by_role("button", name="Inaczej").click()
     expect(shot.locator(".kt")).to_contain_text("Dalej nic nie idzie.")
-    assert len(asked) == 3 and "Write ONLY the line of the tool again" in asked[2]
+    assert len(asked) == 3 and "IN ANOTHER WAY" in asked[1] and "Write ONLY the line of the tool again" in asked[2]
 
 
 def test_one_paragraph_has_its_own_answer_right_below_it(apps, visit):
@@ -96,9 +108,9 @@ def test_a_typed_wish_picks_the_size_and_the_form(apps, visit):
     page.locator("#tkQ").fill("daj mi prosty przyklad")
     page.locator("#tkQ").press("Enter")
     shot = page.locator("#tkTurns .sx")
-    expect(shot.locator(".kt-io")).to_be_visible()
+    expect(shot.locator(".sx-say pre")).to_be_visible()
     expect(page.locator("#woStage")).to_be_hidden()
-    assert len(asked) == 1 and "They want AN EXAMPLE" in asked[0] and "SIMPLE words" in asked[0]
+    assert len(asked) == 1 and "They want AN EXAMPLE" in asked[0] and "simple words" in asked[0]
     page.locator("#tkQ").fill("a teraz wytłumacz dokładnie, od podstaw")
     page.locator("#tkQ").press("Enter")
     expect(page.locator("#woStage .dk-toc li").first).to_be_visible()  # now they want to sit down with it
@@ -141,8 +153,11 @@ def test_the_settings_say_which_tools_there_are_and_a_tool_can_be_left_out(apps,
     page.locator("#tkList .tk-row").filter(has_text="Dlaczego zwrot").first.click()
     asked = told(page)
     shot = explain(page)
-    expect(shot.locator("h3")).to_be_visible()
-    assert '- "path"' not in asked[0] and '- "chain"' in asked[0]
+    shot.get_by_role("button", name="Pokaż", exact=True).click()
+    expect(shot.locator("h3")).to_have_text("Numer 1042 zatrzymuje drugą prośbę.")
+    shot.get_by_role("button", name="Inaczej").click()
+    expect(shot.locator(".kt")).to_be_visible()
+    assert "IN ANOTHER WAY" in asked[1] and '- "cycle"' in asked[1] and '- "path"' not in asked[1]
 
 
 SELECT = """words => { const all = [...document.querySelectorAll('#tkTurns [data-ans] p')], p = all.find(e => e.textContent.includes(words)), r = document.createRange(); r.selectNodeContents(p); p.scrollIntoView({ block: 'center' });
@@ -185,26 +200,28 @@ def test_several_things_are_marked_and_explained_together(apps, visit):
     page = talk(apps, visit)
     asked = told(page)
     shot = explain(page)
-    expect(shot.locator(".kt-path")).to_be_visible()
+    steps = shot.locator(".sx-say ol li")
+    expect(shot.locator(".sx-pic figcaption")).to_be_visible()
     shot.get_by_role("button", name="Zaznacz").click()
-    shot.locator(".kt-path li").nth(0).click()
-    shot.locator(".kt-path li").nth(2).click()
+    steps.nth(0).click()
+    steps.nth(2).click()
     marks = shot.locator(".sx-marks")
     expect(marks.locator(".sx-tab")).to_have_count(4)  # the two things, and what can be done with them
     expect(marks).to_be_in_viewport()
     page.keyboard.press("Escape")  # leaves marking, and not the answer
     expect(marks).to_be_hidden()
     expect(shot.locator("h3")).to_be_visible()
-    shot.locator(".kt-path li").nth(0).click(modifiers=["Control"])  # the same without the button
+    steps.nth(0).click(modifiers=["Control"])  # the same without the button
     shot.locator("h3").click()
-    shot.locator(".sx-ask input").fill("dlaczego?")
-    shot.locator(".sx-ask input").press("Enter")
-    expect(shot.locator(".kt-chain")).to_be_visible()
+    shot.locator(".sx-ask textarea").fill("dlaczego?")
+    shot.locator(".sx-ask textarea").press("Enter")
+    expect(shot.locator(".sx-say")).to_contain_text("odpowiedź nie doszła")
     assert len(asked) == 2 and "dlaczego? (chodzi o: «sklep" in asked[1] and "» · «Bramka pamięta numer" in asked[1] and "they marked on their screen" in asked[1]
 
 
-def test_things_on_a_card_are_asked_about_without_leaving_it(apps, visit):
-    page = talk(apps, visit)
+@pytest.mark.parametrize("longer, stops", [("learn", 7), ("cards", 6)])
+def test_things_on_a_card_are_asked_about_without_leaving_it(apps, visit, longer, stops):
+    page = talk(apps, visit, cfg={"wide": longer})
     page.locator("#tkQ").fill("wytłumacz dokładnie, jak idzie zwrot")
     page.locator("#tkQ").press("Enter")
     toc = page.locator("#woStage .dk-toc li")
@@ -212,7 +229,7 @@ def test_things_on_a_card_are_asked_about_without_leaving_it(apps, visit):
     asked = told(page)
     page.locator("#woAsk").get_by_role("button", name="Zaznacz").click()
     toc.nth(0).click()
-    expect(page.locator("#woCount")).to_have_text("1 z 6")  # it marks, and does not turn the page
+    expect(page.locator("#woCount")).to_have_text(f"1 z {stops}")  # it marks, and does not turn the page
     page.locator(".wo-foot > .sx-marks").get_by_role("button", name="Wytłumacz razem").click()
     near = page.locator("#woNear .sx")
     expect(near.locator("h3")).to_be_visible()
@@ -222,6 +239,52 @@ def test_things_on_a_card_are_asked_about_without_leaving_it(apps, visit):
     expect(toc.first).to_be_visible()
 
 
+@pytest.mark.parametrize("how, drawn", [("auto", 1), ("text", 0), ("tools", 0)])
+def test_the_form_of_a_short_answer_can_be_chosen(apps, visit, how, drawn):
+    page = talk(apps, visit, cfg={"answer": how})
+    asked, sketches = told(page), told(page, sketches=True)
+    shot = explain(page)
+    expect(shot.locator("h3")).to_have_text("Bramka pamięta numer, więc drugi zwrot nie wychodzi.")
+    if how == "tools":
+        expect(shot.locator(".kt-path, .sx-tool").first).to_contain_text("Tu powtórka się zatrzymuje.")
+        shot.locator('.sx-tab[data-k="example"]').click()  # it has come with the first answer
+        expect(shot.locator(".kt-io")).to_contain_text("numer już znany")
+    else:
+        expect(shot.locator(".sx-say ol li")).to_have_count(3)
+    expect(shot.locator(".sx-pic svg")).to_have_count(drawn)
+    page.wait_for_timeout(300)
+    assert len(asked) == 1 and len(sketches) == drawn
+
+
+def test_pictures_that_come_by_themselves_can_be_switched_off(apps, visit):
+    page = talk(apps, visit)
+    page.locator("#setsB").click()
+    page.locator("#setsView").get_by_role("switch", name="Rysunki na temat").click()
+    page.go_back()
+    sketches = told(page, sketches=True)
+    shot = explain(page)
+    expect(shot.locator(".sx-say ol li")).to_have_count(3)
+    page.wait_for_timeout(300)
+    assert not sketches
+    shot.get_by_role("button", name="Pokaż", exact=True).click()  # whoever asks for a picture gets it all the same
+    expect(shot.locator(".sx-pic svg")).to_be_visible()
+    assert len(sketches) == 1
+
+
+def test_the_model_chooses_something_to_try_over_a_picture(apps, visit):
+    page = talk(apps, visit)
+    asked, sketches = told(page), told(page, sketches=True)
+    page.locator("#tkQ").fill("chcę to wypróbować na numerze 1042")
+    page.locator("#tkQ").press("Enter")
+    shot = page.locator("#tkTurns .sx").last
+    expect(shot.locator(".kt-io")).to_contain_text("numer już znany")
+    assert '- "io":' in asked[0] and asked[1].startswith("TOOL") and "refund dostaje 1042 dwa razy" in asked[1] and not sketches
+    page.wait_for_timeout(500)
+    page.reload()
+    page.locator("#tkTurns .sx-fold").click()  # it waits folded, with what it had
+    expect(page.locator("#tkTurns .sx .kt-io")).to_contain_text("numer już znany")
+
+
 def test_an_order_for_every_time_is_kept_and_can_be_taken_back(apps, visit):
     page = talk(apps, visit)
     asked = told(page)
@@ -229,14 +292,14 @@ def test_an_order_for_every_time_is_kept_and_can_be_taken_back(apps, visit):
     page.locator("#tkQ").press("Enter")
     expect(page.locator("#toast")).to_contain_text("od teraz tak tłumaczę")
     shot = page.locator("#tkTurns .sx")
-    expect(shot.locator(".kt-io")).to_be_visible()
-    shot.locator(".sx-ask input").fill("a po restarcie?")
-    shot.locator(".sx-ask input").press("Enter")
-    expect(shot.locator(".kt-path")).to_be_visible()
+    expect(shot.locator(".sx-say pre")).to_be_visible()
+    shot.locator(".sx-ask textarea").fill("a po restarcie?")
+    shot.locator(".sx-ask textarea").press("Enter")
+    expect(shot.locator("h3")).to_contain_text("Nowa odpowiedź: a po restarcie")  # not the picture of the first answer again
     assert "always want" in asked[1] and "od teraz zawsze dawaj przykłady w Pythonie." in asked[1]
     page.locator("#toast").get_by_role("button", name="Cofnij").click()
-    shot.locator(".sx-ask input").fill("a dwa serwery?")
-    shot.locator(".sx-ask input").press("Enter")
+    shot.locator(".sx-ask textarea").fill("a dwa serwery?")
+    shot.locator(".sx-ask textarea").press("Enter")
     page.wait_for_timeout(300)
     assert len(asked) == 3 and "always want" not in asked[2]
 
@@ -306,6 +369,18 @@ def the_map(apps, visit, wide=1440, high=900):
     return page
 
 
+def test_a_short_answer_knows_the_code_around_the_picked_place(apps, visit):
+    """Who calls it and what stands there, or that nobody does. From a signature alone the answers had to guess."""
+    page = the_map(apps, visit)
+    asked = told(page, "/api/shot")
+    for name, shown in (("PaymentGateway", "OrderService.refund, lines"), ("OrderService", "no code in it calls or uses OrderService")):
+        page.evaluate("n => Archlens.select([...Archlens.model.types].find(t => t.name === n).id)", name)
+        page.locator("#inspector").get_by_role("button", name="Wytłumacz", exact=True).first.click()
+        expect(page.locator("#say h3")).to_be_visible()
+        assert "have picked " + name in asked[-1] and shown in asked[-1]
+    assert "self.gateway.refund(" in asked[0]
+
+
 def test_a_picked_type_is_explained_beside_the_map(apps, visit):
     page = the_map(apps, visit)
     asked = told(page, "/api/shot")
@@ -333,11 +408,11 @@ def test_the_whole_change_is_one_click_and_a_question_is_answered_here(apps, vis
     page.locator("#askSend").click()
     say = page.locator("#say")
     expect(say).to_contain_text("Cała zmiana")
-    expect(say.locator(".kt-path li")).to_have_count(3)
+    expect(say.locator(".sx-say ol li")).to_have_count(3)
     assert "<looking_at> is the whole change" in asked[0] and "self.done.add" in asked[0]
-    say.locator("input").fill("dlaczego zwrot szedł dwa razy?")
-    say.locator("input").press("Enter")
-    expect(say.locator(".kt-chain")).to_be_visible()
+    say.locator("textarea").fill("dlaczego zwrot szedł dwa razy?")
+    say.locator("textarea").press("Enter")
+    expect(say.locator(".sx-say")).to_contain_text("odpowiedź nie doszła")
     assert "THE REASON" in asked[1] and page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
@@ -346,10 +421,10 @@ def test_marking_and_remembering_work_beside_the_map_too(apps, visit):
     asked = told(page, "/api/shot")
     page.locator("#askSend").click()
     say = page.locator("#say")
-    expect(say.locator(".kt-path")).to_be_visible()
+    expect(say.locator(".sx-pic figcaption")).to_be_visible()
     say.get_by_role("button", name="Zaznacz").click()
-    say.locator(".kt-path li").nth(0).click()
-    say.locator(".kt-path li").nth(1).click()
+    say.locator(".sx-say ol li").nth(0).click()
+    say.locator(".sx-say ol li").nth(1).click()
     say.locator(".sx-marks").get_by_role("button", name="Zapamiętaj").click()
     expect(say.locator(".kt-memo svg image").first).to_be_attached()  # the same engravings as in Lector
     expect(say.locator(".kt-memo .m")).to_have_count(3)
@@ -361,7 +436,7 @@ def test_who_wants_the_whole_matter_gets_a_drawing_on_the_map(apps, visit):
     drawn = []
     page.route("**/api/draw", lambda route: (drawn.append(route.request.post_data_json), route.fulfill(body='{"error": "stop"}\n')))
     page.locator("#askQ").fill("wytłumacz dokładnie, od podstaw, jak idzie zwrot")
-    page.locator("#askQ").press("Shift+Enter")
+    page.locator("#askQ").press("Control+Enter")
     expect(page.locator("#toast")).to_be_visible()
     page.locator("#askSend").click()
     page.locator("#say").get_by_role("button", name="Narysuj na mapie").click()

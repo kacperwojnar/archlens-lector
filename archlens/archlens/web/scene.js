@@ -322,8 +322,8 @@ function hint() {
   if (g && (q || g.readings.length)) {
     A.rows = g.readings; if (!g.enter && A.at === 0 && !A.moved) A.at = -1;
     const no = g.unknown.length ? `<p class="hn-no">${H.esc(tr('I did not find in this code: {0}.', g.unknown.map(quote).join(', ')))}</p>` : '';
-    html = g.readings.length ? `<h3>${H.esc(tr(g.enter ? 'I can show it like this' : 'Perhaps one of these'))}</h3>${no}<div class="hn-list">${g.readings.map((r, i) => row(r, i, i === A.at)).join('')}</div>` : no;
-    if (q && !g.enter) html += `<p class="hn-no">${H.esc(tr(H.server ? 'Enter answers it here, in short.' : 'Enter copies the question with its code for Lector.'))}</p>`;
+    html = g.readings.length ? `<h3>${H.esc(tr(g.enter && !Aim.read(q).long ? 'I can show it like this' : 'Perhaps one of these'))}</h3>${no}<div class="hn-list">${g.readings.map((r, i) => row(r, i, i === A.at)).join('')}</div>` : no;
+    if (q && (!g.enter || Aim.read(q).long)) html += `<p class="hn-no">${H.esc(tr(H.server ? 'Enter answers it here, in short.' : 'Enter copies the question with its code for Lector.'))}</p>`;
   } else if (!q && C.list.length) { A.rows = C.list.slice(0, 8); A.at = A.moved ? A.at : -1; html = `<h3>${H.esc(tr('What do you want to see?'))}</h3><div class="hn-list two">${A.rows.map((r, i) => row(r, i, false)).join('')}</div>`; }
   box.innerHTML = html; box.hidden = !html; input.setAttribute('aria-expanded', String(!!html)); input.setAttribute('aria-activedescendant', A.at >= 0 ? 'hn' + A.at : '');
 }
@@ -332,14 +332,14 @@ function choose(r, words) { if (!r) return; const all = (A.got && A.got.readings
 function shut() { A.on = false; A.moved = false; A.box.hidden = true; H.ask().blur(); }
 function askKey(ev) {
   // true: the key was for the list of readings
-  if (H.embed) return false; const rows = A.box.hidden ? [] : A.rows || [];
-  if ((ev.key === 'ArrowDown' || ev.key === 'ArrowUp') && rows.length) { ev.preventDefault(); A.moved = true; A.at = (A.at + (ev.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length; hint(); return true; }
-  if (ev.key === 'Enter' && !ev.shiftKey) {
+  if (H.embed) return false; const rows = A.box.hidden ? [] : A.rows || [], long = Aim.read(H.ask().value).long || H.ask().value.includes('\n'); // in a text of several lines the arrows belong to the text
+  if ((ev.key === 'ArrowDown' || ev.key === 'ArrowUp') && rows.length && !long) { ev.preventDefault(); A.moved = true; A.at = (A.at + (ev.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length; hint(); return true; }
+  if (ev.key === 'Enter' && !ev.shiftKey && !ev.ctrlKey && !ev.metaKey && !ev.isComposing) {
     const q = H.ask().value.trim();
     if (A.moved && rows[A.at]) { ev.preventDefault(); choose(rows[A.at]); return true; }
     if (!q) return false;
     ev.preventDefault(); clearTimeout(A.timer); // the answer to the last letters may still be on its way
-    (A.got && A.got.q === q.replace(/\s+/g, ' ') ? Promise.resolve() : understand()).then(() => { const g = A.got; if (g && g.enter && g.readings.length) choose(g.readings[0]); else { shut(); H.answer(); } });
+    (long || A.got && A.got.q === q.replace(/\s+/g, ' ') ? Promise.resolve() : understand()).then(() => { const g = A.got; if (g && g.enter && g.readings.length && !long) choose(g.readings[0]); else { shut(); H.answer(); } });
     return true;
   }
   return false;
