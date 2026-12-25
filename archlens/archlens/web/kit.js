@@ -66,7 +66,7 @@ const Kit = (() => {
   }
 
   /* the engravings a picture can be made of; both apps have the same printing press */
-  const engraved = f => { f = S(f, 24).toLowerCase(); if (typeof Press !== 'object') return f; return Press.FIG[f] ? f : Press.ICON[f] || ''; };
+  const engraved = f => { f = S(f, 60).toLowerCase(); if (typeof Press !== 'object') return f; return f && Press.has(f) ? f : Press.ICON[f] || ''; };
   const flat = s => String(s || '').replace(/`/g, '').replace(/ł/g, 'l').replace(/Ł/g, 'L').normalize('NFKD').replace(/[^\p{L}\p{N} ]+/gu, '').toUpperCase().trim();
   /* does the word really stand for these things, letter by letter? A word that does not is worse than none */
   const spells = (word, items) => { const say = flat(word), first = items.map(x => flat(x.n)[0] || '').join(''), words = say.split(/\s+/); return !!first && (say.replace(/\s/g, '') === first || words.length === items.length && words.map(x => x[0]).join('') === first); };

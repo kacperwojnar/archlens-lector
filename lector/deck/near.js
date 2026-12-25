@@ -16,7 +16,7 @@ function nrMore() {
   return nrForms;
 }
 /* an engraving stands beside a name only when it shows that thing; the first one at hand would only be in the way */
-const nrFig = (name, size) => { const a = Press.pick(name, null, 'a'), b = Press.pick(name, null, 'b'), c = Press.pick(name, null, 'c'); return a === b && b === c ? figEl(a, { size }) : null; };
+const nrFig = (name, size) => { const f = Press.fig(name, { strict: true }); return f ? figEl(f, { size }) : null; };
 
 /* the figures of a picture to remember, in the two inks of this conversation */
 const nrArt = (name, size, i) => figEl(name, { size, ...(kolaz() ? { color: tkInks()[i % 2] } : {}) });

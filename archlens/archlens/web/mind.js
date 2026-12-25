@@ -84,7 +84,7 @@ const Mind = (() => {
      that would fit, the best first; whoever was here earlier keeps theirs */
   function own(nodes, pick) {
     const used = {};
-    nodes.forEach(n => { if (n.ghost) return; const c = [...new Set([n.fig, ...(pick(n) || [])].filter(Boolean))], f = c.find(x => !used[x]) || c.sort((a, b) => used[a] - used[b])[0]; if (f) { n.fig = f; used[f] = (used[f] || 0) + 1; } });
+    nodes.forEach(n => { if (n.ghost) return; const c = [...new Set([n.fig, ...(pick(n) || []), ...(typeof Press === 'object' && Press.fits ? Press.fits(n.title || '') : [])].filter(Boolean))], f = c.find(x => !used[x]) || c.sort((a, b) => used[a] - used[b])[0]; if (f) { n.fig = f; used[f] = (used[f] || 0) + 1; } });
     return nodes;
   }
   /* threads between branches that nobody had to write: the same real thing named in two thoughts. Each thing is followed

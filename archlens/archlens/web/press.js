@@ -59,8 +59,8 @@ const Press = (() => {
   const circle = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, TAU); };
   const poly = (g, pts) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); };
   const line = (g, x1, y1, x2, y2) => { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
-  let PW = 0; // the thinnest line the current size can carry
-  const pen = (g, w, dash) => { g.lineWidth = Math.max(w, PW); g.setLineDash(dash || []); g.lineCap = dash ? 'round' : 'butt'; g.lineJoin = 'round'; };
+  let PW = 0, FAT = 1; // the thinnest line the current size can carry, and how much thicker a figure inside a figure is drawn
+  const pen = (g, w, dash) => { g.lineWidth = Math.max(w * FAT, PW); g.setLineDash(dash || []); g.lineCap = dash ? 'round' : 'butt'; g.lineJoin = 'round'; };
   const erase = (g, f) => { g.save(); g.globalCompositeOperation = 'destination-out'; f(g); g.restore(); };
   function star(g, x, y, r, n = 7, rot = .3) { g.beginPath(); for (let i = 0; i < n * 2; i++) { const a = rot + i * Math.PI / n, q = i % 2 ? r * .3 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fill(); }
   function letter(P, t, x, y, fs = 19, it = false) { const g = P.k; g.font = `${it ? 'italic 400' : '700'} ${fs}px "Libre Caslon Text",Georgia,serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x, y); }
@@ -72,6 +72,9 @@ const Press = (() => {
 
   /* every figure can move: t runs from 0 to 1 and closes the loop, 0 is the still print */
   const wv1 = (P, k = 0) => Math.sin(((P.t || 0) + k) * TAU);
+  let MAKE = null; // draws a picture written as a line, see prints.js
+  const drawn = f => (Object.hasOwn(FIG, f) ? FIG[f] : MAKE && MAKE(f)) || null, has = f => !!drawn(f);
+  let HAND = null; // the tools the figures are cut with, for prints.js
   const FIG = {
     /* rays through a lens: archlens, a definition, one thing turned into another */
     lens(P) {
@@ -528,7 +531,7 @@ const Press = (() => {
     const paint = (q, parts, grow = 0) => parts.forEach(p => { const [f, th] = limb(p); f(q); q.setLineDash([]); q.lineJoin = 'round'; if (th) { q.lineCap = 'round'; q.lineWidth = th + grow * 2; q.stroke(); } else { q.fill(); if (grow) { q.lineWidth = grow * 2; q.stroke(); } } });
     const tint = (P, ...l) => { P.g.save(); P.g.translate(-8, -7); paint(P.g, l); P.g.restore(); }, fill = (P, ...l) => paint(P.k, l), bare = (P, ...l) => erase(P.k, q => paint(q, l)), lit = (P, ...l) => { bare(P, ...l); paint(P.g, l); };
     const put = (P, p, dark = 0, ang = .8, w = 5.5, step = 8) => sheet(P, way(p), dark === 0 ? null : typeof dark === 'number' ? () => dark : dark, { step, ang }, w);
-    const lay = (q, w, l) => { q.lineWidth = Math.max(w, PW); q.setLineDash([]); q.lineCap = q.lineJoin = 'round'; l.forEach(p => { if (typeof p === 'function') p(q); else { q.beginPath(); p.forEach((v, i) => (i ? q.lineTo(...v) : q.moveTo(...v))); } q.stroke(); }); };
+    const lay = (q, w, l) => { q.lineWidth = Math.max(w * FAT, PW); q.setLineDash([]); q.lineCap = q.lineJoin = 'round'; l.forEach(p => { if (typeof p === 'function') p(q); else { q.beginPath(); p.forEach((v, i) => (i ? q.lineTo(...v) : q.moveTo(...v))); } q.stroke(); }); };
     const wire = (P, w, ...l) => lay(P.k, w, l), cuts = (P, w, ...l) => erase(P.k, q => lay(q, w, l)), dots = (P, w, gap, ...l) => { pen(P.k, w, [.1, gap]); l.forEach(p => { p(P.k); P.k.stroke(); }); P.k.setLineDash([]); };
     const join = (P, parts, dark, ang = .8, w = 5, step = 8) => {
       paint(P.k, parts, Math.max(w, PW)); bare(P, ...parts); if (!dark) return;
@@ -629,6 +632,9 @@ const Press = (() => {
       fire(P) { const w = wv1(P), v = wv1(P, .3); const f = blob([[200 + w * 8, 40], [246, 110], [282, 150 + v * 6], [300, 220], [272, 292], [200, 312], [128, 292], [100, 220], [122, 160 - v * 6], [150, 176], [166, 104]]); tint(P, f); wire(P, 7.5, f); const g = blob([[206 - w * 6, 140], [240, 196], [252, 240], [230, 290], [200, 302], [170, 290], [148, 244], [166, 210], [184, 220]]); bare(P, g); erase(P.g, q => { g(q); q.fill(); }); wire(P, 5.5, g); fill(P, blob([[202, 214 + w * 6], [222, 252], [214, 294], [200, 300], [186, 294], [180, 256]])); each(5, (i, k) => { const u = (T(P) + k) % 1; fill(P, oval(120 + i * 42 + Math.sin(u * 8) * 9, 140 - u * 120, 5 - u * 3)); }); for (const s of [-1, 1]) turn(P, 200, 326, s * .24, () => { put(P, bar(66, 308, 268, 38, 18), down(308, 38, .1, .9), 0, 7); put(P, oval(s > 0 ? 326 : 74, 327, 14, 19), 0, 0, 6); wire(P, 3.6, oval(s > 0 ? 326 : 74, 327, 6, 9)); }); ground(P, 374, 40, 360); },
       island(P) { const w = wv1(P) * 8; paint(P.g, [oval(286, 122, 60)]); const s = blob([[70, 306], [120, 270], [200, 256], [286, 272], [338, 306], [200, 322]]); put(P, s, (x, y) => clamp((x - 120) / 330, .05, .6), .3, 7); join(P, [[blob([[196, 280], [182, 220], [176, 160], [190 + w * .5, 104]], true), 17]], (x, y) => .5 + .45 * Math.sin(y / 5.4), 0, 5.5); [[-1.02, 118], [-.3, 112], [-2.2, 118], [-2.95, 118], [.36, 104], [2.72, 96]].forEach(([a, l], i) => { const x = 190 + w * .5, y = 100, e = [x + Math.cos(a) * l + w, y + Math.sin(a) * l * .62 + 34], m = [x + Math.cos(a) * l * .56 + w * .6, y + Math.sin(a) * l * .8 - 8], f = blob([[x, y], [m[0], m[1] - 13], e, [m[0] - 3, m[1] + 15]]); tint(P, f); put(P, f, i % 2 ? .7 : .25, a + V, 5.5, 7); }); fill(P, oval(182, 114, 11), oval(202, 118, 11)); each(3, i => { erase(P.k, q => { q.beginPath(); q.moveTo(14, 400); for (let x = 14; x <= 386; x += 6) q.lineTo(x, 316 + i * 20 + Math.sin(x / 19 - T(P) * TAU + i * 2) * 7); q.lineTo(386, 400); q.fill(); }); wave(P, 316 + i * 20, 6, 7, 14, 386); }); },
     });
+    /* a figure inside a figure: the same drawing, smaller, with its lines kept thick enough to be read */
+    const mini = (P, fig, x, y, size, rot = 0, seed = fig) => { const z = size / 400, pw = PW, fat = FAT; PW = pw / z; FAT = fat * Math.min(1.7, Math.pow(1 / z, .5)); for (const q of [P.g, P.k]) { q.save(); q.translate(x + size / 2, y + size / 2); q.rotate(rot); q.scale(z, z); q.translate(-200, -200); } try { (typeof fig === 'function' ? fig : drawn(fig))({ g: P.g, k: P.k, s: P.s * z, R: rng(seed), t: P.t }); } finally { P.g.restore(); P.k.restore(); PW = pw; FAT = fat; } };
+    HAND = { T, V, TAU, each, dip, blob, oval, bar, bow, paint, tint, fill, bare, lit, put, lay, wire, cuts, dots, join, turn, right, down, ground, puffs, cren, flame, drop, wave, mini, wv1, shadeX, ball, rr, clip, both, sheet, shape, star, letter, pen, line, circle, poly, erase, arrow, burin, clamp, mix, smooth, hash, rng };
   }
   /* what each of them is, and the words that call it */
   const PLACE = {
@@ -719,14 +725,13 @@ const Press = (() => {
   };
   for (const [n, [is, , idea, words]] of Object.entries(THING)) { PLACE[n] = is; ART[n] = [idea, new RegExp('\\b(' + words + ')', 'i')]; }
   const NAMES = Object.keys(ART);
-  /* which figure tells this slide: the model's own pick, then the kind of live pictures it uses, then its words */
+  /* which figure tells this slide when prints.js is not here: the model's own pick, then the kind of live pictures it uses, then its words */
   const BYKIND = { loop: 'orrery', fan: 'clock', queue: 'shoal', layers: 'strata', split: 'comb', race: 'comet', time: 'phases', gate: 'key', graph: 'arcade', morph: 'moth', map: 'contour', seq: 'pod', funnel: 'contour', pipe: 'arcade' };
   function pick(text, kinds, seed, not) {
     const t = String(text || ''), sc = {}; for (const n of NAMES) { const m = t.match(new RegExp(ART[n][1].source.replace(/^\\b/, B0), 'giu')); if (m) sc[n] = m.length * (THING[n] ? 1.4 : 1); } // a dam says more than a lens, whose words are everywhere
     (kinds || []).forEach(x => { const n = BYKIND[x]; if (n) sc[n] = (sc[n] || 0) + 1.6; });
     (not || []).forEach(n => { if (sc[n]) sc[n] *= .2; });
-    const best = Object.entries(sc).sort((a, b) => b[1] - a[1])[0]; if (best && best[1] >= 1) return best[0];
-    const free = NAMES.filter(n => !(not || []).includes(n)); return free[hash(seed || t) % free.length];
+    const best = Object.entries(sc).sort((a, b) => b[1] - a[1])[0]; return best && best[1] >= 1 ? best[0] : 'page'; // prints.js puts a better one in its place: never a figure by chance
   }
 
   /* one figure printed into a canvas: x, y, size in the canvas's css pixels */
@@ -736,7 +741,7 @@ const Press = (() => {
       const G = canvas(W, H), K = canvas(W, H), g = G.getContext('2d'), k = K.getContext('2d'), z = (it.size || 400) / 400 * s;
       for (const q of [g, k]) { q.setTransform(z, 0, 0, z, it.x * s, it.y * s); if (it.rot) { q.translate(200, 200); q.rotate(it.rot); q.translate(-200, -200); } q.fillStyle = q.strokeStyle = '#000'; }
       PW = .95 * s / z;
-      if (it.draw) it.draw({ g, k, s: z, R: rng(it.seed || 1) }); else FIG[it.fig]({ g, k, s: z, R: rng(it.seed || it.fig) });
+      if (it.draw) it.draw({ g, k, s: z, R: rng(it.seed || 1) }); else drawn(it.fig)({ g, k, s: z, R: rng(it.seed || it.fig) });
       const gs = o.grain || s; out.drawImage(ink(G, it.color || C.green, { scale: gs, holes: it.holes }), 0, 0); out.drawImage(ink(K, it.ink || C.ink, { scale: gs, rough: .3, holes: .008, tone: 6 }), 0, 0);
     }
     return cv;
@@ -757,7 +762,7 @@ const Press = (() => {
   const STAMP = new Map();
   function stamp(fig, px, color, frames = 1, lc = C.ink) { const size = Math.max(36, Math.ceil(px / 16) * 16), key = fig + '|' + size + '|' + (color || '') + '|' + frames + '|' + lc; if (STAMP.has(key)) return STAMP.get(key);
     const dpr = size > 260 ? 1.5 : 2, W = Math.round(size * 1.12 * dpr), G = canvas(W * frames, W), K = canvas(W * frames, W), z = size / 400 * dpr, off = size * .06 * dpr; PW = 1.05 * dpr / z;
-    for (let i = 0; i < frames; i++) { const g0 = frames > 1 ? canvas(W, W) : G, k0 = frames > 1 ? canvas(W, W) : K, g = g0.getContext('2d'), k = k0.getContext('2d'); for (const q of [g, k]) { q.setTransform(z, 0, 0, z, off, off); q.fillStyle = q.strokeStyle = '#000'; } FIG[fig]({ g, k, s: z, R: rng(fig), t: i / frames }); if (frames > 1) { G.getContext('2d').drawImage(g0, i * W, 0); K.getContext('2d').drawImage(k0, i * W, 0); } }
+    for (let i = 0; i < frames; i++) { const g0 = frames > 1 ? canvas(W, W) : G, k0 = frames > 1 ? canvas(W, W) : K, g = g0.getContext('2d'), k = k0.getContext('2d'); for (const q of [g, k]) { q.setTransform(z, 0, 0, z, off, off); q.fillStyle = q.strokeStyle = '#000'; } drawn(fig)({ g, k, s: z, R: rng(fig), t: i / frames }); if (frames > 1) { G.getContext('2d').drawImage(g0, i * W, 0); K.getContext('2d').drawImage(k0, i * W, 0); } }
     const o = { flat: ink(G, color || C.green, { scale: 1.5, holes: size < 70 ? .03 : .05 }).toDataURL(), line: ink(K, lc, { scale: 1.5, rough: .25, holes: .006, tone: 6 }).toDataURL(), n: frames }; if (STAMP.size > 420) STAMP.delete(STAMP.keys().next().value); STAMP.set(key, o); return o; }
   const n1 = v => (+v).toFixed(1);
   /* svg text for a figure centred on x, y; the flat part carries class pl, the line part class kl.
@@ -791,7 +796,8 @@ const Press = (() => {
   const B0 = '(?<![\\p{L}\\p{N}])', B1 = '(?![\\p{L}\\p{N}])';
   const uni = re => new RegExp(re.source.replace(/^\\b/, B0).replace(/\\b$/, B1).replace(/\\w\*/g, '\\p{L}*'), 'iu');
   WORD.forEach(w => { w[0] = uni(w[0]); });
-  const named = t => { const q = plain(t), h = WORD.find(w => w[0].test(q)); return h ? h[1] : ''; };
+  let NAMER = null; // prints.js knows more words
+  const byWord = t => { const q = plain(t), h = WORD.find(w => w[0].test(q)); return h ? h[1] : ''; }, named = t => (NAMER ? NAMER(t, byWord) : byWord(t));
 
   const NSV = 'http://www.w3.org/2000/svg';
   const mk = (tag, a, p) => { const e = document.createElementNS(NSV, tag); for (const k in a) if (a[k] != null) e.setAttribute(k, a[k]); if (p) p.append(e); return e; };
@@ -882,5 +888,5 @@ const Press = (() => {
 [data-s].past .pl,[data-s].past .pb,[data-s].fut .pl,[data-s].fut .pb{opacity:0}[data-s].fut .pk{opacity:.12}[data-s].fut .kl,[data-s].fut .hs{opacity:.28}[data-s].fut .tx{opacity:.4}[data-s].fut .inv{fill:${C.ink}}[data-s].past .hs{opacity:.55}
 @keyframes inkin{0%{opacity:0;translate:-9px -7px}55%{opacity:1;translate:2px 1px}100%{opacity:1;translate:0 0}}@media (prefers-reduced-motion:reduce){[data-s].on .pl{animation:none}.pl,.pb,.pk,.kl,.hs,.ps,.tx{transition:none}}`;
 
-  return { C, INK, SETS, FIG, ART, ICON, NAMES, PLACE, defs, tile, stamp, figure, cut, box, round, named, diagram, ground, css, n1, pick, print, ink, canvas, rng, hash, sky, noise, cutPts, star };
+  return { C, INK, SETS, FIG, ART, ICON, NAMES, PLACE, defs, tile, stamp, figure, cut, box, round, named, diagram, ground, css, n1, pick, print, ink, canvas, rng, hash, sky, noise, cutPts, star, hand: HAND, has, compose: f => { MAKE = f; }, names: f => { NAMER = f; }, BYKIND, byWord };
 })();

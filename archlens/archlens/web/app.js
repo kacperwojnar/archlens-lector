@@ -304,7 +304,7 @@ const ownDefs = (html, prefix) => html.replace(/(id='|id="|url\(#)px(?=\w)/g, `$
 function inkPattern(id, color) { return `<pattern id="${id}" patternUnits="userSpaceOnUse" width="170" height="170"><image href="${Press.tile(color, { holes: .022 })}" width="170" height="170"/></pattern>`; }
 function cardFigure(t) {
   const name = simple(t.name).replace(/([a-z])([A-Z])/g, '$1 $2');
-  return Press.named(name) || (typeStatus(t) ? Press.pick(name + ' ' + (t.stereo || []).join(' '), null, Press.hash(t.id)) : null);
+  return Press.byWord(name) && Press.named(name) || (typeStatus(t) ? Press.pick(name + ' ' + (t.stereo || []).join(' '), null, Press.hash(t.id)) : null);
 }
 let movingFigures = 0;
 function cardPicture(fig, st) {
@@ -317,7 +317,8 @@ function printSheets() {
   const svg = document.createElementNS(SVGNS, 'svg');
   svg.classList.add('sheets', 'px');
   svg.setAttribute('width', S.bounds.w + 400); svg.setAttribute('height', S.bounds.h + 400);
-  const used = new Map(), out = [], stand = [], figs = new Set();
+  const used = new Map(), out = [], stand = [], mods = [...S.boxes].filter(([, b]) => b.kind === 'module').map(([id]) => S.ix.modules.get(id));
+  const pics = Press.parts(mods.map(m => m.name), mods.map(m => (m.path || '') + ' ' + m.kind)), figs = new Map(mods.map((m, i) => [m.id, pics[i]]));
   let n = 0;
   for (const [id, b] of S.boxes) {
     if (b.kind !== 'module') continue;
@@ -328,10 +329,7 @@ function printSheets() {
     out.push(`<path d="${d}" fill="${Press.C.sheet}"/><path d="${d}" fill="url(#${pid})" transform="translate(-9 -7)"/>`);
     if (changed) out.push(`<path d="M${b.x + b.w} ${b.y + 12}l11 3V${b.y + b.h + 11}H${b.x + 12}l-4 -11H${b.x + b.w}Z" fill="url(#pxh)"/>`);
     out.push(`<path d="${d}" fill="none" stroke="${Press.C.ink}" stroke-width="${changed ? 3 : 1.6}"/>`);
-    const words = mod.name.replace(/[._-]/g, ' ') + ' ' + (mod.path || '');
-    let fig = Press.named(words) || Press.pick(words + ' ' + mod.kind, null, seed);
-    for (let i = 0; figs.has(fig) && i < Press.NAMES.length; i++) fig = Press.NAMES[(seed + i * 7) % Press.NAMES.length];
-    figs.add(fig);
+    const fig = figs.get(id);
     const size = b.collapsed ? 120 : clamp(Math.sqrt(b.w * b.h) * .13, 176, 760), ink = Press.INK[['yellow', 'red', 'lilac', 'green', 'sky', 'rose', 'orange'].filter(k => Press.INK[k] !== color)[seed % 6]];
     stand.push(`<g class="mfig">${Press.figure(fig, b.x + b.w - size * .56, b.y + (b.collapsed ? 34 : 14 - (size - 176) * .42), size, { color: ink, res: 1.3, frames: stillLook() || n++ > 9 ? 1 : 8, dur: 2.6 + seed % 3 * .4 })}</g>`);
   }

@@ -193,14 +193,12 @@ function draw() {
   }
   const sheets = svg('svg', { class: 'edges sheets px' }); let sheet = '', stand = '';
   if (print) {
-    const inks = new Map(), figs = new Set();
+    const inks = new Map(), figs = new Set(), pics = P.parts(L.units.map(u => u.name), L.units.map(u => u.sub + ' ' + u.heart.join(' ')));
     for (const u of L.units) {
       const b = L.box.get(u.id), color = H.sheetInk(u.modules[0], u.home ? L.units.indexOf(u) : 0), seed = P.hash(u.id), pid = 'sys' + color.slice(1), d = P.cut(P.box(b.x, b.y, b.w, b.h), seed, 1.6, 16), hot = u.changed.length;
       inks.set(pid, color);
       sheet += `<g data-u="${H.esc(u.id)}"><path d="${d}" fill="${P.C.sheet}"/><path d="${d}" fill="url(#${pid})" transform="translate(-7 -6)"/>${hot ? `<path d="M${b.x + b.w} ${b.y + 12}l11 3V${b.y + b.h + 11}H${b.x + 12}l-4 -11H${b.x + b.w}Z" fill="url(#sysxh)"/>` : ''}<path d="${d}" fill="none" stroke="${P.C.ink}" stroke-width="${hot ? 3 : 1.6}"/></g>`;
-      const words = (u.name + ' ' + u.sub).replace(/[._/-]/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2'); let fig = P.named(words) || P.pick(words + ' ' + u.heart.join(' '), null, seed);
-      for (let i = 0; figs.has(fig) && i < P.NAMES.length; i++) fig = P.NAMES[(seed + i * 7) % P.NAMES.length];
-      figs.add(fig); u.figure = fig;
+      const fig = u.figure = pics[L.units.indexOf(u)]; figs.add(fig);
       stand += `<g class="mfig" data-u="${H.esc(u.id)}">${P.figure(fig, b.x + b.w - 64, b.y + 50, 134, { color: P.INK[['yellow', 'red', 'lilac', 'green', 'sky', 'rose', 'orange'].filter(k => P.INK[k] !== color)[seed % 6]], res: 1.5, frames: still || figs.size > 10 ? 1 : 8, dur: 2.6 + seed % 3 * .4 })}</g>`;
     }
     sheets.innerHTML = P.defs(1, P.INK.orange, P.INK.yellow).replace(/(id='|id="|url\(#)px(?=\w)/g, '$1sysx') + `<defs>${[...inks].map(([id, c]) => H.inkPattern(id, c)).join('')}</defs>` + sheet + stand;
