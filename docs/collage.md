@@ -61,7 +61,7 @@ Up to five boxes with a known name get a figure when there is at least 74 px of 
 
 ## Moving pictures
 
-A sentence gives a mechanism (a queue, a gate, a scene with steps). `Plates` in `lector/index.html` picks one of 54
+A sentence gives a mechanism (a queue, a gate, a scene with steps). `Plates` in `lector/index.html` picks one of 56
 stagings for the 20 forms, then a ground, tickets, a rhythm, a route, a frame and a pair of inks. The choice follows from
 the content, so the same sentence always prints the same picture; **Print it another way** changes the seed.
 

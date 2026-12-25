@@ -17,8 +17,8 @@ and a narrator who reads everything aloud. While each sentence is spoken, the pa
 it is about light up, the exact words are highlighted, the code line being read is marked, and a small live
 picture changes with the sentence. Slides advance on their own.
 
-It is tuned for .NET engineers (C#, ASP.NET Core, EF Core, DI, Azure) who are learning AI and machine learning and
-want to understand code and applications quickly.
+Examples follow the topic. A lesson about Python stays in Python, and one about law, health or cooking says nothing about code. Only when a topic is about software or AI and
+names no language do the examples come from .NET (C#, ASP.NET Core, EF Core, DI, Azure).
 
 Lessons are printed in **Collage**, the look Lector shares with archlens: cream paper, black engraving and flat grainy
 inks, a new pair on every slide. See [The look](#the-look).
@@ -26,6 +26,9 @@ inks, a new pair on every slide. See [The look](#the-look).
 ![A slide: the title and bullets on the left with a live picture, the printed diagram on the right, the narration under it](../docs/images/lector-slide.jpg)
 
 ## Contents
+
+Beside this page: [settings, files and variables](../docs/configuration.md) · [tools, formats and addresses](../docs/api.md#http-lector) · [what it reads and sends](../docs/security.md) ·
+[when something does not work](../docs/troubleshooting.md) · [how it is built](../docs/architecture.md)
 
 - [Running it](#running-it)
 - [Finding your way](#finding-your-way)
@@ -94,7 +97,7 @@ says whose plan pays:
 
 Connecting opens the program's own page in the browser and waits until the program says that you are signed in; pressing it again opens the page once more. If it fails, the page shows what the program said. You can also run `agent login` or `claude auth login` in a terminal: Lector notices it when you come back to the page.
 
-The server answers `GET api/config`, streaming `POST api/generate`, `GET api/usage?provider=claude|cursor`, `POST api/login`, `GET` and `POST api/settings` (what is shared with archlens), `GET api/chats`, `GET api/chats/<source>/<id>`, `GET api/days`, `GET api/day?on=<date>`, `GET api/day/text?on=<date>` and `POST api/day` ([the days](#days-what-you-worked-on-and-a-map-of-the-day)), `GET api/trees`, `GET api/tree?id=` and `POST api/tree`, everything that was explained ([the trees](#trees-patterns-and-notes)), `GET api/changed?source=&id=&turn=`, the code that a message changed, `GET api/around`, what the names in it are in the project, `GET api/every`, all things of a kind in the project, and `GET api/live?source=&id=`, a stream of server-sent events with the list of conversations and the open one as it grows. `api/map` and `/map/…` serve the [archlens map](#the-code-on-the-map) of a conversation's repository, and `api/packs…` what archlens sends. Usage for each source is kept separately in `~/.lector/usage.json`. Without Claude and without the local server, only the built-in sample lesson plays.
+The addresses of the server, for anyone who wants to build on it, are in [Interfaces](../docs/api.md#http-lector). Usage for each source is kept separately in `~/.lector/usage.json`. Without Claude and without the local server, only the built-in sample lesson plays.
 
 The server listens on this computer only, and answers only when it is opened as `127.0.0.1`, `localhost` or `[::1]`, on any port. A request for another name gets 403, so that a web page which points its own name at your computer (DNS rebinding) cannot read your conversations and code. A port forwarded to `localhost`, as `ssh -L` does, needs nothing more. If you open Lector under another name, through a tunnel or a proxy, list that name in `LECTOR_HOSTS` before the server starts, several separated by commas, without `http://`; the port does not matter:
 
@@ -126,12 +129,12 @@ is a drawer, and the explanation takes the whole screen.
 
 ## Conversations with agents, live
 
-This part needs the local server, because it reads the files that Claude Code, Cursor and claude.ai keep on your computer, and
+This part needs the local server, because it reads the files that Claude Code, Cursor, Grok and claude.ai keep on your computer, and
 takes in what the [add-on for your browser](#all-conversations-from-claude) brings from Claude's servers. It only reads. Lector never types into your agent's session.
 
 **The conversation**
 - The list on the left has all your conversations: Claude Code (CLI and desktop, Cowork), Cursor (editor, the older chat panel,
-  agent, CLI and cloud), claude.ai and Claude Code in the cloud, archived ones too. The list says how many there are from each, and it scrolls to the
+  agent, CLI and cloud), Grok (shown under Cursor), claude.ai and Claude Code in the cloud, archived ones too. The list says how many there are from each, and it scrolls to the
   last one. You can filter it by source, project and time.
 - **Search** (`/`) looks at the titles at once, and then at every word said in every conversation, yours and the agent's. It shows the
   sentence it found, and a click opens the conversation at that place. Accents do not matter, and a part of a word is enough: *zamowien* finds
@@ -467,7 +470,7 @@ Most of them can stay as they are: how you ask already decides the size and the 
 Quick questions inside a lesson go to Haiku 5.5.
 
 Other models can be set before the server starts with `LECTOR_CLAUDE_QUICK`, `LECTOR_CLAUDE_STANDARD` and `LECTOR_CLAUDE_BEST`; for
-drawings on the map, with `ARCHLENS_CLAUDE_MODEL` and `ARCHLENS_CLAUDE_BEST`.
+drawings on the map, with `ARCHLENS_CLAUDE_MODEL` and `ARCHLENS_CLAUDE_BEST`. The [list of all variables](../docs/configuration.md#environment-variables) has the rest.
 
 ## Lessons
 
@@ -556,7 +559,7 @@ Every picture is drawn by Lector itself from that data; the model never writes a
 SVG SMIL and stop for `prefers-reduced-motion`, which shows the end state instead. *Settings → Gallery
 of drawings* plays every ready scene, with a button for a lesson on each.
 
-That data then goes through a small printing press. It picks one of 54 stagings for the 20 forms (a queue can be a
+That data then goes through a small printing press. It picks one of 56 stagings for the 20 forms (a queue can be a
 belt, stairs or a waiting line), then a ground, tickets, a rhythm, a route, a frame and a pair of inks: more than
 250,000 ways to print each scene. The choice follows from the content, so a slide always looks the same when you come
 back to it, and **Print it another way** makes a new one.
@@ -757,7 +760,7 @@ Inside Claude, **Claude** uses your Claude plan's limits like ordinary messages:
 | --- | --- |
 | lessons (`trees/<id>` and `trees/<id>/nodes/<node>`), projects (`projects/<id>`), inbox (`inbox/<id>`) | the artifact's database, readable and writable only by you |
 | project code | this browser's IndexedDB; never stored in the database |
-| conversations with agents | read from the files of Claude Code, the Claude app and Cursor on your computer, never copied or changed |
+| conversations with agents | read from the files of Claude Code, the Claude app, Cursor and Grok on your computer, never changed. Their words are kept a second time for the search, in `~/.lector/search.db` |
 | the words for the search | `~/.lector/search.db` on your computer, made from those files. Deleting it only makes the next search slower |
 | maps of the days | `~/.lector/days` on your computer, one file for each day. Deleting a file forgets that map |
 | conversations from claude.ai | `~/.lector/claude-chats.db` on your computer, once their text came from the browser, its add-on or Claude's export. A chat that you delete in Claude stays there; delete the file to forget them all |
