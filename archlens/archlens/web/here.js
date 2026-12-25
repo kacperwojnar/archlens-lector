@@ -48,27 +48,33 @@ function project() {
 }
 
 /* ---------- what the model has to know ---------- */
-function material(x, req) {
+/* the project as it speaks about itself. Whoever asks "how does it work" asks about more than the map can hold; short: only as the background of another question */
+async function whole(q, short) {
+  try { const r = await fetch('api/brief?' + new URLSearchParams({ q: String(q || '').slice(0, 2000), ...(short ? { short: 1 } : {}) })); return r.ok ? (await r.json()).text || '' : ''; } catch (_) { return ''; }
+}
+async function material(x, req) {
   const q = req.q || req.of || x.d.q, ix = H.ix(); let items = x.items, said = q ? spoken(q) : new Map(), about;
-  if (x.kind === 'none') { items = said; about = 'They look at a map of this project. Nothing is picked and nothing has changed.'; }
+  if (x.kind === 'none') { items = said; about = 'They look at a map of this project and have picked nothing on it, so the question is about the project.'; }
   else if (x.kind === 'change') about = 'They look at a map of the code with a change on it. <looking_at> is the whole change. Say what it does for the application and what they should know about it, not which files it touches.';
   else { about = `They look at a map of the code and have picked ${x.name} on it. <looking_at> is that place: its code, what it is connected with, and what the current change did to it. Say what it is for in this application, or what they ask about it. Do not retell the code line by line.`; if (said.size && items.size < 8) items = new Map([...items, ...said]); }
   items = new Map([...items].filter(([, p]) => (p.kind === 'm' ? ix.members.has(p.id) : p.kind === 'e' ? ix.types.has(p.s) && ix.types.has(p.t) : ix.types.has(p.id))));
   const here = items.size ? H.pack(items, ROOM) : project();
   const task = x.kind === 'change' || x.kind === 'none' ? '' : 'They asked nothing in words: they picked a place in the code and pressed "explain". The first line says what it is for in this application, in everyday words. Below it: when it comes into play, what it then does step by step with real values, and which of its neighbours it needs or serves. A mistake that you see in it stands last, in one or two sentences under a line of its own in **bold**, and never in the first line.\n';
-  return { here, task, room: ROOM + 500, large: x.kind === 'change' && items.size > 4, about: about + ' There is no conversation with an agent here; the code is what counts. Write the names of types and functions in `backticks`, exactly as in the code: they lead to the map.' };
+  const none = x.kind === 'none', code = none ? 'The code, the project and its map are what counts.' : 'The code is what counts.', task0 = none && !q ? 'They asked nothing in words: they want to know what this project is and how it works.\n' : task;
+  if (q && x.kind === 'change') about += ' But they typed a question, and it may be about the project itself and not about the change: then answer it from <project> alone. The change and what it touches are then not worth a word and are no example either: the example is an ordinary use of the program.';
+  return { here, look: true, task: task0, project: none || q ? await whole(q, !none && (x.kind !== 'change' || said.size > 0)) : '', room: ROOM + 500, large: x.kind === 'change' && items.size > 4, about: about + ' There is no conversation with an agent here. ' + code + ' Write the names of types and functions in `backticks`, exactly as in the code: they lead to the map.' };
 }
 
 /* the words of the browser for a server that is gone say nothing to a person */
 const run = (prompt, o) => answer(prompt, o).catch(e => { throw e && e.name === 'AbortError' ? e : new Error(H.said(String(e && e.message || ''))); });
 async function answer(prompt, o) {
   if (o.asked && !o.web) { prompt += Real.lookup({ asked: o.asked, lang: H.lang() }); o = { ...o, web: true }; }
-  const r = await fetch('api/shot', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt, provider: H.provider(), tier: o.kind === 'draw' ? 'standard' : H.tier(o.long), ...(o.web ? { web: true } : {}) }), signal: o.signal });
+  const r = await fetch('api/shot', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt, provider: H.provider(), tier: o.kind === 'draw' ? 'standard' : H.tier(o.long), ...(o.web ? { web: true } : {}), ...(o.look ? { look: true } : {}) }), signal: o.signal });
   if (!r.ok || !r.body) { let why = r.statusText; try { why = (await r.json()).error || why; } catch (_) { /* the status says it */ } throw new Error(why); }
   const reader = r.body.getReader(), dec = new TextDecoder(); let rest = '', text = '';
   for (;;) {
     const { value, done } = await reader.read(); rest += done ? dec.decode() : dec.decode(value, { stream: true }); const lines = rest.split('\n'); rest = lines.pop();
-    for (const l of done && rest ? [...lines, rest] : lines) { if (!l.trim()) continue; const e = JSON.parse(l); if (e.error) throw new Error(e.error); if (e.look != null) { text = ''; if (o.onLook) o.onLook(e.look); } if (e.text) text += e.text; }
+    for (const l of done && rest ? [...lines, rest] : lines) { if (!l.trim()) continue; const e = JSON.parse(l); if (e.error) throw new Error(e.error); if (e.look != null) { text = ''; if (o.onLook) o.onLook(e.look); } if (e.see != null) { text = ''; if (o.onSee) o.onSee(e.see); } if (e.read && o.onRead) o.onRead(e.read); if (e.text) text += e.text; }
     if (o.onText && text) o.onText(text); if (done) return text;
   }
 }
@@ -100,5 +106,5 @@ function ask(q = '', want = '') {
 /* somebody picked another place by themselves: the answer steps aside. When they came there through the answer, it stays */
 function moved() { if (on && !lead && keyOf(H.subject()) !== on.key) hide(); }
 function drop() { hide(); made.forEach(x => x.api.drop()); made.clear(); }
-return { mount, ask, hide, moved, drop, place, spoken, get open() { return !!on; }, get lead() { return lead; }, shut() { if (on) on.api.shut(); } };
+return { mount, ask, hide, moved, drop, place, spoken, whole, project, get open() { return !!on; }, get lead() { return lead; }, shut() { if (on) on.api.shut(); } };
 })();

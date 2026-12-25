@@ -12,7 +12,7 @@ import cursor_state
 from test_every_chat import by_id, computer, cursor_db  # noqa: F401  the invented computer
 
 CHAT = "11111111-2222-4333-8444-555555555555"
-WHERE = "C:\\Users\\ola\\Projects\\shop-map"
+WHERE = "C:\\Users\\me\\Projects\\shop-map"
 
 
 def number(value):

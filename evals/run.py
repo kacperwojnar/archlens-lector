@@ -31,7 +31,7 @@ import conftest  # noqa: E402  the invented computer
 import talks  # noqa: E402
 
 OUT = HERE / "out"
-KEEP = json.dumps({"lang": "pl", "sound": False})
+KEEP = json.dumps({"lang": "pl", "sound": False, "before": False})  # no choice before a lesson: nobody is there to choose
 
 
 class Real(conftest.Apps):
@@ -181,6 +181,14 @@ def mapped(url, case):
             page.wait_for_function("document.body.classList.contains('boarded') && !document.querySelector('.board.draft, #board.draft')", timeout=95000)
             page.wait_for_timeout(2500)
             text = page.locator("#board, .board").first.inner_text()
+            for _ in range(8):  # the drawing is told step by step, and all of it is the answer
+                on = page.locator("#board .bs-next, .board .bs-next").first
+                if not on.count() or not on.is_enabled():
+                    break
+                on.click()
+                page.wait_for_timeout(700)
+                step = page.locator("#board .bs, .board .bs").first
+                text += "\n\n----\n\n" + (step if step.count() else page.locator("#board, .board").first).inner_text()
         else:
             (page.locator("#inspector").get_by_role("button", name="Wytłumacz", exact=True).first if case.get("pick") else page.locator("#askSend")).click()
             p.settle(before)

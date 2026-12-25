@@ -232,6 +232,7 @@ There is nothing to set before a question. The words decide the size, the form a
 | "in depth", "from scratch" | a deck of cards |
 | "what does each consumer do" | the list, [one by one](#how-to-explain) |
 | "I want to remember this", "picture this on one slide" | [one picture for the memory](#remember-a-passage-as-one-picture) |
+| "what tools are there for this", "facts only" | [concrete things by name](#specifics-instead-of-explanations) |
 | "from now on always give examples in Python" | that answer, and every later one the same way. A line at the bottom says so and takes it back |
 
 The answer says in grey what was understood. When that is wrong, one more sentence puts it right. When you take the same button after three of the last four
@@ -244,6 +245,29 @@ model writes. *Settings → Tools* shows them all, and there you switch off the 
 
 Lector reads the conversation around it (the goal, earlier decisions, the agent's steps, the last replies), the **code that this message changed**, and
 what the names in it are in the project: where they are defined and who uses them.
+
+#### Asking on: it looks into the code
+
+A typed question, and a button that asks for a reason or for facts, does not go only by what stands on the screen. The model can search the project, read its files, and search the
+whole conversation, also its beginning. While it does, the page says what it looks at; under the answer stand the files that it read. It can change nothing, it sees nothing outside the
+project, and files with passwords or keys, and what git ignores, stay closed to it. When something is not in the code, the answer says so and says where it looked. The first short answer after
+**Explain this** comes without these looks, so it stands there at once. With Cursor as the source the model asks for each look in turn, which takes a little longer.
+
+#### A question about the whole project
+
+"How does this project work?" needs no conversation and nothing picked. In **New** choose the project and type the question; in an open conversation simply ask. A conversation that
+has only its title offers its project and a few ready questions. The answer stands on what the project says of itself, what it is started with and built on, how its parts call each other, and on its code.
+A pasted conversation can be joined with its project in the same place.
+
+#### Specifics instead of explanations
+
+**Specifics** is for when you know the basics and want to know what there really is: tools by name, commands, limits, prices, versions. No comparisons and no invented scenes. What the model does not
+know it looks up on the web, and the sources stand below. A remark such as "I meant agents that work at night" changes the answer in its place.
+
+#### When something is not right
+
+**Correct this** under an answer, on a card, on a lesson or on slides takes a remark in your own words. The explanation is written anew in the same place and no new branch grows. The earlier
+version is kept, one key away.
 
 #### Several things together
 
@@ -422,7 +446,7 @@ Most of them can stay as they are: how you ask already decides the size and the 
 
 | section | what you choose |
 | --- | --- |
-| **Explanations** | [how to explain](#how-to-explain); which of the 46 tools may be used; how [the picture to remember](#remember-a-passage-as-one-picture) hangs together; **Always keep in mind**, your own wishes in your own words ("Examples in Python. Do not explain what Git is."), shared with archlens; the point without asking |
+| **Explanations** | [how to explain](#how-to-explain); which of the 46 tools may be used; how [the picture to remember](#remember-a-passage-as-one-picture) hangs together; **Always keep in mind**, your own wishes in your own words ("Examples in Python. Do not explain what Git is."), shared with archlens; the point without asking; **Searching the web**; **Delete all explanations** |
 | **Imagination** | one place per conversation, per project, or always a new one; worlds you know (theatre, railway, your own…), which Lector then prefers; how many real names you see beside the scene. A preview shows the result. |
 | **Narrator** | voice, speed, captions in lessons and their size, whether scenes change by themselves |
 | **Conversations** | follow me, a notification when the agent waits for your decision, where conversations come from, [check questions](#check-questions-optional) in lessons |
@@ -447,7 +471,7 @@ drawings on the map, with `ARCHLENS_CLAUDE_MODEL` and `ARCHLENS_CLAUDE_BEST`.
 
 Type a topic in **New** and press **Make it a lesson**. (**Explain** gives you one page instead.) You get about 8 slides, in the language of the page.
 
-The first slide appears after about 10 to 20 seconds and the rest stream in while you watch. Until then the page says what
+The first slide appears after about a minute, sooner for a short topic, and the rest stream in while you watch. Until then the page says what
 is going on, with a running clock: Claude is starting, thinking, busy and trying again, or writing. A question sent from
 archlens gets a short answer in two sentences within a few seconds, and the lesson follows. A program that says nothing at
 all for two minutes is stopped, and the page says so (`LECTOR_SILENCE` changes the seconds). While anything is being
@@ -482,7 +506,7 @@ and the phone layout.
 
 - **Diagrams are printed.** A slide uses two inks out of twelve, with a third one as a large shape behind the drawing.
   The next slide gets another pair.
-- **Figures name things.** 155 engravings (an eye for a model, a shoal for a queue, a gateway for an API) are drawn and
+- **Figures name things.** 358 engravings (an eye for a model, a shoal for a queue, a gateway for an API) are drawn and
   animated in code, frame by frame. None is a copied picture.
 - **The page stays black on paper**, so colour always belongs to a drawing. The narration never names a colour, because
   the same slide can be printed in other inks.

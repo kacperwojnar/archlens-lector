@@ -16,7 +16,7 @@ const dgFlat = s => String(s || '').toLowerCase().replace(/ł/g, 'l').normalize(
 /* a difference, an error, an example or a wish for one line is a small question, however it begins */
 const DGSMALL = /(?:^|\s)(?:roznic\S*|vs|versus|difference\S*|bled\S*|blad\S*|error\S*|przyklad\S*|example\S*|w skrocie|krotko|krociutko|na szybko|(?:w )?(?:jednym|dwoch) zdani\S*|tl;?dr|in short|briefly|(?:one|two) sentences?)(?=\s|$|[?.,:])/;
 function dgWide(q) { const t = dgFlat(q).trim(); return t.length < 400 && DGASK.test(t) && !DGSMALL.test(t); }
-const dgBroad = o => !!o.q && tkTopic() && !o.want && !o.tell && !o.parent && o.lean === undefined && !o.node && cfg.tell === 'aim' && nrBrief() && !nrCards(o.q) && dgWide(o.q);
+const dgBroad = o => !!o.q && tkLone() && !o.want && !o.tell && !o.parent && o.lean === undefined && !o.node && cfg.tell === 'aim' && nrBrief() && !nrCards(o.q) && dgWide(o.q);
 const dgStart = o => woExplain({ tell: 'show', lean: 'learn', exact: true, now: true, ...o, brief: { ...(o.brief || {}), kind: 'tour' } });
 /* what somebody works on: a topic that touches it is worth more to them */
 function dgWork() {

@@ -7,6 +7,7 @@ when that key is set and Claude Code is not signed in. Sign-in starts from the p
 """
 from __future__ import annotations
 
+import contextlib
 import http.client
 import json
 import os
@@ -30,9 +31,11 @@ import days
 import every
 import exports
 import find
+import known
 import live
 import maps
 import packs
+import seek
 import shared
 import trees
 import version
@@ -176,7 +179,9 @@ def no_tell(stage: str, **more: object) -> None:
     """Nobody waits for the stages."""
 
 
-def run_cursor(prompt: str, write, cancelled: threading.Event, tell=no_tell) -> dict:
+def run_cursor(prompt: str, write, cancelled: threading.Event, tell=no_tell, eyes: seek.Look | None = None) -> dict:
+    if eyes:  # our tools cannot be handed to Cursor, so it asks for a look in its answer
+        return seek.rounds(eyes, prompt, lambda asked, to: run_cursor(asked, to, cancelled, tell), write, tell)
     model = cursor_model()
     try:
         return _run_cursor(model, prompt, write, cancelled, tell)
@@ -320,14 +325,14 @@ def claude_model(tier: str) -> str:
     return CLAUDE_STANDARD
 
 
-def run_claude_cli(prompt: str, tier: str, write, cancelled: threading.Event, tell=no_tell, web: bool = False) -> dict:
+def run_claude_cli(prompt: str, tier: str, write, cancelled: threading.Event, tell=no_tell, web: bool = False, eyes: seek.Look | None = None) -> dict:
     cli = find_claude()
     if not cli:
         raise GenerateError("Claude Code is not installed. Use Sign in to Claude.")
     wrapped = (
-        "Answer the Lector request below. " + ("You may search the web, and use no other tool. " if web else "Do not use tools. ") + "Do not read or change files. "
+        "Answer the Lector request below. " + ("Look things up with the tools that you have, as the request says. " if eyes else "You may search the web, and use no other tool. Do not read or change files. " if web else "Do not use tools. Do not read or change files. ") +
         "Do not run commands. Reply with only the answer the request asks for, with no preamble.\n\n"
-        "<<<LECTOR\n" + prompt + "\nLECTOR>>>" + ("" if web else AT_ONCE)
+        "<<<LECTOR\n" + prompt + "\nLECTOR>>>" + (seek.ONLY if eyes else "" if web else AT_ONCE)
     )
     work = tempfile.mkdtemp(prefix="lector-claude-")
     args = [
@@ -335,13 +340,13 @@ def run_claude_cli(prompt: str, tier: str, write, cancelled: threading.Event, te
         "--output-format", "stream-json",
         "--verbose",
         "--include-partial-messages",
-        *web_tools(web),
-        "--disallowedTools", "mcp__*",
+        *(seek.options(f"http://127.0.0.1:{PORT}/look/{eyes.token}", work, web) if eyes else [*web_tools(web), "--disallowedTools", "mcp__*"]),
         "--permission-mode", "dontAsk",
         "--model", claude_model(tier),
-        *lean("medium" if tier == "best" else "low"),
+        *lean("medium" if tier == "best" else "low", bool(eyes)),
     ]
     env = {name: value for name, value in os.environ.items() if name != "CLAUDE_CODE_EFFORT_LEVEL"}  # it would win over --effort
+    env = seek.around_proxy(env) if eyes else env
     try:
         proc = subprocess.Popen(
             agent_argv(cli, args),
@@ -377,7 +382,7 @@ def run_claude_cli(prompt: str, tier: str, write, cancelled: threading.Event, te
 
     threading.Thread(target=feed, daemon=True).start()
 
-    text = ""
+    text, spoken = "", False
     usage = {"inputTokens": 0, "outputTokens": 0, "cost": 0.0}
     quiet = Quiet(proc)
     try:
@@ -397,14 +402,14 @@ def run_claude_cli(prompt: str, tier: str, write, cancelled: threading.Event, te
                 continue
             kind = event.get("type")
             piece = ""
-            if web and kind == "assistant":
-                for query in searches(event):
-                    if text:  # what it says before it searches is no part of the answer
-                        write("\n@@ANEW " + json.dumps({"on": "search", "q": query}) + "\n")
+            if (web or eyes) and kind == "assistant":
+                for stage, query in [("search", query) for query in searches(event)] + [("look", what) for what in seek.looks_in(event)]:
+                    if spoken:  # what it says before it looks something up is no part of the answer; from the first word on the page reads only this line
+                        write("\n@@ANEW " + json.dumps({"on": stage, "q": query}) + "\n")
                     else:
-                        tell("search", q=query)
+                        tell(stage, q=query)
                     text = ""
-            if not text and kind == "system" and event.get("subtype") == "api_retry":
+            if not spoken and kind == "system" and event.get("subtype") == "api_retry":
                 tell("retry", turn=int(event.get("attempt") or 0), why=str(event.get("error") or "")[:80])
             if kind == "stream_event":
                 inner = event.get("event") if isinstance(event.get("event"), dict) else {}
@@ -415,9 +420,10 @@ def run_claude_cli(prompt: str, tier: str, write, cancelled: threading.Event, te
                 piece = text_of(event.get("message"))
             if piece:
                 text += piece
+                spoken = True
                 write(piece)
             elif kind in ("system", "stream_event"):
-                if not text and event.get("subtype") != "api_retry":
+                if not spoken and event.get("subtype") != "api_retry":
                     tell("think")
             elif kind == "result":
                 if event.get("is_error"):
@@ -446,7 +452,7 @@ def run_claude_cli(prompt: str, tier: str, write, cancelled: threading.Event, te
     if code != 0 and not text:
         drain.join(2)
         if refused("".join(err_chunks)):
-            return run_claude_cli(prompt, tier, write, cancelled, tell, web)
+            return run_claude_cli(prompt, tier, write, cancelled, tell, web, eyes)
         detail = "".join(err_chunks).strip() or f"Claude Code exited with {code}."
         raise GenerateError(detail)
     if not text:
@@ -454,10 +460,12 @@ def run_claude_cli(prompt: str, tier: str, write, cancelled: threading.Event, te
     return usage
 
 
-def run_claude(prompt: str, tier: str, write, cancelled: threading.Event, tell=no_tell, web: bool = False) -> dict:
+def run_claude(prompt: str, tier: str, write, cancelled: threading.Event, tell=no_tell, web: bool = False, eyes: seek.Look | None = None) -> dict:
     status = claude_status()
     if status.get("signedIn"):
-        return run_claude_cli(prompt, tier, write, cancelled, tell, web)
+        return run_claude_cli(prompt, tier, write, cancelled, tell, web, eyes)
+    if eyes:
+        return seek.rounds(eyes, prompt, lambda asked, to: run_claude(asked, tier, to, cancelled, tell), write, tell)
     key = os.environ.get("ANTHROPIC_API_KEY")
     if not key:
         raise GenerateError(status.get("reason") or "Claude is not signed in. Use Sign in to Claude.")
@@ -662,11 +670,17 @@ class Handler(OwnNames, BaseHTTPRequestHandler):
                     return
             self.send_json(404, {"error": "chat not found"})
             return
-        if url.path in ("/api/map", "/api/map/touched", "/api/changed", "/api/around", "/api/every"):
+        if url.path == "/api/projects":  # what can be asked about without a conversation
+            self.send_json(200, {"projects": [{key: one[key] for key in ("key", "name", "updated")} for one in known.projects()]})
+            return
+        if url.path in ("/api/map", "/api/map/touched", "/api/changed", "/api/around", "/api/every", "/api/brief"):
             query = parse_qs(url.query)
             source, chat_id = (query.get("source") or [""])[0], (query.get("id") or [""])[0]
             if url.path == "/api/map":
                 self.send_json(200, maps.for_talk(source, chat_id, add_usage))
+                return
+            if url.path == "/api/brief":
+                self.send_json(200, known.about(source, chat_id, (query.get("words") or [""])[0][:4000], 7_000 if query.get("short") else 26_000))
                 return
             if url.path == "/api/changed":
                 self.send_json(200, maps.changed(source, chat_id, query.get("turn") or []))
@@ -693,6 +707,13 @@ class Handler(OwnNames, BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:  # noqa: N802
         url = urlparse(self.path)
+        if url.path.startswith("/look/"):  # a model that answers a question looks something up
+            try:
+                code, said = seek.mcp(url.path[6:], json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 200_000)) or b"{}"))
+            except ValueError:
+                code, said = 400, {"error": "invalid JSON"}
+            self.send_json(code, said) if said is not None else self.send_bytes(code, b"", "application/json")
+            return
         if url.path == "/api/login":
             size = int(self.headers.get("Content-Length") or 0)
             if size > 4000:
@@ -817,6 +838,10 @@ class Handler(OwnNames, BaseHTTPRequestHandler):
             return
         provider = item.get("provider") if item.get("provider") in ("claude", "cursor") else "claude"
         tier = item.get("tier") if item.get("tier") in ("standard", "best", "quick", "clear") else "standard"
+        at = item.get("look") if isinstance(item.get("look"), dict) else None  # the conversation whose project may be read for this answer
+        eyes = known.look(str(at.get("source") or ""), str(at.get("id") or "")) if at else None
+        if at and not eyes:
+            prompt = seek.without(prompt)
         cancelled = threading.Event()
         started = False
 
@@ -849,21 +874,24 @@ class Handler(OwnNames, BaseHTTPRequestHandler):
         def tell(stage: str, **more: object) -> None:
             """What happens before the first word, about once a second. It also shows whether the page still waits."""
             nonlocal told
-            if stage != told[0] or stage == "search" or time.monotonic() - told[1] > 1:
+            if stage != told[0] or stage in ("search", "look") or time.monotonic() - told[1] > 1:
                 told = (stage, time.monotonic())
                 write("@@WAIT " + json.dumps({"on": stage, **more}) + "\n")
 
         try:
             def ask() -> dict:
-                return run_cursor(prompt, write, cancelled, tell) if provider == "cursor" else run_claude(prompt, tier, write, cancelled, tell, item.get("web") is True)
+                return run_cursor(prompt, write, cancelled, tell, eyes) if provider == "cursor" else run_claude(prompt, tier, write, cancelled, tell, item.get("web") is True, eyes)
 
-            try:
-                usage = ask()
-            except GenerateError as exc:
-                if not exc.passing or spoke or cancelled.wait(RETRY_AFTER):
-                    raise
-                tell("retry", turn=1, why=str(exc)[:80])  # the program or the way to it stumbled before the first word
-                usage = ask()
+            with eyes or contextlib.nullcontext():
+                try:
+                    usage = ask()
+                except GenerateError as exc:
+                    if not exc.passing or spoke or cancelled.wait(RETRY_AFTER):
+                        raise
+                    tell("retry", turn=1, why=str(exc)[:80])  # the program or the way to it stumbled before the first word
+                    usage = ask()
+            if eyes and eyes.seen:
+                usage["read"] = eyes.seen[:20]
             usage["provider"] = provider
             if provider == "cursor":
                 usage["model"] = cursor_label()

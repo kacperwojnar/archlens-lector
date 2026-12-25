@@ -2315,11 +2315,13 @@ async function drawAnswer(asked = '') {
   $('#askQ').value = '';
   Board.ask(q || (now.kind === 'change' ? tr('What does this change do, and how do its parts work together?') : now.kind === 'none' ? tr('What does this project do, and what are its main parts?') : tr('What does {0} do here, and what depends on it?', names)), { picks: pickedIds() });
 }
+/* nothing is picked: the question is about the project, so the project itself goes along and not an error */
+const wholePack = async q => `// Question: ${q}` + '\n' + `// About the whole project ${S.model.meta.repo}, read from its own files just now.` + '\n' + '\n' + ((SERVER && await Here.whole(q)) || Here.project());
 async function sendPack(asked = '', told = '') {
   const now = subject();
-  if (!now.items.size) { toast(tr('Pick a place first: click a card, a function or an arrow.'), 'error', 4000); return; }
-  const q = (typeof asked === 'string' && asked) || $('#askQ').value.trim() || tr(now.kind === 'change' ? 'Explain this change: what it does and how its parts work together.' : 'Explain what this does and how it connects with the rest.');
-  const names = [...now.items.values()], material = buildPack(q, now.items) + (typeof told === 'string' && told ? '\n\n// They have just read this short answer; the slides show the same thing with drawings, and go on from there:\n' + told.split('\n').map(l => '// ' + l).join('\n') : ''), title = now.name || names.slice(0, 3).map(pickLabel).join(', ') + (names.length > 3 ? ' +' + (names.length - 3) : '');
+  if (!S.model) return; // the map is still being read
+  const none = !now.items.size, typed = (typeof asked === 'string' && asked) || $('#askQ').value.trim(), q = typed || tr(none ? 'How does this project work, from the beginning to the end?' : now.kind === 'change' ? 'Explain this change: what it does and how its parts work together.' : 'Explain what this does and how it connects with the rest.');
+  const names = [...now.items.values()], material = (none ? await wholePack(q) : buildPack(q, now.items) + (typed && now.kind === 'change' ? '\n' + '\n' + await wholePack(q) : '')) + /* with a change on the map a typed question may be about the project itself */ (typeof told === 'string' && told ? '\n\n// They have just read this short answer; the slides show the same thing with drawings, and go on from there:\n' + told.split('\n').map(l => '// ' + l).join('\n') : ''), title = none ? S.model.meta.repo : now.name || names.slice(0, 3).map(pickLabel).join(', ') + (names.length > 3 ? ' +' + (names.length - 3) : '');
   try { await navigator.clipboard.writeText(material); } catch (_) { /* clipboard may be blocked */ }
   if (!SERVER) { toast(tr('Copied. Paste it into Lector, in New.'), '', 5000); return; }
   let id;

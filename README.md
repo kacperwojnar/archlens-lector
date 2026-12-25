@@ -32,6 +32,7 @@ slides rarely look alike.
 - **Go deeper**: select any phrase or label for a quick answer or a new branch. Every branch grows a topic tree.
 - **Projects**: an atlas of a whole application, with entry points you can trace through the code.
 - **Chats**: `/tolearn` sends a chat to Lector as a lesson.
+- **Slides from everything**: an explanation, a conversation or a day becomes slides with a voice.
 - **Days**: what you worked on each day in all conversations, and [a map of the day](lector/README.md#days-what-you-worked-on-and-a-map-of-the-day): achieved, thought, open, and what follows from it.
 - **Your plan**: lessons run on your Claude plan or your Cursor plan.
 - **Check questions**, optional: guess first, predictions, recall questions, spaced review.
@@ -53,6 +54,10 @@ search goes through every word said in them. When a reply is hard to follow, cho
 - **46 tools, one at a time**: the agent takes the one that shows the matter soonest, from code line by line with its values to states you click through.
 - **Several things together**: mark lines, figures or cards and ask about exactly these.
 - **Remember a passage as one picture**: every item becomes a figure in one scene, and you cover the names to see what has stayed.
+- **It looks before it answers**: ask on about the code, and the model searches and reads the project and the earlier messages itself. Under the answer stand the files it read.
+- **A plain question about a whole project**: "how does this work?", from **New**, from a conversation that has no words of its own, or on the map with nothing picked.
+- **Specifics**: which tools, commands, limits and prices there really are, by name, looked up on the web and in the project, without comparisons and invented scenes.
+- **Correct this**: a remark changes the explanation in its place, in the whole or in one card, and the earlier version is one key away.
 - **Straight**, for the whole matter: a deck of cards that you turn, stop and go back in, at three depths. A question gets its short answer over the card.
 - **One by one**: ask about all 15 consumers and you get all 15, found in the code, each with what it does, receives, sends and answers for.
 - **A world with a turn**: the same events in an imagined place. Each scene has its own landmark, joined to the last one by *but* or *so*. The scene that settles the
@@ -103,7 +108,7 @@ The change is on every level: green added, yellow modified, red removed, a lilac
 - **Flow**: what a method calls and publishes, and which consumers handle the message.
 - **Ideas**: the notes, the drawings, what is worth checking and the open questions of a change as one map of thoughts.
 - **Review**: goal, blast radius and rule findings, for example a message nobody consumes or a missing migration.
-- **Questions**: ask on the map, or from any chat through the MCP server with 21 tools.
+- **Questions**: ask on the map, also about the whole project with nothing picked, or from any chat through the MCP server with 21 tools.
 - **To share**: one self-contained HTML file, a pull-request description, or a short brief for chat.
 - **Languages**: C#, TypeScript and JavaScript, Python, Java, Go.
 
@@ -206,6 +211,7 @@ archlens/                 the map: Python backend (tree-sitter, git) + vanilla J
     scenes.py             what moves through the code, told in steps: a thing, a life, a request, messages, a change
     intent.py             what somebody wants to see, from a question in their own words
     drawings.py, look.py  drawings on the map, each node and arrow checked against the code
+    brief.py, seek.py     what a whole project is in a few pages, and what a model may search and read while it answers, shared with Lector
     agent_tools.py        21 tools for an agent (MCP), artist.py: the agent that archlens starts to draw
     signin.py, shared.py  signing in from the page and the common settings, both shared with Lector
     hosts.py              the server of both apps, and which requests it answers, shared with Lector
@@ -219,7 +225,8 @@ archlens/                 the map: Python backend (tree-sitter, git) + vanilla J
     aim.js                what somebody wants, read from how they ask: the size, the form, the language, in both apps
     kit.js, shot.js       46 small tools to show one thing with, and the short answer that uses one of them, in both apps
     here.js               that answer beside the map
-    press.js              the printing press of Collage: 155 figures, 12 inks, printed diagrams
+    press.js, prints.js   the printing press of Collage: 358 figures, 12 inks, printed diagrams
+    plate.js, real.js     the picture that stands in an answer, and the answer with concrete things and where they were found
     mind.js               the map of thoughts, for a change in archlens and for a conversation in Lector
     stage.js              the working model: real parts on a stage, one case step by step, in Lector
     fresh.js              the version in Settings and the update, in both apps
@@ -228,11 +235,14 @@ archlens/                 the map: Python backend (tree-sitter, git) + vanilla J
   .claude/commands/       /explain-changes, /explain-in-chat, /review-changes and /to-lector for Claude Code
 lector/
   index.html              the whole Lector app (one file, published as a Claude artifact)
-  deck/                   the explanations as cards: what is asked for, what is checked, how it is drawn and played; near.js: the short answer in the conversation
+  deck/                   the explanations as cards: what is asked for, what is checked, how it is drawn and played; near.js: the short answer in the conversation;
+                          brief.js: for whom and what kind of lesson; dig.js: going into a topic; mend.js: remarks; slides.js: slides from anything
   day/                    the Days page: the calendar of the work and the map of one day
   sync_press.py           puts the deck, the days and what both apps share from archlens into the app after an edit
   serve.py                local server: Claude or Cursor as the usage source
   chats.py, live.py       read conversations from Claude Code, Cursor and claude.ai, and stream the open one
+  cursor_state.py         the form in which newer versions of Cursor keep a conversation
+  known.py                the projects behind the conversations, for questions about one of them
   around.py               what the names in a message are in the project: where they are defined and who uses them
   every.py                all things of a kind in the project, with what reaches them and what they send on
   find.py                 the search in every word of every conversation

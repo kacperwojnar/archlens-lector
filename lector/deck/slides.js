@@ -106,6 +106,9 @@ function slWait() {
   const seg = segEl([['now', sl('now')], ['crew', sl('crew')]], L.crew ? 'crew' : 'now', v => { if ((v === 'crew') === !!L.crew) return; setCfg('crew', v === 'crew'); slAgain(L, true); }, sl('how')), list = el('ol', 'sl-steps');
   (L.steps || []).forEach(s => { const li = el('li', s.on, s.t); if (s.on === 'on') li.setAttribute('aria-current', 'step'); list.append(li); }); box.replaceChildren(seg, el('p', '', sl(L.crew ? 'crewT' : 'nowT')), list);
 }
+/* the slides about a conversation or a project may look things up in it: a question always, the first slides when they answer one */
+function slEyes(t, any) { const f = t && t.from; return BE && f && f.at && (any || f.q) ? f.at : null; }
+function slLooks(t, any) { return slEyes(t, any) ? '\n' + Shot.looks : ''; }
 async function slPrepare(o, t, lang, signal) {
   const n = slCount(o), ask = (p, kind) => callAI(p, { signal, kind, src: o.src }).then(r => { addUsage(t, r, p); return r.text; }), big = slSize(o) > SLWHOLE, crew = !!t.crew; let notes = '', plan = '', facts = '';
   if (o.facts) try { facts = await o.facts(); } catch (e) { facts = ''; }
@@ -136,7 +139,7 @@ function slGather(w) {
   const ts = topic ? [] : whole ? tk.turns : [before, turn].filter(Boolean), told = n ? slTold(t, n) : card ? Shot.said(card) : '';
   const title = w.q ? w.q : n && n.id !== t.rootId ? n.title : card && card.h || (turn ? short(tkPlain(turn), 70) : tk.chat && tk.chat.title || t.topic);
   return { tree: t, asked: w.q || '', src: tk.src, topic, title: short(title, 90), q: short(q, 1200), says: slSays(ts), told, turns: ts.length, whole, turn: turn ? turn.id : '', of: (n ? n.id : d ? d.id : '') + (w.q || w.frag ? '?' + short(w.q || w.frag, 60) : ''), parent: n ? n.temp ? n.parent : n.id : d ? d.id : t.rootId,
-    key: [t.id, turn ? turn.id : '', whole ? 'w' : ''].join('|'), facts: topic ? null : () => woFacts({ turn, tree: whole, q: q || '', tell: 'show', frag: n && n.frag || '' }) };
+    key: [t.id, turn ? turn.id : '', whole ? 'w' : ''].join('|'), facts: topic && !woAt() ? null : () => woFacts({ turn, tree: whole, q: q || '', tell: 'show', frag: n && n.frag || '' }) };
 }
 /* slides that were made from the same place, and are still about all of it. Who has chosen the agents since then gets new ones */
 const slOld = o => Object.values(o.tree.nodes).filter(x => x.kind === 'slides' && x.of === o.of && x.turn === o.turn && (!o.whole || x.size >= o.turns) && (!cfg.crew || x.crew)).sort((a, b) => b.at - a.at)[0];
@@ -157,7 +160,7 @@ function slFrom(w) {
 }
 function slBegin(o) {
   if (wo.on) woPause(); stopSp();
-  const from = { src: o.day ? 'day' : o.src, id: o.day || tk.id, tree: o.day ? '' : o.tree.id, node: o.of || '', q: o.asked || '', parent: o.parent || '', turn: o.turn || '', whole: o.whole ? 1 : 0, title: o.day ? o.title : tk.chat && tk.chat.title || o.title };
+  const from = { src: o.day ? 'day' : o.src, id: o.day || tk.id, tree: o.day ? '' : o.tree.id, node: o.of || '', at: o.day ? null : woAt(), q: o.asked || '', parent: o.parent || '', turn: o.turn || '', whole: o.whole ? 1 : 0, title: o.day ? o.title : tk.chat && tk.chat.title || o.title };
   slLast = o; return begin(o.title, (lang, t, signal) => slPrepare(o, t, lang, signal), '', { from, crew: !!cfg.crew, autoTitle: true, done: t => slRooted(t, o) });
 }
 let slLast = null;

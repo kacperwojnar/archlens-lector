@@ -5,6 +5,8 @@ import json
 import re
 import sys
 import time
+import urllib.request
+from pathlib import Path
 
 
 def lines(*objects: dict) -> str:
@@ -207,6 +209,15 @@ Kolumna z numerem musi być unikalna. Gdy oba serwery zapisują ten sam numer w 
 | `w toku` | trzeba sprawdzić w banku |
 | `wysłany` | nic nie trzeba robić |""", {"draw": "", "next": ["Jak wygląda ta tabela?", "Co z numerami w toku?"]})
     return told(f"Nowa odpowiedź: {' '.join(said.split()[:6])}.\n\n{said[:160]}.", {"draw": "", "next": []})
+
+
+def look(args: list, name: str, given: dict) -> str:
+    """One look into the project or the conversation, over the address that the app gave for this question."""
+    at = json.loads(Path(args[args.index("--mcp-config") + 1]).read_text(encoding="utf-8"))["mcpServers"]["look"]["url"]
+    print(json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "mcp__look__" + name, "input": given}]}}), flush=True)
+    body = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": given}}
+    with urllib.request.urlopen(urllib.request.Request(at, json.dumps(body).encode(), {"content-type": "application/json"})) as res:
+        return json.loads(res.read())["result"]["content"][0]["text"]
 
 
 def deeper(asked: str) -> str:
@@ -457,6 +468,15 @@ def main() -> None:
         print(json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "WebSearch", "input": {"query": "nocne agenty cennik"}}]}}))
         sys.stdout.flush()
         time.sleep(1.5)
+    if "zajrzyj" in asked.partition("\nTHE QUESTION\n")[2] and "YOU CAN LOOK\n" in asked:  # it reads a file and an earlier message, and answers with what stands there
+        if "--mcp-config" not in args:
+            text = "Nie mam czym zajrzeć."
+        else:
+            print(json.dumps({"type": "stream_event", "event": {"type": "content_block_delta", "delta": {"type": "text_delta", "text": "Zaraz zajrzę."}}}), flush=True)
+            line = next(x for x in look(args, "read_file", {"path": "shop/store.py"}).split("\n") if "def save" in x)
+            said = look(args, "read_message", {"number": 1}) if "<conversation>" in asked else ""
+            time.sleep(1)
+            text = f"Kod już przejrzany, piszę odpowiedź.\n\nZapisuje to `{line.split(': ', 1)[1].strip()}`.\n\nNa początku stało: {said.splitlines()[-1] if said else 'nic'}"
     if "<<<REMARK" in asked and "HOW THE PAGE LOOKS" not in asked:
         text = put_right(text, asked)
     if '{"note":{"goal":"what they are after' in asked and "has lost the thread" not in asked:  # what has been understood stands before the first answer about a conversation

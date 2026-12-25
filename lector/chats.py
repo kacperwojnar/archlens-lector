@@ -3519,7 +3519,17 @@ def _claude_chat(chat_id: str, project: str, path: Path, desktop: dict | None = 
     }
 
 
+def _project(key: str) -> str:
+    """The folder of a project that is asked about without a conversation."""
+    import known  # noqa: PLC0415  (it needs this module itself)
+
+    return known.root_of(key)
+
+
 def read_chat(source: str, chat_id: str) -> dict | None:
+    if source == "project":
+        root = _project(chat_id) if ID_RE.match(chat_id) else ""
+        return {"id": chat_id, "source": source, "project": _leaf(root), "title": _leaf(root), "updated": "", "state": "done", "turns": []} if root else None
     if source not in ("cursor", "claude") or not ID_RE.match(chat_id):
         return None
     return _numbered(_read_claude(chat_id) if source == "claude" else _read_cursor(chat_id))
@@ -3626,8 +3636,21 @@ def _same_name(located: tuple[str, Path]) -> list[str]:
     return sorted(found, key=found.__getitem__, reverse=True)
 
 
+def folders_of(source: str, chat_id: str) -> list[str]:
+    """The folders a conversation was started in, without reading what was said."""
+    if source == "project":
+        return [_project(chat_id)]
+    if source != "claude":
+        return _cursor_place(chat_id)[0]
+    located = _safe_file("claude", chat_id)
+    return (_claude_summary(located[1])["folders"] or _same_name(located)) if located else []
+
+
 def place_of(source: str, chat_id: str) -> dict | None:
     """Where on this disk a conversation works and when: the folders it was started in, newest first, and its edits by turn."""
+    if source == "project":
+        root = _project(chat_id) if ID_RE.match(chat_id) else ""
+        return {"folders": [root], "begun": "", "updated": "", "state": "", "edits": {}} if root else None
     chat = read_chat(source, chat_id)
     if not chat:
         return None
