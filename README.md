@@ -237,6 +237,7 @@ lector/
   every.py                all things of a kind in the project, with what reaches them and what they send on
   find.py                 the search in every word of every conversation
   days.py                 what was said on each day, and the kept maps of the days
+  trees.py                what was explained, one file for each tree
   kept.py, exports.py     keep claude.ai conversations whole, and take them from the file of Claude's Export data
   addon/, cloud.py        the add-on for the browser that brings conversations from Claude's servers, and what takes them in
   maps.py, packs.py       the archlens map beside a conversation, and what is sent from the map

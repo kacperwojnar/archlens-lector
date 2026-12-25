@@ -272,11 +272,13 @@ def main() -> None:
         text = next((t for sign, t in (("ASKS: Gdzie trzymać", CHOICE), ("ASKS: Z czego", PARTS), ("has chosen REMIND ME", RECALL), ("has chosen HARD DATA", HARD), ("has chosen SIMPLE", GAIN), ("There is no reply", GAIN)) if sign in asked), MODEL)
     else:
         text = WORLD if "taken to an imagined place" in asked else "Invented answer."
-    for i in range(0, len(text), 300):
-        if i and "powoli" in asked and "<already_shown>\n" not in asked:  # an answer that takes its time, for whoever asks on before it is done
+    slow = "powoli" in asked and "<already_shown>\n" not in asked or "pomału" in asked.partition("\nTHE QUESTION\n")[2]  # an answer that takes its time, for whoever asks on before it is done
+    step = 60 if slow else 300
+    for i in range(0, len(text), step):
+        if i and slow:
             sys.stdout.flush()
             time.sleep(1.2)
-        print(json.dumps({"type": "stream_event", "event": {"type": "content_block_delta", "delta": {"type": "text_delta", "text": text[i:i + 300]}}}))
+        print(json.dumps({"type": "stream_event", "event": {"type": "content_block_delta", "delta": {"type": "text_delta", "text": text[i:i + step]}}}))
     print(json.dumps({"type": "result", "is_error": False, "result": text, "usage": {"input_tokens": 5, "output_tokens": 3}}))
 
 

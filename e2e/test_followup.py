@@ -53,6 +53,26 @@ def test_who_asks_on_while_the_answer_is_being_written_loses_nothing(apps, visit
     expect(shot.locator(".sx-say")).to_contain_text("Zdecyduj")
 
 
+def test_a_button_pressed_while_the_answer_is_being_written_is_about_that_answer(apps, visit):
+    page = talk(apps, visit)
+    asked = told(page)
+    shot = explain(page)
+    tabs, text = shot.locator(".sx-tabs"), shot.locator("h3")
+    expect(shot.locator(".sx-pic figcaption")).to_be_visible()
+    shot.locator(".sx-ask textarea").fill("pomału: kto czyści stare numery")
+    shot.locator(".sx-ask textarea").press("Enter")
+    expect(text).to_contain_text("kto czyści stare")  # its beginning is there and the rest is on its way
+    before = len(asked)
+    tabs.get_by_role("button", name="Prościej").click()
+    expect(text).to_contain_text("Kto raz oddał")
+    assert len(asked) == before + 1
+    assert '[on their screen now] "pomału: kto czyści stare numery"' in asked[-1].split("<already_shown>\n")[1]
+    here = tabs.get_by_role("button", name="pomału: kto czyści")
+    expect(here).to_have_class("sx-tab made of")  # it was finished meanwhile and nothing of it is lost
+    here.click()
+    expect(text).to_contain_text("kto czyści stare")
+
+
 def test_the_first_answer_said_again_is_not_an_answer(apps, visit):
     """The stand-in repeats its first answer to a new question. Nobody gets to see that: it is told what was read already, and asked once more."""
     page = talk(apps, visit)
@@ -109,6 +129,8 @@ def test_the_map_of_everything_leads_to_the_very_answer(apps, visit):
     expect(shot.locator("h3")).to_contain_text("kto czyści stare")
     page.evaluate("setView('trees')")
     cards = page.locator("#treesView .tr-all .mi-n")
+    expect(cards).to_have_count(8)  # all of it, two projects and all five conversations
+    page.locator("#treesView").get_by_role("button", name="Wyjaśnione").click()
     expect(cards).to_have_count(3)  # all of it, the project, the conversation
     expect(cards.last).to_contain_text("Dlaczego zwrot")
     cards.last.locator("[title$='kto czyści stare numery']").first.click()

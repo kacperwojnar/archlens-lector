@@ -169,7 +169,7 @@ class Apps:
         self.env = {name: value for name, value in os.environ.items() if name.upper() in ("PATH", "SYSTEMROOT", "COMSPEC", "TEMP", "TMP", "PATHEXT", "LANG", "WINDIR")}
         self.env.update(HOME=str(self.home), USERPROFILE=str(self.home), APPDATA=str(self.home / "AppData" / "Roaming"), LOCALAPPDATA=str(self.home / "AppData" / "Local"),
                         LECTOR_CLAUDE_PROJECTS=str(self.projects), LECTOR_CURSOR_PROJECTS=str(self.home / "no-cursor"), LECTOR_CURSOR_DB=str(self.home / "no.vscdb"), LECTOR_CURSOR_CHATS=str(self.home / "no-cli"),
-                        LECTOR_DOWNLOADS=str(self.home / "Downloads"), LECTOR_KEPT=str(self.home / "kept.db"), LECTOR_CLAUDE=str(HERE / "fake_claude.py"), ARCHLENS_CLAUDE=str(HERE / "fake_claude.py"),
+                        LECTOR_DOWNLOADS=str(self.home / "Downloads"), LECTOR_KEPT=str(self.home / "kept.db"), LECTOR_TREES=str(self.home / "trees"), LECTOR_CLAUDE=str(HERE / "fake_claude.py"), ARCHLENS_CLAUDE=str(HERE / "fake_claude.py"),
                         LECTOR_CURSOR_AGENT=str(self.home / "no-agent"), ARCHLENS_CURSOR_AGENT=str(self.home / "no-agent"), PYTHON=sys.executable,
                         ARCHLENS_NO_UPDATE_CHECK="1", PYTHONUTF8="1", PYTHONPATH=str(ROOT / "archlens"), NO_PROXY="127.0.0.1,localhost")
         self.running = []
@@ -221,6 +221,7 @@ def visit(chromium, request):
     """Opens an address in a clean browser. A test fails when a page it opened had an error of its own."""
     if "apps" in request.fixturenames:  # what the last test chose lies in the file that both apps share; the next one starts without it
         (request.getfixturevalue("apps").home / ".archlens" / "settings.json").unlink(missing_ok=True)
+        shutil.rmtree(request.getfixturevalue("apps").home / "trees", ignore_errors=True)
     contexts, errors = [], []
 
     def opened(url: str, width: int = 1280, height: int = 800, storage: dict | None = None, **more):
