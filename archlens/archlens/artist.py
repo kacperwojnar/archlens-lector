@@ -29,6 +29,7 @@ MODELS = {"standard": os.environ.get("ARCHLENS_CLAUDE_MODEL") or usage.CLAUDE_MO
 
 
 RETRY_AFTER = float(os.environ.get("ARCHLENS_RETRY_AFTER") or 1.5)  # seconds before the one more try
+SMALL = 250  # members of a repository that an agent without tools sees as a whole
 TOOLS_AFTER = float(os.environ.get("ARCHLENS_TOOLS_SECONDS") or 25)  # so long the way with tools may be silent at the start
 
 
@@ -98,12 +99,25 @@ def _facts(ws: Workspace, scope: dict, ask: dict) -> str:
     return "\n".join(out)
 
 
-def _hits(look: Look, text: str, room: int) -> str:
-    """Bodies of the members and types that a text names, for an agent without tools."""
+def _meant(ws: Workspace, scope: dict, ask: dict, look: Look) -> list[dict]:
+    """The members that the question is about although it names none of them ("the way of an order from the cart to the store")."""
+    found = []
+    for reading in ws.understand(scope, str(ask.get("question") or ""), str(ask.get("lang") or "en"))["readings"][:2]:
+        for place in (ws.scene(scope, reading["id"]) or {}).get("places") or []:
+            one = look.members.get(place.get("m") or "")
+            found += [one] if one else look.of.get(place["t"]) or []
+    return found
+
+
+def _hits(look: Look, text: str, room: int, meant: list[dict] = ()) -> str:
+    """Bodies of the members and types that a text names or means, for an agent without tools. A small repository is given whole."""
     names = {w for w in re.findall(r"[A-Za-z_][A-Za-z0-9_]{3,}", text)}
     picked = [m for m in look.members.values() if m.get("status") in ("added", "modified")]
     picked += [m for m in look.members.values() if not m.get("status") and m["name"] in names and simple((look.types.get(m["t"]) or {}).get("name") or "") in names]
     picked += [m for t in look.types.values() if simple(t["name"]) in names for m in look.of.get(t["id"]) or []]
+    picked += meant
+    if len(look.members) <= SMALL:
+        picked += look.members.values()
     out, seen = [], set()
     for m in picked:
         if m["id"] in seen or m["kind"] in ("property", "field") and not m.get("status"):
@@ -186,7 +200,7 @@ enough. When you are done, answer with one short sentence and nothing else.""")
     else:
         text = str(ask.get("question") or "") + " " + str(ask.get("context") or "") + " " + json.dumps(slim(seed), ensure_ascii=False) if seed else str(ask.get("question") or "") + " " + str(ask.get("context") or "")
         lenses = [ws.lens(scope, x["id"], ask.get("lang") or "en") for x in ws.lenses(scope)[:3]]
-        out.append("Facts read from the code:\n" + "\n".join(json.dumps(slim(x), ensure_ascii=False)[:7000] for x in lenses if x) + "\n\nSource:\n" + _hits(look, text, 26000))
+        out.append("Facts read from the code:\n" + "\n".join(json.dumps(slim(x), ensure_ascii=False)[:7000] for x in lenses if x) + "\n\nSource:\n" + _hits(look, text, 26000, _meant(ws, scope, ask, look)))
         out.append("Answer with the drawing as one JSON object, no code fence and nothing else:\n" + FORMAT)
     return "\n\n".join(out)
 

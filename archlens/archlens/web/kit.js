@@ -66,7 +66,9 @@ const Kit = (() => {
   }
 
   /* the engravings a picture can be made of; both apps have the same printing press */
-  const engraved = f => { f = S(f, 24).toLowerCase(); if (typeof Press !== 'object') return f; return Press.FIG[f] ? f : Press.ICON[f] || ''; };
+  const engraved = f => { f = S(f, 60).toLowerCase(); if (typeof Press !== 'object') return f; if (f === 'clock') return 'dial'; return f && Press.has(f) ? f : Press.ICON[f] || ''; }; // the figure "clock" is a dandelion: whoever asks for a clock means the time
+  /* their names, each with what it shows where the name alone does not say it: a "rose" is a compass */
+  const shelf = () => Press.NAMES.filter(n => n !== 'clock').map(n => { const d = String((Press.IS || {})[n] || ''); return d && !new RegExp('^(an? |the )?' + n + '(e?s)?\\b', 'i').test(d) ? `${n} (${d})` : n; }).join(', ');
   const flat = s => String(s || '').replace(/`/g, '').replace(/ł/g, 'l').replace(/Ł/g, 'L').normalize('NFKD').replace(/[^\p{L}\p{N} ]+/gu, '').toUpperCase().trim();
   /* does the word really stand for these things, letter by letter? A word that does not is worse than none */
   const spells = (word, items) => { const say = flat(word), first = items.map(x => flat(x.n)[0] || '').join(''), words = say.split(/\s+/); return !!first && (say.replace(/\s/g, '') === first || words.length === items.length && words.map(x => x[0]).join('') === first); };
@@ -74,13 +76,15 @@ const Kit = (() => {
   const TOOLS = {
     memo: {
       for: ['keep', 'show', 'remind'], asked: true,
-      spec: () => `{"tool":"memo","by":"scene","place":"one everyday place where all of it happens, at most 5 words","hook":"one whole sentence that says who is in this place and what the rule is there, clear to somebody who has not looked at the figures yet, at most 18 words","word":"","items":[{"n":"the point itself in their own words, at most 7 words","f":"one name from FIGURES","x":"none|two|many|huge|tiny|upside|broken, or empty","t":"what it does in the picture: one whole sentence of at most 14 words","g":""}]}
+      spec: () => `{"tool":"memo","by":"scene","place":"one everyday place where all of it happens, at most 5 words","hook":"one whole sentence that says who is in this place and what the rule is there, clear to somebody who has not looked at the figures yet, at most 18 words","word":"","items":[{"n":"the point itself in their own words, at most 7 words","f":"one name from FIGURES, without what stands in brackets","x":"none|two|many|huge|tiny|upside|broken, or empty","t":"what it does in the picture: one whole sentence of at most 14 words","g":""}]}
   One picture to keep in the head. 2 to 9 items: EVERY point of what they gave, none left out and none added. It is no decoration: who sees only the picture has to be able to say the point again. So each figure IS or DOES what the point means, and "x" changes the figure to say it: an empty list is a basket with x "none", duplicates are a ticket with x "two", a broken promise is x "broken".
+  It is whole: it begins with what goes wrong without the thing and its last item shows what comes of it for whoever it is all for, the thing done and arrived. When their points stop before that end, the last "t" says it. A picture that ends while something still waits is not finished.
+  Everybody who does something in a "t" was named in "hook" or is the figure of that item: nobody turns up unsaid, and one person does one job from beginning to end.
   Everything stands in the one place that "place" names, and could be seen from one spot: no bridge in a post office. "t" is told so that somebody who has never heard of the matter sees it before their eyes: who does what with which thing, and what comes of it.
   "by": "scene" (nearly always the best) one familiar place in which every item is a person or a thing that behaves like its point, for instance the queue at a till; "places" the same as a walk, when the order matters: from the door to the exit; "word" only when the first letters of the names, in their order, really spell a word or a short phrase, which goes to "word"; "story" when one leads to the next: each "t" goes on from the one before; "groups" for more than 6 points that fall into 2 to 4 kinds, named in "g".
   The picture has to be true: what a figure does there is what its point does in reality. When one point names two different things, "n" names both and the picture shows the one that is easier to forget; two things never melt into one. "hook" begins with the place or the person in it, as a story begins, and never in the middle.
   A little odd is good, a joke that needs explaining is not. Never the same figure twice.
-  FIGURES: ${typeof Press === 'object' ? Press.NAMES.join(' ') : 'any thing'}`,
+  FIGURES: ${typeof Press === 'object' ? shelf() : 'any thing'}`,
       clean(b) {
         let by = K(b.by, 'scene', 'places', 'word', 'story', 'groups') || 'scene', word = S(b.word, 60), items = A(b.items).filter(x => x && S(x.n, 90)).slice(0, 9).map(x => ({ n: S(x.n, 90), f: engraved(x.f), x: K(x.x, 'none', 'two', 'many', 'huge', 'tiny', 'upside', 'broken'), t: S(x.t, 150), g: S(x.g, 34) }));
         if (items.length < 2) return null; if (!spells(word, items)) { word = ''; if (by === 'word') by = 'scene'; }

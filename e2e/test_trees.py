@@ -114,3 +114,30 @@ def test_a_map_that_cannot_be_drawn_leaves_the_shelves(apps, visit):
     page.evaluate("() => { Mind.mount = () => { throw new Error('invented') } }")
     trees(page)
     expect(page.locator(SHELF, has_text="Compare SQLite")).to_be_visible()
+
+
+def test_everything_explained_in_a_conversation_goes_at_once_and_comes_back(apps, visit):
+    page = talk(apps, visit)
+    expect(explain(page).locator("h3")).to_be_visible()
+    page.wait_for_function("fetch('api/trees').then(r => r.json()).then(d => d.trees.length)")
+
+    def wipe():
+        page.locator("#tkTreeB").click()
+        page.locator("#woMore").click()
+        page.locator("#woMenu").get_by_role("button", name="Usuń wszystkie wyjaśnienia").click()
+
+    wipe()
+    expect(page.locator("#tkTurns .sx")).to_have_count(0)
+    expect(page.locator("#toast")).to_contain_text("Usunięte wyjaśnienia: 1.")
+    page.locator("#toast").get_by_role("button", name="Cofnij").click()
+    trees(page)
+    expect(page.locator(SHELF, has_text="Dlaczego zwrot")).to_contain_text("1 wyjaśnienie")
+    page.locator("#tkList .tk-row", has_text="Dlaczego zwrot").first.click()
+    expect(page.locator("#tkTurns .tk-t").first).to_be_attached()
+    wipe()
+    page.wait_for_function("fetch('api/trees').then(r => r.json()).then(d => d.trees.every(t => !(t.shots || []).length))")
+    page.reload()
+    expect(page.locator("#tkTurns .tk-t").first).to_be_attached()  # the conversation itself is whole
+    expect(page.locator("#tkTurns .sx")).to_have_count(0)
+    trees(page)
+    expect(page.locator(SHELF, has_text="Dlaczego zwrot")).not_to_contain_text("wyjaśnienie")

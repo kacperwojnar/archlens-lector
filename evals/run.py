@@ -31,7 +31,7 @@ import conftest  # noqa: E402  the invented computer
 import talks  # noqa: E402
 
 OUT = HERE / "out"
-KEEP = json.dumps({"lang": "pl", "sound": False})
+KEEP = json.dumps({"lang": "pl", "sound": False, "before": False})  # no choice before a lesson: nobody is there to choose
 
 
 class Real(conftest.Apps):
@@ -181,6 +181,14 @@ def mapped(url, case):
             page.wait_for_function("document.body.classList.contains('boarded') && !document.querySelector('.board.draft, #board.draft')", timeout=95000)
             page.wait_for_timeout(2500)
             text = page.locator("#board, .board").first.inner_text()
+            for _ in range(8):  # the drawing is told step by step, and all of it is the answer
+                on = page.locator("#board .bs-next, .board .bs-next").first
+                if not on.count() or not on.is_enabled():
+                    break
+                on.click()
+                page.wait_for_timeout(700)
+                step = page.locator("#board .bs, .board .bs").first
+                text += "\n\n----\n\n" + (step if step.count() else page.locator("#board, .board").first).inner_text()
         else:
             (page.locator("#inspector").get_by_role("button", name="Wytłumacz", exact=True).first if case.get("pick") else page.locator("#askSend")).click()
             p.settle(before)
@@ -201,6 +209,15 @@ def mapped(url, case):
         got[-1]["error"] = " | ".join(p.errors)
     p.close()
     return got
+
+
+# an answer as it stands on the screen, in words: the numbers of a list, its points, what is bold and what is code are seen there, so whoever gives marks sees them too
+SEEN = r"""body => {
+  const inline = e => [...e.childNodes].map(n => n.nodeType === 3 ? n.data : /^(B|STRONG)$/.test(n.nodeName) ? `**${inline(n)}**` : n.nodeName === 'CODE' ? '`' + n.textContent + '`' : /^(OL|UL|PRE)$/.test(n.nodeName) ? '\n' + block(n, '   ') : n.nodeName === 'svg' ? '' : inline(n)).join('');
+  const block = (e, pad = '') => e.nodeName === 'PRE' ? '```\n' + e.textContent + '\n```' : /^(OL|UL)$/.test(e.nodeName) ? [...e.children].map((li, i) => pad + (e.nodeName === 'OL' ? (e.start || 1) + i + '. ' : '- ') + inline(li).trim()).join('\n')
+    : e.nodeName === 'TABLE' ? [...e.rows].map(r => '| ' + [...r.cells].map(c => inline(c).trim()).join(' | ') + ' |').join('\n') : null;
+  const out = [], walk = e => { for (const c of e.children) { if (c.hidden || !c.getClientRects().length || c.nodeName === 'BUTTON' || c.closest('svg, .sx-plate, .sx-pic')) continue; const b = block(c); if (b !== null) out.push(b); else if ([...c.childNodes].some(n => n.nodeType === 3 && n.data.trim()) || !c.children.length || /^(P|H\d)$/.test(c.nodeName)) out.push(inline(c).trim()); else walk(c); } };
+  walk(body); return out.filter(Boolean).join('\n\n'); }"""
 
 
 def one(job):
@@ -252,7 +269,8 @@ def one(job):
             name = f"{case['id']}{'-' + str(n) if n else ''}"
             shot.locator(".sx-body").screenshot(path=str(OUT / f"{name}.png"))
             got.append({"id": name, "talk": case["talk"], "q": step["q"], "must": step["must"], "seconds": seconds, "tier": p.said[-1]["tier"], "asked": len(p.said) - before,
-                        "prompt": p.said[-1]["prompt"], "text": shot.locator(".sx-body").inner_text()})
+                        "prompt": p.said[-1]["prompt"], "text": shot.locator(".sx-body").evaluate(SEEN),
+                        "note": p.page.evaluate("() => Object.fromEntries(Object.entries(JSON.parse(localStorage['lector.v1.talks'] || '[{}]')[0].note || {}).filter(([k, v]) => k !== 'key' && v.length))")})
     except Exception as exc:
         got.append({"id": case["id"], "talk": case["talk"], "q": case.get("q", ""), "must": case["must"], "text": "", "error": f"{type(exc).__name__}: {exc}"[:900]})
     if p.errors:
@@ -330,7 +348,7 @@ def strictly(rows, model="opus"):
     def shown(row):
         said = "\n\n".join(f"[{who}]\n{text}" for turn in (talks.TALKS[row["talk"]][1] if row["talk"] else []) for who, text in zip(("person", "agent"), turn))
         before = "".join(f"\n[then they asked] {q}\n[and read] {a[:900]}\n" for q, a in row.get("before", []))
-        return f"=== id: {row['id']}\nTHE CONVERSATION BEFORE IT\n{said or '(none: they typed a topic, or stand beside the map of a small shop in Python whose uncommitted change makes a second refund with the same number do nothing)'}{before}\nTHE QUESTION: {row['q'] or '(they pressed: explain this message)'}\nPOINTS\n" + "\n".join("- " + m for m in row["must"]) + f"\nTHE ANSWER THEY GOT\n{row['text']}"
+        return f"=== id: {row['id']}\nTHE CONVERSATION BEFORE IT{' (their project is called ' + talks.TALKS[row['talk']][0] + ')' if row['talk'] else ''}\n{said or '(none: they typed a topic, or stand beside the map of a small shop in Python whose uncommitted change makes a second refund with the same number do nothing)'}{before}\nTHE QUESTION: {row['q'] or '(they pressed: explain this message)'}\nPOINTS\n" + "\n".join("- " + m for m in row["must"]) + f"\nTHE ANSWER THEY GOT\n{row['text']}"
     said = claude(STRICT.format(n=len(rows), all="\n\n\n".join(map(shown, rows))), model)
     return json.loads(said[said.index("{"):said.rindex("}") + 1])
 
@@ -382,7 +400,7 @@ def main():
     (OUT / f"{o.name}.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
     for row in rows:
         m = row.get("marks")
-        print(f"\n=== {row['id']} [{row.get('tier')}, {row.get('seconds')} s] {row['q'] or '(Wytłumacz to)'}\n{row['text'].strip()}" + (f"\n!! {row['error']}" if row.get("error") else ""))
+        print(f"\n=== {row['id']} [{row.get('tier')}, {row.get('seconds')} s] {row['q'] or '(Wytłumacz to)'}\n{row['text'].strip()}" + (f"\n!! {row['error']}" if row.get("error") else "") + (f"\n(understood: {json.dumps(row['note'], ensure_ascii=False)})" if row.get("note") else ""))
         if m:
             print(f"--> facts {m['ours']['has']}/{len(row['must'])} (chat {m['chat']['has']}), clear {m['ours']['clear']} (chat {m['chat']['clear']}), {['equal', 'BETTER', 'WORSE'][m['better']]}. {m['ours']['wrong']} {m['ours']['bad']}")
     if o.marks:

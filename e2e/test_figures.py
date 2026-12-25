@@ -19,5 +19,5 @@ PRINT = """() => {
 def test_every_engraving_prints_and_moves(apps, visit):
     page = visit(apps.archlens + "/")
     got = page.evaluate(PRINT)
-    assert got["n"] >= 155 and got["bad"] == []
+    assert got["n"] >= 355 and got["bad"] == []
     assert got["still"] == [], "these stand still"

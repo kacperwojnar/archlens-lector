@@ -222,6 +222,8 @@ def visit(chromium, request):
     if "apps" in request.fixturenames:  # what the last test chose lies in the file that both apps share; the next one starts without it
         (request.getfixturevalue("apps").home / ".archlens" / "settings.json").unlink(missing_ok=True)
         shutil.rmtree(request.getfixturevalue("apps").home / "trees", ignore_errors=True)
+        for pack in (request.getfixturevalue("apps").home / ".archlens").glob("outbox/*.json"):  # handed over by archlens: the next open page of Lector would begin that lesson by itself
+            pack.unlink(missing_ok=True)
     contexts, errors = [], []
 
     def opened(url: str, width: int = 1280, height: int = 800, storage: dict | None = None, **more):
@@ -229,10 +231,14 @@ def visit(chromium, request):
         contexts.append(context)
         context.route(lambda u: "127.0.0.1" not in u and not u.startswith("file:"), lambda route: route.abort())  # nothing goes out
         if storage:
+            if "lector.v1.cfg" in storage:  # the choice before a lesson has tests of its own; everywhere else a lesson starts at once
+                storage = {**storage, "lector.v1.cfg": json.dumps({"before": False, **json.loads(storage["lector.v1.cfg"])})}
             context.add_init_script("for (const [k, v] of Object.entries(%s)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v)" % json.dumps(storage))
         context.set_default_timeout(8000)
         page = context.new_page()
         page.on("pageerror", lambda err: errors.append(str(err)))
+        if os.environ.get("E2E_SLOW"):  # a computer so many times slower: shows which tests pass only on a quick one
+            context.new_cdp_session(page).send("Emulation.setCPUThrottlingRate", {"rate": float(os.environ["E2E_SLOW"])})
         page.goto(url)
         return page
 

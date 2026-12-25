@@ -13,7 +13,7 @@ import threading
 from pathlib import Path
 
 VALUES = {"lang": ("pl", "en"), "look": ("kolaz", "grafit", "current", "porcelana", "tusze"), "plan": ("talk", "claude", "cursor"), "quality": ("fast", "auto", "best"),
-          "memo": ("auto", "scene", "places", "word", "story", "groups"), "answer": ("auto", "text", "tools"), "draw": (True, False)}
+          "memo": ("auto", "scene", "places", "word", "story", "groups"), "answer": ("auto", "text", "tools"), "draw": (True, False), "web": (True, False)}
 WISH = 600  # letters of what somebody always wants; it goes with every question
 _lock = threading.Lock()
 

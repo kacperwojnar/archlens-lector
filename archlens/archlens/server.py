@@ -10,9 +10,10 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlparse
 
-from . import drawings, open_lector, projects, shared, shot, version
+from . import drawings, open_lector, projects, seek, shared, shot, version
 from .agent_tools import Tools
 from .artist import Cancelled, Run
+from .brief import brief
 from .gitscope import GitError, list_branches, list_prs, repo_info
 from .hosts import OwnNames, Server
 from .notes import outbox_add, outbox_pending
@@ -20,7 +21,7 @@ from .usage import UsageError
 from .workspace import LIVE_SCOPES, Workspace, scope_of, worktree_stamp  # noqa: F401  (worktree_stamp and LIVE_SCOPES are imported from here)
 
 WEB = os.path.join(os.path.dirname(__file__), "web")
-STATIC = {"/app.js": "application/javascript", "/board.js": "application/javascript", "/press.js": "application/javascript", "/mind.js": "application/javascript", "/fresh.js": "application/javascript", "/words.js": "application/javascript", "/levels.js": "application/javascript", "/scene.js": "application/javascript",
+STATIC = {"/app.js": "application/javascript", "/board.js": "application/javascript", "/press.js": "application/javascript", "/prints.js": "application/javascript", "/plate.js": "application/javascript", "/real.js": "application/javascript", "/mind.js": "application/javascript", "/fresh.js": "application/javascript", "/words.js": "application/javascript", "/levels.js": "application/javascript", "/scene.js": "application/javascript",
           "/aim.js": "application/javascript", "/kit.js": "application/javascript", "/shot.js": "application/javascript", "/here.js": "application/javascript", "/app.css": "text/css", "/looks.css": "text/css", "/shot.css": "text/css",
           "/vendor/elk.bundled.js": "application/javascript"}
 MAX_BODY = 2_000_000
@@ -98,6 +99,8 @@ class App:
             info = self.info
             return as_json(200, {"name": info.name, "root": info.root, "branch": info.branch, "isGit": info.is_git, "defaultBranch": info.default_branch,
                                  "branches": list_branches(info.root) if info.is_git else [], "prs": list_prs(info.root) if info.is_git else []})
+        if path == "/api/brief":  # the project as a whole, for a question that is about no place in it
+            return as_json(200, {"name": self.info.name, "text": brief(self.info.root, 7_000 if first("short") else 26_000, first("q")[:2000])})
         if path == "/api/outbox":
             return as_json(200, {"pending": outbox_pending(first("id"))})
         if path == "/api/projects" and self.site:
@@ -130,6 +133,9 @@ class App:
     def post(self, path: str, q: dict[str, list[str]], item) -> Answer:
         if path == "/mcp":
             return self.mcp(q, item)
+        if path.startswith("/look/"):  # a model that answers a question reads the code
+            code, said = seek.mcp(path[6:], item)
+            return as_json(code, said) if said is not None else (code, b"", "application/json")
         if not isinstance(item, dict):
             return as_json(400, {"error": "a JSON object is expected"})
         if path == "/api/login":
@@ -267,12 +273,13 @@ def serve_post(handler: BaseHTTPRequestHandler, app: App, path: str, q: dict[str
         handler.wfile.write(json.dumps(event, ensure_ascii=False).encode("utf-8") + b"\n")
         handler.wfile.flush()
 
-    if path == "/api/shot":
-        shot.run(item, send)
-        return None
     host, port = handler.server.server_address[:2]
     host = "127.0.0.1" if host in ("0.0.0.0", "", "::") else f"[{host}]" if ":" in host else host
-    app.draw(item, f"http://{host}:{port}{prefix}/mcp", send)
+    base = f"http://{host}:{port}{prefix}"
+    if path == "/api/shot":
+        shot.run(item, send, app.info.root, base)
+        return None
+    app.draw(item, f"{base}/mcp", send)
     return None
 
 

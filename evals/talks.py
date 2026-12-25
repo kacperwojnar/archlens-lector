@@ -126,9 +126,12 @@ LEARN = [
     {"id": "l-git", "talk": "", "topic": "czym sie rozni rebase od merge w gicie", "q": "", "must": ["merge łączy i zostawia historię, jak była", "rebase przepisuje commity na nowy początek", "nie rebasuj tego, co inni już mają"]},
 ]
 import more  # noqa: E402  the same, about other matters
+import hard  # noqa: E402  the reply has to be understood first
 
 TALKS.update(more.TALKS)
+TALKS.update(hard.TALKS)
 ASK += more.ASK
+ASK += hard.ASK
 LEARN += more.LEARN
 for x in LEARN:
     x["learn"] = True

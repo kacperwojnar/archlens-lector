@@ -9,7 +9,7 @@
 const Scenes = (() => {
 'use strict';
 const { tr, count } = Words;
-const C = { list: [], open: false, d: null, step: 0, play: 0, pin: null, only: null, within: null, from: null, others: [], segs: [], marks: new Map(), raf: 0, t0: 0, span: 1, added: [], seq: 0, el: {} };
+const C = { list: [], open: false, d: null, step: 0, play: 0, pin: null, only: null, within: null, from: null, others: [], segs: [], marks: new Map(), raf: 0, t0: 0, span: 1, added: [], seq: 0, lists: 0, el: {} };
 let H = null;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), NS = 'http://www.w3.org/2000/svg', P = () => (typeof Press !== 'undefined' ? Press : null);
 const node = (tag, attrs = {}, html = '') => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) if (v != null) e.setAttribute(k, v); if (html) e.innerHTML = html; return e; };
@@ -33,10 +33,10 @@ async function api(path, args = {}) {
 }
 async function load() {
   if (H.embed || !H.S.model) return;
-  const my = ++C.seq;
+  const my = ++C.lists; // a count of its own: the list may come while a scene that somebody has asked for is being fetched
   try {
     const got = H.server ? await api('api/scenes') : kept() ? { scenes: kept().list[Words.lang] || kept().list.en, requests: kept().requests } : { scenes: [], requests: [] };
-    if (my !== C.seq) return;
+    if (my !== C.lists) return;
     C.list = got.scenes; if (got.requests.length) { Levels.requests(got.requests); await Levels.build(); }
     Board.bar(); hintAgain();
     if (C.open) { const again = await fetchScene(C.d.id).catch(() => null); if (!C.open) return; if (!again) close(); else if (JSON.stringify(again) !== JSON.stringify(C.d)) { C.d = again; C.step = Math.min(C.step, again.steps.length - 1); panel(); set(C.step, false); } else set(C.step, false); }
@@ -312,7 +312,7 @@ function guess(q) {
 async function understand() {
   const input = H.ask(), q = input.value.trim(), at = H.pickedIds().slice(0, 4), my = ++A.seq;
   if (!q && !at.length) { A.got = null; A.at = 0; hint(); A.box.classList.remove('old'); return; }
-  try { const got = H.server ? await api('api/understand', { q, at }) : guess(q); if (my !== A.seq) return; A.got = got; A.at = 0; hint(); A.box.classList.remove('old'); } catch (e) { console.warn(e); }
+  try { const got = H.server ? await api('api/understand', { q, at }) : guess(q); if (my !== A.seq) return; const kept = A.moved && A.got && A.got.readings[A.at], i = kept ? got.readings.findIndex(r => r.id === kept.id) : -1; A.got = got; A.at = Math.max(0, i); if (i < 0) A.moved = false; hint(); A.box.classList.remove('old'); } catch (e) { console.warn(e); }
 }
 const typed = () => { A.box.classList.add('old'); clearTimeout(A.timer); A.timer = setTimeout(understand, 130); };
 function hint() {

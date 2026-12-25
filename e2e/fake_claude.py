@@ -5,6 +5,8 @@ import json
 import re
 import sys
 import time
+import urllib.request
+from pathlib import Path
 
 
 def lines(*objects: dict) -> str:
@@ -76,6 +78,30 @@ RECALL = page(
 MORE = lines({"a": "example", "h": "Zamówienie 1042 wraca po pięciu sekundach", "say": "Drugi zwrot trafia na zapisany numer.", "block": "chain", "items": [{"t": "Sieć zawodzi."}, {"by": "so", "t": "Sklep pyta drugi raz."}, {"by": "but", "t": "Numer już jest.", "k": "good"}]})
 
 
+LEVELS = {"EASY": "easy", "NORMAL": "mid", "EXACT": "deep", "EXPERT": "top"}
+WAYS = {"on": {"q": "Zapis numerów w bazie", "why": "Przetrwają restart serwera."}, "deeper": {"q": "Dwie prośby w tej samej chwili", "why": "Zobaczysz, kto wygrywa wyścig."}, "side": {"q": "Zwroty częściowe", "why": "Klientka oddaje jeden but."}}
+
+
+def reader(asked: str) -> dict:
+    """For whom an answer is written: the level that stands in what was asked, or one that was found."""
+    level = re.search(r"^- Level: ([A-Z]+)", asked, re.M)
+    who = LEVELS.get(level[1], "deep") if level else "deep"
+    return {"who": who, "field": "płatności", "t": f"Dla kogoś z poziomu {who}"}
+
+
+def plan(asked: str) -> str:
+    kind = "warsztat" if "a WORKSHOP" in asked else "wykład"
+    return lines({"for": reader(asked), "kind": "lecture", "goal": "use"}, *({"t": f"Punkt {n}, {kind}", "main": n == 2} for n in range(1, 6)))
+
+
+def rest(asked: str) -> str:
+    """The rest of a lesson or of a deck, another way; what has been read is not said again."""
+    how = re.search(r"^What they say: (.{0,60})", asked, re.M)[1]
+    if asked.startswith("LESSON") or "\nLESSON\n" in asked:
+        return f"## Dalej inaczej\n{how}\n\n## I jeszcze jeden\nZbiór numerów 1042 trafia do bazy.\n===\n" + lines({"title": "Zwrot tylko raz", "rule": "Nowa reguła.", "not": "", "next": ["Co teraz?"], "ways": WAYS})
+    return lines({"a": "core", "h": "Dalej inaczej", "say": how, "block": "none"}, {"a": "do", "h": "I jeszcze jedna", "say": "Numer 1042 w bazie.", "block": "none"}, {"rule": "Nowa reguła.", "next": ["Co teraz?"], "ways": WAYS})
+
+
 def lesson(asked: str) -> str:
     """A lesson as a page: its example first, then the chapters. One chapter more when somebody stops at one of them."""
     if "You have written a lesson for somebody" in asked:
@@ -86,8 +112,8 @@ Sklep wysyła prośbę o zwrot 1042. {'To dopisek do rozdziału ' + how[1] if ho
 
 1. Bramka zapisuje 1042.
 2. Dopiero potem wysyła pieniądze."""
-    again = re.search(r"What they want: <<<WISH\n(.*?)\nWISH>>>", asked, re.S)
-    return """Każdy zwrot dostaje numer, żeby pieniądze wyszły tylko raz.
+    again = re.search(r"<<<REMARK\n(.*?)\nREMARK>>>", asked, re.S)
+    return lines({"for": reader(asked)}) + """Każdy zwrot dostaje numer, żeby pieniądze wyszły tylko raz.
 
 Sieć czasem gubi odpowiedź i sklep pyta drugi raz. Po lekcji będziesz wiedzieć, jak tego nie zapłacić dwa razy.
 
@@ -126,7 +152,38 @@ Zbiór żyje w procesie, więc numery trzeba trzymać w bazie.
 ===
 """ + lines({"title": "Zwrot tylko raz", "rule": "Najpierw zapisz numer, potem płać.", "not": "Zapis w pamięci nie wystarcza, bo znika po restarcie.",
               "quiz": {"ask": "Bramka padła po zapisie, a przed wysłaniem. Co z pieniędzmi?", "options": [{"t": "Nie wyszły, trzeba sprawdzić stan", "ok": True, "why": "Numer jest, a wypłaty nie było."}, {"t": "Wyszły dwa razy", "ok": False, "why": "Drugiej prośby nikt nie wysłał."}, {"t": "Wyszły raz", "ok": False, "why": "Program padł wcześniej."}]},
-              "words": [{"w": "bramka", "is": "klasa PaymentGateway, która rozmawia z bankiem"}], "next": ["Gdzie trzymać numery?", "Co z dwoma serwerami?"]})
+              "words": [{"w": "bramka", "is": "klasa PaymentGateway, która rozmawia z bankiem"}], "next": ["Gdzie trzymać numery?", "Co z dwoma serwerami?"], "ways": WAYS})
+
+
+def tour(asked: str) -> str:
+    """What matters most in a field: two things, each with when it pays, the map of topics, and the pages it rests on, the last one no address at all."""
+    question = asked.split("<<<QUESTION\n")[1].split("\n")[0] if "<<<QUESTION\n" in asked else ""
+    return lines({"for": reader(asked)}) + f"""O zwrotach decyduje numer prośby.
+
+Obie rzeczy pilnują, żeby pieniądze wyszły raz. {question[:40]}
+
+## Numer prośby zatrzymuje drugi zwrot
+Sklep oddaje 250 zł za zwrot 1042. Bank płaci, a odpowiedź ginie.
+
+Druga prośba o 1042 trafia na zapisany numer.
+
+**Przydaje się, gdy** odpowiedź może zginąć po drodze.
+
+**Odpuść, gdy** druga prośba niczego nie zmienia, na przykład przy odczycie.
+
+## Zapis w bazie przetrwa restart
+Zbiór w pamięci znika z procesem, tabela `refunds` zostaje.
+
+**Przydaje się, gdy:** działa więcej niż jeden serwer.
+
+**Odpuść, gdy:** to skrypt na jeden raz.
+===
+""" + lines({"title": "Zwroty bez podwójnej płatności", "rule": "Najpierw zapisz numer, potem płać.", "not": "Ponowienie samo nie jest błędem.",
+              "map": [{"g": "must", "q": "Klucz idempotencji", "gain": "Ponowisz prośbę bez strachu.", "why": "Bez niego pieniądze wyjdą dwa razy.", "min": 10, "know": "HTTP", "mine": ""},
+                      {"g": "must", "q": "Transakcja w bazie", "gain": "Zapiszesz numer i wypłatę razem.", "why": "Zostanie numer bez wypłaty.", "min": 20, "know": "", "mine": "sklep-api"},
+                      {"g": "may", "q": "Kolejka zwrotów", "gain": "Zwroty poczekają na bank.", "min": 30, "know": "kolejki", "mine": ""}, {"g": "may", "q": ""}],
+              "src": [{"t": "Dokumentacja bramki", "u": "https://example.com/refunds", "d": "2026-03", "c": [1]}, {"t": "Zły adres", "u": "javascript:alert(1)", "c": [2]}],
+              "mem": "maj 2026", "words": [], "next": ["Gdzie trzymać numery?"]})
 
 
 def typed(asked: str) -> str:
@@ -152,6 +209,15 @@ Kolumna z numerem musi być unikalna. Gdy oba serwery zapisują ten sam numer w 
 | `w toku` | trzeba sprawdzić w banku |
 | `wysłany` | nic nie trzeba robić |""", {"draw": "", "next": ["Jak wygląda ta tabela?", "Co z numerami w toku?"]})
     return told(f"Nowa odpowiedź: {' '.join(said.split()[:6])}.\n\n{said[:160]}.", {"draw": "", "next": []})
+
+
+def look(args: list, name: str, given: dict) -> str:
+    """One look into the project or the conversation, over the address that the app gave for this question."""
+    at = json.loads(Path(args[args.index("--mcp-config") + 1]).read_text(encoding="utf-8"))["mcpServers"]["look"]["url"]
+    print(json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "mcp__look__" + name, "input": given}]}}), flush=True)
+    body = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": given}}
+    with urllib.request.urlopen(urllib.request.Request(at, json.dumps(body).encode(), {"content-type": "application/json"})) as res:
+        return json.loads(res.read())["result"]["content"][0]["text"]
 
 
 def deeper(asked: str) -> str:
@@ -224,6 +290,9 @@ refund("1042")  # nic, numer już znany
     "TO SEE IT": lines({"got": "", "h": "Tu widać, gdzie powtórka się zatrzymuje.", "say": ""}, {"tool": "nothing-like-that"}, {"move": "", "next": []}),
     "to KEEP IT IN THE HEAD": lines({"got": "zapamiętać trzy miejsca na numer", "h": "Numer zwrotu może leżeć w trzech miejscach.", "say": ""}, {"tool": "memo", "by": "word", "word": "KOT", "place": "szatnia w teatrze", "hook": "Kto odda numerek, ten nie dostanie drugiego płaszcza.", "items": [
         {"n": "pamięć procesu", "f": "jar", "x": "tiny", "t": "karteczka w kieszeni szatniarza"}, {"n": "baza", "f": "drum", "x": "", "t": "gruby zeszyt na ladzie"}, {"n": "bramka płatności", "f": "door", "x": "two", "t": "drugie drzwi z własną listą"}]}, {"move": "", "next": []}),
+    "it AS A STORY": told("Klientka dostaje swoje 250 zł raz.\n\nO 10:00 sklep prosi o zwrot 1042, ale odpowiedź ginie w sieci.\n\nSklep prosi więc drugi raz, a `PaymentGateway` zna już numer i nic nie wysyła.", {"draw": "", "next": []}),
+    "A COMPARISON": told("Bramka zna numer, więc nie płaci drugi raz.\n\n**Z życia:** Szatniarz wydaje płaszcz za numerek i numerek zabiera.\n\n- **Numerek**: tutaj to numer zwrotu 1042.\n\n**Gdzie porównanie się kończy:** Szatniarz pamięta twarz, a program po restarcie nic.", {"draw": "", "next": []}),
+    "it IN SHORT": told("Drugi zwrot już nie wyjdzie.\n\nZdecyduj, gdzie trzymać numery po restarcie.", {"draw": "", "next": []}),
     "THE REASON": told("""Sieć zawiodła po wysłaniu, więc sklep spytał drugi raz.
 
 1. Bank oddał pieniądze.
@@ -237,6 +306,116 @@ READY = lines(HEAD, {"tool": "path", "stops": [{"n": "sklep", "t": "prosi o zwro
 AGAIN = lines({"tool": "path", "stops": [{"n": "sklep", "t": "prosi"}, {"n": "bramka", "t": "zna numer"}, {"n": "bank", "t": "cisza"}], "at": 1, "k": "good", "t": "Dalej nic nie idzie."})
 
 
+PLATE = {"kind": "time", "cap": "Kod powstaje w nocy, ale do rana nic nie trafia do main.", "items": [{"f": "pencil", "n": "Zadanie", "at": "22:00", "v": "1 plik", "t": "wpisane w Nocnik", "x": ""}, {"f": "moon", "n": "Agent", "at": "02:00", "v": "214 testów", "t": "pisze kod", "x": "main"}, {"f": "sun", "n": "Przegląd", "at": "08:00", "v": "czeka", "t": "czyta człowiek", "x": "wait"}]}
+
+
+def concretes(asked: str) -> str:
+    """Invented tools: what there really is changes every month, and a test must not."""
+    night, one = "pracują w nocy" in asked, "co to jest Nocnik" in asked
+    things = [("Nocnik", "20 USD/mies.", "tak"), ("Sowa Runner", "0 USD, klucz osobno", "nie"), ("Świt CI", "45 USD/mies.", "tak")][: 2 if night else 3]
+    if one:
+        things = [("Planista", "ticket", "plan"), ("Budowniczy", "plan", "kod"), ("Recenzent", "kod", "uwagi"), ("Scalacz", "zgoda człowieka", "merge")]
+    head = "Nocnik to czterech agentów: podajesz ticket, dostajesz sprawdzony pull request." if one else "Na noc weź Nocnik: o 02:00 pisze kod w chmurze, a rano czeka pull request." if night else "Weź Nocnik: z ticketu robi pull request za 20 USD miesięcznie."
+    return lines({"h": head}, {"how": PLATE}, {"ask": [{"l": "Co dostaje", "n": False}, {"l": "Co oddaje", "n": False}] if one else [{"l": "Cena od", "n": True}, {"l": "Działa bez laptopa", "n": False}], "one": one},
+                 *({"x": {"n": n, "by": "Nocnik" if one else "Firma Testowa", "f": f, "is": f"{n} bierze zadanie i oddaje wynik.", "v": [a, b], "when": "Gdy zadanie ma dobre testy.", "not": "Gdy testów nie ma.", "start": "" if one else "nocnik run zadanie.md", "src": "https://example.com/nocnik" if i < 2 else "javascript:alert(1)"}} for i, ((n, a, b), f) in enumerate(zip(things, ("moon", "owl", "sun", "stamp")))),
+                 {"pick": {"n": "Nocnik", "why": "Pracuje z wyłączonym laptopem."}, "gap": "Limit sesji nie jest podany.", "next": ["tylko darmowe", "bez chmury"]})
+
+
+def pictured(asked: str) -> str:
+    """Every way of telling with its picture given as data. The topic is an invented courier program, "Latawiec"."""
+    way = {"kind": "way", "items": [{"f": "envelope", "n": "zlecenie", "v": "nr 77", "t": "czeka na kuriera"}, {"f": "geese", "n": "Latawiec", "v": "2 min", "t": "wybiera trasę", "x": "main"},
+                                    {"f": "house", "n": "adres", "v": "ul. Zmyślona 5", "t": "odbiera paczkę"}], "cap": "Zlecenie 77 trafia pod adres po dwóch minutach."}
+    pair = {"kind": "pair", "items": [{"f": "hourglass", "n": "ręcznie", "v": "40 min"}, {"f": "bolt", "n": "z Latawcem", "v": "2 min"}], "rows": [{"l": "Kto wybiera trasę?", "a": "dyspozytor", "b": "program", "k": "b"}], "cap": "Program skraca wybór trasy z 40 do 2 minut."}
+    pic = lambda p: json.dumps({"pic": p}, ensure_ascii=False)  # noqa: E731
+    if "HOW YOU TEACH" in asked:
+        return f"""Latawiec sam wybiera trasę kuriera.
+
+Po lekcji będziesz wiedzieć, skąd bierze trasę.
+
+## STORY
+{pic(way)}
+Zlecenie 77 właśnie wpadło do systemu.
+
+- 77 = numer zlecenia
+- `Latawiec` = program, który wybiera trasę
+
+## Dyspozytor traci 40 minut na trasę
+{pic(pair)}
+Dyspozytor porównuje mapy ręcznie i dzwoni do kuriera.
+
+## Latawiec liczy trasę w 2 minuty
+{pic({**way, "kind": "loop"})}
+Program sprawdza korki co minutę.
+
+===
+{{"rule":"Trasę liczy program.","not":"","words":[],"next":["Ile to kosztuje?"],"title":"Latawiec","quiz":{{"ask":"Co robi Latawiec?","options":[{{"t":"Wybiera trasę","ok":true,"why":"Tak."}},{{"t":"Pakuje paczkę","ok":false,"why":"Nie."}},{{"t":"Dzwoni","ok":false,"why":"Nie."}}]}}}}"""
+    if "taken to an imagined place" in asked:
+        scene = {"by": "", "spot": "okienko", "f": "house", "h": "Listonosz bierze list", "k": "Program bierze zlecenie", "q": "", "say": "Listonosz bierze list 77. Idzie na most.", "r": "Latawiec bierze zlecenie 77.", "c": "", "who": [0], "aha": False, "pic": way}
+        return lines([{"kick": "Latawiec sam wybiera trasę.", "pull": "Skąd zna korki?"},
+                      {"world": {"title": "Latawiec", "place": "poczta nad rzeką", "gist": "Program wybiera trasę.", "todo": "", "open": "Rano na poczcie.", "cast": [{"a": "Listonosz", "r": "Latawiec", "f": "person"}], "limit": "", "links": [], "goal": "g", "now": "n"}},
+                      scene, {**scene, "by": "so", "h": "List trafia pod adres", "pic": pair}, {"next": ["Ile to kosztuje?"]}])
+    if "about EVERY one of several things" in asked:
+        return lines([{"kick": "Dwie części: wybór trasy i powiadomienie.", "title": "Części"}, {"pic": way},
+                      {"n": "Trasa", "f": "signpost", "does": "Wybiera drogę dla zlecenia 77.", "facts": [["czas", "2 min"]], "care": ""},
+                      {"n": "Powiadomienie", "f": "bell", "does": "Pisze do klienta.", "facts": [["czas", "1 s"]], "care": ""}, {"odd": [], "next": []}])
+    if "That decides the cards" in asked:
+        return lines([{"kick": "Latawiec sam wybiera trasę kuriera."}, {"title": "Latawiec", "gist": "Program liczy trasę w dwie minuty.", "came": [], "words": [], "offer": [], "links": [], "goal": "g", "now": "n"},
+                      {"a": "point", "h": "Zlecenie 77 idzie najkrótszą drogą", "say": "Program sprawdza korki co minutę.", "block": "pic", "pic": way},
+                      {"a": "how", "h": "Kurier pyta program o drogę", "say": "Odpowiedź przychodzi od razu.", "block": "talk", "who": ["kurier", "Latawiec"], "figs": ["truck", "map"], "items": [{"from": 0, "to": 1, "t": "gdzie jadę?"}, {"from": 1, "to": 0, "t": "ul. Zmyślona 5"}]},
+                      {"rule": "Trasę liczy program.", "not": "", "next": []}])
+    return f"""Latawiec wybiera trasę w 2 minuty zamiast 40.
+{pic(pair)}
+
+Dyspozytor nie musi już porównywać map. Program sprawdza korki co minutę, więc trasa jest aktualna.
+
+===
+{{"next":["Ile to kosztuje?"]}}"""
+
+
+def slides(asked: str) -> str:
+    """The voice slides made from a conversation: as many as were asked for, spread over the messages that the prompt really holds."""
+    if "You read " in asked and "and write down what matters in it" in asked:
+        if "what somebody did in one day" in asked:  # there the messages have no numbers, and none are asked for
+            assert "after #" not in asked
+            return lines(*[{"n": [], "w": 2, "k": "done", "t": f"Fakt {n} z tego dnia"} for n in range(1, 7)])
+        ns = [int(n) for n in re.findall(r"^#(\d+) (?:AGENT|PERSON)", asked, re.M)]
+        return lines(*[{"n": [n], "w": 3 if n % 10 == 0 else 1, "k": "done", "t": f"Fakt z wiadomości {n}"} for n in ns[:: max(1, len(ns) // 12)] + ns[-1:]])
+    if "You check it against the code" in asked:
+        return lines({"is": "no", "t": "Kod trzyma numery tylko w pamięci"})
+    if "You are the editor of a set of" in asked:
+        return lines({"s": "Pierwszy krok redaktora", "n": [1], "see": "numer 1042"}, {"left": [{"t": "Zapach kawy w biurze", "n": [2]}]})
+    count, ns = int(re.search(r"^Slides: exactly (\d+)", asked, re.M)[1]), [int(n) for n in re.findall(r'^#(\d+) (?:AGENT|PERSON)|"n":\[(\d+)', asked, re.M) for n in n if n] or [0]
+    svg = "<svg viewBox='0 0 800 450' xmlns='http://www.w3.org/2000/svg'><g data-s='1'><rect x='40' y='150' width='260' height='120' fill='#161b24' stroke='#4d8dff' stroke-width='4'/><text fill='#ffffff' x='170' y='220' font-size='30' text-anchor='middle'>refund 1042</text></g></svg>"
+    told = [{"title": f"Slajd {i + 1}: numer 1042", **({"n": [ns[round(i * (len(ns) - 1) / max(1, count - 1))]]} if ns[0] else {}), "points": ["Numer 1042 idzie raz"], "svg": svg, "say": [{"t": "Bramka pamięta numer 1042.", "s": 1, "k": "1042"}]} for i in range(count)]
+    return lines({"plan": {"title": "Zwrot idzie raz", "kick": "Bramka pamięta numer 1042 i drugi raz nie płaci.", "left": [{"t": "Restart serwera nie był sprawdzony", "n": [ns[0]]}] if ns[0] else []}}, *told)
+
+
+def put_right(text: str, asked: str) -> str:
+    """What was said about an explanation is seen in the first thing that comes back."""
+    said, out, first = re.search(r"<<<REMARK\n(.*?)\nREMARK>>>", asked, re.S)[1][:60], [], True
+    slide = {"title": f"Poprawione: {said}", "points": ["Numer 1042 idzie raz"], "svg": "", "say": [{"t": f"Teraz inaczej: {said}.", "s": 0}]}
+    if "This very slide is not right yet" in asked:
+        return lines(slide)
+    if "You have made a set of narrated slides" in asked:
+        return lines(slide, *({**slide, "title": f"Nowy slajd {n}"} for n in (2, 3)))
+    if text.startswith("##"):
+        return re.sub(r"^## .*", f"## Poprawione: {said}", text, count=1)
+    for line in text.splitlines():
+        try:
+            o = json.loads(line)
+        except ValueError:
+            out.append(line)
+            continue
+        if isinstance(o.get("kick"), str):
+            o["kick"] = f"Poprawione: {said}"
+        if first and isinstance(o.get("h"), str) and "card" not in o:
+            o["h"], first = f"Poprawione: {said}", False
+        if isinstance(o.get("does"), str):
+            o["does"] = f"Poprawione: {said}. " + o["does"]
+        out.append(json.dumps(o, ensure_ascii=False))
+    return "\n".join(out) + "\n"
+
+
 def main() -> None:
     args = sys.argv[1:]
     if args[:2] == ["auth", "status"]:
@@ -247,7 +426,17 @@ def main() -> None:
     if hasattr(sys.stdin, "reconfigure"):
         sys.stdin.reconfigure(encoding="utf-8")
     asked = sys.stdin.read()
-    if "\nLESSON\n" in asked and "HOW YOU TEACH" in asked:
+    if any(x in asked for x in ("into slides with a narrator", "and write down what matters in it, for a colleague", "You check it against the code, so that the slides", "You are the editor of a set of")):
+        text = slides(asked)
+    elif asked.startswith("PLAN\n") or "\nPLAN\nSomebody is about to get" in asked:
+        text = plan(asked)
+    elif "Now they say what the rest should be like, and you write the rest again." in asked:
+        text = rest(asked)
+    elif "Latawiec" in asked:
+        text = pictured(asked) if "THE PICTURE" in asked else re.sub(r'\n\{"pic".*', "", pictured(asked))
+    elif "\nLESSON\n" in asked and "WHAT YOU SHOW\n" in asked:
+        text = tour(asked)
+    elif "\nLESSON\n" in asked and "HOW YOU TEACH" in asked:
         text = lesson(asked)
     elif asked.startswith("SKETCH\n") or "\nSKETCH\n" in asked:
         text = SKETCH if "Write ONLY the line of the tool again" not in asked else AGAIN
@@ -272,6 +461,30 @@ def main() -> None:
         text = next((t for sign, t in (("ASKS: Gdzie trzymać", CHOICE), ("ASKS: Z czego", PARTS), ("has chosen REMIND ME", RECALL), ("has chosen HARD DATA", HARD), ("has chosen SIMPLE", GAIN), ("There is no reply", GAIN)) if sign in asked), MODEL)
     else:
         text = WORLD if "taken to an imagined place" in asked else "Invented answer."
+    if asked.startswith("CONCRETES\n") or "\nCONCRETES\n" in asked:
+        text = concretes(asked)
+    if "Nieznajka" in asked and "LOOKING THINGS UP" in asked:
+        text = "Nieznajka to dodatek do Jiry." if "WebSearch" in args else "Nie wiem, co to jest Nieznajka."
+    if "WebSearch" in args and ("CONCRETES\n" in asked or "Nieznajka" in asked or "WHAT YOU SHOW\n" in asked and "stoi w miejscu" not in asked):  # it says a word, searches, and only then answers
+        print(json.dumps({"type": "stream_event", "event": {"type": "content_block_delta", "delta": {"type": "text_delta", "text": "Zaraz sprawdzę."}}}))
+        print(json.dumps({"type": "assistant", "message": {"content": [{"type": "text", "text": "Zaraz sprawdzę."}]}}))
+        print(json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "WebSearch", "input": {"query": "nocne agenty cennik"}}]}}))
+        sys.stdout.flush()
+        time.sleep(1.5)
+    if "zajrzyj" in asked.partition("\nTHE QUESTION\n")[2] and "YOU CAN LOOK\n" in asked:  # it reads a file and an earlier message, and answers with what stands there
+        if "--mcp-config" not in args:
+            text = "Nie mam czym zajrzeć."
+        else:
+            print(json.dumps({"type": "stream_event", "event": {"type": "content_block_delta", "delta": {"type": "text_delta", "text": "Zaraz zajrzę."}}}), flush=True)
+            line = next(x for x in look(args, "read_file", {"path": "shop/store.py"}).split("\n") if "def save" in x)
+            said = look(args, "read_message", {"number": 1}) if "<conversation>" in asked else ""
+            time.sleep(1)
+            text = f"Kod już przejrzany, piszę odpowiedź.\n\nZapisuje to `{line.split(': ', 1)[1].strip()}`.\n\nNa początku stało: {said.splitlines()[-1] if said else 'nic'}"
+    if "<<<REMARK" in asked and "HOW THE PAGE LOOKS" not in asked:
+        text = put_right(text, asked)
+    if '{"note":{"goal":"what they are after' in asked and "has lost the thread" not in asked:  # what has been understood stands before the first answer about a conversation
+        wrong = {"wrong": ["Agent pisze, że numer zostaje na zawsze. `self.done` to pamięć programu, więc znika po restarcie."], "missing": ["Ile to kosztuje, nikt nie policzył."]} if "pomyłka" in asked else {"wrong": [], "missing": []}
+        text = json.dumps({"note": {"goal": "Zwrot ma iść tylko raz.", "now": "Numer jest sprawdzany w `PaymentGateway`.", "todo": "Zdecyduj, gdzie zapisać numer.", **wrong}}, ensure_ascii=False) + "\n\n" + text
     slow = "powoli" in asked and "<already_shown>\n" not in asked or "pomału" in asked.partition("\nTHE QUESTION\n")[2]  # an answer that takes its time, for whoever asks on before it is done
     step = 60 if slow else 300
     for i in range(0, len(text), step):

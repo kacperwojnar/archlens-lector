@@ -6,7 +6,7 @@
   const inWin = r => r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
   // the part of an element that its scrolling parents let through
   const seenPart = e => { const r = e.getBoundingClientRect(), b = { left: Math.max(0, r.left), top: Math.max(0, r.top), right: Math.min(innerWidth, r.right), bottom: Math.min(innerHeight, r.bottom) }; for (let p = e.parentElement, s = getComputedStyle(e); p && s.position !== 'fixed'; s = getComputedStyle(p), p = p.parentElement) { const q = getComputedStyle(p); if (q.overflowX === 'visible' && q.overflowY === 'visible') continue; const c = p.getBoundingClientRect(); b.left = Math.max(b.left, c.left); b.top = Math.max(b.top, c.top); b.right = Math.min(b.right, c.right); b.bottom = Math.min(b.bottom, c.bottom); } return b; };
-  const over = [...document.querySelectorAll('[role=dialog],[aria-modal],.modal,#sets,[role=menu],#woMenu,#searchPop,#viewPop' + (innerWidth <= 900 ? ',#wo,#right,.side' : ''))].filter(shown);
+  const over = [...document.querySelectorAll('[role=dialog],[aria-modal],.modal,#sets,[role=menu],#woMenu,#searchPop,#viewPop' + (innerWidth <= 900 ? ',#wo,#right,.side,#left.open,#scrim' : ''))].filter(shown);
   if (document.documentElement.scrollWidth > innerWidth + 1) say('wider than the window', document.documentElement, document.documentElement.scrollWidth + ' > ' + innerWidth);
   // what people and code have said is not the page's own text
   const own = e => !e.closest(skip);

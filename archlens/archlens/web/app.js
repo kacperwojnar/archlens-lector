@@ -304,7 +304,7 @@ const ownDefs = (html, prefix) => html.replace(/(id='|id="|url\(#)px(?=\w)/g, `$
 function inkPattern(id, color) { return `<pattern id="${id}" patternUnits="userSpaceOnUse" width="170" height="170"><image href="${Press.tile(color, { holes: .022 })}" width="170" height="170"/></pattern>`; }
 function cardFigure(t) {
   const name = simple(t.name).replace(/([a-z])([A-Z])/g, '$1 $2');
-  return Press.named(name) || (typeStatus(t) ? Press.pick(name + ' ' + (t.stereo || []).join(' '), null, Press.hash(t.id)) : null);
+  return Press.byWord(name) && Press.named(name) || (typeStatus(t) ? Press.pick(name + ' ' + (t.stereo || []).join(' '), null, Press.hash(t.id)) : null);
 }
 let movingFigures = 0;
 function cardPicture(fig, st) {
@@ -317,7 +317,8 @@ function printSheets() {
   const svg = document.createElementNS(SVGNS, 'svg');
   svg.classList.add('sheets', 'px');
   svg.setAttribute('width', S.bounds.w + 400); svg.setAttribute('height', S.bounds.h + 400);
-  const used = new Map(), out = [], stand = [], figs = new Set();
+  const used = new Map(), out = [], stand = [], mods = [...S.boxes].filter(([, b]) => b.kind === 'module').map(([id]) => S.ix.modules.get(id));
+  const pics = Press.parts(mods.map(m => m.name), mods.map(m => (m.path || '') + ' ' + m.kind)), figs = new Map(mods.map((m, i) => [m.id, pics[i]]));
   let n = 0;
   for (const [id, b] of S.boxes) {
     if (b.kind !== 'module') continue;
@@ -328,10 +329,7 @@ function printSheets() {
     out.push(`<path d="${d}" fill="${Press.C.sheet}"/><path d="${d}" fill="url(#${pid})" transform="translate(-9 -7)"/>`);
     if (changed) out.push(`<path d="M${b.x + b.w} ${b.y + 12}l11 3V${b.y + b.h + 11}H${b.x + 12}l-4 -11H${b.x + b.w}Z" fill="url(#pxh)"/>`);
     out.push(`<path d="${d}" fill="none" stroke="${Press.C.ink}" stroke-width="${changed ? 3 : 1.6}"/>`);
-    const words = mod.name.replace(/[._-]/g, ' ') + ' ' + (mod.path || '');
-    let fig = Press.named(words) || Press.pick(words + ' ' + mod.kind, null, seed);
-    for (let i = 0; figs.has(fig) && i < Press.NAMES.length; i++) fig = Press.NAMES[(seed + i * 7) % Press.NAMES.length];
-    figs.add(fig);
+    const fig = figs.get(id);
     const size = b.collapsed ? 120 : clamp(Math.sqrt(b.w * b.h) * .13, 176, 760), ink = Press.INK[['yellow', 'red', 'lilac', 'green', 'sky', 'rose', 'orange'].filter(k => Press.INK[k] !== color)[seed % 6]];
     stand.push(`<g class="mfig">${Press.figure(fig, b.x + b.w - size * .56, b.y + (b.collapsed ? 34 : 14 - (size - 176) * .42), size, { color: ink, res: 1.3, frames: stillLook() || n++ > 9 ? 1 : 8, dur: 2.6 + seed % 3 * .4 })}</g>`);
   }
@@ -2281,6 +2279,7 @@ function renderAsk() {
   $('#askQ').placeholder = !Board.embed && ['change', 'none'].includes(now.kind) ? Scenes.example() : tr({ change: 'Ask about the whole change', none: 'Ask about this project' }[now.kind] || 'Ask about the place you picked');
   $('#askQ').setAttribute('aria-label', $('#askQ').placeholder);
   $('#askDraw').textContent = tr(Board.state.run ? 'Stop drawing' : 'Draw on the map'); $('#askDraw').hidden = !SERVER;
+  $('#askReal').textContent = Shot.word(Words.lang, 'real'); $('#askReal').title = Shot.word(Words.lang, 'real_t'); $('#askReal').hidden = !SERVER;
   $('#askLector').hidden = !SERVER; $('#askSend span').textContent = tr(SERVER ? 'Explain' : 'Copy for Lector');
 }
 const pickedIds = () => { const now = subject(); return ['change', 'none'].includes(now.kind) ? [] : [...now.items.values()].flatMap(p => (p.kind === 'e' ? [p.s, p.t] : [p.id])); };
@@ -2289,10 +2288,19 @@ async function planOk() {
   return true;
 }
 /* the answer to the field: here, in one look. A question for the whole matter draws on the map, one for a story goes to Lector */
-async function answerHere() {
+/* a question can be sent while the project is still being read: it stays in the field and is answered as soon as that is done. Only the last thing that was pressed counts */
+let onMap = null;
+function mapRead() {
+  if (S.model) return Promise.resolve(true);
+  if (onMap) onMap(false);
+  toast(tr('The project is still being read. The answer comes right after that.'), '', 6000);
+  return new Promise(go => { onMap = go; });
+}
+async function answerHere(want = '') {
   if (!SERVER) { sendPack(); return; }
+  if (!await mapRead()) return;
   const q = $('#askQ').value.trim(); if (!await planOk()) return;
-  $('#askQ').value = ''; Here.ask(q);
+  $('#askQ').value = ''; Here.ask(q, want === 'real' ? want : '');
 }
 let beside = ''; // where the map stood after it had made room for an answer
 const standsAt = () => { const t = Levels.on ? Levels.tf : S.tf; return Levels.on + '|' + [t.x, t.y, t.k].map(n => Math.round(n * 100)).join('|'); };
@@ -2304,22 +2312,26 @@ function mountHere() {
     go: id => { if (S.ix.members.has(id)) selectMember(id, { center: S.view === 'map' }); else if (S.ix.types.has(id)) selectType(id, { center: S.view === 'map' }); },
     copy: text => { if (navigator.clipboard) navigator.clipboard.writeText(text); toast(tr('Copied.'), '', 1500); },
     help: () => { if (planReady(provider())) return null; const b = el('button', 'pill sm', esc(tr('Settings'))); b.type = 'button'; b.onclick = () => openSets(); return b; },
+    slides: SERVER ? (q, told) => sendPack(q, told) : null, // the voice and the player are in Lector
     wide: (q, as) => { if (as === 'world') { $('#askQ').value = q; sendPack(); } else drawAnswer(q); },
     shown: (yes, kind) => { const was = $('#right').hidden; if (yes) { Scenes.shut(); $('#right').hidden = false; $('#rightIn').scrollTop = 0; if (Scenes.open && $('#viewport').getBoundingClientRect().width - Scenes.pad().left < 440) Scenes.close(); /* a map between two columns would be a strip that shows nothing */ if (was && kind !== 'place' && S.view === 'map' && !Board.open && !Scenes.open) fitted(); /* the column takes a part of the map's room */ } else if (!S.sel.type && !S.sel.module) { $('#right').hidden = true; if (beside && S.view === 'map' && !Board.open && !Scenes.open && beside === standsAt()) fitAll(); /* and gives it back, unless somebody has moved the map since */ beside = ''; } } });
 }
 async function drawAnswer(asked = '') {
   if (Board.state.run) { Board.cancel(); return; }
+  if (!await mapRead()) return;
   const now = subject(), q = asked || $('#askQ').value.trim(), names = now.name || [...now.items.values()].slice(0, 3).map(pickLabel).join(', ');
   if (!await planOk()) return;
   if (S.view !== 'map') setView('map');
   $('#askQ').value = '';
   Board.ask(q || (now.kind === 'change' ? tr('What does this change do, and how do its parts work together?') : now.kind === 'none' ? tr('What does this project do, and what are its main parts?') : tr('What does {0} do here, and what depends on it?', names)), { picks: pickedIds() });
 }
-async function sendPack() {
+/* nothing is picked: the question is about the project, so the project itself goes along and not an error */
+const wholePack = async q => `// Question: ${q}` + '\n' + `// About the whole project ${S.model.meta.repo}, read from its own files just now.` + '\n' + '\n' + ((SERVER && await Here.whole(q)) || Here.project());
+async function sendPack(asked = '', told = '') {
+  if (!await mapRead()) return;
   const now = subject();
-  if (!now.items.size) { toast(tr('Pick a place first: click a card, a function or an arrow.'), 'error', 4000); return; }
-  const q = $('#askQ').value.trim() || tr(now.kind === 'change' ? 'Explain this change: what it does and how its parts work together.' : 'Explain what this does and how it connects with the rest.');
-  const names = [...now.items.values()], material = buildPack(q, now.items), title = now.name || names.slice(0, 3).map(pickLabel).join(', ') + (names.length > 3 ? ' +' + (names.length - 3) : '');
+  const none = !now.items.size, typed = (typeof asked === 'string' && asked) || $('#askQ').value.trim(), q = typed || tr(none ? 'How does this project work, from the beginning to the end?' : now.kind === 'change' ? 'Explain this change: what it does and how its parts work together.' : 'Explain what this does and how it connects with the rest.');
+  const names = [...now.items.values()], material = (none ? await wholePack(q) : buildPack(q, now.items) + (typed && now.kind === 'change' ? '\n' + '\n' + await wholePack(q) : '')) + /* with a change on the map a typed question may be about the project itself */ (typeof told === 'string' && told ? '\n\n// They have just read this short answer; the slides show the same thing with drawings, and go on from there:\n' + told.split('\n').map(l => '// ' + l).join('\n') : ''), title = none ? S.model.meta.repo : now.name || names.slice(0, 3).map(pickLabel).join(', ') + (names.length > 3 ? ' +' + (names.length - 3) : '');
   try { await navigator.clipboard.writeText(material); } catch (_) { /* clipboard may be blocked */ }
   if (!SERVER) { toast(tr('Copied. Paste it into Lector, in New.'), '', 5000); return; }
   let id;
@@ -2413,6 +2425,7 @@ function wireAsk() {
   $('#askLector').addEventListener('click', () => { Scenes.shut(); sendPack(); });
   $('#askDraw').addEventListener('click', () => { Scenes.shut(); drawAnswer(); });
   $('#askMic').hidden = !SpeechRec();
+  $('#askReal').addEventListener('click', () => answerHere('real'));
   $('#askMic').addEventListener('click', () => listen($('#askQ'), $('#askMic'), { onFinal: () => $('#askQ').focus() }));
   $('#askQ').addEventListener('keydown', ev => { ev.stopPropagation(); if (Scenes.askKey(ev)) return; if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); if (SERVER) { Scenes.shut(); drawAnswer(); } } if (ev.key === 'Escape') Scenes.shut(); });
   Shot.grows($('#askQ')); // after the line above: a key that belongs to a scene is taken before the form is sent
@@ -2498,7 +2511,7 @@ async function loadScope(params, { keepView = false, quiet = false } = {}) {
     if (quiet) toast(tr('The files changed, the map is up to date.'), '', 2000);
   } catch (err) {
     if (my !== S.loading) return;
-    busy(false); S.asked = null; showWhen(err.message);
+    busy(false); S.asked = null; showWhen(err.message); if (onMap) { onMap(false); onMap = null; }
     toast(tr('This could not be read: {0}', said(err.message)), 'error', S.model ? 9000 : 36e5); // an empty map must not stay without a word
   }
 }
@@ -2536,6 +2549,7 @@ function setModel(model, keepView = false) {
   if (S.view === 'flow') layoutFlow(); drawIdeas();
   const first = !keepView && !Board.embed && !S.opts.notes, system = Levels.build().then(() => { if (first && Levels.many && S.view === 'map' && !Scenes.open) Levels.open(); });
   S.laid = system.then(layoutMap).then(() => { Scenes.load(); return Board.load(); });
+  if (onMap) { const go = onMap; onMap = null; S.laid.catch(() => {}).then(() => go(true)); }
   showWhen();
 }
 async function pollStamp() {
@@ -2690,16 +2704,17 @@ async function relang() {
 
 // ---------------------------------------------------------------------------------------------------------
 // settings: the ones both apps share lie in one file on this computer, so what is chosen here holds in Lector too
-const Sets = { plan: 'talk', quality: 'auto', memo: 'auto', wish: '', toolsOff: [], answer: 'auto', draw: true, cfg: null };
+const Sets = { plan: 'talk', quality: 'auto', memo: 'auto', wish: '', toolsOff: [], answer: 'auto', draw: true, web: true, cfg: null };
 const LOOKS = [['kolaz', 'Collage'], ['grafit', 'Night'], ['current', 'AR glasses']];
 const PLANS = { talk: 'Claude explains the map. If only Cursor is connected, Cursor does.', claude: 'Claude explains everything.', cursor: 'Cursor explains everything.' };
 const QUALITY = { fast: 'Drawings come sooner and are simpler.', auto: 'The model fits the question: a stronger one draws the map, a quick one answers short questions in Lector.', best: 'The strongest model every time. It takes longer.' };
+const ANSWERS = { auto: 'Words, and beside them what shows it best: a picture drawn for it, or something to move.', text: 'Words, code and tables. The quickest.', tools: 'One sentence and a ready-made diagram, with an example at once.' };
 const planReady = p => !!(Sets.cfg && Sets.cfg.providers && Sets.cfg.providers[p] && Sets.cfg.providers[p].available);
 const provider = () => (Sets.plan !== 'talk' ? Sets.plan : !planReady('claude') && planReady('cursor') ? 'cursor' : 'claude');
 async function useSets(got) {
   if (['talk', 'claude', 'cursor'].includes(got.plan)) Sets.plan = got.plan;
   if (['fast', 'auto', 'best'].includes(got.quality)) Sets.quality = got.quality;
-  for (const k of ['memo', 'wish', 'toolsOff', 'answer', 'draw']) if (k in got) Sets[k] = got[k];
+  for (const k of ['memo', 'wish', 'toolsOff', 'answer', 'draw', 'web']) if (k in got) Sets[k] = got[k];
   if (got.look && got.look !== lookNow()) await chooseLook(got.look);
   if (got.lang && got.lang !== Words.lang) await Board.setLang(got.lang);
   if ($('#sets').open) renderSets();
@@ -2734,6 +2749,8 @@ function renderSets() {
     ${row('Look', '', segment('look', 'Look', looks, lookNow()))}
     ${SERVER ? row('Whose plan', tr(PLANS[Sets.plan]), segment('plan', 'Whose plan', [['talk', 'Same as the conversation'], ['claude', 'Claude'], ['cursor', 'Cursor']], Sets.plan))
       + row('Quality', provider() === 'cursor' ? tr('Cursor answers with its own model: {0}.', ((Sets.cfg && Sets.cfg.providers && Sets.cfg.providers.cursor) || {}).label || 'Cursor') : tr(QUALITY[Sets.quality]), segment('quality', 'Quality', [['fast', 'Faster'], ['auto', 'Choose for me'], ['best', 'More precise']], Sets.quality))
+      + row('A short answer', tr(ANSWERS[Sets.answer] || ANSWERS.auto), segment('answer', 'A short answer', [['auto', 'Choose for me'], ['text', 'Words only'], ['tools', 'Diagrams']], Sets.answer))
+      + row('Pictures of the matter', tr('They are drawn by themselves beside an answer. Each one costs as much as a short question.'), `<button type="button" class="switch" role="switch" aria-checked="${Sets.draw !== false}" aria-label="${esc(tr('Pictures of the matter'))}" data-act="draw"></button>`)
       + row('Always keep in mind', '', `<input class="line" id="setWish" data-act="wish" maxlength="600" value="${esc(Sets.wish)}" placeholder="${esc(tr('e.g. Examples in Python'))}" aria-label="${esc(tr('Always keep in mind'))}">`)
       + row('Accounts', '', `<div class="accs">${account('claude')}${account('cursor')}</div>`) + signBox(typed)
       + (Fresh.state() ? row('Version', Fresh.text(), Fresh.button() ? `<button type="button" class="pill sm k" data-act="fresh">${esc(Fresh.button())}</button>` : '') : '')
@@ -2754,6 +2771,7 @@ function wireSets() {
     const { seg, v, act, p } = b.dataset;
     if (seg) { Sets.note = ''; putSet(seg, v); }
     else if (act === 'close') box.close();
+    else if (act === 'draw') { Sets.note = ''; putSet('draw', Sets.draw === false); }
     else if (act === 'lector') { box.close(); openLector('#settings'); }
     else if (act === 'sign') startSignIn(p);
     else if (act === 'fresh') Fresh.act();

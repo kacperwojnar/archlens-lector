@@ -46,7 +46,8 @@ def test_the_list_says_what_waits_in_a_conversation(apps, visit):
     expect(row.locator("q")).to_be_visible()
     page.wait_for_timeout(600)
     line = row.locator("q").inner_text()
-    assert line and line[:30] in said.inner_text()
+    mine, what = line.split(":", 1)  # what was understood of the conversation names the person's own move
+    assert mine == "Twój ruch" and what.strip()[:30] in page.locator("#tkStrip .go").inner_text()
     page.locator("#tkList .tk-row").filter(has_text="How does the order").click()
     page.reload()
     expect(page.locator("#tkList .tk-row").filter(has_text="Dlaczego zwrot").locator("q")).to_have_text(line)  # it stays, and nobody is asked again
@@ -65,5 +66,5 @@ def test_a_phone_shows_first_what_waits_and_every_way_on_can_be_pressed(apps, vi
     page.locator("#tkTurns .tk-a").last.get_by_role("button", name="Wytłumacz to").click()
     expect(page.locator(".sx-go")).to_be_visible()
     boxes = [b.bounding_box() for b in page.locator(".sx-end > *:visible").all()]
-    assert len(boxes) == 3 and all(b["height"] < 50 and b["x"] >= 0 and b["x"] + b["width"] <= 390 for b in boxes)
+    assert len(boxes) == 4 and all(b["height"] < 50 and b["x"] >= 0 and b["x"] + b["width"] <= 390 for b in boxes)
     assert not any(a["x"] < b["x"] + b["width"] + 6 and b["x"] < a["x"] + a["width"] + 6 and a["y"] < b["y"] + b["height"] and b["y"] < a["y"] + a["height"] for i, a in enumerate(boxes) for b in boxes[i + 1:])

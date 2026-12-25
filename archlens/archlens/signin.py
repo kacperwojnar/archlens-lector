@@ -124,15 +124,29 @@ def other_model(said: object, asked: str) -> bool:
     return True
 
 
-def lean(effort: str = "low") -> list[str]:
-    options = [["--safe-mode"], ["--strict-mcp-config"], ["--no-session-persistence"], ["--effort", effort]]
+def web_tools(web: bool) -> list[str]:
+    """No tools at all, or the search of the web and nothing else: it can read no file and open no address of its own."""
+    return ["--tools", "WebSearch", "--allowedTools", "WebSearch"] if web else ["--tools", ""]
+
+
+def searches(event: dict) -> list[str]:
+    """What the model is looking for on the web, out of one line of the program's output."""
+    message = event.get("message")
+    content = message.get("content") if isinstance(message, dict) else None
+    parts = [part for part in content if isinstance(part, dict)] if isinstance(content, list) else []
+    return [str((part.get("input") or {}).get("query") or "")[:160] for part in parts if part.get("type") == "tool_use" and part.get("name") == "WebSearch"]
+
+
+def lean(effort: str = "low", tools: bool = False) -> list[str]:
+    """Nothing of the person's own set-up gets into an answer. Safe mode would take our tools away as well, so with tools only the settings are left out."""
+    options = [["--setting-sources", ""] if tools else ["--safe-mode"], ["--strict-mcp-config"], ["--no-session-persistence"], ["--effort", effort]]
     return [word for option in options if option[0] not in _refused for word in option]
 
 
 def refused(said: str) -> bool:
     """An older Claude Code does not know some of these. True when it has just named one, so asking again makes sense."""
     named = re.search(r"unknown option '(--[a-z-]+)", said)
-    if not named or named.group(1) in _refused or named.group(1) not in lean():
+    if not named or named.group(1) in _refused or named.group(1) not in lean() + lean(tools=True):
         return False
     _refused.add(named.group(1))
     return True
