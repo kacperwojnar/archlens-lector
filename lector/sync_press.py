@@ -33,7 +33,7 @@ SHARED = [(SOURCE.with_name(f"{name}.js"), f"<script>/* {name.upper()}, a copy o
 # The engine knows nothing of the page. The others use its helpers, so they stand inside its script
 NOTE = "a copy of lector/deck/{}; edit there, then run sync_press.py"
 ENGINE = (HERE / "deck" / "engine.js", f"<script>/* DECK ENGINE, {NOTE.format('engine.js')} */\n", "/* END DECK ENGINE */</script>\n")
-DECK = [ENGINE] + [(HERE / "deck" / f"{name}.js", f"/* DECK {name.upper()}, {NOTE.format(name + '.js')} */\n", f"/* END DECK {name.upper()} */\n") for name in ("forms", "prompt", "show", "near", "slides", "mend")]
+DECK = [ENGINE] + [(HERE / "deck" / f"{name}.js", f"/* DECK {name.upper()}, {NOTE.format(name + '.js')} */\n", f"/* END DECK {name.upper()} */\n") for name in ("forms", "prompt", "show", "near", "slides", "mend", "brief")]
 DAYS = (HERE / "day" / "day.js", "/* DAYS, a copy of lector/day/day.js; edit there, then run sync_press.py */\n", "/* END DAYS */\n")
 PURIFY = (HERE / "vendor" / "dompurify" / "purify.min.js", "<script>/* PURIFY, a copy of lector/vendor/dompurify/purify.min.js; run sync_press.py */\n", "\n/* END PURIFY */</script>\n")  # what cleans the drawings of a model; from a CDN they were gone without a network
 PARTS = [PURIFY, (SOURCE, START, END), PRINTS, (MIND, MIND_START, MIND_END), (STAGE, STAGE_START, STAGE_END), (FRESH, FRESH_START, FRESH_END), *SHARED, *DECK, DAYS]

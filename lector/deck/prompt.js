@@ -89,7 +89,8 @@ ${DK_FROM}`;
 const DK_DEPTH = {
   easy: 'EASY: for somebody who hears of it for the first time. No term of the trade, or the thing first and its name after it. Fewer facts than the others, each one with its reason, never childish',
   mid: 'NORMAL: for somebody who works in the field but does not know this very thing. Their usual words; a new term is clear from the sentence in which it stands',
-  deep: 'EXACT: for somebody who will build on it or has to decide. Exact conditions, limits, order, exceptions, what happens underneath, names from the code. More knowledge, not longer words'
+  deep: 'EXACT: for somebody who works with it daily, will build on it or has to decide. They know what it is and what it is for. Exact conditions, limits, order, exceptions, what happens underneath, names from the code. More knowledge, not longer words',
+  top: 'EXPERT: for somebody who knows it better than most of their colleagues. No definition, no purpose, no common advice: what the documentation does not say, how it is built inside and what follows from that, where good people disagree and why, what breaks at the edge, and by which numbers one decides'
 };
 const dkHow = (lang, bare) => `How to write:
 ${Shot.CLEAR}
@@ -102,8 +103,12 @@ ${Shot.CLEAR}
 - Be honest about what is known. What the agent only claims is a claim, what it guesses is a guess.
 - Write for a clever adult who is tired. No praise, no morals, no exclamation marks, no "imagine", no "simply".
 Language of every text: ${lang}.${cfg.lang === 'pl' ? ' Natural, idiomatic Polish, as one professional says it to another at the desk. Not translated from English: no calques, no strings of nouns, correct cases and verb aspect. English terms that Polish professionals really use stay (worker, lock, commit, deploy), inflected naturally.' : ''} Names from the code stay exactly as written.`;
+/* the two depths that lie next to one: they are written with it, the last one only when somebody goes there */
+const dkNear = d => ({ easy: ['mid', 'deep'], mid: ['deep', 'easy'], deep: ['mid', 'top'], top: ['deep', 'mid'] }[d]);
+const DK_CARD = '{"a":"angle","h":"the headline","say":"the explanation, 2 to 5 whole sentences, at most 90 words","q":"4 to 12 words copied letter for letter from the message that this card makes clear, or empty","at":"file and function or line it is about, or empty","block":"form", … what this form holds}';
+const DK_LAST = () => `{"rule":"what is worth keeping from all this, one sentence of at most 16 words","not":"the wrong conclusion people easily draw here, and what is true instead, at most 26 words; empty when there is none","next":["3 questions of at most 9 words that this person would ask next"],${BRWAYS}}`;
 function dkPrompt(t, node, o) {
-  const { talk, ask, lang, msg, more } = woAsk(t, node, o), bare = tkTopic(), plan = dkPlan(o.lean), d = o.depth, rest = Deck.DEPTHS.filter(x => x !== d), N = plan.len === 'short' ? '2 or 3' : plan.len === 'long' || o.deep ? '7 to 9' : o.lean === 'recall' ? '3 to 5' : o.whole ? '5 to 7' : more || o.tree ? '3 to 6' : bare ? '4 to 6' : o.q ? '3 to 5' : o.frag ? '2 or 3' : msg.length < 500 ? '2 or 3' : msg.length < 1800 ? '3 to 5' : '4 to 6';
+  const { talk, ask, lang, msg, more } = woAsk(t, node, o), bare = tkTopic(), plan = dkPlan(o.lean), d = o.depth, rest = d ? dkNear(d) : [], br0 = o.brief || {}, N = br0.plan ? String(br0.plan.length) : br0.len ? { short: '2 or 3', mid: '4 to 6', long: '7 to 9' }[br0.len] : plan.len === 'short' ? '2 or 3' : plan.len === 'long' || o.deep ? '7 to 9' : o.lean === 'recall' ? '3 to 5' : o.whole ? '5 to 7' : more || o.tree ? '3 to 6' : bare ? '4 to 6' : o.q ? '3 to 5' : o.frag ? '2 or 3' : msg.length < 500 ? '2 or 3' : msg.length < 1800 ? '3 to 5' : '4 to 6';
   return `A person ${bare ? 'wants something explained and has typed it here' : 'talks with an AI assistant, often one that writes code, and has just read its reply'}. It can be about anything: a program, a contract, a recipe, a bill, a proof. You make a DECK for them: cards they turn at their own pace, forwards and back.
 
 A card makes ONE thing clear: a headline that says the thing itself, then the explanation in a few ordinary sentences, and beside them something to look at, to try or to answer. Whoever reads only the headlines, one after another, has the whole answer. They could simply read ${bare ? 'an article about it' : 'the reply once more'}. The deck is worth something only when it is easier to understand than that text, and not when it is only shorter or prettier.
@@ -132,17 +137,17 @@ ${dkHow(lang, bare)}
 
 Output: JSON Lines, one object per line, no code fences, nothing else.
 Line 1, at once, because the person reads it while you work on the rest:
-{"kick":"the whole answer in ONE plain, whole sentence of at most 22 words that they could repeat to a colleague who does not know the technology: what happens and to whom, before what the parts are called; for a broad subject the sentence that holds it together"}
+{"kick":"the whole answer in ONE plain, whole sentence of at most 22 words, ${d === 'easy' ? 'which they could repeat to a colleague who does not know the technology: what happens and to whom, before what the parts are called' : 'in the words that people of their level use: the thing itself and what decides it, never a definition of what they know'}; for a broad subject the sentence that holds it together",${BRSAY()}}
 Line 2${bare ? '; "came" stays an empty list, because there is no reply' : ''}:
-{"title":"2 to 5 words","gist":"what makes the kick clear to somebody who has not followed: how it comes about, and what it means for them. 2 to 4 ordinary sentences, at most 70 words; do not say the kick again","came":[{"k":"done, said, open or you","t":"at most 12 words; for \\"you\\" up to 24","q":"4 to 12 words copied letter for letter from the message, or empty"}],"words":[{"w":"a term exactly as it stands in the message or in your texts","is":"what it is and does here, at most 16 plain words"}],"offer":[{"a":"an angle that is NOT among your cards","t":"what they would see there about THIS matter, at most 9 words"}],"links":[{"to":number of an explanation from the list above,"how":"what joins them, 2 to 5 words"}],"goal":"what the person is after in the whole conversation, one sentence","now":"where the conversation stands at its end, one sentence"}
+{"title":"2 to 5 words","gist":"what makes the kick clear: how it comes about, and what it means for them. 2 to 4 ordinary sentences, at most 70 words; do not say the kick again","came":[{"k":"done, said, open or you","t":"at most 12 words; for \\"you\\" up to 24","q":"4 to 12 words copied letter for letter from the message, or empty"}],"words":[{"w":"a term exactly as it stands in the message or in your texts","is":"what it is and does here, at most 16 plain words"}],"offer":[{"a":"an angle that is NOT among your cards","t":"what they would see there about THIS matter, at most 9 words"}],"links":[{"to":number of an explanation from the list above,"how":"what joins them, 2 to 5 words"}],"goal":"what the person is after in the whole conversation, one sentence","now":"where the conversation stands at its end, one sentence"}
 ${bare ? '' : `- "came": 2 to 5 entries, so that nothing in the reply is missed. "done": done and checked by a test, a run or a measurement. "said": the agent claims it, but nothing shows that it was checked. "open": not done, not known, or a risk that stays, also one that you see and the message does not mention. "you": what the message leaves to the person to do or decide, at most 2 entries, a decision whole: what is recommended, the other way out, and its price. Advice of the agent that would not work, or would break something, is not handed on: say what does work, the same here as on the cards. No entry repeats the kick or the gist.
 `}- "words": the legend of the deck, read before the first card: 2 to 6 technical words, abbreviations and names of programs out of the kick, the gist and the headlines that somebody outside this very technology would not know, the one that everything turns on first (what a deadlock is, what a worker is), each as what it is and does in plain words, never by another word that needs a legend${o.lean === 'recall' ? '; an empty list here, they know the terms' : ''}. "offer": 4 to 6, the most useful first. "links": 0 to 2, only real ones.
-Then ${N} cards, one line each, written for this depth: ${DK_DEPTH[d]}.
-{"a":"angle","h":"the headline","say":"the explanation, 2 to 5 whole sentences, at most 90 words","q":"4 to 12 words copied letter for letter from the message that this card makes clear, or empty","at":"file and function or line it is about, or empty","block":"form", … what this form holds}
+Then ${N} cards, one line each, written for ${d ? `this depth: ${DK_DEPTH[d]}` : 'the level you have named in "for"'}.
+${DK_CARD}
 Then this line:
-{"rule":"what is worth keeping from all this, one sentence of at most 16 words","not":"the wrong conclusion people easily draw here, and what is true instead, at most 26 words; empty when there is none","next":["3 questions of at most 9 words that this person would ask next"]}
-Then the same cards at the two other depths, so that the person can go up and down on any card without waiting. First every card ${DK_DEPTH[rest[0]].split(':')[0]}, then every card ${DK_DEPTH[rest[1]].split(':')[0]}, one line each:
-{"card":its number, counted from 1,"level":"${rest[0]} or ${rest[1]}","h":"headline, when it has to be different","say":"the text at this depth"} and, only when this depth needs another thing to look at, "block" with what it holds. No "run" here.
+${DK_LAST()}
+Then the same cards at the two depths next to it, so that the person can go up and down on any card without waiting. ${d ? `First every card ${DK_DEPTH[rest[0]].split(':')[0]}, then every card ${DK_DEPTH[rest[1]].split(':')[0]}` : 'Next to "easy" lie "mid" and "deep", next to "mid" "deep" and "easy", next to "deep" "mid" and "top", next to "top" "deep" and "mid". First every card at the one, then every card at the other'}, one line each:
+{"card":its number, counted from 1,"level":"${d ? `${rest[0]} or ${rest[1]}` : 'the level of this line'}","h":"headline, when it has to be different","say":"the text at this depth"} and, only when this depth needs another thing to look at, "block" with what it holds. No "run" here.
 ${rest.map(x => DK_DEPTH[x] + '.').join('\n')}${o.q ? `
 
 Once more what all of this has to answer, in their own words:
@@ -155,16 +160,16 @@ QUESTION>>>` : ''}`;
    start, one example that is carried through, and whole sentences between the steps. So a lesson is written as a page with chapters, and the player
    turns them. The pictures are asked for in the text, where the teacher would take a pencil, and drawn afterwards */
 const DK_TEACH = (lang, d) => `HOW YOU TEACH
-- You start where they stand and take one step at a time. Nothing is used before it has been explained; a term comes right after the thing it names, with its everyday meaning in the same sentence.
+- You start where they stand, see FOR WHOM THIS IS, and take one step at a time. Nothing that is new to them is used before it has been explained; a new term comes right after the thing it names, with its meaning in the same sentence. What they know is used and not explained.
 - One example carries the whole lesson, with real values that stay the same from the first chapter to the last (one order with its number, one user, one row of a table). When their conversation has a fitting one, take it from there; otherwise a case that happens in an ordinary company every day. It is as serious as their work: never a fairy tale, a toy or a kitchen. Each chapter does something with it, and goes further into it than the one before.
-- Before a solution comes the trouble it takes away: what goes wrong without it, in that example, at which moment, and what it costs. Then the idea in one simple sentence. Then how it works, step by step. Then, for programming, the few lines of code that do it, in the language of their project (C# when none is known), with a short comment at each line that matters. Then where it stops helping, what people get wrong, and when they do without it.
+- The order, unless another kind of lesson was asked for: ${d && d !== 'easy' && d !== 'mid' ? 'the question that people of this level really have about it; what decides it, down to the mechanism; the case in which the usual advice fails; the code or the settings that do it right; the limits, the price, and what is disputed' : 'the trouble it takes away: what goes wrong without it, in that example, at which moment, and what it costs. Then the idea in one simple sentence. Then how it works, step by step. Then, for programming, the few lines of code that do it, in the language of their project (C# when none is known), with a short comment at each line that matters. Then where it stops helping, what people get wrong, and when they do without it'}.
 - Say why at every step, not only what. The reader never has to ask "but why?", "which one?" or "and then?".
 - A comparison with everyday life at most once, only when it fits in every part; go back to the real thing at once.
 - What is true stays exact. What you only remember and cannot be sure of (a limit, a version, a price) is left out or marked as such. Never an invented study or benchmark.
 
 HOW YOU WRITE
 - Like a good teacher talks at the desk: short whole sentences, active verbs, one new thing in a sentence. No praise, no "imagine", no "simply", no "in this chapter".
-- Level: ${DK_DEPTH[d] || DK_DEPTH.mid}.
+- Level: ${DK_DEPTH[d] || 'the one you have found, see FOR WHOM THIS IS'}.
 - Language of everything: ${lang}.${cfg.lang === 'pl' ? ' Natural Polish, as one professional says it to another, never translated from English word for word. English terms that Polish professionals really use stay and are inflected (commit, worker, deploy).' : ''} Names from the code stay exactly as written.
 - Markdown inside a chapter: paragraphs of 1 to 3 sentences, numbered steps for an order of events, points with a bold name for things of one kind, a small table (at most 3 columns, a few words in a cell) for a comparison, a block of code of at most 14 lines, each at most 72 characters. Take what fits; never one long paragraph, and never a list where sentences explain better.`;
 const DK_CHAPTER = `## headline: a whole statement with a verb, at most 10 words
@@ -174,10 +179,11 @@ the text of the chapter, 70 to 170 words and the code or the table`;
 const dkPicAsk = () => Plate.ask({ many: true, under: 'the headline of a card with the form "pic"', form: '"block":"pic","pic":{…}', lone: 'A card that is seen better in another form takes that one.' });
 const DK_CHAPTER_PIC = () => `${Plate.ask({ many: true, under: 'the headline of every chapter, and of STORY too,', lone: 'Every chapter has its own: it shows what THIS chapter adds, and never the same scene as the chapter before. A thing of the example keeps its figure and its name through the whole lesson, so that it is known again. The first of them, under STORY, shows who is there and what goes between them on an ordinary day, before the trouble.' })}
 Only when a chapter is about a shape that none of these kinds can show (a curve, the layout of a screen, a place in space), it goes without this line and ends with [[draw: what a hand would have to draw, one sentence with the real names and values]] instead.`;
+const DK_TAIL = () => `{"title":"what the lesson is about, 2 to 5 words","rule":"what is worth keeping from all this, one sentence of at most 18 words","not":"the wrong conclusion that people easily draw here, and what is true instead, at most 28 words","quiz":{"ask":"a small new case, in one or two sentences, and a question that only somebody who has understood can answer","options":[{"t":"at most 14 words","ok":true for the only right one,"why":"why it is right, or what is wrong in it, at most 26 words"}] 3 options},"words":[{"w":"a term exactly as it stands in your chapters","is":"what it means here, at most 12 plain words"}] 2 to 6,"next":["3 questions of at most 9 words that they would ask next"],${BRWAYS}}`;
 function dkLessonPrompt(t, node, o) {
-  const { talk, ask, lang, msg } = woAsk(t, node, o), bare = tkTopic(), small = o.frag && o.frag.length < 60 ? '4 or 5' : bare || o.q || o.frag || msg.length > 700 ? '4 to 6' : '3 to 5';
+  const { talk, ask, lang, msg } = woAsk(t, node, o), bare = tkTopic(), b = o.brief || {}, small = b.plan ? `${b.plan.length}` : b.len ? { short: '3', mid: '4 to 6', long: '7 to 9' }[b.len] : o.frag && o.frag.length < 60 ? '4 or 5' : bare || o.q || o.frag || msg.length > 700 ? '4 to 6' : '3 to 5';
   return `LESSON
-${bare ? 'Somebody wants to learn something from the beginning and has typed what it is.' : 'Somebody works with an AI assistant, often one that writes code, and has come upon a thing that they do not really understand. They want to learn it from the beginning.'} You are the best teacher they could have. You write a lesson that they read in about five minutes. Afterwards they can explain the thing to a colleague in their own words, and they know what to do with it.
+${bare ? 'Somebody wants to learn something and has typed what it is.' : 'Somebody works with an AI assistant, often one that writes code, and has come upon a thing that they want to understand properly.'} You are the best teacher they could have, and you know whom you have in front of you. You write a lesson that they read in ${b.len === 'short' ? 'two or three' : b.len === 'long' ? 'ten' : 'about five'} minutes. Afterwards they can do with the thing what they came for.
 
 ${talk}
 ${ask}
@@ -185,13 +191,14 @@ ${ask}
 WHAT THE LESSON IS ABOUT
 ${bare ? '- Exactly what they typed. A broad subject gets its heart, the few ideas that everything else follows from, and not a list of all its parts.' : `- The thing itself: ${o.q ? 'what their question is about' : o.frag ? 'what the marked words are about' : 'the one idea without which the message cannot be understood'}. Teach that, and not the message. What the agent did, what is finished or open, tasks, files that were touched and side issues do not belong in a lesson.
 - Their project gives the example: its names, its values, its lines of code. The last chapter comes back to it and says what the thing means there, so that they can read the conversation again and understand it.`}
-- What somebody has to know first is taught first, in a sentence or two, when it is not certain that they know it.
+- What this very lesson rests on and somebody of this level may not know is said in a sentence where it is needed, and nothing more of it.
 
-${DK_TEACH(lang, o.plain ? 'easy' : o.depth)}
+${DK_TEACH(lang, o.depth)}
 ${DK_CHAPTER_PIC()}
 
 HOW THE PAGE LOOKS. Write exactly this and nothing before or after it:
-the whole matter in one plain sentence of at most 22 words, in words that somebody understands who has not had the lesson yet: what it is for, before how it is done
+{${BRSAY()}}
+the whole matter in one plain sentence of at most 22 words, in words of this level: ${o.depth === 'easy' ? 'what it is for, before how it is done' : 'the idea from which the rest follows, not a definition'}
 
 2 or 3 sentences: what trouble this is about, and what they will be able to do after the lesson
 ## STORY
@@ -199,9 +206,9 @@ the whole matter in one plain sentence of at most 22 words, in words that somebo
 2 to 4 calm sentences that set the example up, before anything is taught with it: whose system it is, who does what in it, what has just happened. Nothing of the trouble or the solution yet. Then what each name, number and thing of the example stands for, everything that comes back in the chapters, 3 to 7 of them:
 - name or value exactly as it stands in the chapters = what it is here, at most 12 plain words
 ${DK_CHAPTER}
-… ${small} chapters in all, each with its picture. Each one goes on from the one before, and uses only names and values that the STORY has introduced or that it introduces itself.
+… ${small} chapters in all, each with its picture. Each one goes on from the one before: its first sentence says what follows from there, what stands in the way or which question was left open, so that no two of them could change places. It repeats nothing, and it uses only names and values that the STORY has introduced or that it introduces itself.
 ===
-{"title":"what the lesson is about, 2 to 5 words","rule":"what is worth keeping from all this, one sentence of at most 18 words","not":"the wrong conclusion that people easily draw here, and what is true instead, at most 28 words","quiz":{"ask":"a small new case, in one or two sentences, and a question that only somebody who has understood can answer","options":[{"t":"at most 14 words","ok":true for the only right one,"why":"why it is right, or what is wrong in it, at most 26 words"}] 3 options},"words":[{"w":"a term exactly as it stands in your chapters","is":"what it means here, at most 12 plain words"}] 2 to 6,"next":["3 questions of at most 9 words that they would ask next"]}`;
+${DK_TAIL()}`;
 }
 /* one chapter more, for somebody who has stopped at one of them */
 function dkLessonMore(t, n, o, j) {

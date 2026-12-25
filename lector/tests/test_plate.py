@@ -18,6 +18,13 @@ def test_the_picture_is_taken_out_of_the_text_while_it_is_still_being_written():
     assert tail["pic"] is None and not tail["open"]  # what follows the line of signs is no picture
 
 
+def test_a_second_picture_is_never_read_as_text():
+    empty, good = json.dumps({"pic": {"kind": "way", "items": []}}), json.dumps({"pic": WAY}, ensure_ascii=False)
+    first, second = in_node(f"""console.log(JSON.stringify([Plate.cut({json.dumps(empty)} + '\\n' + {json.dumps(good)} + '\\nTekst.'), Plate.cut({json.dumps(good)} + '\\n' + {json.dumps(good)} + '\\nTekst.')]));""")
+    assert first["pic"]["kind"] == second["pic"]["kind"] == "way"
+    assert first["text"].strip() == second["text"].strip() == "Tekst."
+
+
 def test_a_figure_tells_the_truth_or_gives_way_to_letters():
     script = """console.log(JSON.stringify([Plate.figure('clock', 'termin'), Plate.figure('note', 'FakeMailer', 'zapisuje adres'), Plate.figure('note', 'piosenka', 'gra muzyka'),
         Plate.figure('geese', 'RabbitMQ', ''), Plate.figure('nie-ma-takiej', 'Xyzzy'), Plate.figure('envelope', 'e-mail', '', ['envelope'])]));"""

@@ -76,6 +76,30 @@ RECALL = page(
 MORE = lines({"a": "example", "h": "Zamówienie 1042 wraca po pięciu sekundach", "say": "Drugi zwrot trafia na zapisany numer.", "block": "chain", "items": [{"t": "Sieć zawodzi."}, {"by": "so", "t": "Sklep pyta drugi raz."}, {"by": "but", "t": "Numer już jest.", "k": "good"}]})
 
 
+LEVELS = {"EASY": "easy", "NORMAL": "mid", "EXACT": "deep", "EXPERT": "top"}
+WAYS = {"on": {"q": "Zapis numerów w bazie", "why": "Przetrwają restart serwera."}, "deeper": {"q": "Dwie prośby w tej samej chwili", "why": "Zobaczysz, kto wygrywa wyścig."}, "side": {"q": "Zwroty częściowe", "why": "Klientka oddaje jeden but."}}
+
+
+def reader(asked: str) -> dict:
+    """For whom an answer is written: the level that stands in what was asked, or one that was found."""
+    level = re.search(r"^- Level: ([A-Z]+)", asked, re.M)
+    who = LEVELS.get(level[1], "deep") if level else "deep"
+    return {"who": who, "field": "płatności", "t": f"Dla kogoś z poziomu {who}"}
+
+
+def plan(asked: str) -> str:
+    kind = "warsztat" if "a WORKSHOP" in asked else "wykład"
+    return lines({"for": reader(asked), "kind": "lecture", "goal": "use"}, *({"t": f"Punkt {n}, {kind}", "main": n == 2} for n in range(1, 6)))
+
+
+def rest(asked: str) -> str:
+    """The rest of a lesson or of a deck, another way; what has been read is not said again."""
+    how = re.search(r"^What they say: (.{0,60})", asked, re.M)[1]
+    if asked.startswith("LESSON") or "\nLESSON\n" in asked:
+        return f"## Dalej inaczej\n{how}\n\n## I jeszcze jeden\nZbiór numerów 1042 trafia do bazy.\n===\n" + lines({"title": "Zwrot tylko raz", "rule": "Nowa reguła.", "not": "", "next": ["Co teraz?"], "ways": WAYS})
+    return lines({"a": "core", "h": "Dalej inaczej", "say": how, "block": "none"}, {"a": "do", "h": "I jeszcze jedna", "say": "Numer 1042 w bazie.", "block": "none"}, {"rule": "Nowa reguła.", "next": ["Co teraz?"], "ways": WAYS})
+
+
 def lesson(asked: str) -> str:
     """A lesson as a page: its example first, then the chapters. One chapter more when somebody stops at one of them."""
     if "You have written a lesson for somebody" in asked:
@@ -87,7 +111,7 @@ Sklep wysyła prośbę o zwrot 1042. {'To dopisek do rozdziału ' + how[1] if ho
 1. Bramka zapisuje 1042.
 2. Dopiero potem wysyła pieniądze."""
     again = re.search(r"<<<REMARK\n(.*?)\nREMARK>>>", asked, re.S)
-    return """Każdy zwrot dostaje numer, żeby pieniądze wyszły tylko raz.
+    return lines({"for": reader(asked)}) + """Każdy zwrot dostaje numer, żeby pieniądze wyszły tylko raz.
 
 Sieć czasem gubi odpowiedź i sklep pyta drugi raz. Po lekcji będziesz wiedzieć, jak tego nie zapłacić dwa razy.
 
@@ -126,7 +150,7 @@ Zbiór żyje w procesie, więc numery trzeba trzymać w bazie.
 ===
 """ + lines({"title": "Zwrot tylko raz", "rule": "Najpierw zapisz numer, potem płać.", "not": "Zapis w pamięci nie wystarcza, bo znika po restarcie.",
               "quiz": {"ask": "Bramka padła po zapisie, a przed wysłaniem. Co z pieniędzmi?", "options": [{"t": "Nie wyszły, trzeba sprawdzić stan", "ok": True, "why": "Numer jest, a wypłaty nie było."}, {"t": "Wyszły dwa razy", "ok": False, "why": "Drugiej prośby nikt nie wysłał."}, {"t": "Wyszły raz", "ok": False, "why": "Program padł wcześniej."}]},
-              "words": [{"w": "bramka", "is": "klasa PaymentGateway, która rozmawia z bankiem"}], "next": ["Gdzie trzymać numery?", "Co z dwoma serwerami?"]})
+              "words": [{"w": "bramka", "is": "klasa PaymentGateway, która rozmawia z bankiem"}], "next": ["Gdzie trzymać numery?", "Co z dwoma serwerami?"], "ways": WAYS})
 
 
 def typed(asked: str) -> str:
@@ -356,6 +380,10 @@ def main() -> None:
     asked = sys.stdin.read()
     if any(x in asked for x in ("into slides with a narrator", "and write down what matters in it, for a colleague", "You check it against the code, so that the slides", "You are the editor of a set of")):
         text = slides(asked)
+    elif asked.startswith("PLAN\n") or "\nPLAN\nSomebody is about to get" in asked:
+        text = plan(asked)
+    elif "Now they say what the rest should be like, and you write the rest again." in asked:
+        text = rest(asked)
     elif "Latawiec" in asked:
         text = pictured(asked) if "THE PICTURE" in asked else re.sub(r'\n\{"pic".*', "", pictured(asked))
     elif "\nLESSON\n" in asked and "HOW YOU TEACH" in asked:

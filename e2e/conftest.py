@@ -229,6 +229,8 @@ def visit(chromium, request):
         contexts.append(context)
         context.route(lambda u: "127.0.0.1" not in u and not u.startswith("file:"), lambda route: route.abort())  # nothing goes out
         if storage:
+            if "lector.v1.cfg" in storage:  # the choice before a lesson has tests of its own; everywhere else a lesson starts at once
+                storage = {**storage, "lector.v1.cfg": json.dumps({"before": False, **json.loads(storage["lector.v1.cfg"])})}
             context.add_init_script("for (const [k, v] of Object.entries(%s)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v)" % json.dumps(storage))
         context.set_default_timeout(8000)
         page = context.new_page()

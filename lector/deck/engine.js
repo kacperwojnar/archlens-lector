@@ -15,7 +15,7 @@ const Deck = (() => {
   const S = (x, n) => typeof x === 'string' || typeof x === 'number' && Number.isFinite(x) ? String(x).trim().slice(0, n) : '';
   const A = x => Array.isArray(x) ? x : [], K = x => ['good', 'bad', 'open'].includes(x) ? x : '', num = x => x === null || x === '' || typeof x === 'boolean' ? NaN : +x;
   const FROM = ['talk', 'code', 'sum', 'memory', 'made'], from = x => FROM.includes(x) ? x : '';
-  const DEPTHS = ['easy', 'mid', 'deep'];
+  const DEPTHS = ['easy', 'mid', 'deep', 'top'];
   /* the angles, in the order in which the rail offers them, each with the engraving that stands for it */
   const ANGLES = { core: 'eye', sheet: 'ticket', asked: 'radio', example: 'apple', how: 'clock', picture: 'map', compare: 'scales', numbers: 'abacus', why: 'knot', traps: 'net', when: 'signpost', do: 'hammer', source: 'scroll', try: 'dice', check: 'puzzle', known: 'mirror', own: 'quill' };
 
@@ -130,7 +130,10 @@ const Deck = (() => {
   /* A lesson comes as a page and not as data: the matter in one sentence, a few more, then chapters under their headlines, and behind
      === what is for the page alone. What stands last may still be growing, unless it is the end or something stands behind it */
   function lesson(text, done) {
-    text = String(text || '').replace(/\r/g, '').replace(/^\s*```(?:markdown|md)?[ \t]*\n/, ''); const cut = /^[ \t]*={3,}[ \t]*$/m.exec(text), all = !!done || !!cut; let page = cut ? text.slice(0, cut.index) : text, code = false;
+    text = String(text || '').replace(/\r/g, '').replace(/^\s*```(?:markdown|md)?[ \t]*\n/, '');
+    /* for whom it is stands before everything else, on a line of its own */
+    let aim = null; const fl = /^\s*(\{\s*"for"[^\n]*)(\n|$)/.exec(text); if (fl) { if (!fl[2] && !done) return { kick: '', gist: '', ready: false, story: null, cards: [], tail: null, aim }; try { aim = JSON.parse(fl[1]).for; } catch (e) { aim = null; } text = text.slice(fl[0].length); } else if (!done && /^\s*\{?[^\n]{0,8}$/.test(text) && /^\s*\{/.test(text)) return { kick: '', gist: '', ready: false, story: null, cards: [], tail: null, aim };
+    const cut = /^[ \t]*={3,}[ \t]*$/m.exec(text), all = !!done || !!cut; let page = cut ? text.slice(0, cut.index) : text, code = false;
     if (!all) page = page.replace(/\n[ \t]*(?:#[^\n]*|=+|\*+|\|[^\n]*)$/, '').replace(/\[\[[^\]]*\]?$/, ''); // half a headline, half a row, half a wish for a picture
     const parts = [{ h: '', lines: [] }]; for (const l of page.split('\n')) { if (/^\s*```/.test(l)) code = !code; const m = !code && /^#{1,3}\s+(.+?)\s*#*$/.exec(l); if (m && (parts.length === 1 || !/^###/.test(l))) parts.push({ h: m[1].replace(/\*\*/g, '').replace(/^\d+[.)]\s+/, ''), lines: [] }); else parts[parts.length - 1].lines.push(l); }
     const top = parts.shift().lines.join('\n').trim().split(/\n\s*\n/), bare = s => String(s || '').replace(/\*\*/g, '').replace(/\s*\n\s*/g, ' ').trim(), ready = all || parts.length > 0;
@@ -138,7 +141,7 @@ const Deck = (() => {
     /* what the example of the lesson is about, before anything is taught with it: a few sentences, and what each name and number stands for */
     let story = null; if (cards.length && /^@?(?:story|historia)\b/i.test(cards[0].h)) { const c = cards.shift(), items = [], say = c.say.split('\n').filter(l => { const m = /^\s*[-*]\s+(.+?)\s*(?:=|:|\s[–—-]\s)\s*(.+)$/.exec(l); if (!m) return true; const n = m[1].replace(/[*`]/g, '').trim(); if (n && items.length < 8) items.push({ n: n.slice(0, 60), is: m[2].replace(/\*\*/g, '').trim().slice(0, 160) }); return false; }).join('\n').trim(); story = { say, items, ...(c.pic ? { pic: c.pic } : {}), whole: c.whole }; }
     let tail = null; if (cut) { const s = text.slice(cut.index + cut[0].length), a = s.indexOf('{'), z = s.lastIndexOf('}'); if (a >= 0) { try { tail = JSON.parse(s.slice(a, z + 1)); } catch (e) { tail = done ? half(s) : null; } } }
-    return { kick: top.length > 1 || ready ? bare(top[0]) : '', gist: bare(top.slice(1).join(' ')), ready, story, cards, tail };
+    return { kick: top.length > 1 || ready ? bare(top[0]) : '', gist: bare(top.slice(1).join(' ')), ready, story, cards, tail, aim };
   }
   /* what can be read of a line that is still being written: whole values, whole entries of a list, and whole sentences of `say` */
   const GROW = new Set(['terms', 'asked', 'list', 'steps', 'myth', 'chain', 'table']);

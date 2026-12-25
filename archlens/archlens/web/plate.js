@@ -210,7 +210,7 @@ ${spec()}`;
     for (let i = a; i < text.length; i++) { const c = text[i]; if (inq) { if (c === '\\') i++; else if (c === '"') inq = false; } else if (c === '"') inq = true; else if (c === '{') deep++; else if (c === '}' && !--deep) { end = i + 1; break; } }
     const before = text.slice(0, m.index); if (end < 0 && /\n\s*={3,}/.test(before)) return { text, pic: null, open: false }; if (end < 0) { const nl = text.indexOf('\n\n', a); return nl > 0 ? { text: before + '\n' + text.slice(nl), pic: null, open: false } : { text: before, pic: null, open: true }; } // a line with a slip in its brackets costs only the picture
     let pic = null; const s = text.slice(a, end); try { pic = JSON.parse(s).pic; } catch (e) { try { pic = JSON.parse(s.replace(/,\s*([}\]])/g, '$1')).pic; } catch (e2) { /* no picture then */ } }
-    return { text: before + '\n' + text.slice(end).replace(/^\s*```/, ''), pic: clean1(pic), open: false };
+    const more = cut(before + '\n' + text.slice(end).replace(/^\s*```/, ''), clean1); return { ...more, pic: clean1(pic) || more.pic }; // one that came to nothing may be followed by a second one, and neither is ever read as text
   }
   return { clean, svg, draw, told, spec, ask, cut, right, figure, figureNames, KINDS };
 })();

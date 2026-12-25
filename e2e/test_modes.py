@@ -149,7 +149,7 @@ def test_every_card_has_three_depths_and_a_missing_one_is_written(apps, visit):
     assert not asked
     page.keyboard.press("ArrowDown")
     expect(sheet.locator("h2")).to_have_text("Bramka pyta sama siebie, zanim zapyta bank")
-    page.locator("#dkBar").get_by_role("button", name="Dokładnie").click()
+    page.locator("#dkBar").get_by_role("button", name="Na co dzień").click()
     expect(sheet).to_contain_text("Warunek i wyjątek numer 2.")  # nobody had written it, so it was made for all of them at once
     assert len(asked) == 1 and "wants these cards at another depth" in asked[0]
     page.keyboard.press("ArrowLeft")
@@ -184,6 +184,8 @@ def test_a_card_answers_and_the_answer_stands_right_behind_it(apps, visit):
     page.reload()  # all of it is kept
     page.locator("#tkList .tk-row").filter(has_text="Dlaczego zwrot").first.click()
     page.locator("#tkTurns .tk-a").last.locator("[data-node]").first.click()
+    expect(page.locator("#woCount")).to_have_text("8 z 9")  # and it opens where it was left
+    page.locator("#woStage").press("Home")
     expect(page.locator("#woStage .dk-toc li")).to_have_count(5)
 
 
@@ -279,6 +281,8 @@ def test_parts_joined_and_an_original_with_notes_and_what_does_not_fit_is_left_o
     page.locator("#woStage").get_by_role("button").first.click()
     expect(page.locator("#woStage")).to_contain_text("Garderoba przed premierą")
     page.locator("#woShowB").click()
+    expect(sheet.locator(".bk-list li")).to_have_count(2)  # the way back leads to the very card
+    page.keyboard.press("Home")
     expect(sheet.locator(".dk-toc li")).to_have_count(3)
     page.locator("#woMore").click()
     page.locator("#woMenu").get_by_text("Notatki").first.click()
@@ -367,7 +371,7 @@ def test_a_mix_of_ones_own_is_kept_and_asked_for(apps, visit):
     mix = pick.locator(".dk-mix")
     mix.get_by_role("button", name="Krótko").click()
     mix.get_by_role("button", name="Pułapki").click()
-    mix.get_by_role("button", name="Dokładnie").click()
+    mix.get_by_role("button", name="Na co dzień").click()
     page.reload()
     page.keyboard.press("n")
     expect(pick).to_contain_text("Mój zestaw")  # kept, and said in one line again
