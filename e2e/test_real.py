@@ -1,6 +1,7 @@
 """Concretes: the real things by name, at once, without basics and without a story. One button beside every question field and under every
 answer. A remark puts the same answer right in its place, and a name that the model does not know is looked up, never handed back."""
 import json
+import re
 
 import pytest
 from playwright.sync_api import expect
@@ -64,7 +65,7 @@ def test_a_remark_puts_the_same_answer_right_and_the_old_one_comes_back(apps, vi
     expect(shot.get_by_role("button", name="Popraw to")).to_have_attribute("aria-pressed", "true")  # what is typed here narrows it
     shot.locator("textarea").fill("chodzi mi o agentów, którzy pracują w nocy")
     shot.locator("textarea").press("Enter")
-    expect(shot.locator(".sx-wait")).to_contain_text("Poprawiam według uwagi")
+    expect(shot.locator(".sx-wait")).to_contain_text(re.compile("Poprawiam według uwagi|nocne agenty cennik"))  # and as soon as it searches, what for
     expect(shot.locator("h3")).to_have_text("Na noc weź Nocnik: o 02:00 pisze kod w chmurze, a rano czeka pull request.")
     expect(shot.locator(".rl-foot")).to_be_visible()
     expect(shot.locator(".rl-x")).to_have_count(2)

@@ -134,3 +134,18 @@ def test_the_rest_told_another_way_keeps_the_map(apps, visit):
     assert "ends with these two paragraphs" in page.asked[-1]["prompt"]
     page.keyboard.press("End")
     expect(page.locator("#woStage .dg-t")).to_have_count(3)
+
+
+def test_only_a_question_about_a_whole_field_is_a_broad_one(apps, visit):
+    page = opened(apps, visit)
+    broad = ["Najlepsze praktyki PostgreSQL na produkcji", "Od czego zacząć inwestowanie?", "Co warto wiedzieć o śnie?", "Opowiedz mi o mechanice kwantowej", "Najważniejsze zmiany w prawie pracy teraz",
+             "Jak zacząć biegać po czterdziestce?", "Przegląd frameworków frontendowych", "Tell me about vector databases", "What should I know about pensions?", "best practices for API design"]
+    small = ["Czym jest idempotencja?", "Jak zacząć transakcję w psycopg?", "najlepszy sposób na sortowanie listy", "Opowiedz mi o różnicy między async a wątkami", "opowiedz mi o CAP w jednym zdaniu", "best way to sort a list in python", "indeksy w Postgresie", "Raft"]
+    assert [q for q in broad if not page.evaluate("q => dgWide(q)", q)] == [] and [q for q in small if page.evaluate("q => dgWide(q)", q)] == []
+
+
+def test_while_it_searches_the_page_says_what_for(apps, visit):
+    page = opened(apps, visit)
+    typed(page)
+    expect(page.locator("#woStage")).to_contain_text("Szukam w sieci: nocne agenty cennik", timeout=8000)
+
