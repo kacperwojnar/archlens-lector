@@ -375,6 +375,9 @@ Dyspozytor nie musi już porównywać map. Program sprawdza korki co minutę, wi
 def slides(asked: str) -> str:
     """The voice slides made from a conversation: as many as were asked for, spread over the messages that the prompt really holds."""
     if "You read " in asked and "and write down what matters in it" in asked:
+        if "what somebody did in one day" in asked:  # there the messages have no numbers, and none are asked for
+            assert "after #" not in asked
+            return lines(*[{"n": [], "w": 2, "k": "done", "t": f"Fakt {n} z tego dnia"} for n in range(1, 7)])
         ns = [int(n) for n in re.findall(r"^#(\d+) (?:AGENT|PERSON)", asked, re.M)]
         return lines(*[{"n": [n], "w": 3 if n % 10 == 0 else 1, "k": "done", "t": f"Fakt z wiadomości {n}"} for n in ns[:: max(1, len(ns) // 12)] + ns[-1:]])
     if "You check it against the code" in asked:

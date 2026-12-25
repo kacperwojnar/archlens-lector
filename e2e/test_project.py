@@ -42,6 +42,22 @@ def test_the_map_answers_from_the_files_of_its_project(apps, visit):
     assert "Money goes in and out here" in part(asked[0], "project")  # nothing was picked, so it is about all of it
 
 
+def test_a_question_sent_while_the_project_is_still_being_read_is_answered(apps, visit):
+    page = visit(apps.archlens + "/", 1440, 900)
+    held = []
+    page.route("**/api/model?*", lambda r: held.append(r))
+    with page.expect_request("**/api/model?*"):  # it is asked for, and does not come yet
+        page.reload()
+    page.locator("#askQ").fill("jak ogólnie działa ten projekt?")
+    page.locator("#askQ").press("Enter")
+    expect(page.locator("body")).to_contain_text("Jeszcze czytam projekt")
+    expect(page.locator("#askQ")).to_have_value("jak ogólnie działa ten projekt?")
+    for route in held:
+        route.continue_()
+    expect(page.locator("#say .sx h3")).to_contain_text("Bramka pamięta numer")
+    expect(page.locator("#askQ")).to_have_value("")
+
+
 def test_what_goes_to_lector_with_nothing_picked_is_the_whole_project(apps, visit):
     page = visit(apps.archlens + "/", 1440, 900)
     expect(page.locator("#world")).to_contain_text("PaymentGateway")

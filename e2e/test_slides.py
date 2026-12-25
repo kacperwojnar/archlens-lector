@@ -188,6 +188,15 @@ def test_a_day_becomes_slides(apps, visit):
     expect(page.locator(".dy-day").first).to_be_visible()
 
 
+def test_a_day_with_a_very_long_conversation_becomes_slides(apps, visit, long_talk):
+    """More than one prompt can hold: it is read in parts first, and nobody is told that it could not be read."""
+    page = talk(apps, visit)
+    page.keyboard.press("d")
+    page.get_by_role("button", name="Slajdy").first.click()
+    ready(page)
+    assert sum("and write down what matters in it" in p for p in page.asked) > 1 and "Fakt 6 z tego dnia" in page.asked[-1]
+
+
 def test_archlens_hands_its_short_answer_over(apps, visit):
     page = visit(apps.archlens + "/")
     expect(page.locator("#world")).to_contain_text("PaymentGateway")

@@ -2288,9 +2288,18 @@ async function planOk() {
   return true;
 }
 /* the answer to the field: here, in one look. A question for the whole matter draws on the map, one for a story goes to Lector */
+/* a question can be sent while the project is still being read: it stays in the field and is answered as soon as that is done. Only the last thing that was pressed counts */
+let onMap = null;
+function mapRead() {
+  if (S.model) return Promise.resolve(true);
+  if (onMap) onMap(false);
+  toast(tr('The project is still being read. The answer comes right after that.'), '', 6000);
+  return new Promise(go => { onMap = go; });
+}
 async function answerHere(want = '') {
   if (!SERVER) { sendPack(); return; }
-  const q = $('#askQ').value.trim(); if (!S.model || !await planOk()) return; // the map is still being read
+  if (!await mapRead()) return;
+  const q = $('#askQ').value.trim(); if (!await planOk()) return;
   $('#askQ').value = ''; Here.ask(q, want === 'real' ? want : '');
 }
 let beside = ''; // where the map stood after it had made room for an answer
@@ -2309,6 +2318,7 @@ function mountHere() {
 }
 async function drawAnswer(asked = '') {
   if (Board.state.run) { Board.cancel(); return; }
+  if (!await mapRead()) return;
   const now = subject(), q = asked || $('#askQ').value.trim(), names = now.name || [...now.items.values()].slice(0, 3).map(pickLabel).join(', ');
   if (!await planOk()) return;
   if (S.view !== 'map') setView('map');
@@ -2318,8 +2328,8 @@ async function drawAnswer(asked = '') {
 /* nothing is picked: the question is about the project, so the project itself goes along and not an error */
 const wholePack = async q => `// Question: ${q}` + '\n' + `// About the whole project ${S.model.meta.repo}, read from its own files just now.` + '\n' + '\n' + ((SERVER && await Here.whole(q)) || Here.project());
 async function sendPack(asked = '', told = '') {
+  if (!await mapRead()) return;
   const now = subject();
-  if (!S.model) return; // the map is still being read
   const none = !now.items.size, typed = (typeof asked === 'string' && asked) || $('#askQ').value.trim(), q = typed || tr(none ? 'How does this project work, from the beginning to the end?' : now.kind === 'change' ? 'Explain this change: what it does and how its parts work together.' : 'Explain what this does and how it connects with the rest.');
   const names = [...now.items.values()], material = (none ? await wholePack(q) : buildPack(q, now.items) + (typed && now.kind === 'change' ? '\n' + '\n' + await wholePack(q) : '')) + /* with a change on the map a typed question may be about the project itself */ (typeof told === 'string' && told ? '\n\n// They have just read this short answer; the slides show the same thing with drawings, and go on from there:\n' + told.split('\n').map(l => '// ' + l).join('\n') : ''), title = none ? S.model.meta.repo : now.name || names.slice(0, 3).map(pickLabel).join(', ') + (names.length > 3 ? ' +' + (names.length - 3) : '');
   try { await navigator.clipboard.writeText(material); } catch (_) { /* clipboard may be blocked */ }
@@ -2501,7 +2511,7 @@ async function loadScope(params, { keepView = false, quiet = false } = {}) {
     if (quiet) toast(tr('The files changed, the map is up to date.'), '', 2000);
   } catch (err) {
     if (my !== S.loading) return;
-    busy(false); S.asked = null; showWhen(err.message);
+    busy(false); S.asked = null; showWhen(err.message); if (onMap) { onMap(false); onMap = null; }
     toast(tr('This could not be read: {0}', said(err.message)), 'error', S.model ? 9000 : 36e5); // an empty map must not stay without a word
   }
 }
@@ -2539,6 +2549,7 @@ function setModel(model, keepView = false) {
   if (S.view === 'flow') layoutFlow(); drawIdeas();
   const first = !keepView && !Board.embed && !S.opts.notes, system = Levels.build().then(() => { if (first && Levels.many && S.view === 'map' && !Scenes.open) Levels.open(); });
   S.laid = system.then(layoutMap).then(() => { Scenes.load(); return Board.load(); });
+  if (onMap) { const go = onMap; onMap = null; S.laid.catch(() => {}).then(() => go(true)); }
   showWhen();
 }
 async function pollStamp() {
