@@ -55,7 +55,8 @@ def test_a_long_explanation_writes_the_note_too_and_knows_it_afterwards(apps, vi
     expect(page.locator("#woStage")).not_to_contain_text("goal")
     page.locator("#woClose").click()
     expect(explain(page).locator("h3")).to_be_visible()
-    assert "They are after: Zwrot ma iść tylko raz." in asked[-1] and ASKS not in asked[-1]
+    short = [a for a in asked if a.startswith("SHOT")]  # the drawing beside it is asked for as well, before or after this looks
+    assert len(short) == 1 and "They are after: Zwrot ma iść tylko raz." in short[0] and ASKS not in short[0]
 
 
 @pytest.mark.parametrize("wide, high", [(1440, 900), (390, 844)])
