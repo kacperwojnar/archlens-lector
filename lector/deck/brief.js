@@ -27,7 +27,7 @@ const brDoc = n => ({ ...(brClean(n.brief) ? { brief: brClean(n.brief) } : {}), 
 const brWay = x => { const l = {}; for (const k of ['on', 'deeper', 'side']) { const y = x && x[k]; if (y && brS(y.q, 120)) l[k] = { q: brS(y.q, 120), why: brS(y.why, 220) }; } return l; };
 const brWhom = f => f && typeof f === 'object' ? { ...(BR.who.includes(f.who) ? { who: f.who } : {}), field: brS(f.field, 40).toLowerCase(), whom: brS(f.t || f.whom, 120) } : {};
 /* what a saved deck says of its reader; it stands on the stage, beside the cards */
-const brKept = s => ({ ...(BR.who.includes(s.who) ? { who: s.who } : {}), ...(BR.who.includes(s.at) ? { at: s.at } : {}), ...(brS(s.field, 40) ? { field: brS(s.field, 40) } : {}), ...(brS(s.whom, 120) ? { whom: brS(s.whom, 120) } : {}), ways: brWay(s.ways) });
+const brKept = s => ({ ...(BR.who.includes(s.who) ? { who: s.who } : {}), ...(BR.who.includes(s.at) ? { at: s.at } : {}), ...(brS(s.field, 40) ? { field: brS(s.field, 40) } : {}), ...(brS(s.whom, 120) ? { whom: brS(s.whom, 120) } : {}), ways: brWay(s.ways), ...dgKept(s) });
 
 /* ---------- what is known of somebody, field by field ---------- */
 /* a level that they have chosen themselves counts for good; one that was only guessed is a hint */
@@ -87,6 +87,11 @@ const BRLEAN = { easy: 'easy', deep: 'deep' };
 function brTake(t, o) {
   const from = o.node || o.swap || o.parent && t.nodes[o.parent]; o.brief = brClean(o.brief) || (from ? o.way ? brNext(from) : brOf(from) : null);
   o.depth = o.plain && 'easy' || BRLEAN[o.lean] || o.brief && o.brief.who || (BR.who.includes(cfg.who) ? cfg.who : '');
+}
+/* a short answer has a reader too: the level that was chosen for the explanation it stands in, for everything, or for the field it belongs to */
+function brReader(t, d) {
+  const n = d.node && t.nodes[d.node], st = n && brStage(n), who = st && (st.at || st.who) || (BR.who.includes(cfg.who) ? cfg.who : '');
+  return who ? `THE READER of this answer: ${DK_DEPTH[who]}.${who === 'easy' ? '' : ' What such a reader surely knows is not explained.'}` : Object.values(brFields()).some(x => x.by) ? `THE READER of this answer, by the fields of knowledge they have spoken of:\n${brList()}\nTake the level of the field that this belongs to: "easy" has never met it, "mid" knows the basics, "deep" works with it daily, "top" is an expert. What such a reader surely knows is not explained. When the field is not there, leave this aside.` : '';
 }
 /* the model says for whom it writes, before anything else; a level that was left open is known from here on */
 function brTold(n, x, o) {
@@ -179,7 +184,7 @@ What they say: ${BRTURN[k](o.depth)}.
 - The first new part goes on from the last one they have read, as if it had always stood there. Never mention the change, and say nothing again that they have read.
 - What they still need from the old rest is there, told this new way; what they do not need is gone. The example, the names and the values stay the same.
 
-${rich ? `${DK_TEACH(lang, o.depth)}\n${DK_CHAPTER_PIC()}\n\nWrite exactly this and nothing before or after it:\n${DK_CHAPTER}\n… ${rest.length > 3 ? '3 to 5' : '2 or 3'} chapters in all.\n===\n${DK_TAIL()}` : `The forms, one on a card, whichever shows this fastest:\n${dkForms()}\n\n${dkPicAsk()}\n\n${dkHow(lang, tkTopic())}\n\nOutput: JSON Lines, one object per line, no code fences, nothing else. ${rest.length > 3 ? '3 to 5' : '2 or 3'} cards, one line each:\n${DK_CARD}\nThen this line:\n${DK_LAST()}`}`;
+${rich ? `${DK_TEACH(lang, o.depth)}\n${DK_CHAPTER_PIC()}\n\nWrite exactly this and nothing before or after it:\n${DK_CHAPTER}\n… ${rest.length > 3 ? '3 to 5' : '2 or 3'} chapters in all.${dgKeep(n)}\n===\n${DK_TAIL()}` : `The forms, one on a card, whichever shows this fastest:\n${dkForms()}\n\n${dkPicAsk()}\n\n${dkHow(lang, tkTopic())}\n\nOutput: JSON Lines, one object per line, no code fences, nothing else. ${rest.length > 3 ? '3 to 5' : '2 or 3'} cards, one line each:\n${DK_CARD}\nThen this line:\n${DK_LAST()}`}`;
 }
 async function brRest(k) {
   const n = wo.node, t = wo.t; if (!woDeck(n) || n.temp) return; if (genSet.has(n.id) || jobsOf(n).some(j => !j.err)) { note(tt('waitOther')); return; }
@@ -199,13 +204,14 @@ async function brRest(k) {
 /* a topic somebody goes on to keeps the kind and the level, and starts from what they know by now */
 function brGoOn(n, way) { const w = (brStage(n) || {}).ways, x = w && w[way]; if (!x) return; woExplain({ q: x.q, parent: n.id, turn: mapTurn(n), tell: 'show', lean: leanOf(n), exact: true, way, brief: brNext(n) || {} }); }
 function brEnd(n) {
-  const w = (brStage(n) || {}).ways || {}, l = ['on', 'deeper', 'side'].filter(k => w[k]); if (!l.length || n.temp) return []; const g = el('div', 'br-ways'), kids = Object.values(wo.t.nodes).filter(x => x.parent === n.id);
+  if (dgIs(n) && (brStage(n) || {}).map) return dgEnd(n); const w = (brStage(n) || {}).ways || {}, l = ['on', 'deeper', 'side'].filter(k => w[k]); if (!l.length || n.temp) return []; const g = el('div', 'br-ways'), kids = Object.values(wo.t.nodes).filter(x => x.parent === n.id);
   l.forEach(k => { const x = w[k], old = kids.find(y => y.label === x.q && y.world), b = el('button', 'br-way w-' + k); b.type = 'button'; b.append(el('i', '', br(k)), el('b', '', x.q), el('span', '', x.why)); b.onclick = () => old ? woOpen(old.id) : brGoOn(n, k); g.append(b); }); return [el('h3', '', br('where')), g];
 }
 /* what comes after this one: the topic that was opened from it last, or the one it proposes */
-function brWhomLine(n, p) { if (!p) return; const st = brStage(n), k = [st && st.whom, st && st.who, genSet.has(n.id), cfg.lang].join('|'); if (p.dataset.k === k) return; p.dataset.k = k; p.hidden = !(st && (st.whom || st.who)); if (p.hidden) return; const b = n.brief || {}, more = [b.kind && br(b.kind), b.goal && br(b.goal)].filter(Boolean).join(' · '); p.replaceChildren(el('span', '', st.whom || dw(st.who + 'T')), ...(more ? [el('i', '', more)] : [])); if (n.temp || genSet.has(n.id)) return; const c = btn(br('forP'), () => brOpen({ node: n }), 'tk-link'); c.title = br('forT'); p.append(c); }
+function brWhomLine(n, p) { if (!p) return; const st = brStage(n), k = [st && st.whom, st && st.who, genSet.has(n.id), cfg.lang, st && dgSure(st)].join('|'); if (p.dataset.k === k) return; p.dataset.k = k; p.hidden = !(st && (st.whom || st.who)); if (p.hidden) return; const b = n.brief || {}, more = [b.kind && br(b.kind), b.goal && br(b.goal)].filter(Boolean).join(' · '); p.replaceChildren(el('span', '', st.whom || dw(st.who + 'T')), ...(more ? [el('i', '', more)] : []), ...(dgSure(st) ? [el('i', 'dg-sure', dgSure(st))] : [])); if (n.temp || genSet.has(n.id)) return; const c = btn(br('forP'), () => brOpen({ node: n }), 'tk-link'); c.title = br('forT'); p.append(c); }
 function brAhead(n) {
   if (!n || n.temp || !wo.t || n.id === wo.t.rootId && !brStage(n)) return null; const w = (brStage(n) || {}).ways || {}, kid = Object.values(wo.t.nodes).filter(x => x.parent === n.id && x.id !== n.id && !x.err && (x.world || genSet.has(x.id))).sort((a, b) => b.at - a.at)[0];
+  const far = dgIs(n) && dgNext(n); if (far) return { t: far.q, why: far.gain, go: () => dgOpen(n, far) };
   return kid ? { t: kid.title, go: () => woOpen(kid.id) } : w.on ? { t: w.on.q, why: w.on.why, go: () => brGoOn(n, 'on') } : null;
 }
 /* the road on the screen: what led here, where somebody is, and what comes next */

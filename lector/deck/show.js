@@ -130,7 +130,7 @@ function dkLayer(cls, how) {
   const st = $('woStage'), old = [...st.querySelectorAll('.wo-sc')], l = el('div', 'wo-sc dk ' + cls), back = wo.i < (wo.last || 0); wo.last = wo.i; st.append(l); old.forEach(x => x.remove());
   const from = { up: 'translateY(-22px)', down: 'translateY(22px)', fresh: '', view: '' }[how]; if (!reduceMo() && old.length && from !== '') l.animate([{ transform: from || `translateX(${back ? -34 : 34}px)`, opacity: .15 }, { transform: 'none', opacity: 1 }], { duration: 190, easing: 'cubic-bezier(.2,.7,.2,1)' }); return l;
 }
-const dkSig = (n, s) => { const x = s.c && dkAt(s.c); return [n.id, s.k, s.id, x ? [dkDepth(), x.has, s.c.grows || '', JSON.stringify([x.h, x.say, x.b]).length, s.c.rich && !s.c.grows && s.c.draw ? 1 : 0, s.c.pic ? 1 : s.c.inking ? 2 : 0] : s.k === 'wait' ? s.job.err || '' : '', cfg.lang, document.documentElement.dataset.look, dkView(n)].join('|'); };
+const dkSig = (n, s) => { const x = s.c && dkAt(s.c); return [n.id, s.k, s.id, x ? [dkDepth(), x.has, s.c.grows || '', JSON.stringify([x.h, x.say, x.b]).length, s.c.rich && !s.c.grows && s.c.draw ? 1 : 0, s.c.pic ? 1 : s.c.inking ? 2 : 0] : s.k === 'wait' ? s.job.err || '' : '', cfg.lang, document.documentElement.dataset.look, dkView(n), s.c && dkOf(n).src ? 'src' : ''].join('|'); };
 function dkHead(c, tag) { if (c.story) return el('p', 'dk-k dk-part', dw('storyK')); if (c.rich && !c.re) { const l = dkOf(wo.node).cards.filter(x => x.rich && !x.re && !x.story); return el('p', 'dk-k dk-part', dw('part', l.indexOf(c) + 1, genSet.has(wo.node.id) ? 0 : l.length)); } const p = el('p', 'dk-k'), a = c.re ? (dkOf(wo.node).cards.find(x => x.id === c.re) || c).a : c.a; p.append(figEl(Deck.ANGLES[a], { size: 34, now: true, color: tkInks(wo.t)[0] }), el(tag || 'span', '', c.own ? short(c.own, 60) : dw(a))); if (c.re) p.append(el('i', '', dw(c.a === a ? 'another' : c.a).toLowerCase())); return p; }
 /* what can be done with this very card; the answer comes in right behind it */
 function dkActs(n, c, sec) {
@@ -166,7 +166,7 @@ function dkShow(n, i, how) {
 function dkRead(n, c, l0, sig, how) {
   let l = l0 && l0.dk && l0.reads === c.id ? l0 : null; const x = dkAt(c), fresh = !l;
   if (fresh) { l = dkLayer('ds-read ' + (dkOf(n).cards.indexOf(c) % 2 ? 'gb' : 'ga'), how); l.dk = true; l.reads = c.id; l.dataset.card = c.id; }
-  const top = l.scrollTop, a = el('div', 'dk-l'), t = el('div', 'dk-t'), h = el('h2'), say = el('div', 'dk-say'), pic = !c.grows && c.rich && dkPic(c), plate = dkPlate(c), foot = el('div', 'dk-foot'); h.style.setProperty('--n', x.h.length); shText(h, [x.h]); dkSayIn(say, x.say, true); const who = c.rich && !c.story && dkLegend(n), miss = !c.rich && dkMissing(n, c, x); t.append(h, ...(who ? [who] : []), ...(plate ? [plate] : []), say, ...(miss ? [miss] : []), ...(pic ? [pic] : [])); a.classList.toggle('pl', !!plate); if (c.at) foot.append(el('p', 'wo-loc', c.at));
+  const top = l.scrollTop, a = el('div', 'dk-l'), t = el('div', 'dk-t'), h = el('h2'), say = el('div', 'dk-say'), pic = !c.grows && c.rich && dkPic(c), plate = dkPlate(c), foot = el('div', 'dk-foot'); h.style.setProperty('--n', x.h.length); shText(h, [x.h]); dkSayIn(say, x.say, true); const who = c.rich && !c.story && dkLegend(n), miss = !c.rich && dkMissing(n, c, x); t.append(h, ...(who ? [who] : []), ...(plate ? [plate] : []), say, ...(miss ? [miss] : []), ...(pic ? [pic] : []), ...[dgSrcLine(n, c)].filter(Boolean)); a.classList.toggle('pl', !!plate); if (c.at) foot.append(el('p', 'wo-loc', c.at));
   if (c.grows) t.append(el('p', 'dk-soon', dw('making') + '…')); else { const list = dkStops(n), k = list.findIndex(s => s.id === c.id), nx = list[k + 1]; foot.append(dkActs(n, c)); if (nx && dkLearns(n)) { const b = btn('', () => woGo(k + 1), 'btn dk-next'); b.append(el('b', '', dw('nextOne')), codeIn(el('span'), nx.k === 'card' ? dkAt(nx.c).h : dkName(n, nx))); foot.append(b); } } a.append(dkHead(c), t, foot); shWords(a, n); l.replaceChildren(a); l.dataset.sig = sig; if (!fresh) l.scrollTop = top;
 }
 /* the example of a lesson, at hand in every chapter: nobody has to remember what the first page said */
@@ -243,7 +243,7 @@ function dkLearn(t, node, text, o, how, end) {
   }
   if (dkChapters(node, x.cards, o)) woNews(t, node);
   const e = x.tail; if (!e || o.ended) return; o.ended = true; const st = dkOf(node), S = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '', q = e.quiz && Deck.card({ a: 'check', block: 'quiz', h: dw('quizH'), ask: e.quiz.ask, options: e.quiz.options, id: '' }, dkBlock, o.depth || 'mid', 'c' + shortId());
-  if (q) st.cards.push(q); st.words = Stage.wordsOf(e.words); st.rule = Deck.print(S(e.rule, 200)); st.not = Deck.print(S(e.not, 260)); st.ways = brWay(e.ways); node.world.next = (Array.isArray(e.next) ? e.next : []).filter(q => typeof q === 'string' && q.trim()).map(q => q.trim().slice(0, 120)).slice(0, 3);
+  if (q) st.cards.push(q); st.words = Stage.wordsOf(e.words); st.rule = Deck.print(S(e.rule, 200)); st.not = Deck.print(S(e.not, 260)); st.ways = brWay(e.ways); dgTail(node, e, o); node.world.next = (Array.isArray(e.next) ? e.next : []).filter(q => typeof q === 'string' && q.trim()).map(q => q.trim().slice(0, 120)).slice(0, 3);
   if (S(e.title, 70)) { node.world.title = S(e.title, 70); woNamed(t, node); if (wo.on && wo.node === node) woTitle(); } woNews(t, node);
 }
 /* the chapters that have come so far, each in its place: those of the lesson itself, or those that somebody has asked for at one of them */
@@ -257,7 +257,7 @@ function dkChapters(n, list, o) {
 }
 const dkSoon = () => { const r = el('div', 'dk-r'), p = el('p', 'dk-soon', dw('making') + '…'); r.append(p); return r; };
 /* sentences as spans that the voice can follow; a new line of the model stays a new line */
-function dkSayIn(box, t, rich) { if (rich) { box.classList.add('sx-say'); box.replaceChildren(...dkTold(t).box.childNodes); return box; } t.split(/\n+/).filter(x => x.trim()).forEach(x => box.append(shText(el('p'), sents(x)))); return box; }
+function dkSayIn(box, t, rich) { if (rich) { box.classList.add('sx-say'); box.replaceChildren(...dkTold(t).box.childNodes); dgMark(box); return box; } t.split(/\n+/).filter(x => x.trim()).forEach(x => box.append(shText(el('p'), sents(x)))); return box; }
 /* what the whole run shows: at the first step, and at every step once somebody asked for another depth, because that is where it was written */
 const dkOver = (f, c) => { const x = dkAt(c), d = dkDepth(); return x.say && (d !== c.base && x.has || f.j === 0 && f.c === x.b.cases[0].id) ? sents(x.say.replace(/\n+/g, ' ')) : []; };
 function dkRunSay(n, f, v, h, say, c) {
@@ -268,7 +268,7 @@ function dkRunSay(n, f, v, h, say, c) {
 /* ---------- the first and the last card, and one that is being made ---------- */
 function dkCover(n, l) {
   if (dkLearns(n)) l.classList.add('dk-learns');
-  const w = n.world, kick = w.kick || w.title || n.title, a = el('div', 'dk-l'), h = el('h1', 'kick'), r = el('div', 'dk-r'); h.style.setProperty('--n', kick.length); shText(h, [kick]); a.append(el('p', 'wo-kick', tt('inOne')), h); if (w.gist && w.gist !== kick) a.append(shText(el('p', 'wo-gist'), sents(w.gist))); a.append(el('p', 'dk-whom'), el('dl', 'dk-words'), el('div', 'dk-foot')); r.append(el('div', 'dk-came'), el('ol', 'dk-toc')); l.append(a, r); shWords(a, n); dkCoverFill(n, l);
+  const w = n.world, kick = w.kick || w.title || n.title, a = el('div', 'dk-l'), h = el('h1', 'kick'), r = el('div', 'dk-r'); h.style.setProperty('--n', kick.length); shText(h, [kick]); a.append(el('p', 'wo-kick', tt('inOne')), h); if (w.gist && w.gist !== kick) a.append(el('p', 'dk-whom'), shText(el('p', 'wo-gist'), sents(w.gist))); a.append(el('dl', 'dk-words'), el('div', 'dk-foot')); r.append(el('div', 'dk-came'), el('ol', 'dk-toc')); l.append(a, r); shWords(a, n); dkCoverFill(n, l);
 }
 /* the figure on which the picture of each card turns, small beside its headline on the first page: one that no other card has, where there is one */
 const dkMinis = cards => { const used = new Set(); return new Map(cards.map(c => { const p = dkPicData(c), l = p ? [...p.items.filter(y => y.x === 'main' || y.x === 'bad'), ...(p.of ? [p.of] : []), ...p.items].map(y => y.f) : [], f = l.find(y => !used.has(y)) || l[0] || ''; used.add(f); return [c.id, f]; })); };
@@ -320,7 +320,7 @@ function dkPageFill(n, l, list) {
     if (!sec || sec.dataset.sig !== sig) {
       const x = el('section', 'dk-sec ds-' + s.k); x.dataset.id = s.id; x.dataset.sig = sig; if (sec) sec.replaceWith(x); sec = x;
       if (s.k === 'end') dkEnd(n, x); else if (s.k === 'wait') dkWaitCard(n, s.job, x); else {
-        const c = s.c, v = dkAt(c), b = v.b, a = el('div', 'dk-l'), t = el('div', 'dk-t'), h = el('h2'), say = el('div', 'dk-say'), run = b && b.block === 'run' && s.f; if (c.re) x.classList.add('ds-sub'); a.append(dkHead(c)); t.append(h, say); a.append(t); const m = dkMissing(n, c, v); if (m) t.append(m); if (c.at) a.append(el('p', 'wo-loc', c.at)); a.append(dkActs(n, c)); x.append(a); if (!run) { shText(h, [v.h]); if (v.say) dkSayIn(say, v.say, v.rich); shWords(a, n); if (c.rich) { const p = dkPic(c); if (p) t.append(p); } } const pl = dkPlate(c); if (pl) say.before(pl);
+        const c = s.c, v = dkAt(c), b = v.b, a = el('div', 'dk-l'), t = el('div', 'dk-t'), h = el('h2'), say = el('div', 'dk-say'), run = b && b.block === 'run' && s.f; if (c.re) x.classList.add('ds-sub'); a.append(dkHead(c)); t.append(h, say); a.append(t); const m = dkMissing(n, c, v); if (m) t.append(m); if (c.at) a.append(el('p', 'wo-loc', c.at)); a.append(dkActs(n, c)); x.append(a); if (!run) { shText(h, [v.h]); if (v.say) dkSayIn(say, v.say, v.rich); shWords(a, n); if (c.rich) { const p = dkPic(c), u = dgSrcLine(n, c); if (p) t.append(p); if (u) t.append(u); } } const pl = dkPlate(c); if (pl) say.before(pl);
         if (at) at.after(x); if (b && b.block !== 'pic') { const r = el('div', 'dk-r'); x.append(r); const q = dkDraw(r, b, n); if (run) { x.run = q; q.say = (j, y) => dkRunSay(n, q.fs[j], y, h, say, c); const nav = el('div', 'df-steps'), move = d => q.pick(Math.max(0, Math.min(q.fs.length - 1, (q.now || 0) + d))); q.pick = j => { woPause(); q.now = j; const k = dkStops(n).findIndex(y => y.id === c.id && y.j === j); if (k >= 0) { wo.i = wo.last = k; wo.shown = n.id + '|' + k; dkMark(n, k); } q.go(j, true); woAll(); woBar(); }; const go = q.go; q.go = (j, mv) => { q.now = j; go(j, mv); num.textContent = dw('stepOf', j + 1, q.fs.length); }; const num = el('span'); nav.append(btn('‹', () => move(-1), 'df-b'), btn(dw('nextOne'), () => move(1), 'df-n'), num); r.append(nav); q.go(0, false); } }
       }
     }

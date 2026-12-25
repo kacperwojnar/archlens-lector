@@ -181,6 +181,7 @@ const DK_CHAPTER_PIC = () => `${Plate.ask({ many: true, under: 'the headline of 
 Only when a chapter is about a shape that none of these kinds can show (a curve, the layout of a screen, a place in space), it goes without this line and ends with [[draw: what a hand would have to draw, one sentence with the real names and values]] instead.`;
 const DK_TAIL = () => `{"title":"what the lesson is about, 2 to 5 words","rule":"what is worth keeping from all this, one sentence of at most 18 words","not":"the wrong conclusion that people easily draw here, and what is true instead, at most 28 words","quiz":{"ask":"a small new case, in one or two sentences, and a question that only somebody who has understood can answer","options":[{"t":"at most 14 words","ok":true for the only right one,"why":"why it is right, or what is wrong in it, at most 26 words"}] 3 options},"words":[{"w":"a term exactly as it stands in your chapters","is":"what it means here, at most 12 plain words"}] 2 to 6,"next":["3 questions of at most 9 words that they would ask next"],${BRWAYS}}`;
 function dkLessonPrompt(t, node, o) {
+  if (dgOn(o)) return dgPrompt(t, node, o);
   const { talk, ask, lang, msg } = woAsk(t, node, o), bare = tkTopic(), b = o.brief || {}, small = b.plan ? `${b.plan.length}` : b.len ? { short: '3', mid: '4 to 6', long: '7 to 9' }[b.len] : o.frag && o.frag.length < 60 ? '4 or 5' : bare || o.q || o.frag || msg.length > 700 ? '4 to 6' : '3 to 5';
   return `LESSON
 ${bare ? 'Somebody wants to learn something and has typed what it is.' : 'Somebody works with an AI assistant, often one that writes code, and has come upon a thing that they want to understand properly.'} You are the best teacher they could have, and you know whom you have in front of you. You write a lesson that they read in ${b.len === 'short' ? 'two or three' : b.len === 'long' ? 'ten' : 'about five'} minutes. Afterwards they can do with the thing what they came for.
@@ -232,7 +233,7 @@ ${DK_TEACH(lang, o.depth)}
 ${DK_CHAPTER_PIC()}
 
 Write exactly this and nothing before or after it:
-${DK_CHAPTER}`;
+${DK_CHAPTER}${dgKeep(n)}`;
 }
 /* one more angle, one card said differently, or the depths that are missing, for a deck that is there */
 function dkMorePrompt(t, n, o, j) {

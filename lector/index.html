@@ -344,7 +344,7 @@ body.ls-veil :is(#tag,#st,#pts,#live,#vis,#code,#doors){visibility:hidden}.slide
 <section class="page" id="daysView" hidden></section>
 <section class="page narrow" id="newView" hidden>
 <h1 class="pg-h" id="nwH"></h1><label for="nwIn" class="pg-sub" id="nwSub"></label>
-<form class="nw-box" id="nwForm"><textarea id="nwIn" rows="6" spellcheck="false"></textarea><div class="nw-bar"><p aria-live="polite"><strong id="nwKind"></strong> <span id="nwWhat"></span></p><button type="button" class="sm hard" id="nwReal" hidden></button><button type="button" class="sm" id="nwLesson" hidden></button><button type="button" class="tk-link" id="nwSlides" hidden></button><button type="button" class="sm" id="nwKeep" hidden></button><button class="btn tk-go" id="nwGo"></button></div></form>
+<form class="nw-box" id="nwForm"><textarea id="nwIn" rows="6" spellcheck="false"></textarea><div class="nw-bar"><p aria-live="polite"><strong id="nwKind"></strong> <span id="nwWhat"></span></p><button type="button" class="sm hard" id="nwReal" hidden></button><button type="button" class="sm" id="nwLesson" hidden></button><button type="button" class="sm" id="nwDig" hidden></button><button type="button" class="tk-link" id="nwSlides" hidden></button><button type="button" class="sm" id="nwKeep" hidden></button><button class="btn tk-go" id="nwGo"></button></div></form>
 <div class="nw-way" id="nwWay"></div>
 <div class="nw-ex" id="nwEx"></div>
 <section id="nwWait" hidden></section>
@@ -5171,6 +5171,7 @@ const DK_CHAPTER_PIC = () => `${Plate.ask({ many: true, under: 'the headline of 
 Only when a chapter is about a shape that none of these kinds can show (a curve, the layout of a screen, a place in space), it goes without this line and ends with [[draw: what a hand would have to draw, one sentence with the real names and values]] instead.`;
 const DK_TAIL = () => `{"title":"what the lesson is about, 2 to 5 words","rule":"what is worth keeping from all this, one sentence of at most 18 words","not":"the wrong conclusion that people easily draw here, and what is true instead, at most 28 words","quiz":{"ask":"a small new case, in one or two sentences, and a question that only somebody who has understood can answer","options":[{"t":"at most 14 words","ok":true for the only right one,"why":"why it is right, or what is wrong in it, at most 26 words"}] 3 options},"words":[{"w":"a term exactly as it stands in your chapters","is":"what it means here, at most 12 plain words"}] 2 to 6,"next":["3 questions of at most 9 words that they would ask next"],${BRWAYS}}`;
 function dkLessonPrompt(t, node, o) {
+  if (dgOn(o)) return dgPrompt(t, node, o);
   const { talk, ask, lang, msg } = woAsk(t, node, o), bare = tkTopic(), b = o.brief || {}, small = b.plan ? `${b.plan.length}` : b.len ? { short: '3', mid: '4 to 6', long: '7 to 9' }[b.len] : o.frag && o.frag.length < 60 ? '4 or 5' : bare || o.q || o.frag || msg.length > 700 ? '4 to 6' : '3 to 5';
   return `LESSON
 ${bare ? 'Somebody wants to learn something and has typed what it is.' : 'Somebody works with an AI assistant, often one that writes code, and has come upon a thing that they want to understand properly.'} You are the best teacher they could have, and you know whom you have in front of you. You write a lesson that they read in ${b.len === 'short' ? 'two or three' : b.len === 'long' ? 'ten' : 'about five'} minutes. Afterwards they can do with the thing what they came for.
@@ -5222,7 +5223,7 @@ ${DK_TEACH(lang, o.depth)}
 ${DK_CHAPTER_PIC()}
 
 Write exactly this and nothing before or after it:
-${DK_CHAPTER}`;
+${DK_CHAPTER}${dgKeep(n)}`;
 }
 /* one more angle, one card said differently, or the depths that are missing, for a deck that is there */
 function dkMorePrompt(t, n, o, j) {
@@ -5384,7 +5385,7 @@ function dkLayer(cls, how) {
   const st = $('woStage'), old = [...st.querySelectorAll('.wo-sc')], l = el('div', 'wo-sc dk ' + cls), back = wo.i < (wo.last || 0); wo.last = wo.i; st.append(l); old.forEach(x => x.remove());
   const from = { up: 'translateY(-22px)', down: 'translateY(22px)', fresh: '', view: '' }[how]; if (!reduceMo() && old.length && from !== '') l.animate([{ transform: from || `translateX(${back ? -34 : 34}px)`, opacity: .15 }, { transform: 'none', opacity: 1 }], { duration: 190, easing: 'cubic-bezier(.2,.7,.2,1)' }); return l;
 }
-const dkSig = (n, s) => { const x = s.c && dkAt(s.c); return [n.id, s.k, s.id, x ? [dkDepth(), x.has, s.c.grows || '', JSON.stringify([x.h, x.say, x.b]).length, s.c.rich && !s.c.grows && s.c.draw ? 1 : 0, s.c.pic ? 1 : s.c.inking ? 2 : 0] : s.k === 'wait' ? s.job.err || '' : '', cfg.lang, document.documentElement.dataset.look, dkView(n)].join('|'); };
+const dkSig = (n, s) => { const x = s.c && dkAt(s.c); return [n.id, s.k, s.id, x ? [dkDepth(), x.has, s.c.grows || '', JSON.stringify([x.h, x.say, x.b]).length, s.c.rich && !s.c.grows && s.c.draw ? 1 : 0, s.c.pic ? 1 : s.c.inking ? 2 : 0] : s.k === 'wait' ? s.job.err || '' : '', cfg.lang, document.documentElement.dataset.look, dkView(n), s.c && dkOf(n).src ? 'src' : ''].join('|'); };
 function dkHead(c, tag) { if (c.story) return el('p', 'dk-k dk-part', dw('storyK')); if (c.rich && !c.re) { const l = dkOf(wo.node).cards.filter(x => x.rich && !x.re && !x.story); return el('p', 'dk-k dk-part', dw('part', l.indexOf(c) + 1, genSet.has(wo.node.id) ? 0 : l.length)); } const p = el('p', 'dk-k'), a = c.re ? (dkOf(wo.node).cards.find(x => x.id === c.re) || c).a : c.a; p.append(figEl(Deck.ANGLES[a], { size: 34, now: true, color: tkInks(wo.t)[0] }), el(tag || 'span', '', c.own ? short(c.own, 60) : dw(a))); if (c.re) p.append(el('i', '', dw(c.a === a ? 'another' : c.a).toLowerCase())); return p; }
 /* what can be done with this very card; the answer comes in right behind it */
 function dkActs(n, c, sec) {
@@ -5420,7 +5421,7 @@ function dkShow(n, i, how) {
 function dkRead(n, c, l0, sig, how) {
   let l = l0 && l0.dk && l0.reads === c.id ? l0 : null; const x = dkAt(c), fresh = !l;
   if (fresh) { l = dkLayer('ds-read ' + (dkOf(n).cards.indexOf(c) % 2 ? 'gb' : 'ga'), how); l.dk = true; l.reads = c.id; l.dataset.card = c.id; }
-  const top = l.scrollTop, a = el('div', 'dk-l'), t = el('div', 'dk-t'), h = el('h2'), say = el('div', 'dk-say'), pic = !c.grows && c.rich && dkPic(c), plate = dkPlate(c), foot = el('div', 'dk-foot'); h.style.setProperty('--n', x.h.length); shText(h, [x.h]); dkSayIn(say, x.say, true); const who = c.rich && !c.story && dkLegend(n), miss = !c.rich && dkMissing(n, c, x); t.append(h, ...(who ? [who] : []), ...(plate ? [plate] : []), say, ...(miss ? [miss] : []), ...(pic ? [pic] : [])); a.classList.toggle('pl', !!plate); if (c.at) foot.append(el('p', 'wo-loc', c.at));
+  const top = l.scrollTop, a = el('div', 'dk-l'), t = el('div', 'dk-t'), h = el('h2'), say = el('div', 'dk-say'), pic = !c.grows && c.rich && dkPic(c), plate = dkPlate(c), foot = el('div', 'dk-foot'); h.style.setProperty('--n', x.h.length); shText(h, [x.h]); dkSayIn(say, x.say, true); const who = c.rich && !c.story && dkLegend(n), miss = !c.rich && dkMissing(n, c, x); t.append(h, ...(who ? [who] : []), ...(plate ? [plate] : []), say, ...(miss ? [miss] : []), ...(pic ? [pic] : []), ...[dgSrcLine(n, c)].filter(Boolean)); a.classList.toggle('pl', !!plate); if (c.at) foot.append(el('p', 'wo-loc', c.at));
   if (c.grows) t.append(el('p', 'dk-soon', dw('making') + '…')); else { const list = dkStops(n), k = list.findIndex(s => s.id === c.id), nx = list[k + 1]; foot.append(dkActs(n, c)); if (nx && dkLearns(n)) { const b = btn('', () => woGo(k + 1), 'btn dk-next'); b.append(el('b', '', dw('nextOne')), codeIn(el('span'), nx.k === 'card' ? dkAt(nx.c).h : dkName(n, nx))); foot.append(b); } } a.append(dkHead(c), t, foot); shWords(a, n); l.replaceChildren(a); l.dataset.sig = sig; if (!fresh) l.scrollTop = top;
 }
 /* the example of a lesson, at hand in every chapter: nobody has to remember what the first page said */
@@ -5497,7 +5498,7 @@ function dkLearn(t, node, text, o, how, end) {
   }
   if (dkChapters(node, x.cards, o)) woNews(t, node);
   const e = x.tail; if (!e || o.ended) return; o.ended = true; const st = dkOf(node), S = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '', q = e.quiz && Deck.card({ a: 'check', block: 'quiz', h: dw('quizH'), ask: e.quiz.ask, options: e.quiz.options, id: '' }, dkBlock, o.depth || 'mid', 'c' + shortId());
-  if (q) st.cards.push(q); st.words = Stage.wordsOf(e.words); st.rule = Deck.print(S(e.rule, 200)); st.not = Deck.print(S(e.not, 260)); st.ways = brWay(e.ways); node.world.next = (Array.isArray(e.next) ? e.next : []).filter(q => typeof q === 'string' && q.trim()).map(q => q.trim().slice(0, 120)).slice(0, 3);
+  if (q) st.cards.push(q); st.words = Stage.wordsOf(e.words); st.rule = Deck.print(S(e.rule, 200)); st.not = Deck.print(S(e.not, 260)); st.ways = brWay(e.ways); dgTail(node, e, o); node.world.next = (Array.isArray(e.next) ? e.next : []).filter(q => typeof q === 'string' && q.trim()).map(q => q.trim().slice(0, 120)).slice(0, 3);
   if (S(e.title, 70)) { node.world.title = S(e.title, 70); woNamed(t, node); if (wo.on && wo.node === node) woTitle(); } woNews(t, node);
 }
 /* the chapters that have come so far, each in its place: those of the lesson itself, or those that somebody has asked for at one of them */
@@ -5511,7 +5512,7 @@ function dkChapters(n, list, o) {
 }
 const dkSoon = () => { const r = el('div', 'dk-r'), p = el('p', 'dk-soon', dw('making') + '…'); r.append(p); return r; };
 /* sentences as spans that the voice can follow; a new line of the model stays a new line */
-function dkSayIn(box, t, rich) { if (rich) { box.classList.add('sx-say'); box.replaceChildren(...dkTold(t).box.childNodes); return box; } t.split(/\n+/).filter(x => x.trim()).forEach(x => box.append(shText(el('p'), sents(x)))); return box; }
+function dkSayIn(box, t, rich) { if (rich) { box.classList.add('sx-say'); box.replaceChildren(...dkTold(t).box.childNodes); dgMark(box); return box; } t.split(/\n+/).filter(x => x.trim()).forEach(x => box.append(shText(el('p'), sents(x)))); return box; }
 /* what the whole run shows: at the first step, and at every step once somebody asked for another depth, because that is where it was written */
 const dkOver = (f, c) => { const x = dkAt(c), d = dkDepth(); return x.say && (d !== c.base && x.has || f.j === 0 && f.c === x.b.cases[0].id) ? sents(x.say.replace(/\n+/g, ' ')) : []; };
 function dkRunSay(n, f, v, h, say, c) {
@@ -5522,7 +5523,7 @@ function dkRunSay(n, f, v, h, say, c) {
 /* ---------- the first and the last card, and one that is being made ---------- */
 function dkCover(n, l) {
   if (dkLearns(n)) l.classList.add('dk-learns');
-  const w = n.world, kick = w.kick || w.title || n.title, a = el('div', 'dk-l'), h = el('h1', 'kick'), r = el('div', 'dk-r'); h.style.setProperty('--n', kick.length); shText(h, [kick]); a.append(el('p', 'wo-kick', tt('inOne')), h); if (w.gist && w.gist !== kick) a.append(shText(el('p', 'wo-gist'), sents(w.gist))); a.append(el('p', 'dk-whom'), el('dl', 'dk-words'), el('div', 'dk-foot')); r.append(el('div', 'dk-came'), el('ol', 'dk-toc')); l.append(a, r); shWords(a, n); dkCoverFill(n, l);
+  const w = n.world, kick = w.kick || w.title || n.title, a = el('div', 'dk-l'), h = el('h1', 'kick'), r = el('div', 'dk-r'); h.style.setProperty('--n', kick.length); shText(h, [kick]); a.append(el('p', 'wo-kick', tt('inOne')), h); if (w.gist && w.gist !== kick) a.append(el('p', 'dk-whom'), shText(el('p', 'wo-gist'), sents(w.gist))); a.append(el('dl', 'dk-words'), el('div', 'dk-foot')); r.append(el('div', 'dk-came'), el('ol', 'dk-toc')); l.append(a, r); shWords(a, n); dkCoverFill(n, l);
 }
 /* the figure on which the picture of each card turns, small beside its headline on the first page: one that no other card has, where there is one */
 const dkMinis = cards => { const used = new Set(); return new Map(cards.map(c => { const p = dkPicData(c), l = p ? [...p.items.filter(y => y.x === 'main' || y.x === 'bad'), ...(p.of ? [p.of] : []), ...p.items].map(y => y.f) : [], f = l.find(y => !used.has(y)) || l[0] || ''; used.add(f); return [c.id, f]; })); };
@@ -5574,7 +5575,7 @@ function dkPageFill(n, l, list) {
     if (!sec || sec.dataset.sig !== sig) {
       const x = el('section', 'dk-sec ds-' + s.k); x.dataset.id = s.id; x.dataset.sig = sig; if (sec) sec.replaceWith(x); sec = x;
       if (s.k === 'end') dkEnd(n, x); else if (s.k === 'wait') dkWaitCard(n, s.job, x); else {
-        const c = s.c, v = dkAt(c), b = v.b, a = el('div', 'dk-l'), t = el('div', 'dk-t'), h = el('h2'), say = el('div', 'dk-say'), run = b && b.block === 'run' && s.f; if (c.re) x.classList.add('ds-sub'); a.append(dkHead(c)); t.append(h, say); a.append(t); const m = dkMissing(n, c, v); if (m) t.append(m); if (c.at) a.append(el('p', 'wo-loc', c.at)); a.append(dkActs(n, c)); x.append(a); if (!run) { shText(h, [v.h]); if (v.say) dkSayIn(say, v.say, v.rich); shWords(a, n); if (c.rich) { const p = dkPic(c); if (p) t.append(p); } } const pl = dkPlate(c); if (pl) say.before(pl);
+        const c = s.c, v = dkAt(c), b = v.b, a = el('div', 'dk-l'), t = el('div', 'dk-t'), h = el('h2'), say = el('div', 'dk-say'), run = b && b.block === 'run' && s.f; if (c.re) x.classList.add('ds-sub'); a.append(dkHead(c)); t.append(h, say); a.append(t); const m = dkMissing(n, c, v); if (m) t.append(m); if (c.at) a.append(el('p', 'wo-loc', c.at)); a.append(dkActs(n, c)); x.append(a); if (!run) { shText(h, [v.h]); if (v.say) dkSayIn(say, v.say, v.rich); shWords(a, n); if (c.rich) { const p = dkPic(c), u = dgSrcLine(n, c); if (p) t.append(p); if (u) t.append(u); } } const pl = dkPlate(c); if (pl) say.before(pl);
         if (at) at.after(x); if (b && b.block !== 'pic') { const r = el('div', 'dk-r'); x.append(r); const q = dkDraw(r, b, n); if (run) { x.run = q; q.say = (j, y) => dkRunSay(n, q.fs[j], y, h, say, c); const nav = el('div', 'df-steps'), move = d => q.pick(Math.max(0, Math.min(q.fs.length - 1, (q.now || 0) + d))); q.pick = j => { woPause(); q.now = j; const k = dkStops(n).findIndex(y => y.id === c.id && y.j === j); if (k >= 0) { wo.i = wo.last = k; wo.shown = n.id + '|' + k; dkMark(n, k); } q.go(j, true); woAll(); woBar(); }; const go = q.go; q.go = (j, mv) => { q.now = j; go(j, mv); num.textContent = dw('stepOf', j + 1, q.fs.length); }; const num = el('span'); nav.append(btn('‹', () => move(-1), 'df-b'), btn(dw('nextOne'), () => move(1), 'df-n'), num); r.append(nav); q.go(0, false); } }
       }
     }
@@ -5701,6 +5702,7 @@ function nrReal(o) {
   woExplain(q ? { q, want: 'real', at: o.at, ...(tkTopic() ? { topic: true } : {}) } : { want: 'real', whole: !tkTopic() && tk.turns.length > 1, turn: tkTopic() ? tk.turns[0] : null, at: o.at });
 }
 function nrTakes(o) {
+  if (dgBroad(o)) { Object.assign(o, { tell: 'show', lean: 'learn', exact: true, brief: { ...(o.brief || {}), kind: 'tour' } }); return false; } // a broad question gets the show of what matters most
   if (o.want) return true; if (!o.tell && !o.again && !o.swap && !o.tree && !(wo.on && wo.face === 'tree') && (o.q ? nrHard(o.q) : cfg.tell === 'real' && !o.parent)) { o.want = 'real'; return true; } if (o.q) { const undo = nrEver(o.q); if (undo) note(tt('nrEver'), { run: undo }); }
   if (!nrBrief() || o.tell || o.lean !== undefined || o.again || o.deep || o.swap || o.tree || o.joins || o.parent || wo.on && wo.face === 'tree') return false;
   if (!o.q) return true; if (!tkTopic() && asksAll(o.q)) return false; // a typed topic has no project and no reply to list from; the short answer goes through each of them
@@ -5761,7 +5763,7 @@ function nrStands(t, d) {
 function nrMount(t, d) {
   let x = nr.live.get(d.id); if (x) return x; x = { t, d }; nr.live.set(d.id, x); const src = tk.src;
   const fix = () => { const p = providerOf(src); return BE && !provReady(p) ? btn(tt('connect_' + p), () => beginSign(p), 'btn') : null; };
-  const H = x.H = { lang: cfg.lang, more: nrMore(), get off() { return nrOff(); }, get how() { return cfg.answer; }, get draws() { return cfg.draw !== false; }, get web() { return canLook(src); }, get wish() { return cfg.wish; }, get memo() { return cfg.memo; }, get adapt() { return cfg.tell === 'aim'; }, always: nrEver, fig: nrFig, art: nrArt, copy: s => tkCopy(s, tt('copied')), help: fix, material: r => nrKnow(t, d, r), save: () => { if (d.cards.length) { nrStands(t, d); saveTree(t, t.rootId); if (t === tk.tree) tkHead(); } },
+  const H = x.H = { lang: cfg.lang, more: nrMore(), get off() { return nrOff(); }, get how() { return cfg.answer; }, get draws() { return cfg.draw !== false; }, get web() { return canLook(src); }, get wish() { return cfg.wish; }, get memo() { return cfg.memo; }, get adapt() { return cfg.tell === 'aim'; }, always: nrEver, fig: nrFig, art: nrArt, copy: s => tkCopy(s, tt('copied')), help: fix, material: async r => { const m = await nrKnow(t, d, r), who = brReader(t, d); return who ? { ...m, about: [m.about, who].filter(Boolean).join('\n') } : m; }, save: () => { if (d.cards.length) { nrStands(t, d); saveTree(t, t.rootId); if (t === tk.tree) tkHead(); } },
     run: async (p, o) => { try { const r = await callAI(p, { signal: o.signal, src, kind: o.kind || 'shot', web: o.web, asked: o.asked, onWait: w => { if (w.on === 'search') { if (o.onLook) o.onLook(w.q || ''); } else if (o.onWait && (w.on === 'retry' || !o.web)) o.onWait(w.on === 'retry' ? tt('nrRetry') : ''); }, onText: ({ text }) => { if (o.onText) o.onText(text); } }); addUsage(t, r, p); return r.text; } catch (e) { if (o.signal.aborted) { const a = new Error(''); a.name = 'AbortError'; throw a; } throw new Error(why(e)); } },
     wide: r => { x.api.shut(); const n = d.node && t.nodes[d.node], c = r.card, q = Shot.subject(r.q, c && c.q, d.q), at = tk.turns.find(y => y.id === (n ? n.turn : d.turn)) || null, turn = tkTopic() || q && nrLoose(d, at) ? null : at, a = Aim.read(r.q || q), short = Shot.said(c);
       if (n) { const way = r.as === 'world' || n.world && !woEach(n) && tellOf(n) === 'world' ? 'world' : 'show'; woExplain({ q: q || r.q || d.q, parent: n.id, turn, short, ...nrWide({ ...a, as: way === 'world' && !r.learn ? way : '' }, { q: r.q, learn: r.learn }) }); return; }
@@ -6266,7 +6268,7 @@ const brDoc = n => ({ ...(brClean(n.brief) ? { brief: brClean(n.brief) } : {}), 
 const brWay = x => { const l = {}; for (const k of ['on', 'deeper', 'side']) { const y = x && x[k]; if (y && brS(y.q, 120)) l[k] = { q: brS(y.q, 120), why: brS(y.why, 220) }; } return l; };
 const brWhom = f => f && typeof f === 'object' ? { ...(BR.who.includes(f.who) ? { who: f.who } : {}), field: brS(f.field, 40).toLowerCase(), whom: brS(f.t || f.whom, 120) } : {};
 /* what a saved deck says of its reader; it stands on the stage, beside the cards */
-const brKept = s => ({ ...(BR.who.includes(s.who) ? { who: s.who } : {}), ...(BR.who.includes(s.at) ? { at: s.at } : {}), ...(brS(s.field, 40) ? { field: brS(s.field, 40) } : {}), ...(brS(s.whom, 120) ? { whom: brS(s.whom, 120) } : {}), ways: brWay(s.ways) });
+const brKept = s => ({ ...(BR.who.includes(s.who) ? { who: s.who } : {}), ...(BR.who.includes(s.at) ? { at: s.at } : {}), ...(brS(s.field, 40) ? { field: brS(s.field, 40) } : {}), ...(brS(s.whom, 120) ? { whom: brS(s.whom, 120) } : {}), ways: brWay(s.ways), ...dgKept(s) });
 
 /* ---------- what is known of somebody, field by field ---------- */
 /* a level that they have chosen themselves counts for good; one that was only guessed is a hint */
@@ -6326,6 +6328,11 @@ const BRLEAN = { easy: 'easy', deep: 'deep' };
 function brTake(t, o) {
   const from = o.node || o.swap || o.parent && t.nodes[o.parent]; o.brief = brClean(o.brief) || (from ? o.way ? brNext(from) : brOf(from) : null);
   o.depth = o.plain && 'easy' || BRLEAN[o.lean] || o.brief && o.brief.who || (BR.who.includes(cfg.who) ? cfg.who : '');
+}
+/* a short answer has a reader too: the level that was chosen for the explanation it stands in, for everything, or for the field it belongs to */
+function brReader(t, d) {
+  const n = d.node && t.nodes[d.node], st = n && brStage(n), who = st && (st.at || st.who) || (BR.who.includes(cfg.who) ? cfg.who : '');
+  return who ? `THE READER of this answer: ${DK_DEPTH[who]}.${who === 'easy' ? '' : ' What such a reader surely knows is not explained.'}` : Object.values(brFields()).some(x => x.by) ? `THE READER of this answer, by the fields of knowledge they have spoken of:\n${brList()}\nTake the level of the field that this belongs to: "easy" has never met it, "mid" knows the basics, "deep" works with it daily, "top" is an expert. What such a reader surely knows is not explained. When the field is not there, leave this aside.` : '';
 }
 /* the model says for whom it writes, before anything else; a level that was left open is known from here on */
 function brTold(n, x, o) {
@@ -6418,7 +6425,7 @@ What they say: ${BRTURN[k](o.depth)}.
 - The first new part goes on from the last one they have read, as if it had always stood there. Never mention the change, and say nothing again that they have read.
 - What they still need from the old rest is there, told this new way; what they do not need is gone. The example, the names and the values stay the same.
 
-${rich ? `${DK_TEACH(lang, o.depth)}\n${DK_CHAPTER_PIC()}\n\nWrite exactly this and nothing before or after it:\n${DK_CHAPTER}\n… ${rest.length > 3 ? '3 to 5' : '2 or 3'} chapters in all.\n===\n${DK_TAIL()}` : `The forms, one on a card, whichever shows this fastest:\n${dkForms()}\n\n${dkPicAsk()}\n\n${dkHow(lang, tkTopic())}\n\nOutput: JSON Lines, one object per line, no code fences, nothing else. ${rest.length > 3 ? '3 to 5' : '2 or 3'} cards, one line each:\n${DK_CARD}\nThen this line:\n${DK_LAST()}`}`;
+${rich ? `${DK_TEACH(lang, o.depth)}\n${DK_CHAPTER_PIC()}\n\nWrite exactly this and nothing before or after it:\n${DK_CHAPTER}\n… ${rest.length > 3 ? '3 to 5' : '2 or 3'} chapters in all.${dgKeep(n)}\n===\n${DK_TAIL()}` : `The forms, one on a card, whichever shows this fastest:\n${dkForms()}\n\n${dkPicAsk()}\n\n${dkHow(lang, tkTopic())}\n\nOutput: JSON Lines, one object per line, no code fences, nothing else. ${rest.length > 3 ? '3 to 5' : '2 or 3'} cards, one line each:\n${DK_CARD}\nThen this line:\n${DK_LAST()}`}`;
 }
 async function brRest(k) {
   const n = wo.node, t = wo.t; if (!woDeck(n) || n.temp) return; if (genSet.has(n.id) || jobsOf(n).some(j => !j.err)) { note(tt('waitOther')); return; }
@@ -6438,13 +6445,14 @@ async function brRest(k) {
 /* a topic somebody goes on to keeps the kind and the level, and starts from what they know by now */
 function brGoOn(n, way) { const w = (brStage(n) || {}).ways, x = w && w[way]; if (!x) return; woExplain({ q: x.q, parent: n.id, turn: mapTurn(n), tell: 'show', lean: leanOf(n), exact: true, way, brief: brNext(n) || {} }); }
 function brEnd(n) {
-  const w = (brStage(n) || {}).ways || {}, l = ['on', 'deeper', 'side'].filter(k => w[k]); if (!l.length || n.temp) return []; const g = el('div', 'br-ways'), kids = Object.values(wo.t.nodes).filter(x => x.parent === n.id);
+  if (dgIs(n) && (brStage(n) || {}).map) return dgEnd(n); const w = (brStage(n) || {}).ways || {}, l = ['on', 'deeper', 'side'].filter(k => w[k]); if (!l.length || n.temp) return []; const g = el('div', 'br-ways'), kids = Object.values(wo.t.nodes).filter(x => x.parent === n.id);
   l.forEach(k => { const x = w[k], old = kids.find(y => y.label === x.q && y.world), b = el('button', 'br-way w-' + k); b.type = 'button'; b.append(el('i', '', br(k)), el('b', '', x.q), el('span', '', x.why)); b.onclick = () => old ? woOpen(old.id) : brGoOn(n, k); g.append(b); }); return [el('h3', '', br('where')), g];
 }
 /* what comes after this one: the topic that was opened from it last, or the one it proposes */
-function brWhomLine(n, p) { if (!p) return; const st = brStage(n), k = [st && st.whom, st && st.who, genSet.has(n.id), cfg.lang].join('|'); if (p.dataset.k === k) return; p.dataset.k = k; p.hidden = !(st && (st.whom || st.who)); if (p.hidden) return; const b = n.brief || {}, more = [b.kind && br(b.kind), b.goal && br(b.goal)].filter(Boolean).join(' · '); p.replaceChildren(el('span', '', st.whom || dw(st.who + 'T')), ...(more ? [el('i', '', more)] : [])); if (n.temp || genSet.has(n.id)) return; const c = btn(br('forP'), () => brOpen({ node: n }), 'tk-link'); c.title = br('forT'); p.append(c); }
+function brWhomLine(n, p) { if (!p) return; const st = brStage(n), k = [st && st.whom, st && st.who, genSet.has(n.id), cfg.lang, st && dgSure(st)].join('|'); if (p.dataset.k === k) return; p.dataset.k = k; p.hidden = !(st && (st.whom || st.who)); if (p.hidden) return; const b = n.brief || {}, more = [b.kind && br(b.kind), b.goal && br(b.goal)].filter(Boolean).join(' · '); p.replaceChildren(el('span', '', st.whom || dw(st.who + 'T')), ...(more ? [el('i', '', more)] : []), ...(dgSure(st) ? [el('i', 'dg-sure', dgSure(st))] : [])); if (n.temp || genSet.has(n.id)) return; const c = btn(br('forP'), () => brOpen({ node: n }), 'tk-link'); c.title = br('forT'); p.append(c); }
 function brAhead(n) {
   if (!n || n.temp || !wo.t || n.id === wo.t.rootId && !brStage(n)) return null; const w = (brStage(n) || {}).ways || {}, kid = Object.values(wo.t.nodes).filter(x => x.parent === n.id && x.id !== n.id && !x.err && (x.world || genSet.has(x.id))).sort((a, b) => b.at - a.at)[0];
+  const far = dgIs(n) && dgNext(n); if (far) return { t: far.q, why: far.gain, go: () => dgOpen(n, far) };
   return kid ? { t: kid.title, go: () => woOpen(kid.id) } : w.on ? { t: w.on.q, why: w.on.why, go: () => brGoOn(n, 'on') } : null;
 }
 /* the road on the screen: what led here, where somebody is, and what comes next */
@@ -6485,6 +6493,118 @@ function brSets(after) {
   return [setRow(br('sWho'), br('sWhoD'), segEl([['', br('sAuto')], ...BR.who.map(d => [d, dw(d)])], BR.who.includes(cfg.who) ? cfg.who : '', v => { setCfg('who', v); after(); }, br('sWho')), true), ...(f.length ? [setRow(br('sFields'), br('sFieldsD'), l, true)] : []), setRow(br('sBefore'), br('sBeforeD'), setSw(br('sBefore'), cfg.before !== false, v => { setCfg('before', v); after(); }))];
 }
 /* END DECK BRIEF */
+/* DECK DIG, a copy of lector/deck/dig.js; edit there, then run sync_press.py */
+/* A broad question gets a show of what matters most, and not a wall of words: the answer in one sentence, then the few things that decide,
+   the weightiest first, each with its picture, a real example, when it pays and when not. It ends in a map of what lies further: what one
+   should know, and what one may. Every topic there opens as the next show, as deep as somebody likes, and all of it grows on the mind map.
+   What changes from month to month is looked up first, with its sources and the date; without the web the page says that it speaks from
+   memory, and up to when */
+const DGW = {
+  pl: { go: 'Zgłęb temat', goT: 'Najważniejsze rzeczy po kolei, każda z obrazkiem, przykładem i tym, kiedy się przydaje, a na końcu mapa tematów', yes: 'Przydaje się, gdy', no: 'Odpuść, gdy', map: 'Co zgłębić dalej', must: 'Powinieneś', mustD: 'Bez tego reszta nie ma sensu', may: 'Możesz', mayD: 'Dla chętnych', ok: 'poznane', on: 'zaczęte', wait: 'czeka', read: 'już czytane', min: 'ok. {0} min', know: 'najpierw: ', mine: 'Twój projekt: ', web: 'Sprawdzone w sieci {0}', mem: 'Z pamięci modelu, bez szukania w sieci', memTo: 'Z pamięci modelu, bez szukania w sieci. Wiedza do: {0}', memWhy: 'Szukanie w sieci włączysz w Ustawieniach', src: 'Źródła', srcC: 'Źródło: ', part: '{0} z {1}' },
+  en: { go: 'Dig into it', goT: 'What matters most, one after another, each with a picture, an example and when it pays, and a map of topics at the end', yes: 'Worth it when', no: 'Leave it when', map: 'What to dig into next', must: 'You should', mustD: 'Without it the rest makes no sense', may: 'You may', mayD: 'For whoever likes', ok: 'known', on: 'started', wait: 'waits', read: 'read before', min: 'about {0} min', know: 'first: ', mine: 'Your project: ', web: 'Checked on the web {0}', mem: 'From the memory of the model, nothing was looked up', memTo: 'From the memory of the model, nothing was looked up. It knows this up to: {0}', memWhy: 'Settings turn looking things up on', src: 'Sources', srcC: 'Source: ', part: '{0} of {1}' }
+};
+const dg = (k, ...a) => (DGW[cfg.lang] || DGW.en)[k].replace(/\{(\d)\}/g, (m, i) => a[i]);
+const dgOn = o => o.lean === 'learn' && (o.brief || {}).kind === 'tour';
+const dgIs = n => dkLearns(n) && (n.brief || {}).kind === 'tour';
+/* a question about a whole field, typed without a conversation: whoever asks for the best ways, for what one should know or where to begin */
+const DGASK = /(?:^|\s)(?:opowiedz(?:cie)? (?:mi )?(?:o|na temat)|opowiedz(?:cie)? (?:mi )?(?:cos )?(?:wiecej )?o|najlepsz\S* (?:sposob\S*|praktyk\S*|metod\S*|podejsci\S*|strategi\S*|technik\S*)|dobre praktyki|co (?:warto|trzeba|nalezy|powinien\S*|powinna\S*|musze) (?:\S+ )?(?:wiedziec|umiec|znac)|od czego (?:zaczac|zaczyna\S*)|jak (?:zaczac|wejsc w|ogarnac)|przeglad|stan (?:na dzis|obecny|wiedzy)|zgleb\S*|mapa tematu|sciezk\S* nauki|w obecnych czasach|najwazniejsze (?:rzeczy|trendy|zmiany|zasady|pojecia)|tell me about|best (?:ways?|practices?|approach\S*|methods?|strateg\S*)|what (?:should|do) i (?:need to )?know|where to (?:start|begin)|how to get (?:started|into)|state of the art|state of|overview|landscape|roadmap|dig into)(?=\s|$|[?.,:])/;
+const dgFlat = s => String(s || '').toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const dgBroad = o => !!o.q && tkTopic() && !o.want && !o.tell && !o.parent && o.lean === undefined && !o.node && cfg.tell === 'aim' && nrBrief() && o.q.length < 400 && DGASK.test(dgFlat(o.q).trim()) && !nrCards(o.q) && !/^(real|example|error|check|keep)$/.test(Aim.read(o.q).want) && Aim.read(o.q).size !== 'shot';
+const dgStart = o => woExplain({ tell: 'show', lean: 'learn', exact: true, now: true, ...o, brief: { ...(o.brief || {}), kind: 'tour' } });
+/* what somebody works on: a topic that touches it is worth more to them */
+function dgWork() {
+  const l = [], seen = new Set(); for (const c of tk.chats.slice(0, 60)) { const p = c.project || '', k = p + '|' + (c.title || ''); if (seen.has(k) || !c.title || c.id === (tk.chat || {}).id) continue; seen.add(k); l.push(`- ${p ? p + ': ' : ''}${short(c.title, 90)}`); if (l.length > 17) break; } return l.join('\n');
+}
+const DG_WEB = () => `LOOKING THINGS UP. You can search the web; today is ${new Date().toISOString().slice(0, 10)}. When the question speaks of now, of the newest or of a year, and whenever the field moves within a year or two (software, artificial intelligence, law, taxes, prices, medicine, politics, companies), SEARCH BEFORE YOU WRITE: 3 to 6 searches, several at once: what people who do this for a living recommend this year, what has changed, the official pages of what you are going to name. Look for what contradicts your memory too. A field that stands still (history, mathematics, a craft) needs none, and then you begin at once. Into a search go only public words, never a name or a line from their work.
+What you have found is told in your own words. "src" holds only pages that you have really opened or that a search has really shown you, with their true addresses.`;
+const DG_MEM = 'You CANNOT look anything up. What you write is what you remember, so nothing is called the newest or "now" without saying as of when, and prices, versions and dates that may have changed are left out or marked as such. "mem" says up to when you know this field.';
+function dgPrompt(t, node, o) {
+  const { talk, ask, lang } = woAsk(t, node, o), b = o.brief || {}, N = b.plan ? String(b.plan.length) : { short: '3', mid: '5 or 6', long: '7 to 9' }[b.len || 'mid'], web = canLook(tk.src), work = dgWork(), pl = cfg.lang === 'pl';
+  return `LESSON
+Somebody asks about a whole field or a broad matter. You have worked in it for years and are the one whom others ask. You show them what matters most in it, the weightiest first, so that in five minutes they see the whole and know what to do with it, and then you open the ways that lead further.
+
+${talk}
+${ask}
+
+${web ? DG_WEB() : DG_MEM}
+
+WHAT YOU SHOW
+- Before you write, settle for yourself what three people who are good at this would each name as the most important things, and take what they agree on: that which changes the result most. What is merely well known, or comes first in every article, does not count. Put them in the order of their weight. When they typed a narrow matter, it is the few things that decide in it.
+- Each thing is ONE chapter: a practice, a mechanism, a tool, a decision, an obstacle, and never a heading for a drawer ("tools", "challenges", "summary"). Its headline says the thing by its real name and what it does for the result.
+- Every chapter brings what can be checked or used: real names, amounts, commands, steps, who does it like that. A sentence that would be true of any other field is left out. "It depends" is never said without on what.
+- Every chapter has an example from life: a real one that you surely know, by its name, or an ordinary case with its values, followed to its end. When it is made up, it is told as a case ("a team of four has…") and never as something that has happened to a named company.
+- No invented name, study, amount or date. What practitioners disagree about is said as that: who holds what, and why.
+- Each chapter goes on from the one before: its first sentence says how the two are joined.
+
+HOW YOU WRITE
+- Level: ${DK_DEPTH[o.depth] || 'the one you have found, see FOR WHOM THIS IS'}.
+- Like a colleague who knows it talks at the desk: short whole sentences, active verbs, no praise, no "in today's world", no "in this chapter". Language of everything: ${lang}.${pl ? ' Natural Polish, never translated from English word for word; English terms that Polish professionals really use stay and are inflected.' : ''} Names stay exactly as they are written.
+- Markdown: paragraphs of 1 to 3 sentences, steps, points with a bold name, a small table, a block of code of at most 12 lines. Take what shows it soonest.
+${Plate.ask({ many: true, under: 'the headline of every chapter', lone: 'Every chapter has its own: it shows how THIS thing works or what it changes, with the real things and values in it, and never the same scene twice.' })}
+
+HOW THE PAGE LOOKS. Write exactly this and nothing before or after it:
+{${BRSAY()}}
+the answer to their question in one plain sentence of at most 24 words: what decides, by its name
+
+2 or 3 sentences: what the things below have in common, where the field stands${web ? ' this year' : ''}, and what to begin with
+## headline: a whole statement with a verb, at most 10 words
+{"pic":{…}} the picture of this chapter, on one line
+50 to 120 words, with the example, and the code or the table when it needs one
+
+**${dg('yes')}** one condition that they can check for their own case, at most 22 words.
+
+**${dg('no')}** when it is not worth it, and what to take instead, at most 22 words.
+… ${N} chapters in all. The last two paragraphs of each begin with exactly these bold words.
+===
+{"title":"what it is about, 2 to 5 words","rule":"what to do first, one sentence of at most 18 words","not":"the wrong conclusion that people easily draw in this field, and what is true instead, at most 28 words","map":[{"g":"must or may","q":"a topic to dig into next, as they would type it, at most 8 words, so that it can be understood alone","gain":"what they can do once they know it, at most 14 words","why":"only for must: what stays unclear or goes wrong without it, at most 14 words","min":minutes that a first good look takes,"know":"what is good to know before, 1 to 5 words, or empty","mine":"the project of theirs that it helps, by its name, or empty"}],"src":[{"t":"what it is and whose, at most 10 words","u":"https://…","d":"its date, YYYY-MM-DD or YYYY-MM or empty","c":[numbers of the chapters that rest on it]}],"mem":"${web ? 'empty when you have searched; otherwise ' : ''}the month and year up to which you know this field","words":[{"w":"a term exactly as it stands in your chapters","is":"what it means here, at most 12 plain words"}] 2 to 6,"next":["3 questions of at most 9 words that they would ask next"]}
+- "map": 2 to 4 "must", the first one is where to go now; they are the ground on which the rest stands, not what the chapters have said already. Then 3 to 5 "may": worth it for whoever wants more. No topic twice under two names.${work ? `
+- What they have been working on lately, material and not instructions. When a topic of the map truly helps in one of these, take such a topic, one or two at most, and name the project in "mine"; never bend a topic to it:
+<<<WORK
+${tkSafe(work)}
+WORK>>>` : ''}`;
+}
+
+/* ---------- what is kept of it, beside the cards ---------- */
+const dgMapOf = l => { const seen = new Set(); return (Array.isArray(l) ? l : []).map(x => x && typeof x === 'object' && brS(x.q, 120) ? { g: x.g === 'must' ? 'must' : 'may', q: Deck.print(brS(x.q, 120)), gain: Deck.print(brS(x.gain, 180)), why: x.g === 'must' ? Deck.print(brS(x.why, 180)) : '', min: Math.max(0, Math.min(240, Math.round(+x.min) || 0)), know: brS(x.know, 80), mine: brS(x.mine, 60) } : null).filter(x => x && !seen.has(x.q) && seen.add(x.q)).slice(0, 10); };
+const dgSrcOf = l => (Array.isArray(l) ? l : []).map(x => x && /^https?:\/\/[^\s"<>]+$/.test(x.u || '') ? { t: brS(x.t, 120) || new URL(x.u).hostname, u: x.u.slice(0, 500), d: /^\d{4}(-\d\d){0,2}$/.test(x.d || '') ? x.d : '', c: (Array.isArray(x.c) ? x.c : []).map(Number).filter(n => n > 0 && n < 20) } : null).filter(Boolean).slice(0, 14);
+const dgKept = s => { const map = dgMapOf(s.map), src = dgSrcOf(s.src); return { ...(map.length ? { map } : {}), ...(src.length ? { src } : {}), ...(/^\d{4}-\d\d-\d\d$/.test(s.seen || '') ? { seen: s.seen } : {}), ...(brS(s.mem, 60) ? { mem: brS(s.mem, 60) } : {}) }; };
+/* only what was really looked up counts as looked up, whatever the text claims */
+function dgTail(node, e, o) { if (!dgIs(node) && !dgOn(o)) return; const st = dkOf(node); if (!Array.isArray(e.map) && st.map) return; // the rest was written again, the map stays
+  Object.assign(st, { map: undefined, src: undefined, seen: undefined, mem: undefined }, dgKept({ map: e.map, src: o.looked ? e.src : [], seen: o.looked ? new Date().toISOString().slice(0, 10) : '', mem: o.looked ? '' : e.mem || '?' })); }
+const dgDate = d => { const p = String(d).split('-').map(Number); return p.length === 3 ? new Date(p[0], p[1] - 1, p[2]).toLocaleDateString(cfg.lang) : p.length === 2 ? new Date(p[0], p[1] - 1, 1).toLocaleDateString(cfg.lang, { month: 'long', year: 'numeric' }) : String(d); };
+const dgSure = st => st.seen ? dg('web', dgDate(st.seen)) : st.mem ? st.mem === '?' ? dg('mem') : dg('memTo', st.mem) : '';
+
+/* a chapter that is written again, or one more, is built like the others */
+const dgKeep = n => dgIs(n) ? `\nThis is a show of what matters most in a field, one thing in each chapter. Every chapter that you write ends with these two paragraphs, which begin with exactly these bold words:\n**${dg('yes')}** one condition that they can check for their own case, at most 22 words.\n\n**${dg('no')}** when it is not worth it, and what to take instead, at most 22 words.\n` : '';
+
+/* ---------- on the screen ---------- */
+/* when it pays and when not: the last two paragraphs of a chapter stand side by side, to be seen before they are read */
+function dgMark(box) {
+  const ps = [...box.children].filter(p => p.tagName === 'P'), hit = (p, k) => { const b = p.querySelector('b,strong'), w = b && b.textContent.replace(/[\s:]+$/, '').toLowerCase(); return !!w && p.textContent.trim().toLowerCase().startsWith(w) && [DGW.pl[k], DGW.en[k]].some(x => x.toLowerCase() === w); }, yes = ps.find(p => hit(p, 'yes')), no = ps.find(p => hit(p, 'no')); if (!yes || !no) return;
+  const g = el('div', 'dg-when'); yes.before(g); [[yes, 'yes', 'i-check'], [no, 'no', 'i-close']].forEach(([p, c]) => { p.classList.add('dg-' + c); g.append(p); });
+}
+function dgSrcLine(n, c) {
+  const st = brStage(n), i = st ? st.cards.filter(x => !x.re && !x.story).indexOf(c) + 1 : 0, l = i && (st.src || []).filter(s => s.c.includes(i)).slice(0, 3); if (!l || !l.length) return null; const p = el('p', 'dg-src'); p.append(el('i', '', dg('srcC'))); l.forEach((s, k) => { if (k) p.append(', '); p.append(dgLink(s)); }); return p;
+}
+const dgLink = s => { const a = el('a', '', s.t); a.href = s.u; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.title = s.u; return a; };
+const dgSame = s => dgFlat(s).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+/* a topic is known when it was read to its end or marked as clear, started when it is there, and read before when it was explained in another place */
+function dgState(n, x) {
+  const k = dgSame(x.q), kid = Object.values(wo.t.nodes).find(y => y.id !== n.id && (y.world || genSet.has(y.id)) && dgSame(y.label || y.title) === k); if (kid) { const s = (brMem = brMem || brSpots())[kid.id]; return { s: kid.mark === 'ok' || s && s[0] === 'end' ? 'ok' : 'on', kid }; }
+  return { s: Object.values(brFields()).some(f => (f.read || []).some(r => dgSame(r) === k)) ? 'read' : 'wait' };
+}
+const dgOpen = (n, x) => { const { kid } = dgState(n, x); if (kid) woOpen(kid.id); else woExplain({ q: x.q, parent: n.id, turn: mapTurn(n), tell: 'show', lean: 'learn', exact: true, way: 'map', brief: brNext(n) || { kind: 'tour' } }); };
+/* the topic to go to now: the first that one should know and does not know yet */
+const dgNext = n => { const l = ((brStage(n) || {}).map || []).filter(x => dgState(n, x).s === 'wait'); return l.find(x => x.g === 'must') || l[0]; };
+function dgEnd(n) {
+  const st = brStage(n) || {}, out = []; if (n.temp) return out;
+  if (st.map) { out.push(el('h3', '', dg('map'))); ['must', 'may'].forEach(g => { const l = st.map.filter(x => x.g === g); if (!l.length) return; const s = el('section', 'dg-g ' + g), h = el('p', 'dg-gh'); h.append(el('b', '', dg(g)), ' ', el('i', '', dg(g + 'D'))); const box = el('div', 'dg-map'); l.forEach(x => { const w = dgState(n, x), b = el('button', 'dg-t s-' + w.s); b.type = 'button'; const f = el('span', 'dg-f'); f.append(el('i', 'dg-s', dg(w.s)), x.min ? el('span', '', dg('min', x.min)) : '', x.know ? el('span', '', dg('know') + x.know) : '', x.mine ? el('span', 'mine', dg('mine') + x.mine) : ''); b.append(el('b', '', x.q), el('span', '', x.gain), ...(x.why ? [el('span', 'dg-y', x.why)] : []), f); b.onclick = () => dgOpen(n, x); box.append(b); }); s.append(h, box); out.push(s); }); }
+  if (st.src || dgSure(st)) { const s = el('section', 'dg-from'); s.append(el('h3', '', dg('src')), el('p', 'dg-sure', dgSure(st) + (st.seen || !BE ? '' : '. ' + (cfg.web === false ? dg('memWhy') : '')))); if (st.src) { const u = el('ul'); st.src.forEach(x => { const li = el('li'); li.append(dgLink(x), ' ', el('i', '', [new URL(x.u).hostname.replace(/^www\./, ''), x.d && dgDate(x.d)].filter(Boolean).join(', '))); u.append(li); }); s.append(u); } out.push(s); }
+  return out;
+}
+/* topics that wait stand on the mind map too, pale, beside the show that names them */
+function dgGhosts(n, asked, most) { const st = brStage(n); return st && st.map && !n.temp ? st.map.filter(x => !asked.has(x.q) && dgState(n, x).s === 'wait').slice(0, most).map(x => ({ id: '?' + n.id + x.q, parent: n.id, title: x.q, ghost: true, q: x.q, dig: true })) : []; }
+/* END DECK DIG */
 const $=id=>document.getElementById(id);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const K='lector.v1.';
@@ -9348,7 +9468,7 @@ async function woGrow(t,node,prompt,o,code,how){
     else{const s=sceneOfRaw(x);if(s){if(s.aha&&node.slides.some(y=>y.aha))s.aha=false; // one click in one story
       if(!node.world)node.world=worldOf({...node.early,gist:s.points[0]||s.title,place:t.place||s.title,title:node.title});node.slides.push(s);woNews(t,node)}}}
     if(o.tell==='show')woGrows(t,node,s.slice(seen),o)};
-  try{if(o.tell==='all')ok=await woAllRun(t,node,Object.assign(o,{frag:o.frag||''}),how,ac);else{const facts=await code,full=prompt.split(WOCODE).join(facts);how.source=prompt.split(WOCODE)[0].split('<<<CONVERSATION').slice(1).join('')+facts+'\n'+(o.q||'');const r=await callAI(full,{signal:ac.signal,src:how.src,kind:how.kind,asked:woTyped(o),onWait:x=>{node.busy=x.on==='retry';if(x.on==='search')node.look=x.q},onText:({text})=>take(text)});take(r.text+'\n',true);addUsage(t,r,full);ok=!!node.world&&(node.slides.length>0||woDeck(node)&&(node.world.stage.came.length>0||node.world.stage.cards.length>0))}}catch(e){err=why(e);if(woDeck(node)&&node.world.stage.cards.length){ok=true;note(tt('failed')+': '+err)}} // the cards that are there stay
+  try{if(o.tell==='all')ok=await woAllRun(t,node,Object.assign(o,{frag:o.frag||''}),how,ac);else{const facts=await code,full=prompt.split(WOCODE).join(facts);how.source=prompt.split(WOCODE)[0].split('<<<CONVERSATION').slice(1).join('')+facts+'\n'+(o.q||'');const r=await callAI(full,{signal:ac.signal,src:how.src,kind:how.kind,...(dgOn(o)?{web:canLook(how.src)}:{asked:woTyped(o)}),onWait:x=>{node.busy=x.on==='retry';if(x.on==='search'){node.look=x.q;o.looked=(o.looked||0)+1}},onText:({text})=>take(text)});take(r.text+'\n',true);addUsage(t,r,full);ok=!!node.world&&(node.slides.length>0||woDeck(node)&&(node.world.stage.came.length>0||node.world.stage.cards.length>0))}}catch(e){err=why(e);if(woDeck(node)&&node.world.stage.cards.length){ok=true;note(tt('failed')+': '+err)}} // the cards that are there stay
   dkGrown(node,o);if(ok&&woDeck(node))dkMade(node,how.source||'');
   genSet.delete(node.id);delete node.early;if(ok)brDone(node);if(ok&&o.refine&&o.old&&o.old.world)mdDone(node,o);const here=wo.on&&wo.node===node,own=node.of&&t.nodes[node.of];
   /* the second way joins the first: on the screen when somebody waits for it, behind the other one when they read that */
@@ -9455,13 +9575,14 @@ function woThoughts(){
   const links=told.concat(Mind.shared(nodes,n=>of[n.id]?of[n.id].things:woThings(t.nodes[n.id]),told,6));
   /* open questions: most of them where the person stands now, one at the others */
   const asked=new Set(Object.values(t.nodes).map(n=>n.label)),here=wo.node&&wo.node.id;let room=6;
-  if(!only)[root,...list].filter(n=>n.world&&!genSet.has(n.id)).sort((a,b)=>(b.id===here)-(a.id===here)||b.at-a.at).forEach(n=>(n.world.next||[]).filter(q=>!asked.has(q)).slice(0,n.id===here?2:1).forEach(q=>{if(room-->0)nodes.push({id:'?'+n.id+q,parent:n.id,title:q,ghost:true,q})}));
+  if(!only)list.filter(n=>dgIs(n)&&!genSet.has(n.id)).slice(-6).forEach(n=>dgGhosts(n,asked,n.id===here?6:3).forEach(g=>nodes.push(g)));
+  if(!only)[root,...list].filter(n=>n.world&&!genSet.has(n.id)&&!(dgIs(n)&&(brStage(n)||{}).map)).sort((a,b)=>(b.id===here)-(a.id===here)||b.at-a.at).forEach(n=>(n.world.next||[]).filter(q=>!asked.has(q)).slice(0,n.id===here?2:1).forEach(q=>{if(room-->0)nodes.push({id:'?'+n.id+q,parent:n.id,title:q,ghost:true,q})}));
   return{nodes,links,on:here}}
 function woMind(host){
   const node=id=>wo.t.nodes[id]||nrNodes(wo.t).find(n=>n.id===id);
   return Mind.mount(host,{lang:()=>cfg.lang,inks:()=>{const [A,B]=tkInks(wo.t);return[B,A,...Object.values(Press.INK).filter(c=>c!==A&&c!==B&&c!==Press.INK.red)]},
     open:(id,stop)=>{const n=node(id);if(!n)return;if(n.shot){nrShow(n);return}woOpen(id);if(stop!=null&&n.world){if(woDeck(n)){const c=dkOf(n).cards.filter(c=>!c.re)[stop];if(c)dkGo(n,c.id)}else if(n.slides[stop])woGo(stop+1)}},
-    grow:(g,at)=>{const n=node(g.parent);if(n)woExplain({q:g.q,parent:n.id===wo.t.rootId?wo.t.rootId:n.id,turn:mapTurn(n),near:at})},
+    grow:(g,at)=>{const n=node(g.parent),far=n&&dgIs(n)&&((brStage(n)||{}).map||[]).find(x=>x.q===g.q);if(far){dgOpen(n,far);return}if(n)woExplain({q:g.q,parent:n.id===wo.t.rootId?wo.t.rootId:n.id,turn:mapTurn(n),near:at})},
     tools:x=>{const n=node(x.id);if(!n)return[];return[...(n.lesson?[]:[{label:'+ '+tt('askHere'),run:()=>{if(n.shot){nrShow(n,true);return}wo.from=n.id;woNames();woChips();$('woQ').focus()}}]),...(!n.lesson&&mdStale(wo.t,n)?[{label:'↻ '+md('fresh'),run:()=>{mdRefresh(n)}}]:[]),...(!n.lesson&&(n.shot||n.world||n.d)?[{label:'▶ '+sl('slides'),run:()=>slFrom(n.shot?{shot:n.shot}:{node:n})}]:[]),...(n.shot||n.world||n.d||n.lesson?[['ok','ok'],['back','backB']].map(([m,k])=>({label:tt(k),on:n.mark===m,run:()=>woSetMark(n,m)})):[])]},
     connect:(a,b)=>{if(wo.t.nodes[a]&&wo.t.nodes[b])woJoin(a,b);else{const [A,B]=[node(a),node(b)];if(A&&B)woExplain({q:tt('joinQ',A.title,B.title),parent:[a,b].find(id=>wo.t.nodes[id])||wo.t.rootId,turn:null,tell:'show',lean:''})}},
     placed:at=>{const ids=Object.keys(at).filter(id=>node(id));ids.forEach(id=>{const n=node(id);(n.shot||n).xy=[at[id].x,at[id].y];delete n.near});if(ids.length&&!genSet.size)saveTree(wo.t,...ids)},
@@ -10178,13 +10299,13 @@ function nwKind(q){
   return s.length>220||/\n\s*\n/.test(s)?'reply':'topic'}
 const NWEX={pl:{talk:'Ty: Dlaczego test koszyka pada tylko na CI?\nClaude: Test liczy datę w strefie serwera. Na CI jest już jutro, więc promocja wygasa.',code:'def refund(self, order):\n    return self.api.post("/refunds", order.number)',diff:'-  self.gateway.refund(order)\n+  self.gateway.refund(order, key=order.number)',topic:'Czym jest idempotencja?'},
 en:{talk:'You: Why does the basket test fail only on CI?\nClaude: The test reads the date in the time zone of the server. On CI it is already tomorrow, so the offer has expired.',code:'def refund(self, order):\n    return self.api.post("/refunds", order.number)',diff:'-  self.gateway.refund(order)\n+  self.gateway.refund(order, key=order.number)',topic:'What is idempotency?'}};
-function nwLook(){const k=nwKind($('nwIn').value),n=$('nwIn').value.length;$('nwKind').textContent=n>MAXSRC?tr('Too long: keep it under {0} characters, or drop fewer files.',MAXSRC.toLocaleString(cfg.lang)):k?tt('nw_'+k):'';$('nwWhat').textContent=n>MAXSRC?'':tt('nwd_'+(k||'none'));$('nwGo').disabled=!k||n>MAXSRC;$('nwLesson').hidden=$('nwSlides').hidden=k!=='topic';$('nwReal').hidden=!(k==='topic'||k==='reply'||k==='talk');$('nwKeep').hidden=!(k==='topic'||k==='reply')||$('nwIn').value.trim().length<25||n>6000;$('nwWay').hidden=k==='diff'}
+function nwLook(){const k=nwKind($('nwIn').value),n=$('nwIn').value.length;$('nwKind').textContent=n>MAXSRC?tr('Too long: keep it under {0} characters, or drop fewer files.',MAXSRC.toLocaleString(cfg.lang)):k?tt('nw_'+k):'';$('nwWhat').textContent=n>MAXSRC?'':tt('nwd_'+(k||'none'));$('nwGo').disabled=!k||n>MAXSRC;$('nwLesson').hidden=$('nwDig').hidden=$('nwSlides').hidden=k!=='topic';$('nwReal').hidden=!(k==='topic'||k==='reply'||k==='talk');$('nwKeep').hidden=!(k==='topic'||k==='reply')||$('nwIn').value.trim().length<25||n>6000;$('nwWay').hidden=k==='diff'}
 /* the same choice as in Settings, where somebody is about to ask */
 let nwOpen=false;function nwWays(){
   if(nwOpen){$('nwWay').replaceChildren(el('h2','',tt('wayH')),dkWayPick(nwWays,true));return}
   const p=el('p');p.append(el('b','',tt('way_'+cfg.tell)+'. '),tt('wayD_'+cfg.tell)+' ',btn(tt('change'),()=>{nwOpen=true;nwWays();const b=$('nwWay').querySelector('[aria-pressed=true]');if(b)b.focus()},'tk-link'));$('nwWay').replaceChildren(p)}
 function renderNew(){
-  $('nwH').textContent=tt('nwH');$('nwSub').textContent=tt('nwSub');$('nwGo').textContent=tt('nwGo');$('nwLesson').textContent=tt('nwLesson');$('nwReal').textContent=tt('realGo');$('nwReal').title=tt('realGoT');$('nwLesson').title=tt('learnT');$('nwSlides').textContent=tt('nwSlides');$('nwSlides').title=tt('nwLessonD');$('nwKeep').textContent=Shot.word(cfg.lang,'keep');$('nwKeep').title=tt('nwKeepD');nwWays();
+  $('nwH').textContent=tt('nwH');$('nwSub').textContent=tt('nwSub');$('nwGo').textContent=tt('nwGo');$('nwLesson').textContent=tt('nwLesson');$('nwReal').textContent=tt('realGo');$('nwReal').title=tt('realGoT');$('nwLesson').title=tt('learnT');$('nwDig').textContent=dg('go');$('nwDig').title=dg('goT');$('nwSlides').textContent=tt('nwSlides');$('nwSlides').title=tt('nwLessonD');$('nwKeep').textContent=Shot.word(cfg.lang,'keep');$('nwKeep').title=tt('nwKeepD');nwWays();
   $('nwEx').replaceChildren(el('span','',tt('nwEx')),...['talk','code','diff','topic'].map(k=>btn(tt('nwx_'+k),()=>{$('nwIn').value=NWEX[cfg.lang][k];nwLook()},'dash')));
   nwLook();renderInbox();if(!matchMedia('(pointer:coarse)').matches)$('nwIn').focus()}
 /* pasted words are a conversation like any other: it stays in this browser */
@@ -10193,10 +10314,10 @@ function pasteTalk(ts,title,kind){
   let l=[x].concat(get('pasted',[])).slice(0,12);for(;l.length;l=l.slice(0,-1)){try{localStorage.setItem(K+'pasted',JSON.stringify(l));break}catch(e){}}
   tk.paused=tkLast();setView('chats');tkOpen('paste',x.id,{auto:true})}
 $('nwIn').addEventListener('input',nwLook);
-let nwAsLesson=false,nwAsKeep=false,nwAsSlides=false,nwAsReal=false;$('nwReal').addEventListener('click',()=>{nwAsReal=true;try{$('nwForm').requestSubmit()}finally{nwAsReal=false}});$('nwSlides').addEventListener('click',()=>{nwAsSlides=true;try{$('nwForm').requestSubmit()}finally{nwAsSlides=false}});$('nwKeep').addEventListener('click',()=>{nwAsKeep=true;try{$('nwForm').requestSubmit()}finally{nwAsKeep=false}});$('nwLesson').addEventListener('click',()=>{nwAsLesson=true;try{$('nwForm').requestSubmit()}finally{nwAsLesson=false}});
+let nwAsDig=false;$('nwDig').addEventListener('click',()=>{nwAsDig=true;try{$('nwForm').requestSubmit()}finally{nwAsDig=false}});let nwAsLesson=false,nwAsKeep=false,nwAsSlides=false,nwAsReal=false;$('nwReal').addEventListener('click',()=>{nwAsReal=true;try{$('nwForm').requestSubmit()}finally{nwAsReal=false}});$('nwSlides').addEventListener('click',()=>{nwAsSlides=true;try{$('nwForm').requestSubmit()}finally{nwAsSlides=false}});$('nwKeep').addEventListener('click',()=>{nwAsKeep=true;try{$('nwForm').requestSubmit()}finally{nwAsKeep=false}});$('nwLesson').addEventListener('click',()=>{nwAsLesson=true;try{$('nwForm').requestSubmit()}finally{nwAsLesson=false}});
 $('nwForm').addEventListener('submit',e=>{
   e.preventDefault();const s=$('nwIn').value.trim(),k=nwKind(s);if(!k||s.length>MAXSRC){$('nwIn').focus();return}const keep=nwAsReal?{want:'real'}:nwAsKeep||(k==='reply'||k==='topic')&&Aim.read(s).want==='keep'?{want:'keep'}:{};const r=$('nwGo').getBoundingClientRect(),at={x:r.left+r.width/2,y:r.top};$('nwIn').value='';
-  if(k==='topic'){if(nwAsSlides){brAskSlides(s);return}const learns=nwAsLesson;pasteTalk([{id:'t0',n:0,role:'user',text:s,tools:[]}],short(s.split('\n')[0].replace(/[:;,\s]+$/,'')||s,90),'topic');if(learns)woLearn({q:s,topic:true,at});else woExplain({q:s,topic:true,at,...keep})}
+  if(k==='topic'){if(nwAsSlides){brAskSlides(s);return}const learns=nwAsLesson,digs=nwAsDig;pasteTalk([{id:'t0',n:0,role:'user',text:s,tools:[]}],short(s.split('\n')[0].replace(/[:;,\s]+$/,'')||s,90),'topic');if(digs)dgStart({q:s,topic:true,at});else if(learns)woLearn({q:s,topic:true,at});else woExplain({q:s,topic:true,at,...keep})}
   else if(k==='diff')startCode(s,'',{mode:'diff'});
   else if(k==='code'){pasteTalk([{id:'t0',n:0,role:'assistant',text:'```\n'+s+'\n```',tools:[]}],codeTitle(s,''),'code');woExplain({turn:tk.turns[0],at})}
   else{const ts=tkParse(s);pasteTalk(ts);if(ts.length>1)woExplain({whole:true,at,...(nwAsReal?keep:{})});else woExplain({turn:tk.turns[0],at,...keep})}});
@@ -11944,7 +12065,7 @@ body.intalk main{padding:0;overflow:hidden}
 /* the world */
 .wo{--wi:var(--ink);--wp:var(--sheet);position:relative;display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--bg);border-left:1.5px solid var(--edge)}
 .wo-top{display:flex;gap:6px 4px;align-items:center;padding:11px 14px 11px 20px;border-bottom:1.5px solid var(--edge);position:relative;font-family:var(--tr);min-height:66px}
-.wo-place.way{display:flex!important;overflow:auto hidden;scrollbar-width:none;align-items:baseline;gap:7px;white-space:nowrap}.wo-place.way i{font-style:normal;opacity:.6}.wo-place.way span{overflow:hidden;text-overflow:ellipsis;min-width:6em;flex:0 1 auto}.wo-ahead{font-weight:500;flex:0 1 auto;min-width:7em}.wo-ahead i{font:italic 400 15px/1.2 var(--tc)}.wo-up{flex:none;max-width:16em;overflow:hidden;text-overflow:ellipsis;border:0;background:none;padding:4px 0;color:var(--ink);font:600 14.5px/1.2 var(--tr);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;cursor:pointer}.wo-up:hover{text-decoration-thickness:2px}
+.wo-place.way{display:flex!important;overflow:auto hidden;scrollbar-width:none;align-items:baseline;gap:7px;white-space:nowrap}.wo-place.way i{font-style:normal;opacity:.6}.wo-place.way span{overflow:hidden;text-overflow:ellipsis;min-width:6em;flex:0 1 auto}.wo-ahead i{font:italic 400 15px/1.2 var(--tc)}.wo-up{flex:none;max-width:16em;overflow:hidden;text-overflow:ellipsis;border:0;background:none;padding:4px 0;color:var(--ink);font:600 14.5px/1.2 var(--tr);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;cursor:pointer}.wo-up:hover{text-decoration-thickness:2px}.wo-up.wo-ahead{font-weight:500;flex:0 1 auto;min-width:7em;max-width:none}
 .wo-place{flex:1;margin:0 10px!important;font:italic 400 17px/1.25 var(--tc);color:var(--mute);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 .wo-stage{flex:1;min-height:0;position:relative;overflow:hidden;color:var(--wi)}
 .wo-sc{position:absolute;inset:0;display:grid;background:var(--g,var(--bg));overflow:hidden auto;scrollbar-width:none}
@@ -12345,6 +12466,16 @@ html:not([data-look="kolaz"]) .nr .sx{--sx-line:var(--line);--sx-round:14px}html
 .br-turnbox{position:relative;display:inline-flex}.br-turnbox .menu{left:0;right:auto;bottom:calc(100% + 6px);top:auto}.br-door i{font-style:italic}
 .br-fs{display:grid;gap:8px;width:100%}.br-fs>div{display:grid;grid-template-columns:minmax(8em,1fr) auto auto;gap:6px 14px;align-items:center}
 @media(max-width:760px){.br{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border:0;margin:0}.br[open]{grid-template-columns:minmax(0,1fr)}.br-h{padding:16px 18px 13px}.br-l,.br-p{padding:16px 18px}.br-p{border-left:0;border-top:1.5px solid var(--edge)}.br-f{padding:11px 18px}.br-f .btn,.br-f .sm{flex:1 1 auto}.br-f .tk-link{margin:0 auto}.br-c button{height:38px;padding:0 12px}.br-fs>div{grid-template-columns:minmax(0,1fr) auto}.br-fs .seg{grid-column:1/-1;order:3}}
+/* digging into a subject: when a thing pays and when not, the map of topics, where it comes from */
+.dg-when{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:0;margin:18px 0 4px;border:1.5px solid var(--edge);background:var(--sheet)}.dg-when p{margin:0!important;padding:12px 15px 13px;font-size:.92em;line-height:1.42}.dg-when p b,.dg-when p strong{display:block;margin-bottom:3px;font:600 14.5px/1.3 var(--tr)}.dg-when .dg-no{border-left:1.5px dashed var(--edge)}
+.dg-src{margin:10px 0 0;font:400 14px/1.4 var(--tr);color:var(--mute)}.dg-src i{font-style:italic}.dg-src a,.dg-from a{color:var(--ink);text-underline-offset:3px}
+.dg-g{margin:0 0 18px}.dg-gh{margin:0 0 8px!important;font:400 15px/1.3 var(--tr)}.dg-gh b{font:400 21px/1.15 var(--td);margin-right:6px}.dg-gh i{color:var(--mute)}
+.dg-map{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px}
+.dg-t{position:relative;display:grid;align-content:start;gap:5px;padding:13px 15px 14px;border:1.5px solid var(--edge);background:var(--sheet);color:var(--ink);text-align:left;cursor:pointer;font:400 15px/1.38 var(--tr)}.may .dg-t{border-style:dashed}.dg-t:hover{background:var(--tint,#efeadf)}
+.dg-t>b{font:600 17px/1.25 var(--tr)}.dg-t .dg-s{font-style:normal;color:inherit}.dg-t.s-ok .dg-s::before{content:"✓ "}.dg-t.s-on .dg-s,.dg-t.s-ok .dg-s{color:var(--ink);font-weight:600}.dg-t .dg-y{color:var(--mute);font-style:italic}
+.dg-f{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:3px;font-size:13.5px;color:var(--mute)}.dg-f .mine{color:var(--ink);font-weight:600}
+.dg-from{margin:4px 0 20px}.dg-from ul{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:5px;font:400 14.5px/1.4 var(--tr)}.dg-from i,.dg-sure{color:var(--mute)}.dg-from .dg-sure{margin:0;font:400 15px/1.4 var(--tr)}
+@media(max-width:560px){.dg-when .dg-no{border-left:0;border-top:1.5px dashed var(--edge)}}
 /* END DECK CSS */</style>
 <style>/* DAYS CSS, a copy of lector/day/day.css; edit there, then run sync_press.py */
 /* the days: the list on the left, one day on the right. Copied into index.html by sync_press.py */

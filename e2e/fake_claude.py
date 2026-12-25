@@ -153,6 +153,37 @@ Zbiór żyje w procesie, więc numery trzeba trzymać w bazie.
               "words": [{"w": "bramka", "is": "klasa PaymentGateway, która rozmawia z bankiem"}], "next": ["Gdzie trzymać numery?", "Co z dwoma serwerami?"], "ways": WAYS})
 
 
+def tour(asked: str) -> str:
+    """What matters most in a field: two things, each with when it pays, the map of topics, and the pages it rests on, the last one no address at all."""
+    question = asked.split("<<<QUESTION\n")[1].split("\n")[0] if "<<<QUESTION\n" in asked else ""
+    return lines({"for": reader(asked)}) + f"""O zwrotach decyduje numer prośby.
+
+Obie rzeczy pilnują, żeby pieniądze wyszły raz. {question[:40]}
+
+## Numer prośby zatrzymuje drugi zwrot
+Sklep oddaje 250 zł za zwrot 1042. Bank płaci, a odpowiedź ginie.
+
+Druga prośba o 1042 trafia na zapisany numer.
+
+**Przydaje się, gdy** odpowiedź może zginąć po drodze.
+
+**Odpuść, gdy** druga prośba niczego nie zmienia, na przykład przy odczycie.
+
+## Zapis w bazie przetrwa restart
+Zbiór w pamięci znika z procesem, tabela `refunds` zostaje.
+
+**Przydaje się, gdy:** działa więcej niż jeden serwer.
+
+**Odpuść, gdy:** to skrypt na jeden raz.
+===
+""" + lines({"title": "Zwroty bez podwójnej płatności", "rule": "Najpierw zapisz numer, potem płać.", "not": "Ponowienie samo nie jest błędem.",
+              "map": [{"g": "must", "q": "Klucz idempotencji", "gain": "Ponowisz prośbę bez strachu.", "why": "Bez niego pieniądze wyjdą dwa razy.", "min": 10, "know": "HTTP", "mine": ""},
+                      {"g": "must", "q": "Transakcja w bazie", "gain": "Zapiszesz numer i wypłatę razem.", "why": "Zostanie numer bez wypłaty.", "min": 20, "know": "", "mine": "sklep-api"},
+                      {"g": "may", "q": "Kolejka zwrotów", "gain": "Zwroty poczekają na bank.", "min": 30, "know": "kolejki", "mine": ""}, {"g": "may", "q": ""}],
+              "src": [{"t": "Dokumentacja bramki", "u": "https://example.com/refunds", "d": "2026-03", "c": [1]}, {"t": "Zły adres", "u": "javascript:alert(1)", "c": [2]}],
+              "mem": "maj 2026", "words": [], "next": ["Gdzie trzymać numery?"]})
+
+
 def typed(asked: str) -> str:
     """An answer to words of their own, after something was shown. Asked to parrot, it says the first answer again until it is told off."""
     said = asked.split("\nTHE QUESTION\n<question>\n")[1].split("\n</question>")[0]
@@ -386,6 +417,8 @@ def main() -> None:
         text = rest(asked)
     elif "Latawiec" in asked:
         text = pictured(asked) if "THE PICTURE" in asked else re.sub(r'\n\{"pic".*', "", pictured(asked))
+    elif "\nLESSON\n" in asked and "WHAT YOU SHOW\n" in asked:
+        text = tour(asked)
     elif "\nLESSON\n" in asked and "HOW YOU TEACH" in asked:
         text = lesson(asked)
     elif asked.startswith("SKETCH\n") or "\nSKETCH\n" in asked:
@@ -415,7 +448,7 @@ def main() -> None:
         text = concretes(asked)
     if "Nieznajka" in asked and "LOOKING THINGS UP" in asked:
         text = "Nieznajka to dodatek do Jiry." if "WebSearch" in args else "Nie wiem, co to jest Nieznajka."
-    if "WebSearch" in args and ("CONCRETES\n" in asked or "Nieznajka" in asked):  # it says a word, searches, and only then answers
+    if "WebSearch" in args and ("CONCRETES\n" in asked or "Nieznajka" in asked or "WHAT YOU SHOW\n" in asked and "stoi w miejscu" not in asked):  # it says a word, searches, and only then answers
         print(json.dumps({"type": "stream_event", "event": {"type": "content_block_delta", "delta": {"type": "text_delta", "text": "Zaraz sprawdzę."}}}))
         print(json.dumps({"type": "assistant", "message": {"content": [{"type": "text", "text": "Zaraz sprawdzę."}]}}))
         print(json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "WebSearch", "input": {"query": "nocne agenty cennik"}}]}}))
