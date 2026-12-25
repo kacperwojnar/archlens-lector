@@ -12,6 +12,8 @@ const Mind = (() => {
   /* the first thoughts stand round the centre like hours on a clock: upper right first, then on with the hands */
   const CLOCK = [-32, 24, 90, 156, 212, 270, -4, 184, 60, 120, 302, 238];
   const size = n => SIZE[n.ghost ? 'ghost' : n.parent == null ? 'root' : n.hub ? 'hub' : 'card'];
+  /* the marks that a model puts around code are no words of a card */
+  const unticked = n => ['title', 'kick', 'via', 'how'].some(k => typeof n[k] === 'string' && n[k].includes('`')) ? { ...n, ...Object.fromEntries(['title', 'kick', 'via', 'how'].filter(k => typeof n[k] === 'string').map(k => [k, n[k].replace(/`/g, '')])) } : n;
   const near = (a, b, g, v = g) => a.x < b.x + b.w + g && b.x < a.x + a.w + g && a.y < b.y + b.h + v && b.y < a.y + a.h + v;
   /* does the straight way from p to q lead across the rectangle */
   function cuts(p, q, r) {
@@ -221,7 +223,7 @@ html:not([data-look=kolaz]) :is(.mi-n .shade){display:none}html:not([data-look=k
     const box = () => host.getBoundingClientRect(), inkOf = i => { const L = (o.inks && o.inks()) || Object.values(Press.INK).filter(c => c !== Press.INK.red); return L[i % L.length]; };
     function apply() {
       const { x, y, k } = M.tf, z = k < .5 ? 'far' : k < 1.2 ? 'mid' : 'near'; world.style.transform = `translate(${x}px,${y}px) scale(${k})`;
-      if (host.dataset.z !== z) host.dataset.z = z;
+      if (host.dataset.z !== z) { host.dataset.z = z; if (M.big !== (z === 'far')) { M.big = z === 'far'; if (M.by && M.nodes.length) draw(); } } // the words on the threads are larger from far away, so they need another place
     }
     function to(tf, ms = 620) {
       M.fly = (M.fly || 0) + 1; const my = M.fly, a = { ...M.tf }; if (!ms || still() || !host.isConnected || document.hidden) { M.tf = tf; apply(); return Promise.resolve(); }
@@ -285,9 +287,13 @@ html:not([data-look=kolaz]) :is(.mi-n .shade){display:none}html:not([data-look=k
       for (const n of here) if (n.parent != null && M.at[n.parent]) S('path', { d: curve(n.parent, n.id, [.05, -.05], [n.id, n.parent]).d, class: 'mi-e' + (n.ghost ? ' g' : '') + (way.has(n.id) || step(n.parent, n.id) ? ' way' : '') }, lines);
       const busy = Object.values(R).concat();
       const tag = (text, c, cls, tip, run) => {
-        const w = Math.min(172, 24 + text.length * 6.6), hh = text.length > 23 ? 44 : 26; let at = null;
-        for (const t of [.5, .42, .58, .34, .66, .27, .73, .2, .8]) { const p = c.on(t), r = { x: p.x - w / 2, y: p.y - hh / 2, w, h: hh }; if (!busy.some(q => near(r, q, 4))) { at = p; busy.push(r); break; } }
-        if (!at && cls.includes('same')) return; at = at || c.on(.5); const g = h('button', 'mi-tag' + cls, text.replace(/[a-z0-9](?=[A-Z])|[./_](?=\w)/g, '$&\u200b')); g.type = 'button'; g.style.left = at.x + 'px'; g.style.top = at.y + 'px'; g.title = tip; g.onclick = ev => { ev.stopPropagation(); if (!M.moved) run(); }; tags.append(g);
+        const [most, ch, row] = M.big ? [260, 10.2, 26] : [172, 6.6, 17], w = Math.min(most, 24 + text.length * ch), hh = 9 + row * Math.ceil(text.length * ch / (most - 24)); let at = null, least = 1e9;
+        find: for (const off of [0, 1, -1, 2, -2]) for (const t of [.5, .42, .58, .34, .66, .27, .73, .2, .8]) { // on its line where it covers nothing, else close beside the line, else where it covers least
+          const p = c.on(t), q = c.on(t + .02), len = Math.hypot(q.x - p.x, q.y - p.y) || 1, by = off * (hh * .5 + 8), x = p.x - (q.y - p.y) / len * by, y = p.y + (q.x - p.x) / len * by, r = { x: x - w / 2, y: y - hh / 2, w, h: hh };
+          const over = busy.reduce((sum, b) => sum + (near(r, b, 4) ? Math.max(1, Math.min(r.x + w, b.x + b.w) - Math.max(r.x, b.x)) * Math.max(1, Math.min(r.y + hh, b.y + b.h) - Math.max(r.y, b.y)) : 0), 0);
+          if (over < least) { least = over; at = { x, y }; } if (!over) break find;
+        }
+        if (least && cls.includes('same')) return; busy.push({ x: at.x - w / 2, y: at.y - hh / 2, w, h: hh }); const g = h('button', 'mi-tag' + cls, text.replace(/[a-z0-9](?=[A-Z])|[./_](?=\w)/g, '$&\u200b')); g.type = 'button'; g.style.left = at.x + 'px'; g.style.top = at.y + 'px'; g.title = tip; g.onclick = ev => { ev.stopPropagation(); if (!M.moved) run(); }; tags.append(g);
       };
       for (const n of here) if (n.via && n.parent != null && M.by.get(n.parent)) tag(n.via, curve(n.parent, n.id, [.05, -.05], [n.id, n.parent]), ' via' + (step(n.parent, n.id) ? ' hot' : ''), M.by.get(n.parent).title + ' → ' + n.title, () => pair({ a: n.parent, b: n.id }));
       for (const l of M.links) {
@@ -310,7 +316,7 @@ html:not([data-look=kolaz]) :is(.mi-n .shade){display:none}html:not([data-look=k
     }
     /* data: {nodes: [{id, parent, title, kick, fig, note, mark, gen, ghost, stops: [{t, f}], xy}], links: [{a, b, how, same}], on} */
     function set(data) {
-      const nodes = data.nodes || []; if (M.only || M.trail) stop(); M.by = new Map(nodes.map(n => [n.id, n])); M.nodes = nodes; M.links = (data.links || []).filter(l => M.by.has(l.a) && M.by.has(l.b) && l.a !== l.b);
+      const nodes = (data.nodes || []).map(unticked); if (M.only || M.trail) stop(); M.by = new Map(nodes.map(n => [n.id, n])); M.nodes = nodes; M.links = (data.links || []).map(unticked).filter(l => M.by.has(l.a) && M.by.has(l.b) && l.a !== l.b);
       const known = {}; nodes.forEach(n => { const p = n.xy || M.fixed[n.id]; if (p) known[n.id] = p; }); M.at = layout(nodes, known);
       let hue = 0; nodes.forEach(n => { n.top = n.parent == null ? n.id : top(n); }); const hues = {}; nodes.forEach(n => { if (n.parent != null && !(n.top in hues) && !n.ghost) hues[n.top] = hue++; n.hue = n.parent == null ? 0 : hues[n.top] ?? 0; });
       const placed = {}; nodes.forEach(n => { if (!n.ghost) { M.fixed[n.id] = M.at[n.id]; if (!known[n.id]) placed[n.id] = M.at[n.id]; } });
