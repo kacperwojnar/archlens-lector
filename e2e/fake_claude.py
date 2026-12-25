@@ -279,6 +279,9 @@ refund("1042")  # nic, numer już znany
     "TO SEE IT": lines({"got": "", "h": "Tu widać, gdzie powtórka się zatrzymuje.", "say": ""}, {"tool": "nothing-like-that"}, {"move": "", "next": []}),
     "to KEEP IT IN THE HEAD": lines({"got": "zapamiętać trzy miejsca na numer", "h": "Numer zwrotu może leżeć w trzech miejscach.", "say": ""}, {"tool": "memo", "by": "word", "word": "KOT", "place": "szatnia w teatrze", "hook": "Kto odda numerek, ten nie dostanie drugiego płaszcza.", "items": [
         {"n": "pamięć procesu", "f": "jar", "x": "tiny", "t": "karteczka w kieszeni szatniarza"}, {"n": "baza", "f": "drum", "x": "", "t": "gruby zeszyt na ladzie"}, {"n": "bramka płatności", "f": "door", "x": "two", "t": "drugie drzwi z własną listą"}]}, {"move": "", "next": []}),
+    "it AS A STORY": told("Klientka dostaje swoje 250 zł raz.\n\nO 10:00 sklep prosi o zwrot 1042, ale odpowiedź ginie w sieci.\n\nSklep prosi więc drugi raz, a `PaymentGateway` zna już numer i nic nie wysyła.", {"draw": "", "next": []}),
+    "A COMPARISON": told("Bramka zna numer, więc nie płaci drugi raz.\n\n**Z życia:** Szatniarz wydaje płaszcz za numerek i numerek zabiera.\n\n- **Numerek**: tutaj to numer zwrotu 1042.\n\n**Gdzie porównanie się kończy:** Szatniarz pamięta twarz, a program po restarcie nic.", {"draw": "", "next": []}),
+    "it IN SHORT": told("Drugi zwrot już nie wyjdzie.\n\nZdecyduj, gdzie trzymać numery po restarcie.", {"draw": "", "next": []}),
     "THE REASON": told("""Sieć zawiodła po wysłaniu, więc sklep spytał drugi raz.
 
 1. Bank oddał pieniądze.
@@ -456,6 +459,9 @@ def main() -> None:
         time.sleep(1.5)
     if "<<<REMARK" in asked and "HOW THE PAGE LOOKS" not in asked:
         text = put_right(text, asked)
+    if '{"note":{"goal":"what they are after' in asked and "has lost the thread" not in asked:  # what has been understood stands before the first answer about a conversation
+        wrong = {"wrong": ["Agent pisze, że numer zostaje na zawsze. `self.done` to pamięć programu, więc znika po restarcie."], "missing": ["Ile to kosztuje, nikt nie policzył."]} if "pomyłka" in asked else {"wrong": [], "missing": []}
+        text = json.dumps({"note": {"goal": "Zwrot ma iść tylko raz.", "now": "Numer jest sprawdzany w `PaymentGateway`.", "todo": "Zdecyduj, gdzie zapisać numer.", **wrong}}, ensure_ascii=False) + "\n\n" + text
     slow = "powoli" in asked and "<already_shown>\n" not in asked or "pomału" in asked.partition("\nTHE QUESTION\n")[2]  # an answer that takes its time, for whoever asks on before it is done
     step = 60 if slow else 300
     for i in range(0, len(text), step):

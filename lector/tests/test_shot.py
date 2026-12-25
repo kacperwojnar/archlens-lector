@@ -336,7 +336,7 @@ def test_the_model_is_asked_for_one_thing_in_the_terms_of_the_person():
     text = prompt(want="example", q="daj prosty przykład zwrotu", plain=True, talk="Ty: zwroty idą dwa razy")
     assert "They want AN EXAMPLE" in text and "daj prosty przykład zwrotu" in text and "Write in Polish" in text and "simple words" in text
     assert "TOOLS" not in text and "Never one long paragraph" in text  # it is written like a page, and not filled into a form
-    assert len(text) < 13000 and len(prompt(want="point", talk="x" * 90000, here="y" * 90000)) < 35000  # the picture and its figures take 4000 of them
+    assert len(text) < 17500 and len(prompt(want="point", talk="x" * 90000, here="y" * 90000)) < 39000  # the picture and its figures take 4000 of them, and understanding a conversation before it is explained 1500
     shown = prompt(want="show", form="table", q="pokaż w tabeli")
     assert '- "table"' in shown and '- "verdict"' not in shown  # a form that they name is the form that they get
     drawn = prompt(want="show", q="narysuj, jak idzie zwrot", talk="Ty: zwroty idą dwa razy")
@@ -409,3 +409,29 @@ def test_an_answer_may_begin_with_a_name_in_backticks():
     assert first["h"] == "`INVALID` to stan indeksu, który nie powstał do końca." and first["say"] == "Baza go nie używa."
     assert code["h"] == "Zwykła odpowiedź w starej formie."
     assert picture["svg"].startswith("<svg") and "INVALID" in picture["h"]
+
+
+# ---------- what has been understood ----------
+NOTE = {"goal": "Zwrot ma iść raz.", "now": "Numer jest w pamięci.", "todo": "", "wrong": ["Agent pisze {na zawsze}: znika \"po restarcie\"."], "missing": ["Ile to kosztuje."]}
+
+
+def test_a_conversation_is_understood_before_it_is_explained_and_only_once():
+    first = prompt(q="czemu szło dwa razy", talk="Ty: zwroty idą dwa razy", grasp="7:120")
+    assert '{"note":{"goal":' in first and "understood_before" not in first and "in your own words" in first and "the agent is mistaken" in first
+    later = prompt(q="a po restarcie?", talk="Ty: zwroty idą dwa razy", note=NOTE)
+    assert '{"note":{"goal":' not in later and "<understood_before>\nThey are after: Zwrot ma iść raz." in later and "Does not hold: Agent pisze" in later and "Not answered: Ile to kosztuje." in later
+    grown = prompt(q="a teraz?", talk="Ty: zwroty idą dwa razy", note=NOTE, grasp="9:80")
+    assert '{"note":{"goal":' in grown and "<understood_before>" in grown and "before the conversation went on" in grown
+    topic = prompt(q="co to jest saga")  # nothing was said yet, so there is nothing to understand first
+    assert "note" not in topic.split("HOW TO ANSWER")[0] and "Never go through the reply" not in topic
+
+
+def test_the_note_is_taken_off_the_answer_and_never_shown():
+    line = json.dumps({"note": NOTE}, ensure_ascii=False)
+    whole, half, bare, fenced, broken, plain = read(line + "\n\nNumer znika po restarcie.\n\nDlatego zwrot idzie znowu.\n===\n{\"next\":[\"Co dalej?\"]}", line[:60], '{"no', "```json\n" + line + "\n```\nNumer znika.\n\nTak jest.", '{"note":{"goal":"x"\n\nNumer znika po restarcie.\n\nTak.', "Numer znika po restarcie.\n\nTak.")
+    assert whole["note"] == NOTE and whole["h"] == "Numer znika po restarcie." and whole["say"] == "Dlatego zwrot idzie znowu." and whole["next"] == ["Co dalej?"] and whole["whole"]
+    for r in (half, bare):
+        assert r["noting"] and not r["h"] and not r["say"]  # nothing to show while it is being written
+    assert fenced["h"] == "Numer znika." and fenced["note"]["goal"] == NOTE["goal"]
+    assert broken["h"] == "Numer znika po restarcie." and not broken["note"]  # a broken note costs the note, never the answer
+    assert "note" not in plain and plain["h"] == "Numer znika po restarcie."
