@@ -46,7 +46,8 @@ def test_the_list_says_what_waits_in_a_conversation(apps, visit):
     expect(row.locator("q")).to_be_visible()
     page.wait_for_timeout(600)
     line = row.locator("q").inner_text()
-    assert line and line[:30] in said.inner_text()
+    mine, what = line.split(":", 1)  # what was understood of the conversation names the person's own move
+    assert mine == "Twój ruch" and what.strip()[:30] in page.locator("#tkStrip .go").inner_text()
     page.locator("#tkList .tk-row").filter(has_text="How does the order").click()
     page.reload()
     expect(page.locator("#tkList .tk-row").filter(has_text="Dlaczego zwrot").locator("q")).to_have_text(line)  # it stays, and nobody is asked again
