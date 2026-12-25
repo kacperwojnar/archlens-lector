@@ -109,6 +109,8 @@ def test_the_map_of_everything_leads_to_the_very_answer(apps, visit):
     expect(shot.locator("h3")).to_contain_text("kto czyści stare")
     page.evaluate("setView('trees')")
     cards = page.locator("#treesView .tr-all .mi-n")
+    expect(cards).to_have_count(8)  # all of it, two projects and all five conversations
+    page.locator("#treesView").get_by_role("button", name="Wyjaśnione").click()
     expect(cards).to_have_count(3)  # all of it, the project, the conversation
     expect(cards.last).to_contain_text("Dlaczego zwrot")
     cards.last.locator("[title$='kto czyści stare numery']").first.click()

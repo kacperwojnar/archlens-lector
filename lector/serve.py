@@ -34,6 +34,7 @@ import live
 import maps
 import packs
 import shared
+import trees
 import version
 from hosts import OwnNames, Server
 from signin import (NAMES, agent_argv, cause, claude_status, cursor_label, cursor_model, cursor_status, find_agent, find_claude, lean,
@@ -630,6 +631,14 @@ class Handler(OwnNames, BaseHTTPRequestHandler):
                 return
             self.send_json(200, {"ok": True, **said})
             return
+        if url.path in ("/api/trees", "/api/tree"):  # everything that was explained
+            try:
+                said = trees.listed() if url.path == "/api/trees" else {"tree": trees.load((parse_qs(url.query).get("id") or [""])[0])}
+            except ValueError as exc:
+                self.send_json(400, {"error": str(exc)})
+                return
+            self.send_json(200, {"ok": True, **said})
+            return
         if url.path == "/api/chat-sources":  # how many conversations come from where, and what could not be read
             self.send_json(200, {"ok": True, "sources": chats.report()})
             return
@@ -726,6 +735,22 @@ class Handler(OwnNames, BaseHTTPRequestHandler):
                 if not isinstance(item, dict) or "map" not in item:
                     raise ValueError("which map?")
                 days.save(str(item.get("day") or ""), item["map"])
+            except (ValueError, OSError) as exc:
+                self.send_json(400, {"error": str(exc)})
+                return
+            self.send_json(200, {"ok": True})
+            return
+        if url.path == "/api/tree":  # what was explained; without a tree it is forgotten
+            size = int(self.headers.get("Content-Length") or 0)
+            if size > trees.LARGEST:
+                self.close_connection = True
+                self.send_json(413, {"error": "too large"})
+                return
+            try:
+                item = json.loads(self.rfile.read(size) or b"{}")
+                if not isinstance(item, dict) or "tree" not in item:
+                    raise ValueError("which tree?")
+                trees.save(item.get("id"), item["tree"])
             except (ValueError, OSError) as exc:
                 self.send_json(400, {"error": str(exc)})
                 return
