@@ -55,6 +55,9 @@
     gavel(P) { const a = -.1 - dip(P) * .5; tint(P, oval(176, 344, 124, 22)); put(P, bar(66, 318, 216, 40, 10), right(60, 220, .1, .8), 0, 7); turn(P, 330, 300, a, () => { wire(P, 26, [[356, 262], [216, 208]]); cuts(P, 6, [[350, 256], [226, 208]]); turn(P, 168, 190, .38, () => { tint(P, bar(120, 120, 96, 140, 8)); put(P, bar(120, 120, 96, 140, 8), shadeX(120, 96, .05, .85), V, 7); fill(P, bar(108, 104, 120, 28, 8), bar(108, 248, 120, 28, 8)); cuts(P, 4, [[116, 112], [220, 112]], [[116, 268], [220, 268]]); }); }); if (P.t && dip(P) < .2) each(3, i => wire(P, 5, [[60 - i * 6, 300 - i * 20], [40 - i * 8, 288 - i * 24]])); },
     chain(P) { const d = wv1(P) * 8; const l = (x, y, a, f) => turn(P, x, y, a, () => { if (f) { P.g.save(); P.g.translate(-8, -7); P.g.lineWidth = 34; rr(P.g, x - 62, y - 38, 124, 76, 38); P.g.stroke(); P.g.restore(); } wire(P, 34, bar(x - 62, y - 38, 124, 76, 38)); cuts(P, 22, bar(x - 62, y - 38, 124, 76, 38)); if (f) wire(P, 5, bar(x - 62, y - 38, 124, 76, 38)); }); l(90, 90 + d, .8); l(310, 310 - d, .8); l(200, 200, .8, true); wire(P, 34, [[136, 114 + d], [146, 128 + d * .6]], [[254, 286 - d], [266, 294 - d]]); cuts(P, 22, [[132, 110 + d], [150, 132 + d * .6]], [[250, 282 - d], [270, 298 - d]]); },
     /* ---- machines and programs ---- */
+    code(P) { const d = P.t ? wv1(P) * 7 : 0; tint(P, bar(36, 62, 328, 276, 12)); put(P, bar(36, 62, 328, 276, 12), 0, 0, 8); fill(P, bar(36, 62, 328, 42, [12, 12, 0, 0])); bare(P, oval(62, 83, 7), oval(84, 83, 7), oval(106, 83, 7)); wire(P, 24, [[146 - d, 154], [84 - d, 216], [146 - d, 278]], [[254 + d, 154], [316 + d, 216], [254 + d, 278]], [[222, 140], [178, 292]]); },
+    cache(P) { const u = P.t ? dip(P) * 8 : 0; tint(P, q => { q.beginPath(); q.ellipse(178, 92, 124, 42, 0, Math.PI, 0); q.lineTo(302, 306); q.ellipse(178, 306, 124, 42, 0, 0, Math.PI); q.closePath(); }); put(P, q => { q.beginPath(); q.moveTo(54, 92); q.lineTo(54, 306); q.ellipse(178, 306, 124, 42, 0, Math.PI, 0, true); q.lineTo(302, 92); q.closePath(); }, right(110, 260, .02, .75), V, 7.5); put(P, oval(178, 92, 124, 42), 0, 0, 7.5); each(2, i => wire(P, 6, q => { q.beginPath(); q.ellipse(178, 164 + i * 72, 124, 42, 0, 0, Math.PI); })); const b = [[284, 96 - u], [184, 248 - u], [250, 248 - u], [214, 376 - u], [368, 196 - u], [294, 196 - u], [338, 96 - u]]; white(P, b); bare(P, b); tint(P, b); wire(P, 26, [...b, b[0]]); cuts(P, 12, [...b, b[0]]); wire(P, 7, [...b, b[0]]); },
+    ram(P) { const n = P.t ? Math.floor(T(P) * 4.99) : 3; turn(P, 200, 200, -.1, () => { const b = [[22, 116], [378, 116], [378, 270], [22, 270]]; tint(P, b); put(P, b, right(60, 420, .04, .4), V, 8); each(4, i => { const c = bar(48 + i * 80, 142, 60, 78, 4); (i < n ? fill : (Q, q) => put(Q, q, 0, 0, 6))(P, c); if (i < n) cuts(P, 4, [[60 + i * 80, 160], [96 + i * 80, 160]], [[60 + i * 80, 176], [84 + i * 80, 176]]); }); each(17, i => { if (i !== 8) fill(P, bar(34 + i * 20, 250, 11, 40)); }); bare(P, oval(22, 194, 15), oval(378, 194, 15)); wire(P, 7, q => { q.beginPath(); q.arc(22, 194, 15, -Math.PI / 2, Math.PI / 2); }, q => { q.beginPath(); q.arc(378, 194, 15, Math.PI / 2, Math.PI * 1.5); }); }); },
     sensor(P) { const u = T(P); tint(P, bar(134, 168, 132, 168, 12)); put(P, bar(134, 168, 132, 168, 12), right(120, 170, .04, .75), V, 7.5); put(P, q => { q.beginPath(); q.arc(200, 168, 46, Math.PI, TAU); q.closePath(); }, ball(200, 168, 52), .5, 7); put(P, bar(156, 196, 88, 50, 5), 0, 0, 6); wire(P, 6, blob([[164, 228], [180, 224], [192, 206], [204, 234], [218, 214], [236, 218]], true)); each(2, i => fill(P, oval(170 + i * 60, 290, 8))); if (!P.t || u < .5) lit(P, oval(200, 290, 9)); wire(P, 5, oval(200, 290, 9)); wire(P, 7, [[168, 336], [168, 372]], [[200, 336], [200, 372]], [[232, 336], [232, 372]]); each(3, i => { if (P.t && (u * 4 | 0) < i) return; wire(P, 7, bow(200, 150, 74 + i * 32, Math.PI * 1.24, Math.PI * 1.76)); }); },
     rack(P) { tint(P, bar(82, 26, 236, 340, 8)); put(P, bar(82, 26, 236, 340, 8), right(40, 330, .1, .85), V, 8); each(5, i => { const y = 48 + i * 60; put(P, bar(102, y, 196, 46, 4), 0, 0, 5.5); each(3, j => { const on = P.t ? (hash(i + '-' + j + '-' + Math.floor(T(P) * 4)) % 3) : (i + j) % 3; (on ? fill : (Q, p) => wire(Q, 4, p))(P, oval(122 + j * 20, y + 23, 6.5)); }); wire(P, 4.5, ...[0, 1, 2, 3].map(j => [[190, y + 11 + j * 8], [280, y + 11 + j * 8]])); }); fill(P, bar(96, 364, 40, 14), bar(264, 364, 40, 14)); },
     laptop(P) { tint(P, bar(78, 70, 244, 186, 10)); put(P, bar(78, 70, 244, 186, 10), 0, 0, 8); put(P, bar(96, 88, 208, 150, 4), .06, .8, 5); each(4, i => wire(P, 7, [[114 + (i % 3) * 16, 114 + i * 26], [[214, 256, 196, 238][i], 114 + i * 26]])); if (!P.t || T(P) < .5) fill(P, bar(248, 182, 12, 20)); put(P, [[66, 268], [334, 268], [384, 326], [16, 326]], .5, 0, 7); each(3, i => cuts(P, 5, [[70 - i * 14, 282 + i * 13], [330 + i * 14, 282 + i * 13]])); fill(P, bar(16, 324, 368, 16, 7)); },
@@ -439,13 +442,16 @@ page: a sheet of text | dokument* document* plik pliki pliku plikow file files t
 person: a person's head | czlowiek* human* osoba osoby osobowos* personalit* profil* profile* persona uzytkownik user klient customer | ktos somebody
 window: a window of an application | okno okna aplikacj*_okien* gui interfejs_uzytkown* user_interface* popup* ekran_glown* | aplikacj* app apps
 gateway: a gate through which everything passes | api bramk* gateway* endpoint* proxy brama reverse_proxy* nginx rest wejscie_do* middleware* | zapytan*_http http request* zadani*_http
-jar: a jar of things kept at hand | cache* cachow* redis pamiec*_podreczn* sloik* jar jars zakwas* sourdough* memoiz* buforow* przetwor* dzem* | trzyma* przechowuj* pamiec memory
+cache: a fast store of copies, a cache | cache* cachow* redis memcached pamiec*_podreczn* memoiz* buforow* | 
+ram: a stick of memory | ram pamiec*_operacyj* wyciek*_pamiec* zuzyci*_pamiec* memory_usage out_of_memory heap sterta stert* pamiec*_proces* | pamiec memory
+jar: a jar of things kept at hand | sloik* jar jars zakwas* sourdough* przetwor* dzem* | trzyma* przechowuj*
 padlock: a padlock | klodk* padlock* szyfr* encrypt* zabezpiecz* secure* prywatno* privac* lock locks blokad*_rekord* mutex* tajemnic* poufn* confidential* rodo_dan* | bezpieczn* bezpiecz* security ochron* protect*
 dial: a clock | zegar* clock* czas_pracy time_manage* zarzadzan*_czas* spoznien* late_for godziny_otwarc* | czas time godzin* pora
 cloud: a cloud | chmur* cloud* aws azure gcp google_cloud s3 serverless* saas lambda dropbox onedrive | zdaln* remote* online
 loupe: a magnifying glass | wyszukiw* szuka* search* znalez* find finding lup* google elasticsearch* detektyw* detective* ktory_plik* wyszukaj* filtrowan* | spraw*dz* sprawdz* check inspect*
 cog: a cog wheel | mechanizm* mechanism* przekladn* gear gears proces* process* ustawieni*_mechan* tryb* obrabia* maszyn* machine* | dziala* works work_how silnik_gry logik* logic*
-card: a punched card, a program | kod*_zrodl* source_code programow* programming coding kodow* algorytm* algorithm* python* java kompil* compil* funkcj*_w_kod* klasa klas* class classes | kod kodu code funkcj* function*
+card: a punched card | kart*_perforowan* punch*_card* | 
+code: a program, its code | program programu programem kod*_zrodl* source_code programow* programming coding kodow* algorytm* algorithm* python* java kompil* compil* funkcj*_w_kod* klasa klas* class classes | kod kodu code funkcj* function*
 talk: two speech bubbles | czat* chat* rozmow* rozmawi* convers* dialog* komunikat* whatsapp messenger slack discord komentarz* comment* dyskusj* discuss* prompt* promptow* small_talk | mowi* powiedz* say talk wiadomosc*
 envelope: a letter | mail* e_mail* email* listu listow poczt* wiadomosc* message* gmail outlook smtp koperta* koperty newsletter_mail* | wysl* wysyl* send* sent
 bars: a bar chart | wykres* chart* slupk* bar_chart* wizualiz*_dan* data_visual* histogram* wyniki rezultat* | porownan*_liczb* dane_licz*
@@ -592,7 +598,7 @@ well: a well with a bucket | studni* water_well* wiadr* bucket* data_lake* zrodl
 sensor>envelope>mobile: czujnik*_wysyl* sensor*_send* odczyt*_na_telefon*
 noentry>www: cors
 key>branch: klucz*_repozytor* secret*_repo* key*_github* klucz*_github* haslo_w_repo*
-leak+chip: wyciek*_pamiec* memory_leak*
+leak>ram: wyciek*_pamiec* memory_leak*
 rack!: blad*_500 bled*_500 error*_500 status_500 http_500 kod*_500 502 503 504 internal_server_error blad*_serwera server_error* server_down serwer_nie_odpow*
 person>door: wdroz*_osob* wdroz*_pracownik* onboard* nowy_pracownik* new_hire*
 piggy+umbrella: poduszk*_finans* emergency_fund*
@@ -658,6 +664,7 @@ stopwatch!: timeout* przekroczon*_czas*
 line>desk: kolejk*_zadan* job_queue* task_queue* message_queue* kolejk*_wiadomosc* kolejk*_komunikat*
 envelope>line>robot: konsument*_kolejk* queue_consumer* worker*_kolejk*
 blocks>cargo: buildow* build_and_deploy ci_cd
+code+tick: test*_jednostk* unit_test*
 flask>tick: test*_przechodz* tests_pass* zielon*_test*
 flask!: test*_nie_przechodz* failing_test* tests_fail* test*_failu* flaky*
 person>cabinet: rejestr*_klient* crm
@@ -814,6 +821,8 @@ $*: duzo wiele many lots mnostw* setki tysiac*
   /* the figure of a title: never by chance. What no figure fits gets its own initial */
   const pick = (text, kinds, seed, not) => fig(text, { not, strict: true }) || (kinds || []).map(k => Press.BYKIND[k]).find(f => f && !(not || []).includes(f)) || fig(text, { not });
   Object.assign(Press, { read, find, fig, figs, fits, mono, parts, pick, topic, fold, IS });
+  /* the pictograms of the drawings: what they stand for has to be seen in them */
+  Object.assign(Press.ICON, { server: 'rack', code: 'code', cache: 'cache', model: 'robot', warn: 'warn', consumer: 'cog', migration: 'truck' });
   Object.assign(Press.PLACE, Object.fromEntries(Object.entries(IS).filter(([k]) => !Press.PLACE[k])));
   Press.NAMES.push(...Object.keys(FIG).filter(k => !Press.NAMES.includes(k)));
 })();
