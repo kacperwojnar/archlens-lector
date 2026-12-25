@@ -2695,6 +2695,7 @@ const Sets = { plan: 'talk', quality: 'auto', memo: 'auto', wish: '', toolsOff: 
 const LOOKS = [['kolaz', 'Collage'], ['grafit', 'Night'], ['current', 'AR glasses']];
 const PLANS = { talk: 'Claude explains the map. If only Cursor is connected, Cursor does.', claude: 'Claude explains everything.', cursor: 'Cursor explains everything.' };
 const QUALITY = { fast: 'Drawings come sooner and are simpler.', auto: 'The model fits the question: a stronger one draws the map, a quick one answers short questions in Lector.', best: 'The strongest model every time. It takes longer.' };
+const ANSWERS = { auto: 'Words, and beside them what shows it best: a picture drawn for it, or something to move.', text: 'Words, code and tables. The quickest.', tools: 'One sentence and a ready-made diagram, with an example at once.' };
 const planReady = p => !!(Sets.cfg && Sets.cfg.providers && Sets.cfg.providers[p] && Sets.cfg.providers[p].available);
 const provider = () => (Sets.plan !== 'talk' ? Sets.plan : !planReady('claude') && planReady('cursor') ? 'cursor' : 'claude');
 async function useSets(got) {
@@ -2735,6 +2736,8 @@ function renderSets() {
     ${row('Look', '', segment('look', 'Look', looks, lookNow()))}
     ${SERVER ? row('Whose plan', tr(PLANS[Sets.plan]), segment('plan', 'Whose plan', [['talk', 'Same as the conversation'], ['claude', 'Claude'], ['cursor', 'Cursor']], Sets.plan))
       + row('Quality', provider() === 'cursor' ? tr('Cursor answers with its own model: {0}.', ((Sets.cfg && Sets.cfg.providers && Sets.cfg.providers.cursor) || {}).label || 'Cursor') : tr(QUALITY[Sets.quality]), segment('quality', 'Quality', [['fast', 'Faster'], ['auto', 'Choose for me'], ['best', 'More precise']], Sets.quality))
+      + row('A short answer', tr(ANSWERS[Sets.answer] || ANSWERS.auto), segment('answer', 'A short answer', [['auto', 'Choose for me'], ['text', 'Words only'], ['tools', 'Diagrams']], Sets.answer))
+      + row('Pictures of the matter', tr('They are drawn by themselves beside an answer. Each one costs as much as a short question.'), `<button type="button" class="switch" role="switch" aria-checked="${Sets.draw !== false}" aria-label="${esc(tr('Pictures of the matter'))}" data-act="draw"></button>`)
       + row('Always keep in mind', '', `<input class="line" id="setWish" data-act="wish" maxlength="600" value="${esc(Sets.wish)}" placeholder="${esc(tr('e.g. Examples in Python'))}" aria-label="${esc(tr('Always keep in mind'))}">`)
       + row('Accounts', '', `<div class="accs">${account('claude')}${account('cursor')}</div>`) + signBox(typed)
       + (Fresh.state() ? row('Version', Fresh.text(), Fresh.button() ? `<button type="button" class="pill sm k" data-act="fresh">${esc(Fresh.button())}</button>` : '') : '')
@@ -2755,6 +2758,7 @@ function wireSets() {
     const { seg, v, act, p } = b.dataset;
     if (seg) { Sets.note = ''; putSet(seg, v); }
     else if (act === 'close') box.close();
+    else if (act === 'draw') { Sets.note = ''; putSet('draw', Sets.draw === false); }
     else if (act === 'lector') { box.close(); openLector('#settings'); }
     else if (act === 'sign') startSignIn(p);
     else if (act === 'fresh') Fresh.act();

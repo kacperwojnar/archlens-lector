@@ -13,6 +13,7 @@ import pytest
 
 from archlens import agent_tools, artist, signin, usage
 from archlens.agent_tools import Tools
+from archlens.hosts import Server
 from archlens.server import App, make_handler
 from archlens.workspace import Workspace
 
@@ -131,7 +132,7 @@ def test_a_page_that_points_its_name_here_gets_nothing(site, monkeypatch):
 
 
 def test_the_address_given_to_host_is_one_of_its_names(app):
-    server = ThreadingHTTPServer(("0.0.0.0", 0), make_handler(app, "my-laptop"))
+    server = Server(("0.0.0.0", 0), make_handler(app, "my-laptop"))  # as the app starts it: on Windows the plain one can share its port with a stranger
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
         site = f"http://127.0.0.1:{server.server_address[1]}"

@@ -8590,7 +8590,7 @@ emptyH:'Czekam na rozmowę',emptyP:'Zacznij rozmawiać z agentem w Claude Code a
 artH:'Rozmowy na żywo działają na Twoim komputerze',artP:'Ta strona nie widzi plików na dysku. Uruchom u siebie „python lector/serve.py” i otwórz adres, który wypisze. Tutaj możesz wkleić dowolną rozmowę, kod albo zmianę.',
 gone:'Tej rozmowy nie ma już na dysku. Jej drzewo zostało.',pasted:'Wklejone',
 making:'powstaje…',waitT:['Czytam rozmowę…','Szukam miejsca, w którym to widać…','Obsadzam role…'],waitBusy:'Claude jest teraz zajęty. Próbuję jeszcze raz…',wait2:'Dalsza część właśnie powstaje…',place:'Jesteś tutaj:',really:'Naprawdę',move:'Twój ruch',again:'Inny świat',treeB:'Mapa myśli',back:'Wróć do świata',full:'Pełny ekran',fullOff:'Pokaż rozmowę',close:'Zamknij',sound:'Głos',voiceLimit:'Głos Claude\'a doszedł do limitu. Przez 3 minuty czyta głos przeglądarki.',noVoice:'Ta przeglądarka nie ma polskiego głosu. Sceny zmieniają się same.',
-askW:'Dopytaj, a na mapie wyrośnie nowa myśl',askHereQ:'Dopytaj o coś stąd, krótka odpowiedź pojawi się tutaj',askHereS:'Dopytaj o coś stąd',failed:'Nie udało się tego wyjaśnić',retry:'Spróbuj jeszcze raz',del:'Usuń gałąź',deleted:'Usunięto: ',undone:'Przywrócono.',rootH:'Cała rozmowa',rootP:'Jeszcze nikt nie opowiedział jej w całości.',
+askW:'Dopytaj, a na mapie wyrośnie nowa myśl',askHereQ:'Dopytaj o coś stąd, krótka odpowiedź pojawi się tutaj',askHereS:'Dopytaj o coś stąd',failed:'Nie udało się tego wyjaśnić',retry:'Spróbuj jeszcze raz',del:'Usuń gałąź',wipe:'Usuń wszystkie wyjaśnienia',wiped:n=>'Usunięte wyjaśnienia: '+n+'.',wipeBusy:'Coś się jeszcze pisze. Poczekaj na koniec albo to zatrzymaj.',deleted:'Usunięto: ',undone:'Przywrócono.',rootH:'Cała rozmowa',rootP:'Jeszcze nikt nie opowiedział jej w całości.',
 prev:'Poprzednia scena',next:'Następna scena',play:'Odtwórz',pause:'Pauza',scene:n=>'Scena '+n,arrive:'Miejsce',ready:'Świat gotowy: ',opens:'Otwórz',nowTalk:'Piszesz teraz w innej rozmowie. Przejdź',
 map:'Mapa',mapOn:'Pokaż na mapie',mapOnT:'Pokazuje na stałej mapie kodu miejsca, o których mówi ta wiadomość',mapPick:'Na mapie',mapLive:'Patrz na mapie',mapNow:n=>n+' · niezapisane zmiany',mapSince:n=>n+' · zmiany od początku rozmowy',mapOpens:'Otwieram mapę…',mapN:'Mapa',shotN:'Krótka odpowiedź',nrGone:'Tej wiadomości nie ma już w rozmowie.',
 mapWrote:n=>'Ta wiadomość zmieniła '+n+(n===1?' miejsce':n%10>1&&n%10<5&&(n%100<10||n%100>20)?' miejsca':' miejsc')+' w kodzie',mapWroteAll:n=>'Ta rozmowa zmieniła '+n+(n===1?' miejsce':n%10>1&&n%10<5&&(n%100<10||n%100>20)?' miejsca':' miejsc')+' w kodzie',mapTalks:n=>'Tu jest mowa o '+n+(n===1?' miejscu':' miejscach')+' w kodzie',
@@ -8638,7 +8638,7 @@ emptyH:'Waiting for a conversation',emptyP:'Start talking to an agent in Claude 
 artH:'Live conversations work on your own computer',artP:'This page cannot see the files on your disk. Run “python lector/serve.py” there and open the address it prints. Here you can paste any conversation.',
 gone:'This conversation is no longer on this disk. Its tree is still here.',pasted:'Pasted',
 making:'being made…',waitT:['Reading the conversation…','Looking for a place where this can be seen…','Casting the roles…'],waitBusy:'Claude is busy right now. Trying again…',wait2:'The next part is being made…',place:'You are here:',really:'In reality',move:'Your move',again:'Another world',treeB:'Map of thoughts',back:'Back to the world',full:'Full screen',fullOff:'Show the conversation',close:'Close',sound:'Voice',voiceLimit:'Claude\'s narrator voice hit its usage limit. The browser\'s voice reads for the next 3 minutes.',noVoice:'This browser has no voice for this language. The scenes change by themselves.',
-askW:'Ask further, a new thought grows on the map',askHereQ:'Ask about anything here, a short answer comes up',askHereS:'Ask about anything here',failed:'This could not be explained',retry:'Try again',del:'Delete branch',deleted:'Deleted: ',undone:'Restored.',rootH:'The whole conversation',rootP:'Nobody has told it as one story yet.',
+askW:'Ask further, a new thought grows on the map',askHereQ:'Ask about anything here, a short answer comes up',askHereS:'Ask about anything here',failed:'This could not be explained',retry:'Try again',del:'Delete branch',wipe:'Delete all explanations',wiped:n=>'Explanations deleted: '+n+'.',wipeBusy:'Something is still being written. Wait for the end or stop it.',deleted:'Deleted: ',undone:'Restored.',rootH:'The whole conversation',rootP:'Nobody has told it as one story yet.',
 prev:'Previous scene',next:'Next scene',play:'Play',pause:'Pause',scene:n=>'Scene '+n,arrive:'The place',ready:'The world is ready: ',opens:'Open',nowTalk:'You are writing in another conversation now. Go there',
 map:'Map',mapOn:'Show on the map',mapOnT:'Shows the places this message is about on the fixed map of the code',mapPick:'On the map',mapLive:'Watch on the map',mapNow:n=>n+' · uncommitted changes',mapSince:n=>n+' · changes since the conversation began',mapOpens:'Opening the map…',mapN:'Map',shotN:'Short answer',nrGone:'This message is no longer in the conversation.',
 mapWrote:n=>'This message changed '+n+(n===1?' place':' places')+' in the code',mapWroteAll:n=>'This conversation changed '+n+(n===1?' place':' places')+' in the code',mapTalks:n=>'This is about '+n+(n===1?' place':' places')+' in the code',
@@ -8822,7 +8822,7 @@ function tkPick(src,id,hit){
 /* the places in the open conversation that hold the words looked for, one after another */
 function tkSeek(d){
   const s=tk.seek;if(!s||!tk.turns.length)return;
-  const has=f=>tk.turns.map((t,i)=>f(w=>fold(t.text).includes(w))?i:-1).filter(i=>i>=0);s.list=has(f=>s.ws.every(f));if(!s.list.length)s.list=has(f=>s.ws.some(f));
+  const has=f=>tk.turns.map((t,i)=>f(w=>!!spotOf(w,fold(t.text)))?i:-1).filter(i=>i>=0);s.list=has(f=>s.ws.every(f));if(!s.list.length)s.list=has(f=>s.ws.some(f));
   if(!s.list.length){tkSeekEnd();return}
   if(s.at<0){s.at=s.list.findIndex(i=>tk.turns[i].n===s.n);if(s.at<0)s.at=s.list.length-1}else s.at=(s.at+d+s.list.length)%s.list.length;
   const t=tk.turns[s.list[s.at]],id=t.id,all=()=>[...$('tkTurns').children].find(x=>x.dataset.id===id),sc=$('tkScroll');
@@ -8833,7 +8833,7 @@ function tkSeekIn(a){
   const s=tk.seek,out=[];if(!a||!s)return out;const w=document.createTreeWalker(a,NodeFilter.SHOW_TEXT,{acceptNode:x=>x.parentNode.closest('.tk-do,.tk-who')?2:1}),q=s.ws.join(' '),parts=[];let x;
   while(x=w.nextNode()){const f=[...x.data].map(c=>{const y=fold(c);return y.length===c.length?y:c}).join('');parts.push([x,f])}
   const find=v=>{for(const [n,f] of parts)for(let i=f.indexOf(v);i>=0&&out.length<400;i=f.indexOf(v,i+v.length)){const r=document.createRange();r.setStart(n,i);r.setEnd(n,i+v.length);out.push(r)}};
-  find(q);if(!out.length)s.ws.forEach(find);return out.sort((a,b)=>a.compareBoundaryPoints(0,b))}
+  find(q);if(!out.length)s.ws.forEach(find);s.ws.forEach(v=>{const r=formOf(v);if(r&&!parts.some(([,f])=>f.includes(v)))for(const [n,f] of parts)for(const m of f.matchAll((r.lastIndex=0,r))){if(out.length>=400)break;const g=document.createRange();g.setStart(n,m.index);g.setEnd(n,m.index+m[0].length);out.push(g)}});return out.sort((a,b)=>a.compareBoundaryPoints(0,b))}
 function tkSeekMark(){
   if(!window.CSS||!CSS.highlights||!window.Highlight)return;if(!tk.seek){CSS.highlights.delete('found');return}
   const h=new Highlight();for(const a of $('tkTurns').children)if(a.classList.contains('tk-t'))tkSeekIn(a).forEach(r=>h.add(r));CSS.highlights.set('found',h)}
@@ -8866,7 +8866,7 @@ function tkTurns(d){
 const tkAll=()=>get('pasted',[]).map(x=>({source:'paste',id:x.id,title:x.title,project:'',updated:x.updated,state:'done'})).concat(tk.chats);
 function tkShown(){
   const q=fold($('chatQ').value.trim()).split(/\s+/).filter(Boolean),s=$('chatSource').value,p=$('chatProject').value,w=+$('chatWhen').value,since=w?Date.now()-w*864e5:0;
-  return tkAll().sort((a,b)=>String(b.updated||'').localeCompare(String(a.updated||''))).filter(c=>tkOn(c)&&(!s||(s==='web'?c.link:c.source===s&&!c.link))&&(!p||c.project===p)&&(!since||Date.parse(c.updated)>=since)&&(q.every(x=>fold(c.title+' '+(c.project||'')).includes(x))||!!tkHit(c)))}
+  return tkAll().sort((a,b)=>String(b.updated||'').localeCompare(String(a.updated||''))).filter(c=>tkOn(c)&&(!s||(s==='web'?c.link:c.source===s&&!c.link))&&(!p||c.project===p)&&(!since||Date.parse(c.updated)>=since)&&(q.every(x=>!!spotOf(x,fold(c.title+' '+(c.project||''))))||!!tkHit(c)))}
 /* under the title: what waits for the person there, or where it stands. Known from what was explained, so it costs nothing; silent when the conversation has gone on since */
 function tkGist(c){
   if(cfg.gist===false||tkHits.on)return null;const id=tkTreeId(c.source,c.id),t=tk.tree&&tk.tree.id===id?tk.tree:tk.gist&&tk.gist.get(id);if(!t||!t.now&&!t.todo)return null;
@@ -8880,7 +8880,7 @@ function tkFindSoon(){
   if(tkHits.on)tkHits.h=setTimeout(()=>tkFind(q),200)}
 async function tkFind(q){
   const my=++tkHits.gen,found={},ws=q.split(' ');
-  for(const p of get('pasted',[])){const i=p.turns.map(x=>fold(x.text)).findLastIndex(s=>ws.every(w=>s.includes(w)));if(i>=0){const s=tkClean(p.turns[i].text),f=fold(s),at=Math.max(0,f.indexOf(f.includes(q)?q:ws[0]));found['paste|'+p.id]={n:p.turns[i].n??i,count:1,before:(at>60?'…':'')+s.slice(Math.max(0,at-60),at),match:s.slice(at,at+(f.includes(q)?q:ws[0]).length),after:s.slice(at+(f.includes(q)?q:ws[0]).length).slice(0,120)}}}
+  for(const p of get('pasted',[])){const i=p.turns.map(x=>fold(x.text)).findLastIndex(s=>ws.every(w=>!!spotOf(w,s)));if(i>=0){const s=tkClean(p.turns[i].text),f=fold(s),[at,len]=(f.includes(q)?[f.indexOf(q),q.length]:spotOf(ws[0],f))||[0,0];found['paste|'+p.id]={n:p.turns[i].n??i,count:1,before:(at>60?'…':'')+s.slice(Math.max(0,at-60),at),match:s.slice(at,at+len),after:s.slice(at+len).slice(0,120)}}}
   if(!BE){Object.assign(tkHits,{q,found,left:0,on:false});tkRail();return}
   let d=null;try{const r=await fetch('api/find?q='+tkEsc(q),{cache:'no-store'});d=r.ok?await r.json():null}catch(e){}
   if(my!==tkHits.gen)return;
@@ -9925,7 +9925,16 @@ function woMenu(){
     made&&!tree&&tkTopic()&&[tt('nwSlides'),tt('nwLessonD'),()=>start(n.label||tk.turns[0].text)],
     made&&!tree&&!map&&[sl('again'),sl('make'),()=>slFrom({node:n,again:true})],
     woTold(t)&&[tt('notes'),tt('notesD'),()=>showExport(treeNotes(t),fileName(t.topic,'rozmowa'))],
-    made&&!tree&&n.id!==t.rootId&&[tt('del'),tt('delD'),()=>woDelete(n),'red']])}
+    made&&!tree&&n.id!==t.rootId&&[tt('del'),tt('delD'),()=>woDelete(n),'red'],
+    tree&&woTold(t)&&[tt('wipe'),tt('delD'),()=>woWipe(t),'red']])}
+/* everything that was explained in one conversation, at once; the conversation and the note of where it stands are left alone */
+function woWipe(t){
+  const live=[...nr.live.values()].filter(x=>x.t===t),nodes=Object.values(t.nodes);if(nodes.some(n=>genSet.has(n.id)||woDraft(n.id))||live.some(x=>x.api.busy)){note(tt('wipeBusy'));return}
+  const was={nodes:t.nodes,shots:t.shots,root:t.rootId},many=woTold(t),maps=nodes.filter(x=>x.d&&tk.map&&tk.map.ok),mapDo=(path,body)=>quiet(()=>fetch('map/'+tk.map.key+'/api/'+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}).catch(()=>{}));
+  const root='c'+shortId(),paint=()=>{if(tk.tree===t){tkHead();tkPaint()}if(view==='trees')renderTrees()};
+  if(wo.on&&wo.t===t)woClose(true);live.forEach(x=>nrDrop(x.d.id));t.shots=[];t.rootId=root;t.nodes={[root]:{id:root,parent:null,title:t.topic,kind:'root',from:-1,at:Date.now(),slides:[]}};
+  quiet(async()=>{await dropTreeDocs(t.id,Object.keys(was.nodes));saveTree(t)});maps.forEach(x=>mapDo('drawings/remove',{id:x.id}));paint();
+  note(tt('wiped',many),{label:tr('Undo'),run:()=>{t.nodes=was.nodes;t.shots=was.shots;t.rootId=was.root;maps.forEach(x=>mapDo('drawings',{drawing:mapKeep(x.d),scope:tk.map.scope}));quiet(async()=>{await dropTreeDocs(t.id,[root]);saveTree(t)});paint();note(tt('undone'))}})}
 function woRedo(n,deep){
   const t=wo.t,turn=mapTurn(n);if(genSet.has(n.id)||!n.world)return;if(isMap(n)){mapExplain({again:{title:n.title,level:n.d&&n.d.level},frag:n.frag,q:n.label,turn,parent:n.parent});return}
   woExplain({[deep?'deep':'again']:deep||{place:n.world.place||t.place},node:n,whole:n.id===t.rootId,q:n.kind==='question'?n.label:'',frag:n.frag,turn,parent:n.parent,more:n.since>=0?n.since:undefined})}
@@ -10390,6 +10399,14 @@ $('nwForm').addEventListener('drop',e=>{$('nwForm').classList.remove('drag');if(
 /* ================= trees: everything that was explained ================= */
 let trF='all',trQ='';
 const fold=s=>String(s||'').toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/\u0142/g,'l');
+/* the other forms of a word: "zwroty" finds "zwrot" and "zwrocie", "kolejka" finds "kolejek"; the same rules as in find.py */
+const SAME=new Map(),TAILS='owie iami ami ach iem ego emu ymi imi ych ich ies ing ow om em ie ej ym im ia iu io es ed y i a e u o s'.split(' ');
+function formOf(w){
+  if(SAME.has(w))return SAME.get(w);let r=null;
+  if(/^[a-z]{4,30}$/.test(w)){const e=TAILS.find(x=>w.endsWith(x)&&w.length-x.length>=3);let s=e?w.slice(0,-e.length):w;if(/[^aeiouy]k$/.test(s)||s.endsWith('ek')&&s.length>4)s=s.replace(/e?k$/,'(?:k|c|ek)');else if(s.endsWith('t')&&s.length>3)s=s.slice(0,-1)+'(?:t|ci)';r=new RegExp('\\b'+s.replace(/^(bl|rz|kr)[ae](d|g)/,'$1[ae]$2').replace(/^gal[ae]z/,'gal[ae]z')+'[a-z]{0,4}\\b','g')}
+  if(SAME.size>300)SAME.clear();SAME.set(w,r);return r}
+/* where a folded text holds a word: as it was typed, else in another form */
+function spotOf(w,f){const i=f.indexOf(w);if(i>=0)return[i,w.length];const r=formOf(w);if(!r)return null;r.lastIndex=0;const m=r.exec(f);return m?[m.index,m[0].length]:null}
 const dayText=s=>{const d=new Date(s),t=new Date();if(isNaN(d))return'';if(d.toDateString()===t.toDateString())return tt('today').toLowerCase();t.setDate(t.getDate()-1);if(d.toDateString()===t.toDateString())return tt('yesterday').toLowerCase();return d.toLocaleDateString(cfg.lang==='pl'?'pl-PL':'en-GB',{day:'numeric',month:'short'})};
 const backOf=x=>(x.shape||[]).filter(n=>n[4]==='back');
 function poster(x){
@@ -10404,7 +10421,7 @@ function trShelves(talks,rest){
   const by=new Map(),links=new Map(tk.chats.filter(c=>c.link).map(c=>[tkTreeId(c.source,c.id),c.link])),on=k=>{if(!by.has(k))by.set(k,{told:[],rest:[],at:''});return by.get(k)},late=(g,at)=>{if(String(at||'')>g.at)g.at=String(at)};
   talks.forEach(x=>{const g=on(trShelf({...x.chat,link:links.get(x.id)}));g.told.push(x);late(g,x.updatedAt)});rest.forEach(c=>{const g=on(trShelf(c));g.rest.push(c);late(g,c.updated)});
   return[...by].sort((a,b)=>b[1].at.localeCompare(a[1].at))}
-const trHit=(ws,...ss)=>ws.every(w=>ss.some(s=>fold(s).includes(w)));
+const trHit=(ws,...ss)=>ws.every(w=>ss.some(s=>!!spotOf(w,fold(s))));
 function allThoughts(trees,ws,rest){
   const nodes=[{id:'*',parent:null,title:tt(rest.length?'mapAllA':'mapAllT'),kick:tt(rest.length?'mapAllAP':'mapAllP'),fig:'galaxy',stops:[]}],at=get('mindAll',{}),born=x=>Math.min(...(x.shape||[]).map(n=>n[5]).filter(Boolean),Date.parse(x.updatedAt)||9e15);
   const told=trees.filter(x=>x.told).map(x=>({x,born:born(x)})).sort((a,b)=>a.born-b.born).map(q=>q.x),shelves=trShelves(told.filter(x=>x.chat),rest),les=told.filter(x=>!x.chat);if(les.length)shelves.push([tt('lessons'),{told:les,rest:[]}]);
@@ -12292,7 +12309,7 @@ body[data-real=world] .wo-stage :is(.wo-real,.wo-cast .wo-act span,.wo-troupe .w
 .tk-col{padding-left:22px}
 .tk-star{display:none}
 .tk-said{font-size:25px}
-.tk-ask{flex-wrap:wrap;gap:6px;padding:8px 14px 10px}.tk-ask .btn{padding:0 15px}.tk-ask #tkWhole{flex:1 1 45%;min-width:0;justify-content:center;padding:0 8px;gap:7px;white-space:normal;line-height:1.1;font-size:clamp(13px,3.7vw,15px)}.tk-ask #tkWay{padding:0 11px}.tk-ask #tkQ{flex:1 1 50%}.tk-ask #tkReal{order:-1;padding:0 11px}.tk-ask :is(#tkReal,#tkWay){font-size:clamp(13px,3.6vw,15px)}.tk-ask #tkWay{max-width:36vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}.tk-ask #tkWhole::before{display:none}.tk-ask :is(#tkWhole,#tkWay){order:-2}.tk-ask #tkWhole{flex-basis:26%}.wo-ask{flex-wrap:wrap}.wo-ask :is(#woQ,#q){flex:1 1 100%;order:-1}:is(.tk-ask #tkQ,.wo-ask #woQ):is(:focus,:not(:placeholder-shown)){flex:1 1 100%;order:-1}
+.tk-ask{flex-wrap:wrap;gap:6px;padding:8px 14px 10px}.tk-ask .btn{padding:0 15px}.tk-ask #tkWhole{flex:1 1 45%;min-width:min-content;justify-content:center;padding:0 8px;gap:7px;white-space:normal;line-height:1.1;font-size:clamp(13px,3.7vw,15px)}.tk-ask #tkWay{padding:0 11px}.tk-ask #tkQ{flex:1 1 50%}.tk-ask #tkReal{order:-1;padding:0 11px}.tk-ask :is(#tkReal,#tkWay){font-size:clamp(13px,3.6vw,15px)}.tk-ask #tkWay{flex:3 1 64px;min-width:64px;max-width:max(36vw,64px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}.tk-ask #tkWhole::before{display:none}.tk-ask :is(#tkWhole,#tkWay){order:-2}.tk-ask #tkWhole{flex-basis:26%}.wo-ask{flex-wrap:wrap}.wo-ask :is(#woQ,#q){flex:1 1 100%;order:-1}:is(.tk-ask #tkQ,.wo-ask #woQ):is(:focus,:not(:placeholder-shown)){flex:1 1 100%;order:-1}
 .wo-top{padding:6px 8px 6px 12px;min-height:54px}.wo-top .seg{flex:0 1 auto}#woFull,#fs{display:none}.wo-place{margin:0 4px!important;font-size:15px}
 /* on a phone the reply is what the screen is for: the name and its buttons take one row */
 .tk-head{padding-block:8px}.tk-hrow{flex-wrap:nowrap}.tk-name{flex:1 1 0;min-width:0}.tk-name h1{font-size:19px}.tk-acts>*{flex:none}.tk-acts>.sm{width:40px;padding:0;justify-content:center}.tk-acts>.sm>span{display:none}

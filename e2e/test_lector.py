@@ -212,10 +212,28 @@ def test_the_question_takes_two_lines_on_a_phone(apps, visit, lang, spaced, wide
     page.reload()
     expect(page.locator("#tkQgo")).to_have_text({"pl": "Zapytaj", "en": "Ask"}[lang])
     if spaced:  # not every computer has the same letters, and some are wider
-        page.add_style_tag(content="#tkAsk * { letter-spacing: .06em !important }")
+        page.add_style_tag(content="#tkAsk * { letter-spacing: .12em !important }")
     expect(page.locator("#tkWhole")).to_be_visible()
     rows = page.evaluate("[...document.querySelectorAll('#tkAsk > :not([hidden], .menu)')].map(e => { const r = e.getBoundingClientRect(); return Math.round((r.top + r.height / 2) / 12) }).filter((y, i, a) => a.indexOf(y) === i).length")
     assert rows == 2 and page.evaluate("document.querySelector('#tkWhole').scrollWidth <= document.querySelector('#tkWhole').clientWidth + 1")
+
+
+def test_another_form_of_a_word_finds_the_conversation_and_is_marked_there(apps, visit):
+    page = visit(apps.lector + "/", storage=PL)
+    rows = page.locator("#tkList .tk-row")
+    expect(rows).to_have_count(5)
+    for typed, title in (("zwroty", "Dlaczego zwrot"), ("kolejek", "Czy kolejka"), ("czujniki", None), ("readings", "Compare SQLite")):
+        page.locator("#chatQ").fill(typed)
+        if title:
+            expect(rows.filter(has_text=title)).to_have_count(1)
+        else:
+            expect(rows).to_have_count(0)
+    page.locator("#chatQ").fill("zwroty")
+    expect(rows).to_have_count(1)
+    expect(rows.first.locator("q mark")).to_have_text(re.compile("^[Zz]wro"))
+    rows.first.click()
+    expect(page.locator("#tkSeek")).to_be_visible()
+    page.wait_for_function("() => { const h = CSS.highlights.get('found'); return h && [...h].some(r => String(r).toLowerCase().startsWith('zwro')) }")
 
 
 def test_a_word_that_is_nowhere_is_said_as_such(apps, visit):

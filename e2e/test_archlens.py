@@ -16,6 +16,27 @@ def test_the_settings_say_which_version_runs(apps, visit):
     expect(page.locator("#sets")).to_contain_text(re.compile(r"[0-9a-f]{7}\b"))
 
 
+def test_the_form_of_an_answer_is_chosen_here_and_holds_in_lector_too(apps, visit):
+    page = visit(apps.archlens + "/")
+    page.locator("#openSets").click()
+    sets = page.locator("#sets")
+    sets.get_by_role("button", name="Sam tekst").click()
+    expect(sets).to_contain_text("Same słowa, kod i tabele. Najszybciej.")
+    pictures = sets.get_by_role("switch", name="Rysunki na temat")
+    expect(pictures).to_have_attribute("aria-checked", "true")
+    with page.expect_response("**/api/settings"):
+        pictures.click()
+    expect(pictures).to_have_attribute("aria-checked", "false")
+    lector = visit(apps.lector + "/", locale="pl")
+    lector.locator("#setsB").click()
+    expect(lector.locator("#setsView").get_by_role("button", name="Sam tekst")).to_have_attribute("aria-pressed", "true")
+    expect(lector.locator("#setsView").get_by_role("switch", name="Rysunki na temat")).to_have_attribute("aria-checked", "false")
+    lector.locator("#setsView").get_by_role("button", name="Schematy", exact=True).click()
+    page.reload()
+    page.locator("#openSets").click()
+    expect(sets.get_by_role("button", name="Schematy")).to_have_attribute("aria-pressed", "true")
+
+
 def test_a_drawing_that_failed_says_why_and_can_be_asked_for_again(apps, visit):
     page = visit(apps.archlens + "/")
     expect(page.locator("#world")).to_contain_text("PaymentGateway")

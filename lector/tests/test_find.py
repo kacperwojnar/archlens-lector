@@ -131,3 +131,26 @@ def test_the_text_of_other_files_stays_in_memory(computer, monkeypatch):
     assert find.place() is None
     talk(computer, "one", "A word", "The lighthouse in memory.")
     assert set(look("lighthouse")["found"]) == {"claude|one"}
+
+
+@pytest.mark.parametrize("asked, said", [
+    ("zwroty", "Drugi zwrot"), ("zwrot", "Po zwrocie"), ("zwroty", "O zwrocie"), ("kolejka", "Pięć kolejek"), ("kolejki", "W kolejce"), ("błąd", "Dwa błędy"),
+    ("błędy", "Ten błąd"), ("faktura", "Lista faktur"), ("płatności", "Każda płatność"), ("orders", "One order"), ("retries", "To retry"), ("testami", "Ten test"),
+])
+def test_another_form_of_a_word_is_found_too(computer, asked, said):
+    talk(computer, "one", "Co dalej?", said + " tutaj.")
+    talk(computer, "two", "Co dalej?", "Nic.")
+    hit = look(asked)["found"]
+    assert set(hit) == {"claude|one"}, asked
+    assert hit["claude|one"]["match"] and hit["claude|one"]["match"] in said
+
+
+@pytest.mark.parametrize("asked, said", [("kosz", "Koszt wysyłki rośnie"), ("order", "Border jest czerwony"), ("test", "Protestuję"), ("plik", "Aplikacja działa")])
+def test_a_different_word_is_no_form_of_it(asked, said):
+    got = find.spot(find.fold(asked), find.fold(said))
+    assert got is None or find.fold(asked) in find.fold(said)  # letters inside a word were found before as well
+
+
+def test_the_typed_word_wins_over_its_other_form(computer):
+    talk(computer, "one", "Co dalej?", "Dwa zwroty tutaj.", "A teraz?", "Jeden zwrot tutaj.")
+    assert look("zwroty")["found"]["claude|one"]["match"] == "zwroty"

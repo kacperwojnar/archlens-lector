@@ -6,7 +6,9 @@ read again. Deleting the file costs nothing but a slower next search.
 """
 from __future__ import annotations
 
+import functools
 import os
+import re
 import sqlite3
 import threading
 import time
@@ -56,6 +58,35 @@ _folds = _Folds()
 
 def fold(text: str) -> str:
     return text.lower() if text.isascii() else text.translate(_folds)
+
+
+# the endings that Polish and English words change; the page has the same rules (formOf in index.html)
+ENDS = ("owie", "iami", "ami", "ach", "iem", "ego", "emu", "ymi", "imi", "ych", "ich", "ies", "ing", "ow", "om", "em", "ie", "ej", "ym", "im", "ia", "iu", "io", "es", "ed", "y", "i", "a", "e", "u", "o", "s")
+
+
+@functools.lru_cache(512)
+def form(word: str) -> tuple[str, re.Pattern] | None:
+    """The other forms of a folded word: "zwroty" finds "zwrot" and "zwrocie", "kolejka" finds "kolejek". First the letters
+    that all of them begin with. None for what is no ordinary word."""
+    if not re.fullmatch("[a-z]{4,30}", word):
+        return None
+    stem = next((word[:-len(end)] for end in ENDS if word.endswith(end) and len(word) - len(end) >= 3), word)
+    if re.search("[^aeiouy]k$", stem) or (stem.endswith("ek") and len(stem) > 4):
+        stem = re.sub("e?k$", "(?:k|c|ek)", stem)
+    elif stem.endswith("t") and len(stem) > 3:
+        stem = stem[:-1] + "(?:t|ci)"
+    stem = re.sub("^(bl|rz|kr)[ae](d|g)|^(gal)[ae](z)", lambda m: (m[1] or m[3]) + "[ae]" + (m[2] or m[4]), stem)  # błąd, błędy
+    return re.split(r"[\[(]", stem)[0], re.compile(rf"\b{stem}[a-z]{{0,4}}\b")
+
+
+def spot(word: str, folded: str) -> tuple[int, int] | None:
+    """Where a word stands in a folded text, and how long it is there: as it was typed, else in another form."""
+    at = folded.find(word)
+    if at >= 0:
+        return at, len(word)
+    other = form(word)
+    got = other[1].search(folded) if other and other[0] in folded else None
+    return (got.start(), got.end() - got.start()) if got else None
 
 
 _memory: sqlite3.Connection | None = None  # keeps the shared database in memory alive
@@ -198,7 +229,7 @@ def _quote(text: str, folded: str, words: list[str]) -> dict:
     phrase = " ".join(words)
     at, size = folded.find(phrase), len(phrase)
     if at < 0:
-        at, size = min((folded.find(word), len(word)) for word in words if word in folded)
+        at, size = min(place for place in (spot(word, folded) for word in words) if place)
     begin, end = max(0, at - AROUND), min(len(text), at + size + AROUND * 2)
     if begin:
         space = text.find(" ", begin, at)
@@ -221,10 +252,12 @@ def search(query: str, items: list[dict] | None = None, wait: float = WAIT) -> d
         return {"found": {}, "left": _left}
     left = _wait(items, wait)
     con = _open()
+    con.create_function("spotted", 2, lambda word, folded: spot(word, folded) is not None, deterministic=True)
     try:
         keys: set[str] | None = None
         for word in sorted(words, key=len, reverse=True):  # every word somewhere in the conversation
-            holds = {key for key, in con.execute("SELECT DISTINCT key FROM turns WHERE instr(fold, ?) > 0", (word,))}
+            other = form(word)
+            holds = {key for key, in con.execute("SELECT DISTINCT key FROM turns WHERE instr(fold, ?) > 0 OR (instr(fold, ?) > 0 AND spotted(?, fold))", (word, other[0] if other else word, word))}
             keys = holds if keys is None else keys & holds
             if not keys:
                 return {"found": {}, "left": left}
@@ -238,11 +271,11 @@ def search(query: str, items: list[dict] | None = None, wait: float = WAIT) -> d
                 continue
             best, count = None, 0
             for n, turn_id, role, text, folded in con.execute("SELECT n, id, role, text, fold FROM turns WHERE key = ? ORDER BY n", (key,)):
-                holds = sum(word in folded for word in words)
+                holds = sum(spot(word, folded) is not None for word in words)
                 if not holds:
                     continue
                 count += holds == len(words)
-                worth = (" ".join(words) in folded, holds, n)  # the words together, then most of them, then the newest
+                worth = (" ".join(words) in folded, holds, sum(word in folded for word in words), n)  # the words together, then most of them, then as they were typed, then the newest
                 if best is None or worth > best[0]:
                     best = (worth, n, turn_id, role, text, folded)
             if best:

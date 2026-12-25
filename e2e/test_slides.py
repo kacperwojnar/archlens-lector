@@ -195,7 +195,10 @@ def test_archlens_hands_its_short_answer_over(apps, visit):
     page.locator("#askQ").press("Enter")
     head = page.locator("#say .sx h3, #say h3").last
     expect(head).to_be_visible(timeout=15000)
-    with page.expect_request("**/api/outbox") as sent:
+    with page.expect_response("**/api/outbox") as sent:
         page.locator("#say").get_by_text("Slajdy").last.click()
-    body = sent.value.post_data_json
+    body = sent.value.request.post_data_json
     assert body["focus"] == "Skąd wiadomo, że zwrot już był?" and head.inner_text() in body["material"]
+    lector = visit(apps.lector + "/", 1440, 900, storage={"lector.v1.cfg": json.dumps(CFG)})  # the next page of Lector that opens begins the slides by itself
+    expect(lector.locator("#lsTop")).to_be_visible()
+    expect(lector.locator("#lsTop")).to_contain_text("PaymentGateway")
