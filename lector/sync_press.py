@@ -28,7 +28,7 @@ FRESH = SOURCE.with_name("fresh.js")
 FRESH_START = "<script>/* FRESH, a copy of archlens/web/fresh.js; edit there, then run sync_press.py */\n"
 FRESH_END = "/* END FRESH */</script>\n"
 # one answer in place: what somebody wants (aim), what it can be shown with (kit), and the answer itself (shot)
-SHARED = [(SOURCE.with_name(f"{name}.js"), f"<script>/* {name.upper()}, a copy of archlens/web/{name}.js; edit there, then run sync_press.py */\n", f"/* END {name.upper()} */</script>\n") for name in ("aim", "kit", "shot")]
+SHARED = [(SOURCE.with_name(f"{name}.js"), f"<script>/* {name.upper()}, a copy of archlens/web/{name}.js; edit there, then run sync_press.py */\n", f"/* END {name.upper()} */</script>\n") for name in ("aim", "kit", "plate", "real", "shot")]
 # the deck of cards belongs to Lector alone; it is written in files of its own, so that it can be read and tested without the page.
 # The engine knows nothing of the page. The others use its helpers, so they stand inside its script
 NOTE = "a copy of lector/deck/{}; edit there, then run sync_press.py"
@@ -56,7 +56,7 @@ def main() -> None:
     PAGE.write_text(page, encoding="utf-8")
     for theirs, ours in COPIES:
         ours.write_text(theirs.read_text(encoding="utf-8"), encoding="utf-8")
-    print("Lector has the current press.js, prints.js, mind.js, stage.js, fresh.js, aim.js, kit.js, shot.js, its deck, its days, " + ", ".join(name.name for _, name in COPIES))
+    print("Lector has the current press.js, prints.js, mind.js, stage.js, fresh.js, aim.js, kit.js, plate.js, real.js, shot.js, its deck, its days, " + ", ".join(name.name for _, name in COPIES))
 
 
 if __name__ == "__main__":

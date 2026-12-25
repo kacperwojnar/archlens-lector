@@ -38,7 +38,7 @@ import trees
 import version
 from hosts import OwnNames, Server
 from signin import (NAMES, agent_argv, cause, claude_status, cursor_label, cursor_model, cursor_status, find_agent, find_claude, lean,
-                    login_view, other_model, providers, refused, sign_in_state, start_login, stop, submit_login_code)
+                    login_view, other_model, providers, refused, sign_in_state, start_login, stop, submit_login_code, searches, web_tools)
 
 ROOT = Path(__file__).resolve().parent
 INDEX = ROOT / "index.html"
@@ -320,14 +320,14 @@ def claude_model(tier: str) -> str:
     return CLAUDE_STANDARD
 
 
-def run_claude_cli(prompt: str, tier: str, write, cancelled: threading.Event, tell=no_tell) -> dict:
+def run_claude_cli(prompt: str, tier: str, write, cancelled: threading.Event, tell=no_tell, web: bool = False) -> dict:
     cli = find_claude()
     if not cli:
         raise GenerateError("Claude Code is not installed. Use Sign in to Claude.")
     wrapped = (
-        "Answer the Lector request below. Do not use tools. Do not read or change files. "
+        "Answer the Lector request below. " + ("You may search the web, and use no other tool. " if web else "Do not use tools. ") + "Do not read or change files. "
         "Do not run commands. Reply with only the answer the request asks for, with no preamble.\n\n"
-        "<<<LECTOR\n" + prompt + "\nLECTOR>>>" + AT_ONCE
+        "<<<LECTOR\n" + prompt + "\nLECTOR>>>" + ("" if web else AT_ONCE)
     )
     work = tempfile.mkdtemp(prefix="lector-claude-")
     args = [
@@ -335,7 +335,7 @@ def run_claude_cli(prompt: str, tier: str, write, cancelled: threading.Event, te
         "--output-format", "stream-json",
         "--verbose",
         "--include-partial-messages",
-        "--tools", "",
+        *web_tools(web),
         "--disallowedTools", "mcp__*",
         "--permission-mode", "dontAsk",
         "--model", claude_model(tier),
@@ -397,6 +397,13 @@ def run_claude_cli(prompt: str, tier: str, write, cancelled: threading.Event, te
                 continue
             kind = event.get("type")
             piece = ""
+            if web and kind == "assistant":
+                for query in searches(event):
+                    if text:  # what it says before it searches is no part of the answer
+                        write("\n@@ANEW " + json.dumps({"on": "search", "q": query}) + "\n")
+                    else:
+                        tell("search", q=query)
+                    text = ""
             if not text and kind == "system" and event.get("subtype") == "api_retry":
                 tell("retry", turn=int(event.get("attempt") or 0), why=str(event.get("error") or "")[:80])
             if kind == "stream_event":
@@ -439,7 +446,7 @@ def run_claude_cli(prompt: str, tier: str, write, cancelled: threading.Event, te
     if code != 0 and not text:
         drain.join(2)
         if refused("".join(err_chunks)):
-            return run_claude_cli(prompt, tier, write, cancelled, tell)
+            return run_claude_cli(prompt, tier, write, cancelled, tell, web)
         detail = "".join(err_chunks).strip() or f"Claude Code exited with {code}."
         raise GenerateError(detail)
     if not text:
@@ -447,10 +454,10 @@ def run_claude_cli(prompt: str, tier: str, write, cancelled: threading.Event, te
     return usage
 
 
-def run_claude(prompt: str, tier: str, write, cancelled: threading.Event, tell=no_tell) -> dict:
+def run_claude(prompt: str, tier: str, write, cancelled: threading.Event, tell=no_tell, web: bool = False) -> dict:
     status = claude_status()
     if status.get("signedIn"):
-        return run_claude_cli(prompt, tier, write, cancelled, tell)
+        return run_claude_cli(prompt, tier, write, cancelled, tell, web)
     key = os.environ.get("ANTHROPIC_API_KEY")
     if not key:
         raise GenerateError(status.get("reason") or "Claude is not signed in. Use Sign in to Claude.")
@@ -842,13 +849,13 @@ class Handler(OwnNames, BaseHTTPRequestHandler):
         def tell(stage: str, **more: object) -> None:
             """What happens before the first word, about once a second. It also shows whether the page still waits."""
             nonlocal told
-            if stage != told[0] or time.monotonic() - told[1] > 1:
+            if stage != told[0] or stage == "search" or time.monotonic() - told[1] > 1:
                 told = (stage, time.monotonic())
                 write("@@WAIT " + json.dumps({"on": stage, **more}) + "\n")
 
         try:
             def ask() -> dict:
-                return run_cursor(prompt, write, cancelled, tell) if provider == "cursor" else run_claude(prompt, tier, write, cancelled, tell)
+                return run_cursor(prompt, write, cancelled, tell) if provider == "cursor" else run_claude(prompt, tier, write, cancelled, tell, item.get("web") is True)
 
             try:
                 usage = ask()

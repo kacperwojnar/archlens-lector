@@ -98,4 +98,4 @@ def test_a_page_of_another_site_cannot_ask(ask, repo):
 def test_the_page_and_an_exported_file_have_all_the_parts():
     html = (WEB / "index.html").read_text(encoding="utf-8")
     order = re.findall(r'<script src="([a-z]+)\.js"></script>', html)
-    assert order[-5:] == ["aim", "kit", "shot", "here", "app"] and 'href="shot.css"' in html
+    assert order[-7:] == ["aim", "kit", "plate", "real", "shot", "here", "app"] and 'href="shot.css"' in html

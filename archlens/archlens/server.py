@@ -20,7 +20,7 @@ from .usage import UsageError
 from .workspace import LIVE_SCOPES, Workspace, scope_of, worktree_stamp  # noqa: F401  (worktree_stamp and LIVE_SCOPES are imported from here)
 
 WEB = os.path.join(os.path.dirname(__file__), "web")
-STATIC = {"/app.js": "application/javascript", "/board.js": "application/javascript", "/press.js": "application/javascript", "/prints.js": "application/javascript", "/mind.js": "application/javascript", "/fresh.js": "application/javascript", "/words.js": "application/javascript", "/levels.js": "application/javascript", "/scene.js": "application/javascript",
+STATIC = {"/app.js": "application/javascript", "/board.js": "application/javascript", "/press.js": "application/javascript", "/prints.js": "application/javascript", "/plate.js": "application/javascript", "/real.js": "application/javascript", "/mind.js": "application/javascript", "/fresh.js": "application/javascript", "/words.js": "application/javascript", "/levels.js": "application/javascript", "/scene.js": "application/javascript",
           "/aim.js": "application/javascript", "/kit.js": "application/javascript", "/shot.js": "application/javascript", "/here.js": "application/javascript", "/app.css": "text/css", "/looks.css": "text/css", "/shot.css": "text/css",
           "/vendor/elk.bundled.js": "application/javascript"}
 MAX_BODY = 2_000_000

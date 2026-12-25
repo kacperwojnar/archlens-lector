@@ -2279,6 +2279,7 @@ function renderAsk() {
   $('#askQ').placeholder = !Board.embed && ['change', 'none'].includes(now.kind) ? Scenes.example() : tr({ change: 'Ask about the whole change', none: 'Ask about this project' }[now.kind] || 'Ask about the place you picked');
   $('#askQ').setAttribute('aria-label', $('#askQ').placeholder);
   $('#askDraw').textContent = tr(Board.state.run ? 'Stop drawing' : 'Draw on the map'); $('#askDraw').hidden = !SERVER;
+  $('#askReal').textContent = Shot.word(Words.lang, 'real'); $('#askReal').title = Shot.word(Words.lang, 'real_t'); $('#askReal').hidden = !SERVER;
   $('#askLector').hidden = !SERVER; $('#askSend span').textContent = tr(SERVER ? 'Explain' : 'Copy for Lector');
 }
 const pickedIds = () => { const now = subject(); return ['change', 'none'].includes(now.kind) ? [] : [...now.items.values()].flatMap(p => (p.kind === 'e' ? [p.s, p.t] : [p.id])); };
@@ -2287,10 +2288,10 @@ async function planOk() {
   return true;
 }
 /* the answer to the field: here, in one look. A question for the whole matter draws on the map, one for a story goes to Lector */
-async function answerHere() {
+async function answerHere(want = '') {
   if (!SERVER) { sendPack(); return; }
-  const q = $('#askQ').value.trim(); if (!await planOk()) return;
-  $('#askQ').value = ''; Here.ask(q);
+  const q = $('#askQ').value.trim(); if (!S.model || !await planOk()) return; // the map is still being read
+  $('#askQ').value = ''; Here.ask(q, want === 'real' ? want : '');
 }
 let beside = ''; // where the map stood after it had made room for an answer
 const standsAt = () => { const t = Levels.on ? Levels.tf : S.tf; return Levels.on + '|' + [t.x, t.y, t.k].map(n => Math.round(n * 100)).join('|'); };
@@ -2411,6 +2412,7 @@ function wireAsk() {
   $('#askLector').addEventListener('click', () => { Scenes.shut(); sendPack(); });
   $('#askDraw').addEventListener('click', () => { Scenes.shut(); drawAnswer(); });
   $('#askMic').hidden = !SpeechRec();
+  $('#askReal').addEventListener('click', () => answerHere('real'));
   $('#askMic').addEventListener('click', () => listen($('#askQ'), $('#askMic'), { onFinal: () => $('#askQ').focus() }));
   $('#askQ').addEventListener('keydown', ev => { ev.stopPropagation(); if (Scenes.askKey(ev)) return; if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); if (SERVER) { Scenes.shut(); drawAnswer(); } } if (ev.key === 'Escape') Scenes.shut(); });
   Shot.grows($('#askQ')); // after the line above: a key that belongs to a scene is taken before the form is sent
@@ -2688,7 +2690,7 @@ async function relang() {
 
 // ---------------------------------------------------------------------------------------------------------
 // settings: the ones both apps share lie in one file on this computer, so what is chosen here holds in Lector too
-const Sets = { plan: 'talk', quality: 'auto', memo: 'auto', wish: '', toolsOff: [], answer: 'auto', draw: true, cfg: null };
+const Sets = { plan: 'talk', quality: 'auto', memo: 'auto', wish: '', toolsOff: [], answer: 'auto', draw: true, web: true, cfg: null };
 const LOOKS = [['kolaz', 'Collage'], ['grafit', 'Night'], ['current', 'AR glasses']];
 const PLANS = { talk: 'Claude explains the map. If only Cursor is connected, Cursor does.', claude: 'Claude explains everything.', cursor: 'Cursor explains everything.' };
 const QUALITY = { fast: 'Drawings come sooner and are simpler.', auto: 'The model fits the question: a stronger one draws the map, a quick one answers short questions in Lector.', best: 'The strongest model every time. It takes longer.' };
@@ -2697,7 +2699,7 @@ const provider = () => (Sets.plan !== 'talk' ? Sets.plan : !planReady('claude') 
 async function useSets(got) {
   if (['talk', 'claude', 'cursor'].includes(got.plan)) Sets.plan = got.plan;
   if (['fast', 'auto', 'best'].includes(got.quality)) Sets.quality = got.quality;
-  for (const k of ['memo', 'wish', 'toolsOff', 'answer', 'draw']) if (k in got) Sets[k] = got[k];
+  for (const k of ['memo', 'wish', 'toolsOff', 'answer', 'draw', 'web']) if (k in got) Sets[k] = got[k];
   if (got.look && got.look !== lookNow()) await chooseLook(got.look);
   if (got.lang && got.lang !== Words.lang) await Board.setLang(got.lang);
   if ($('#sets').open) renderSets();

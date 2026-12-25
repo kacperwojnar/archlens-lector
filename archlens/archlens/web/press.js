@@ -428,7 +428,7 @@ const Press = (() => {
       erase(k, q => { circle(q, bx, by, 19); q.fill(); }); burin(P, bx - 16, by - 16, 32, 32, ball(bx, by, 16), { step: 4.4, ang: .5 }); pen(k, 2.4); circle(k, bx, by, 16); k.stroke(); pen(k, 1.5, [.1, 6.5]); k.beginPath(); for (let i = 0; i < n - 1; i++) { for (let j = 0; j <= 8; j++) { const f = j / 8; k.lineTo(x0 + (i + f) * w + w * .5, y0 - (i + 1) * h - Math.sin(f * Math.PI) * 58 - f * h - 17); } } k.stroke();
     }
   });
-  const ICON = { db: 'drum', server: 'cabinet', doc: 'page', user: 'person', browser: 'window', api: 'gateway', queue: 'shoal', model: 'eye', vector: 'contour', cache: 'jar', lock: 'padlock', key: 'key', clock: 'dial', cloud: 'cloud', search: 'loupe', gear: 'cog', code: 'card', chat: 'talk', msg: 'envelope', check: 'tick', cross: 'cross', warn: 'bell', folder: 'folder', chart: 'bars', table: 'ledger', endpoint: 'target', consumer: 'sieve', migration: 'geese', test: 'flask' };
+  const ICON = { db: 'drum', server: 'cabinet', doc: 'page', user: 'person', browser: 'window', api: 'gateway', queue: 'line', model: 'eye', vector: 'contour', cache: 'jar', lock: 'padlock', key: 'key', clock: 'dial', cloud: 'cloud', search: 'loupe', gear: 'cog', code: 'card', chat: 'talk', msg: 'envelope', check: 'tick', cross: 'cross', warn: 'bell', folder: 'folder', chart: 'bars', table: 'ledger', endpoint: 'target', consumer: 'sieve', migration: 'geese', test: 'flask' };
 
   /* what each figure is for: the lesson model picks by these words, and so does the page when the model did not */
   const ART = {
@@ -726,7 +726,7 @@ const Press = (() => {
   for (const [n, [is, , idea, words]] of Object.entries(THING)) { PLACE[n] = is; ART[n] = [idea, new RegExp('\\b(' + words + ')', 'i')]; }
   const NAMES = Object.keys(ART);
   /* which figure tells this slide when prints.js is not here: the model's own pick, then the kind of live pictures it uses, then its words */
-  const BYKIND = { loop: 'orrery', fan: 'clock', queue: 'shoal', layers: 'strata', split: 'comb', race: 'comet', time: 'phases', gate: 'key', graph: 'arcade', morph: 'moth', map: 'contour', seq: 'pod', funnel: 'contour', pipe: 'arcade' };
+  const BYKIND = { loop: 'orrery', fan: 'clock', queue: 'line', layers: 'strata', split: 'comb', race: 'comet', time: 'phases', gate: 'key', graph: 'arcade', morph: 'moth', map: 'contour', seq: 'pod', funnel: 'contour', pipe: 'arcade' };
   function pick(text, kinds, seed, not) {
     const t = String(text || ''), sc = {}; for (const n of NAMES) { const m = t.match(new RegExp(ART[n][1].source.replace(/^\\b/, B0), 'giu')); if (m) sc[n] = m.length * (THING[n] ? 1.4 : 1); } // a dam says more than a lens, whose words are everywhere
     (kinds || []).forEach(x => { const n = BYKIND[x]; if (n) sc[n] = (sc[n] || 0) + 1.6; });

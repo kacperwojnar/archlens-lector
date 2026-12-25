@@ -18,7 +18,7 @@ import urllib.request
 from datetime import date
 from pathlib import Path
 
-from .signin import agent_argv, cause, claude_status, cursor_label, cursor_model, cursor_status, find_agent, find_claude, lean, login_view, other_model, providers, refused
+from .signin import agent_argv, cause, claude_status, cursor_label, cursor_model, cursor_status, find_agent, find_claude, lean, login_view, other_model, providers, refused, searches, web_tools
 
 CLAUDE_MODEL = os.environ.get("ARCHLENS_CLAUDE_MODEL") or "claude-sonnet-5-6"
 USAGE_PATH = Path(os.environ.get("ARCHLENS_USAGE") or (Path.home() / ".archlens" / "usage.json"))

@@ -237,6 +237,21 @@ READY = lines(HEAD, {"tool": "path", "stops": [{"n": "sklep", "t": "prosi o zwro
 AGAIN = lines({"tool": "path", "stops": [{"n": "sklep", "t": "prosi"}, {"n": "bramka", "t": "zna numer"}, {"n": "bank", "t": "cisza"}], "at": 1, "k": "good", "t": "Dalej nic nie idzie."})
 
 
+PLATE = {"kind": "time", "cap": "Kod powstaje w nocy, ale do rana nic nie trafia do main.", "items": [{"f": "pencil", "n": "Zadanie", "at": "22:00", "v": "1 plik", "t": "wpisane w Nocnik", "x": ""}, {"f": "moon", "n": "Agent", "at": "02:00", "v": "214 testów", "t": "pisze kod", "x": "main"}, {"f": "sun", "n": "Przegląd", "at": "08:00", "v": "czeka", "t": "czyta człowiek", "x": "wait"}]}
+
+
+def concretes(asked: str) -> str:
+    """Invented tools: what there really is changes every month, and a test must not."""
+    night, one = "pracują w nocy" in asked, "co to jest Nocnik" in asked
+    things = [("Nocnik", "20 USD/mies.", "tak"), ("Sowa Runner", "0 USD, klucz osobno", "nie"), ("Świt CI", "45 USD/mies.", "tak")][: 2 if night else 3]
+    if one:
+        things = [("Planista", "ticket", "plan"), ("Budowniczy", "plan", "kod"), ("Recenzent", "kod", "uwagi"), ("Scalacz", "zgoda człowieka", "merge")]
+    head = "Nocnik to czterech agentów: podajesz ticket, dostajesz sprawdzony pull request." if one else "Na noc weź Nocnik: o 02:00 pisze kod w chmurze, a rano czeka pull request." if night else "Weź Nocnik: z ticketu robi pull request za 20 USD miesięcznie."
+    return lines({"h": head}, {"how": PLATE}, {"ask": [{"l": "Co dostaje", "n": False}, {"l": "Co oddaje", "n": False}] if one else [{"l": "Cena od", "n": True}, {"l": "Działa bez laptopa", "n": False}], "one": one},
+                 *({"x": {"n": n, "by": "Nocnik" if one else "Firma Testowa", "f": f, "is": f"{n} bierze zadanie i oddaje wynik.", "v": [a, b], "when": "Gdy zadanie ma dobre testy.", "not": "Gdy testów nie ma.", "start": "" if one else "nocnik run zadanie.md", "src": "https://example.com/nocnik" if i < 2 else "javascript:alert(1)"}} for i, ((n, a, b), f) in enumerate(zip(things, ("moon", "owl", "sun", "stamp")))),
+                 {"pick": {"n": "Nocnik", "why": "Pracuje z wyłączonym laptopem."}, "gap": "Limit sesji nie jest podany.", "next": ["tylko darmowe", "bez chmury"]})
+
+
 def main() -> None:
     args = sys.argv[1:]
     if args[:2] == ["auth", "status"]:
@@ -272,6 +287,16 @@ def main() -> None:
         text = next((t for sign, t in (("ASKS: Gdzie trzymać", CHOICE), ("ASKS: Z czego", PARTS), ("has chosen REMIND ME", RECALL), ("has chosen HARD DATA", HARD), ("has chosen SIMPLE", GAIN), ("There is no reply", GAIN)) if sign in asked), MODEL)
     else:
         text = WORLD if "taken to an imagined place" in asked else "Invented answer."
+    if asked.startswith("CONCRETES\n") or "\nCONCRETES\n" in asked:
+        text = concretes(asked)
+    if "Nieznajka" in asked and "LOOKING THINGS UP" in asked:
+        text = "Nieznajka to dodatek do Jiry." if "WebSearch" in args else "Nie wiem, co to jest Nieznajka."
+    if "WebSearch" in args and ("CONCRETES\n" in asked or "Nieznajka" in asked):  # it says a word, searches, and only then answers
+        print(json.dumps({"type": "stream_event", "event": {"type": "content_block_delta", "delta": {"type": "text_delta", "text": "Zaraz sprawdzę."}}}))
+        print(json.dumps({"type": "assistant", "message": {"content": [{"type": "text", "text": "Zaraz sprawdzę."}]}}))
+        print(json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "WebSearch", "input": {"query": "nocne agenty cennik"}}]}}))
+        sys.stdout.flush()
+        time.sleep(1.5)
     slow = "powoli" in asked and "<already_shown>\n" not in asked or "pomału" in asked.partition("\nTHE QUESTION\n")[2]  # an answer that takes its time, for whoever asks on before it is done
     step = 60 if slow else 300
     for i in range(0, len(text), step):

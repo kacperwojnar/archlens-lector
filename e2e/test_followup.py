@@ -195,6 +195,6 @@ def test_a_long_exchange_keeps_its_first_answer(apps, visit):
     few = page.evaluate("""() => { const c = [{key: 'point'}, {key: 'simple'}]; for (let i = 0; i < 12; i++) c.push({key: 'q:' + i}, {key: 'simple@q:' + i});
         const S = window.Shot || null; return S && S.few(c, 'simple@q:3', S.MOST).map(x => x.key); }""")
     if few is None:  # the page keeps its parts to itself: then as a person would, through the question field
-        few = page.evaluate("async () => { const t = await (await fetch('/')).text(), a = t.indexOf('  function few('), b = t.indexOf('\\n  }', a) + 4, h = t.slice(t.indexOf('  const tabOf = '), a), k = t.slice(t.indexOf('  const TABS = ['), t.indexOf(\"'keep']\", t.indexOf('  const TABS = [')) + 7) + ', MOST = 18;';"
+        few = page.evaluate("async () => { const t = await (await fetch('/')).text(), a = t.indexOf('  function few('), b = t.indexOf('\\n  }', a) + 4, h = t.slice(t.indexOf('  const tabOf = '), a), k = t.slice(t.indexOf('  const TABS = ['), t.indexOf(\"'real']\", t.indexOf('  const TABS = [')) + 7) + ', MOST = 18;';"
                             "const S = new Function(k + h + t.slice(a, b) + ';return {few, MOST}')(); const c = [{key: 'point'}, {key: 'simple'}]; for (let i = 0; i < 12; i++) c.push({key: 'q:' + i}, {key: 'simple@q:' + i}); return S.few(c, 'simple@q:3', S.MOST).map(x => x.key); }")
     assert len(few) == 18 and few[0] == "point" and "simple@q:3" in few and "q:3" in few and all(f"q:{i}" in few for i in range(12))

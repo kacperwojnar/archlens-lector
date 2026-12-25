@@ -38,6 +38,7 @@ kbd { font: 11px var(--mono); border: 1px solid var(--border2); border-bottom-wi
 .pill { padding: 0 18px; } .pill.sm { height: 36px; padding: 0 14px; font-size: 14px; }
 .ib { width: 42px; padding: 0; } .ib.small { width: 32px; height: 32px; } .ib.small .i { width: 17px; height: 17px; }
 .pill:hover, .ib:hover, .pill[aria-expanded=true], .ib[aria-expanded=true] { background: var(--tint); }
+#askReal { border-color: var(--text); font-weight: 650; }
 .pill.k { background: var(--key); border-color: var(--key); color: var(--key-ink); font-weight: 700; } .pill.k:hover { opacity: .88; }
 .pill:disabled { opacity: .5; cursor: default; }
 .seg { display: inline-flex; padding: 3px; border: 1.5px solid var(--edge); border-radius: 99px; flex: none; }

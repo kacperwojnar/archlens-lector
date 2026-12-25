@@ -13,6 +13,11 @@ const WAY_RULES = {
 - One example carries the whole deck, and it is an ordinary small piece of the very thing they ask about: a few lines of real code for programming, real amounts for money, a real sentence for a language. No comparison with something else, no scene, nobody's adventure.
 - "pair" is usually the heart of the deck. In "say" one new thing in a sentence, and no sentence that has to be read twice.
 - One card says when it is worth having and when they can do without it.`,
+  real: `This person has chosen CONCRETES. They work in the field and want to know what there really is for their need. This goes before every rule below:
+- Every card is about real things by their names: tools, commands, settings, laws, places, amounts. A kind of thing ("an orchestrator") is not a name.
+- No card that says what the field is, why it matters or how it has developed. No comparison with everyday life, no scene, no person made up.
+- First which one to take and for what; then the things side by side, by the questions that decide between them (price, limit, where it runs, what comes out); then one real run with hours, files and results; last how to begin, with the exact command or click.
+- A value that is not in the material and not surely known is written as "?", and a price or a limit that may have changed is marked as such.`,
   facts: `This person has chosen HARD DATA. They want what can be checked, and they want to see it. This goes before every rule below:
 - No story, no example made up to persuade, no word like "faster", "better" or "a lot" without an amount beside it.
 - Nearly every card shows the matter: "bars", "line", "table", "scale", "dots", "time", "formula", "sim" or "source". "say" has at most 3 sentences: what the figure means for them, and not what can be read from it. Where something can be worked out from a rule, one card is a "sim", so that they can put in their own numbers.

@@ -62,12 +62,13 @@ function material(x, req) {
 /* the words of the browser for a server that is gone say nothing to a person */
 const run = (prompt, o) => answer(prompt, o).catch(e => { throw e && e.name === 'AbortError' ? e : new Error(H.said(String(e && e.message || ''))); });
 async function answer(prompt, o) {
-  const r = await fetch('api/shot', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt, provider: H.provider(), tier: o.kind === 'draw' ? 'standard' : H.tier(o.long) }), signal: o.signal });
+  if (o.asked && !o.web) { prompt += Real.lookup({ asked: o.asked, lang: H.lang() }); o = { ...o, web: true }; }
+  const r = await fetch('api/shot', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt, provider: H.provider(), tier: o.kind === 'draw' ? 'standard' : H.tier(o.long), ...(o.web ? { web: true } : {}) }), signal: o.signal });
   if (!r.ok || !r.body) { let why = r.statusText; try { why = (await r.json()).error || why; } catch (_) { /* the status says it */ } throw new Error(why); }
   const reader = r.body.getReader(), dec = new TextDecoder(); let rest = '', text = '';
   for (;;) {
     const { value, done } = await reader.read(); rest += done ? dec.decode() : dec.decode(value, { stream: true }); const lines = rest.split('\n'); rest = lines.pop();
-    for (const l of done && rest ? [...lines, rest] : lines) { if (!l.trim()) continue; const e = JSON.parse(l); if (e.error) throw new Error(e.error); if (e.text) text += e.text; }
+    for (const l of done && rest ? [...lines, rest] : lines) { if (!l.trim()) continue; const e = JSON.parse(l); if (e.error) throw new Error(e.error); if (e.look != null) { text = ''; if (o.onLook) o.onLook(e.look); } if (e.text) text += e.text; }
     if (o.onText && text) o.onText(text); if (done) return text;
   }
 }
@@ -77,7 +78,7 @@ const keyOf = s => s.kind + ':' + (s.kind === 'change' || s.kind === 'none' ? ''
 const print = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return s.length + '.' + h; };
 function make(s, key, sum) {
   const d = { id: 'h' + Date.now().toString(36), q: '', cards: [], now: '', shut: false }, x = { d, key, sum, kind: s.kind, items: new Map(s.items), name: s.label };
-  x.api = Shot.mount(d, { lang: H.lang(), say: { wait: H.tr('Reading the code for the point…'), wide: H.tr('Draw on the map'), wide_t: H.tr('The whole matter, step by step, on the map') }, material: r => material(x, r), run, get wish() { return H.sets().wish; }, get memo() { return H.sets().memo; }, get off() { return H.sets().toolsOff; }, get how() { return H.sets().answer; }, get draws() { return H.sets().draw !== false; }, always: q => H.ever(q),
+  x.api = Shot.mount(d, { lang: H.lang(), say: { wait: H.tr('Reading the code for the point…'), wide: H.tr('Draw on the map'), wide_t: H.tr('The whole matter, step by step, on the map') }, material: r => material(x, r), run, get wish() { return H.sets().wish; }, get memo() { return H.sets().memo; }, get off() { return H.sets().toolsOff; }, get how() { return H.sets().answer; }, get draws() { return H.sets().draw !== false; }, get web() { return H.sets().web !== false && H.provider() === 'claude'; }, always: q => H.ever(q),
     art: (f, size, i) => { const e = document.createElement('span'); e.setAttribute('aria-hidden', 'true'); e.innerHTML = `<svg viewBox="0 0 ${size} ${size}" width="100%" height="100%" style="display:block;overflow:visible">${Press.figure(f, size / 2, size / 2, size * .94, { color: Object.values(Press.INK)[[1, 5, 2, 0][i % 4]], res: 1.6 })}</svg>`; return e; },
     copy: s2 => H.copy(s2), help: () => H.help(), wide: r => { const c = r.card; hide(); H.wide(Shot.subject(r.q, c && c.q, d.q) || c && c.key !== 'point' && c.got || '', r.as || '', [...x.items.values()]); }, close: () => { if (!d.cards.length) made.delete(key); hide(); } });
   made.set(key, x); while (made.size > MOST) { const [k, old] = made.entries().next().value; if (old === on) break; old.api.drop(); made.delete(k); } return x;
@@ -89,11 +90,11 @@ function show(x) {
 }
 function hide() { if (!on) return; on = null; box.hidden = true; box.replaceChildren(); H.shown(false); }
 /* asked: with words, or only for the place that is picked */
-function ask(q = '') {
-  const s = H.subject(), a = q ? Aim.read(q) : null; if (a && a.always) H.ever(q); if (a && (a.as || a.size === 'wide' && !Aim.bare(q))) { H.wide(q, a.as, [...s.items.values()]); return; }
+function ask(q = '', want = '') {
+  const s = H.subject(), a = q ? Aim.read(q) : null; if (a && a.always) H.ever(q); if (!want && a && (a.as || a.size === 'wide' && !Aim.bare(q))) { H.wide(q, a.as, [...s.items.values()]); return; }
   const key = keyOf(s), sum = print(s.items.size ? H.pack(s.items, ROOM) : 'none'); let x = made.get(key);
   if (x && x.sum !== sum && (x !== on || !q)) { x.api.drop(); made.delete(key); x = null; } // the code there is not the same any more
-  if (!x) { x = make(s, key, sum); x.d.q = q; show(x); x.api.ask(Shot.start(q)); } else { if (x !== on) show(x); if (q) x.api.type(q); else x.api.open(); }
+  if (!x) { x = make(s, key, sum); x.d.q = q; show(x); x.api.ask(want ? { want, q, key: want, bare: !q } : Shot.start(q)); } else { if (x !== on) show(x); if (want && !q) x.api.pick(Shot.keyAt(want, Shot.subjectOf(x.d.now))); else if (want) { const c = x.api.card; if (c && c.want === want) x.api.fix(q); else x.api.ask({ want, q, key: Shot.keyOf(want, q) }); } else if (q) x.api.type(q); else x.api.open(); }
   x.api.root.focus({ preventScroll: true });
 }
 /* somebody picked another place by themselves: the answer steps aside. When they came there through the answer, it stays */

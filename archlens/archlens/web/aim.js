@@ -61,6 +61,8 @@ const Aim = (() => {
      The order is the order of strength: who asks "why does it fail, give me an example" wants the example. */
   const CUES = [
     ['check', ['sprawdz mnie', 'sprawdz czy rozumiem', 'przepytaj', 'zadaj ~ pytani', 'quiz', 'test me', 'check me', 'check ~ understand', 'ask me', 'cwiczeni', 'exercise']],
+    /* real things by name, and not what they are in general: "jakie są narzędzia do tego", "same konkrety", "bez przenośni" */
+    ['real', ['=konkrety', '=konkretow', '=konkretami', 'bardziej ~ =konkretnie', 'konkretniej', 'konkretne ~ narzedzi', 'konkretnych ~ narzedzi', 'prawdziwe ~ narzedzi', 'jakie ~ narzedzi', 'jakich ~ narzedzi', 'jakimi ~ narzedzi', 'jakie ~ =sa ~ narzedzi', 'lista ~ narzedzi', 'liste ~ narzedzi', 'przeglad ~ narzedzi', 'dostepne ~ narzedzi', 'narzedzia ~ do', 'narzedzi ~ do', 'jakie ~ aplikacj', 'jakie ~ =programy', 'jakie ~ =uslugi', 'jakie ~ bibliotek', 'jakie ~ =sa ~ dostepne', 'co ~ jest ~ dostepne', 'bez ~ przenosni', 'bez ~ metafor', 'bez ~ abstrakcj', 'bez ~ =podstaw', 'bez ~ bajdurz', '=concretes', '=specifics', 'be ~ specific', 'more ~ specific', 'which ~ tools', 'what ~ tools', 'tools ~ =for', 'tools ~ that', 'real ~ tools', 'list ~ =of ~ tools', 'no ~ metaphor', 'without ~ metaphor', 'no ~ basics', 'without ~ basics']],
     ['example', ['przyklad', 'na przykladzie', 'przyklad uzyci', 'example', '=samples', 'a sample', 'sample code', 'pokaz ~ uzyc', 'pokaz ~ kodzie', 'pokaz ~ kod', 'na kodzie', 'show ~ code', 'in code', 'jak ~ uzyc ~ kodzie', 'show ~ usage', 'usage example', 'konkretny przypad', 'konkretnym przypad', 'concrete case']],
     ['keep', ['zapamiet', 'utrwalic', 'utrwal ~ mi', 'mnemo', 'skojarzen', 'wbic ~ do ~ glowy', 'na pamiec', '=me ~ remember', '=i ~ remember', 'to remember', 'remember this', 'remember it', 'memoriz', 'memoris', 'mnemonic', 'stick ~ in ~ head']],
     ['diff', ['roznic', 'rozni', 'porown', 'versus', '=vs', 'czym ~ sie ~ od', 'co ~ zmienil', 'co ~ sie zmien', 'differen', 'compar', 'what ~ changed', 'przed i po', 'before and after']],
@@ -121,7 +123,7 @@ const Aim = (() => {
   /* said once, meant for always: an order about the way of telling, and not a question with "always" in it */
   const EVER = /(?:^| )(?:od teraz|zawsze|domyslnie|na przyszlosc|za kazdym razem|nigdy|from now on|always|by default|every time|never)(?: |$)/, ONWARD = /(?:^| )(?:od teraz|domyslnie|na przyszlosc|from now on|by default)(?: |$)/, ASKS = /^(?:a |no |i )?(?:czy|co|jak|czemu|dlaczego|kiedy|gdzie|kto|ile|skad|why|how|what|when|where|who|does|do|is|are|can|will)(?: |$)/, TELL = /(?:^| )(?:tlumacz|wytlumaczaj|wyjasniaj|mow|pisz|pokazuj|dawaj|podawaj|uzywaj|rysuj|odpowiadaj|zaczynaj|koncz|pomijaj|porownuj|zakladaj|traktuj|explain|say|speak|write|show|give|use|draw|answer|begin|start|end|skip|compare|assume|treat)(?: |$)/;
   const TONGUE = / (?:po polsku|po angielsku|in polish|in english|bez glosu|no voice) /;
-  const WANTS = ['example', 'keep', 'diff', 'choose', 'error', 'do', 'risk', 'why', 'where', 'numbers', 'rules', 'remind', 'show', 'how', 'what', 'sum', 'check'];
+  const WANTS = ['real', 'example', 'keep', 'diff', 'choose', 'error', 'do', 'risk', 'why', 'where', 'numbers', 'rules', 'remind', 'show', 'how', 'what', 'sum', 'check'];
   /* A longer text says itself what it wants, and it is read as it stands. "Sometimes it throws an error, I do not understand the
      example, so where do I keep the number, only in memory?" orders no repair, no example, no baby talk and no short answer. What
      counts there is an order in a sentence of its own ("Daj przykład.") and the few words that are never part of the matter */
@@ -161,5 +163,10 @@ const Aim = (() => {
     return words.every((w, i) => FILL.has(w) || i < words.length - 1 && /^(?:bez|zadnych|without|no)$/.test(w) || lost && w === 'nie' || loose.some(c => fits(w, c)));
   }
   const bare = text => !/«/.test(text) && only(norm(text).split(' ').filter(Boolean)); // something that was marked is what it is about
-  return { read, bare, norm, off, fits, WANTS };
+  /* a remark about the answer on the screen, and not a question that goes on from it: "nie o to mi chodzi", "popraw drugi krok", "za ogólne" */
+  const REMARK = /(?:^| )(?:chodzi(?:lo)? (?:mi|nam)|(?:mi|mnie) chodzi(?:lo)?|nie o (?:to|tym|tego)|to nie (?:to|tak|o to)|nie to (?:mialem|mialam|chcialem|chcialam)|mial(?:em|am) na mysli|popraw|poprawic|zmien|zamien|dodaj|dopisz|uzupelnij|wywal|wyrzuc|usun|(?:za|zbyt|zbyt malo|za malo) (?:ogoln\S*|abstrakcyjn\S*|konkret\S*|dlug\S*|krotk\S*)|konkretniej|doprecyzuj\S*|(?:to|jest|sa|byl[aoy]?) (?:\S+ )?(?:niejasn\S*|nieczyteln\S*|niezrozumial\S*|bledn\S*|zl[aey]|zly|kiepsk\S*|slab[aey]|slaby|bez sensu|nieprawda)|(?:nic|niewiele) (?:mi )?(?:nie |z tego nie )?(?:mowi|wynika|daje)|nic z tego nie wynika|i mean|i meant|not what i|that s not|not that|too (?:general|vague|abstract|long|short)|more (?:specific|precise)|be specific|correct (?:this|that|the)|fix (?:this|that|the)|change (?:this|that|the)|remove the|add (?:the|a|an|more|prices|names)|(?:is|are) (?:\S+ )?(?:unclear|wrong|unreadable|confusing)|leave out|narrow (?:it|this))(?= |$)/;
+  const fixes = q => REMARK.test(norm(q) + ' ') && !/^(?:a |no |i )?(?:czy|jak|co|kto|dlaczego|czemu|kiedy|gdzie|how|why|when|where|what|who|does|is|are) /.test(norm(q));
+  /* under an answer that is made of facts nearly every line narrows it; only a question about how or why goes on from it */
+  const asksOn = q => { const s = norm(q); return !!s && !fixes(q) && (/^(?:a |no |i )?(?:czemu|dlaczego|po co|kiedy|gdzie|skad|co to|co sie|co jesli|co jak|czym sie|jak (?!najtan|najlep|najszyb)|why|how|when|where|what is|what does|what happens|what if)(?: |$)/.test(s) || /\?\s*$/.test(String(q)) && ['why', 'how', 'error', 'risk', 'diff', 'where', 'do', 'what'].includes(read(q).want)); };
+  return { fixes, asksOn, read, bare, norm, off, fits, WANTS };
 })();
