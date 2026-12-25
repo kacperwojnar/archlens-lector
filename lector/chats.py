@@ -24,6 +24,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 from urllib.request import url2pathname
 
+import cursor_state
 import kept
 
 ID_RE = re.compile(r"^[A-Za-z0-9._~-]{1,160}$")
@@ -730,9 +731,8 @@ DB_AGE = 30.0
 
 def _sql(db: Path, table: str, query: str, args: tuple = ()) -> list[tuple]:
     """The rows of a query on one table; none when the database has no such table. Raises when it cannot be read now."""
-    con = sqlite3.connect(_db_uri(db), uri=True, timeout=3)
+    con = _reading(db)
     try:
-        con.execute("PRAGMA query_only=ON")
         if not con.execute("SELECT 1 FROM sqlite_master WHERE name = ?", (table,)).fetchone():
             return []
         return con.execute(query, args).fetchall()
@@ -868,12 +868,63 @@ def _db_uri(path: Path) -> str:
     return (uri if uri.startswith("file:///") else "file:////" + uri.removeprefix("file://")) + "?mode=ro"
 
 
+class _Copied(sqlite3.Connection):
+    """A database that is read from a copy; the copy goes with the connection."""
+    folder = ""
+
+    def close(self) -> None:
+        super().close()
+        if self.folder:
+            shutil.rmtree(self.folder, ignore_errors=True)
+
+
+COPY_MAX = 400 * 1024 * 1024
+
+
+def _reading(path: Path) -> sqlite3.Connection:
+    """The database, only to read it. One with a journal beside it (WAL) may be opened only where a file can be made next to it:
+    when that is refused, a finished one is read as it lies and one in use from a copy. Raises when nothing helps."""
+
+    def tried(where: str, **more) -> sqlite3.Connection:
+        con = sqlite3.connect(where, uri=True, timeout=3, **more)
+        try:
+            con.execute("PRAGMA query_only=ON")
+            con.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone()
+        except sqlite3.Error:
+            con.close()
+            raise
+        return con
+
+    try:
+        return tried(_db_uri(path))
+    except sqlite3.OperationalError as exc:
+        if "locked" in str(exc) or "busy" in str(exc) or not path.is_file():
+            raise
+        journal = path.with_name(path.name + "-wal")
+        try:
+            waiting = journal.stat().st_size
+        except OSError:
+            waiting = 0
+        if not waiting:
+            return tried(_db_uri(path).replace("mode=ro", "immutable=1"))
+        if path.stat().st_size + waiting > COPY_MAX:
+            raise
+        folder = tempfile.mkdtemp(prefix="lector-db-")
+        try:
+            for one in (path, journal):
+                shutil.copyfile(one, Path(folder) / one.name)
+            con = tried((Path(folder) / path.name).as_uri(), factory=_Copied)
+        except (OSError, sqlite3.Error):
+            shutil.rmtree(folder, ignore_errors=True)
+            raise
+        con.folder = folder
+        return con
+
+
 def _open_db(path: Path) -> sqlite3.Connection | None:
     try:
-        con = sqlite3.connect(_db_uri(path), uri=True, timeout=2)
-        con.execute("PRAGMA query_only=ON")
-        return con
-    except sqlite3.Error:
+        return _reading(path)
+    except (OSError, sqlite3.Error):
         return None
 
 
@@ -944,6 +995,7 @@ def _turns_from_composer(con: sqlite3.Connection, chat_id: str, data: dict) -> l
     headers = data.get("fullConversationHeadersOnly")
     legacy = data.get("conversationMap") if isinstance(data.get("conversationMap"), dict) else {}
     bubbles: list[dict] = []
+    found: list[bool] = []
     if isinstance(headers, list) and headers:
         for header in headers:
             if not isinstance(header, dict):
@@ -962,6 +1014,7 @@ def _turns_from_composer(con: sqlite3.Connection, chat_id: str, data: dict) -> l
                     bubble = _json_value(row[0])
             if bubble is None and bubble_id and isinstance(legacy.get(bubble_id), dict):
                 bubble = legacy[bubble_id]
+            found.append(bubble is not None)
             if bubble is None:
                 bubble = {"type": header.get("type"), "text": ""}
             else:
@@ -987,7 +1040,79 @@ def _turns_from_composer(con: sqlite3.Connection, chat_id: str, data: dict) -> l
         _push_reply(turns, _bubble_text(bubble), _bubble_steps(bubble), id=bubble_id)
         if at:
             turns[-1]["at"] = at
+    turns = _filled(turns)
+    root = cursor_state.packed(data.get("conversationState"))
+    if root and (not any(turn["role"] == "assistant" and turn["text"] for turn in turns) or not all(found)):
+        try:  # the messages are not where they used to be, but the pieces are
+            return _fuller(turns, _state_turns(root, _kv_piece(con), lambda: []))
+        except sqlite3.Error:
+            pass
+    return turns
+
+
+def _entries_turns(entries: list[dict]) -> list[dict]:
+    """Turns from the pieces in which the newer versions of Cursor keep a conversation."""
+    turns: list[dict] = []
+    for entry in entries:
+        at = datetime.fromtimestamp(entry["at"] / 1000, timezone.utc).isoformat() if entry.get("at") else ""
+        if entry["role"] == "user":
+            text = _clean_user(entry["text"])
+            if text:
+                _push_user(turns, text, id=entry.get("id") or "", at=at)
+            continue
+        tool = entry.get("tool")
+        _push_reply(turns, entry["text"], [_step(tool["name"], tool["args"])] if tool else [])
+        if at:
+            turns[-1]["at"] = at
     return _filled(turns)
+
+
+def _message_turns(messages) -> list[dict]:
+    """Turns from messages as they went to the model."""
+    turns: list[dict] = []
+    for message in messages:
+        if message.get("role") not in ("user", "assistant"):
+            continue
+        text, steps = _host_message_text(message.get("content"))
+        steps += _tool_steps(message.get("content"))
+        if message["role"] == "user":
+            at, text = _said_at(text), _clean_user(text)
+            if text:
+                _push_user(turns, text, at=at)
+        elif text.strip() or steps:
+            _push_reply(turns, text, steps)
+    return _filled(turns)
+
+
+def _fuller(*tries: list[dict]) -> list[dict]:
+    """Of several readings of one conversation the one that holds the most of it; of two that hold as much, the earlier."""
+    return max(tries, key=lambda turns: (sum(turn["role"] == "user" for turn in turns), sum(len(turn["text"]) for turn in turns)), default=[])
+
+
+def _state_turns(root: bytes, piece, everything) -> list[dict]:
+    """A conversation that is kept in pieces. everything(): all the pieces there are, asked for only when the root does not lead to them."""
+    told = _entries_turns(cursor_state.conversation(root, piece)) if root else []
+    if told and cursor_state.whole(root, piece):
+        return told
+    sent = _message_turns(cursor_state.messages(root, piece)) if root else []
+    if sent and not told and any(turn["role"] == "assistant" for turn in sent):
+        return sent
+    pieces = everything()
+    known = dict(pieces)
+    root = cursor_state.root_among(pieces)
+    again = _entries_turns(cursor_state.conversation(root, known.get)) if root else []
+    plain = _message_turns(filter(None, (_json_value(data) for _, data in pieces if data[:1] == b"{")))
+    return _fuller(told, again, sent, _entries_turns(cursor_state.loose(data for _, data in pieces)), plain)
+
+
+def _kv_piece(con: sqlite3.Connection):
+    """Gets a piece out of a database of the editor or of the agent host."""
+
+    def piece(ref: bytes) -> bytes | None:
+        row = con.execute("SELECT value FROM cursorDiskKV WHERE key = ?", ("agentKv:blob:" + ref.hex(),)).fetchone()
+        return _bytes(row[0]) if row and row[0] is not None else None
+
+    return piece
 
 
 _composer_memo: dict[tuple[str, str], tuple[int, dict | None]] = {}  # a conversation that did not change is not parsed again
@@ -1009,14 +1134,14 @@ def _ide_item(db: Path, chat_id: str, data: dict) -> dict | None:
     count = len(headers) if isinstance(headers, list) else 0
     count = count or (len(legacy) if isinstance(legacy, dict) else 0)
     title = _display_title(data.get("name") if isinstance(data.get("name"), str) else "")
-    if not title and count:
+    if not count and len(str(data.get("conversationState") or "")) > 40 or not title and count:
         con = _open_db(db)
         if con is not None:
             try:
                 turns = _turns_from_composer(con, chat_id, data)
             finally:
                 con.close()
-            title, count = _title(turns, ""), len(turns)
+            title, count = title or _title(turns, ""), len(turns)
     if not title and not count:
         return None  # a "new chat" nobody wrote in
     item = {
@@ -1124,6 +1249,7 @@ def _wal(db: Path) -> list[Path]:
 
 
 def _read_ide(chat_id: str) -> dict | None:
+    best = None
     for db in cursor_dbs():
         con = _open_db(db)
         if con is None:
@@ -1137,16 +1263,20 @@ def _read_ide(chat_id: str) -> dict | None:
             con.close()
         name = data.get("name") if isinstance(data.get("name"), str) else ""
         updated = _ms_iso(data.get("lastUpdatedAt") or data.get("createdAt"))
-        return {
+        if best and not turns:
+            continue
+        best = {
             "id": chat_id,
             "source": "cursor",
-            "project": "Cursor",
+            "project": _workspace_name(db) or "Cursor",
             "title": _display_title(name) or _title(turns, ""),
             "updated": updated,
             "turns": turns,
             "state": "working" if data.get("status") == "generating" and _age(updated) < 900 else "done",
         }
-    return None
+        if turns:
+            break
+    return best
 
 
 def cursor_cli_root() -> Path:
@@ -1188,29 +1318,65 @@ def _cli_meta(session: Path) -> dict:
 
 
 def _cli_turns(session: Path) -> list[dict]:
+    """A session of the agent. Its root is named in the table meta, as JSON that is written in hex."""
+    con = _reading(session / "store.db")
+    try:
+        if "blobs" not in _tables(con):
+            return []
+        root_id = ""
+        if "meta" in _tables(con):
+            for (value,) in con.execute("SELECT value FROM meta ORDER BY key = '0' DESC"):
+                raw = _bytes(value)
+                try:
+                    meta = _json_value(bytes.fromhex(raw.decode("ascii"))) if raw[:1] != b"{" else _json_value(raw)
+                except ValueError:
+                    continue
+                root_id = root_id or str((meta or {}).get("latestRootBlobId") or "")
+
+        def piece(ref: bytes) -> bytes | None:
+            row = con.execute("SELECT data FROM blobs WHERE id = ?", (ref.hex(),)).fetchone()
+            return _bytes(row[0]) if row and row[0] is not None else None
+
+        def everything() -> list[tuple[bytes, bytes]]:
+            return [(hashlib.sha256(data).digest(), data) for (raw,) in con.execute("SELECT data FROM blobs ORDER BY rowid") if (data := _bytes(raw))]
+
+        root = piece(bytes.fromhex(root_id)) if re.fullmatch(r"(?:[0-9a-fA-F]{2})+", root_id) else b""
+        return _state_turns(root or b"", piece, everything)
+    finally:
+        con.close()
+
+
+TRANSCRIPTS = (".jsonl", ".txt")
+SPEAKER = re.compile(r"^(user|assistant|tool):[ \t]*$", re.M)
+ASIDE = re.compile(r"^\[(Thinking|Tool call|Tool result)\][ \t]*(.*)$")
+
+
+def _transcript_turns(path: Path) -> list[dict]:
+    """A transcript that Cursor wrote for its agent: a JSON on every line or, in some versions, plain text."""
+    if path.suffix != ".txt":
+        return parse_cursor(_read_lines(path))
+    parts = SPEAKER.split(path.read_text(encoding="utf-8", errors="replace"))
     turns: list[dict] = []
-    for (raw,) in _sql(session / "store.db", "blobs", "SELECT data FROM blobs"):
-        data = _json_value(raw)
-        if not data:
-            continue
-        role = data.get("role")
-        if role not in ("user", "assistant"):
-            continue
-        content = data.get("content")
-        text = _blocks_text(content) if not isinstance(content, str) else content
-        steps = _tool_steps(content)
-        if isinstance(content, list):
-            for block in content:
-                if isinstance(block, dict) and block.get("type") == "tool-call":
-                    name = block.get("toolName") or block.get("name")
-                    if isinstance(name, str):
-                        steps.append(_step(name, block.get("args") or block.get("input")))
+    for role, text in zip(parts[1::2], parts[2::2]):
+        words, steps, aside = [], [], ""
+        for line in text.split("\n"):
+            mark = ASIDE.match(line)
+            if mark:  # what it thought and what a tool gave back goes on to the next mark or to an empty line
+                aside = mark[1]
+                if aside == "Tool call" and mark[2]:
+                    steps.append(_step(mark[2].strip(), {}))
+            elif aside and line.strip():
+                continue
+            else:
+                aside = ""
+                words.append(line)
+        said = "\n".join(words).strip()
         if role == "user":
-            at, text = _said_at(text), _clean_user(text)
-            if text:
-                _push_user(turns, text, at=at)
-        elif text.strip() or steps:
-            _push_reply(turns, text, steps)
+            at, said = _said_at(said), _clean_user(said)
+            if said:
+                _push_user(turns, said, at=at)
+        elif role == "assistant" and (said or steps):
+            _push_reply(turns, said, steps)
     return _filled(turns)
 
 
@@ -1234,10 +1400,10 @@ def _cursor_files() -> list[tuple[str, str, Path]]:
             path = None
             chat_id = ""
             if entry.is_dir() and ID_RE.match(entry.name):
-                candidate = entry / (entry.name + ".jsonl")
-                if candidate.is_file():
+                candidate = next((file for file in (entry / (entry.name + end) for end in TRANSCRIPTS) if file.is_file()), None)
+                if candidate:
                     path, chat_id = candidate, entry.name
-            elif entry.is_file() and entry.suffix == ".jsonl" and ID_RE.match(entry.stem):
+            elif entry.is_file() and entry.suffix in TRANSCRIPTS and ID_RE.match(entry.stem):
                 path, chat_id = entry, entry.stem
             if path is None:
                 continue
@@ -1752,47 +1918,20 @@ def _host_turns(session: Path) -> list[dict]:
             meta = _host_meta(session)
             if isinstance(meta.get("latestRootBlobIdHex"), str):
                 root_id = meta["latestRootBlobIdHex"]
-        if not re.fullmatch(r"[0-9a-fA-F]{64}", root_id or ""):
-            return []
-        row = con.execute(
-            "SELECT value FROM cursorDiskKV WHERE key = ?",
-            ("agentKv:blob:" + root_id.lower(),),
-        ).fetchone()
-        if not row:
-            return []
-        root = _bytes(row[0])
-        if hashlib.sha256(root).hexdigest() != root_id.lower():
-            return []
-        for reference in _pb_chunks(root, 1):
-            raw = reference
-            if len(reference) == 32:
-                blob_id = reference.hex()
-                blob = con.execute(
-                    "SELECT value FROM cursorDiskKV WHERE key = ?",
-                    ("agentKv:blob:" + blob_id,),
-                ).fetchone()
-                if blob:
-                    raw = _bytes(blob[0])
-                    if hashlib.sha256(raw).hexdigest() != blob_id:
-                        continue
-            message = _json_value(raw)
-            if not message:
-                continue
-            role = message.get("role")
-            if role not in ("user", "assistant"):
-                continue
-            text, steps = _host_message_text(message.get("content"))
-            if role == "user":
-                text = _clean_user(text)
-                if text:
-                    _push_user(turns, text)
-            elif text.strip() or steps:
-                _push_reply(turns, text, steps)
+        piece = _kv_piece(con)
+        root = piece(bytes.fromhex(root_id)) if re.fullmatch(r"[0-9a-fA-F]{64}", root_id or "") else b""
+        if root and hashlib.sha256(root).hexdigest() != root_id.lower():
+            root = b""
+
+        def everything() -> list[tuple[bytes, bytes]]:
+            rows = con.execute("SELECT value FROM cursorDiskKV WHERE key >= 'agentKv:blob:' AND key < 'agentKv:blob;' ORDER BY rowid")
+            return [(hashlib.sha256(data).digest(), data) for (raw,) in rows if (data := _bytes(raw))]
+
+        return _state_turns(root or b"", piece, everything)
     except sqlite3.Error:
         return []
     finally:
         con.close()
-    return [turn for turn in turns if turn.get("text") or turn.get("tools")]
 
 
 def _host_sessions() -> list[tuple[Path, str, dict]]:
@@ -1834,7 +1973,7 @@ def _host_chats() -> list[dict]:
         items.append({
             "id": session_id,
             "source": "cursor",
-            "project": Path(cwd).name if cwd else "Cursor",
+            "project": _leaf(cwd) or "Cursor",
             "title": title,
             "updated": _ms_iso(meta.get("updatedAtMs") or meta.get("createdAtMs")) or _mtime(session),
             "turns": len(turns) if turns else 0,
@@ -1940,7 +2079,7 @@ def _grok_cli_chats() -> list[dict]:
         items.append({
             "id": session_id,
             "source": "cursor",
-            "project": Path(cwd).name if cwd else "Cursor",
+            "project": _leaf(cwd) or "Cursor",
             "title": title,
             "updated": _mtime(session),
             "turns": len(turns),
@@ -1958,7 +2097,7 @@ def _read_grok_cli(chat_id: str) -> dict | None:
         return {
             "id": chat_id,
             "source": "cursor",
-            "project": Path(cwd).name if cwd else "Cursor",
+            "project": _leaf(cwd) or "Cursor",
             "title": _grok_cli_title(meta, turns),
             "updated": _mtime(session),
             "turns": turns,
@@ -1977,7 +2116,7 @@ def _read_host(chat_id: str) -> dict | None:
         return {
             "id": chat_id,
             "source": "cursor",
-            "project": Path(cwd).name if cwd else "Cursor",
+            "project": _leaf(cwd) or "Cursor",
             "title": title,
             "updated": _ms_iso(meta.get("updatedAtMs") or meta.get("createdAtMs")) or _mtime(session),
             "turns": turns,
@@ -3037,7 +3176,7 @@ def _cursor_summary(path: Path) -> dict:
     def make() -> dict:
         with _files_lock:
             before = _memo.get(name)
-        turns = parse_cursor(_read_lines(path))
+        turns = _transcript_turns(path)
         count = turns[-1]["n"] + 1 if turns else 0
         users = sum(1 for turn in turns if turn["role"] == "user")
         old = before[1] if before else {}
@@ -3090,7 +3229,7 @@ def _cursor_cli_chats() -> list[dict]:
         items.append({
             "id": chat_id,
             "source": "cursor",
-            "project": Path(cwd).name if cwd else project,
+            "project": _leaf(cwd) or project,
             "title": title,
             "updated": _ms_iso(meta.get("updatedAtMs") or meta.get("createdAtMs")) or _mtime(session),
             "turns": len(turns),
@@ -3285,39 +3424,70 @@ def report() -> list[dict]:
     ]
 
 
-def _read_cursor(chat_id: str) -> dict | None:
-    ide = _read_ide(chat_id)
-    if ide and ide["turns"]:
-        return ide
+def _read_transcript(chat_id: str) -> dict | None:
     located = _safe_file("cursor", chat_id)
-    if located:
-        project, path = located
-        turns = parse_cursor(_read_lines(path))
-        if turns:
-            return {
-                "id": chat_id,
-                "source": "cursor",
-                "project": project,
-                "title": _title(turns, ""),
-                "updated": _mtime(path),
-                "state": _cursor_state(turns[-1]["role"] == "user", path),
-                "turns": turns,
-            }
+    if not located:
+        return None
+    project, path = located
+    turns = _transcript_turns(path)
+    return {
+        "id": chat_id,
+        "source": "cursor",
+        "project": project,
+        "title": _title(turns, ""),
+        "updated": _mtime(path),
+        "state": _cursor_state(turns[-1]["role"] == "user", path) if turns else "done",
+        "turns": turns,
+    }
+
+
+def _read_cli(chat_id: str) -> dict | None:
+    best = None
     for project, found_id, session in _cli_sessions():
         if found_id != chat_id:
             continue
         turns = _cli_turns(session)
         meta = _cli_meta(session)
-        title = meta.get("title") if isinstance(meta.get("title"), str) else ""
-        return {
+        cwd = meta.get("cwd") if isinstance(meta.get("cwd"), str) else ""
+        if best and not turns:
+            continue
+        best = {
             "id": chat_id,
             "source": "cursor",
-            "project": meta.get("cwd") if isinstance(meta.get("cwd"), str) else project,
-            "title": _display_title(title) or _title(turns, ""),
+            "project": _leaf(cwd) or project,
+            "title": _display_title(meta.get("title") if isinstance(meta.get("title"), str) else "") or _title(turns, ""),
             "updated": _ms_iso(meta.get("updatedAtMs") or meta.get("createdAtMs")) or _mtime(session),
             "turns": turns,
         }
-    return _read_host(chat_id) or _read_grok_cli(chat_id) or _read_molten(chat_id) or _read_panel(chat_id) or _read_search(chat_id) or ide
+        if turns:
+            break
+    return best
+
+
+CURSOR_READERS = ("_read_ide", "_read_transcript", "_read_cli", "_read_host", "_read_grok_cli", "_read_molten", "_read_panel", "_read_search")
+
+
+def _read_cursor(chat_id: str) -> dict | None:
+    """A conversation lies in one or more of several places. The first that has the replies too is taken; a place that has only
+    the questions, only a name or cannot be read just now does not stand in the way of the others."""
+    best = None
+    for name in CURSOR_READERS:
+        try:
+            chat = globals()[name](chat_id)
+        except Exception as exc:
+            _note(name + "|" + chat_id, exc)
+            continue
+        _note(name + "|" + chat_id, None)
+        if not chat:
+            continue
+        if any(turn["role"] == "assistant" and turn.get("text") for turn in chat["turns"]):
+            if best:
+                chat["title"] = best["title"] or chat["title"]
+            return chat
+        if best is None or len(chat["turns"]) > len(best["turns"]):
+            chat["title"] = (best or chat)["title"] or chat["title"]
+            best = chat
+    return best
 
 
 def _read_claude(chat_id: str) -> dict | None:
@@ -3508,28 +3678,30 @@ class Watch:
 
     @staticmethod
     def _cursor_paths(chat_id: str) -> list[Path]:
+        """Every place that holds something of it: one can have the name and another one the words."""
+        paths: list[Path] = []
         for db in cursor_dbs():
             con = _open_db(db)
             if con is None:
                 continue
             try:
                 if _composer(con, chat_id):
-                    return _wal(db)
+                    paths += _wal(db)
             finally:
                 con.close()
         located = _safe_file("cursor", chat_id)
         if located:
-            return [located[1]]
+            paths.append(located[1])
         for _, found_id, session in _cli_sessions():
             if found_id == chat_id:
-                return [*_wal(session / "store.db"), session / "meta.json"]
+                paths += [*_wal(session / "store.db"), session / "meta.json"]
         for session, found_id, _ in _host_sessions():
             if found_id == chat_id:
-                return [*_wal(session / "session.sqlite"), session / "meta.json"]
+                paths += [*_wal(session / "session.sqlite"), session / "meta.json"]
         for session, found_id, _ in _grok_cli_sessions():
             if found_id == chat_id:
-                return [session / "chat_history.jsonl"]
-        return []
+                paths.append(session / "chat_history.jsonl")
+        return paths
 
     def read(self) -> dict | None:
         key = (*map(_web_key, _web_stores()), kept.stamp(), *_stat_key(*self.paths)) if self.web else _stat_key(*self.paths)

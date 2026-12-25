@@ -136,6 +136,7 @@ def test_the_text_of_other_files_stays_in_memory(computer, monkeypatch):
 @pytest.mark.parametrize("asked, said", [
     ("zwroty", "Drugi zwrot"), ("zwrot", "Po zwrocie"), ("zwroty", "O zwrocie"), ("kolejka", "Pięć kolejek"), ("kolejki", "W kolejce"), ("błąd", "Dwa błędy"),
     ("błędy", "Ten błąd"), ("faktura", "Lista faktur"), ("płatności", "Każda płatność"), ("orders", "One order"), ("retries", "To retry"), ("testami", "Ten test"),
+    ("zwrocie", "Drugi zwrot"), ("fakturze", "Ta faktura"), ("kolejce", "Ta kolejka"), ("błędzie", "Ten błąd"), ("agenci", "Każdy agent"),
 ])
 def test_another_form_of_a_word_is_found_too(computer, asked, said):
     talk(computer, "one", "Co dalej?", said + " tutaj.")

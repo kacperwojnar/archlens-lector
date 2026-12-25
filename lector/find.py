@@ -63,6 +63,8 @@ def fold(text: str) -> str:
 # the endings that Polish and English words change; the page has the same rules (formOf in index.html)
 ENDS = ("owie", "iami", "ami", "ach", "iem", "ego", "emu", "ymi", "imi", "ych", "ich", "ies", "ing", "ow", "om", "em", "ie", "ej", "ym", "im", "ia", "iu", "io", "es", "ed", "y", "i", "a", "e", "u", "o", "s")
 
+SOFT = (("nci", "n(?:t|c)"), ("dzie", "d"), ("cie", "(?:t|c)"), ("rze", "r"), ("ce", "(?:k|c|ek)"))  # zwrocie is zwrot, fakturze is faktura, kolejce is kolejka
+
 
 @functools.lru_cache(512)
 def form(word: str) -> tuple[str, re.Pattern] | None:
@@ -71,7 +73,10 @@ def form(word: str) -> tuple[str, re.Pattern] | None:
     if not re.fullmatch("[a-z]{4,30}", word):
         return None
     stem = next((word[:-len(end)] for end in ENDS if word.endswith(end) and len(word) - len(end) >= 3), word)
-    if re.search("[^aeiouy]k$", stem) or (stem.endswith("ek") and len(stem) > 4):
+    soft = next(((end, last) for end, last in SOFT if len(word) > 5 and word.endswith(end)), None)
+    if soft:
+        stem = word[:-len(soft[0])] + soft[1]
+    elif re.search("[^aeiouy]k$", stem) or (stem.endswith("ek") and len(stem) > 4):
         stem = re.sub("e?k$", "(?:k|c|ek)", stem)
     elif stem.endswith("t") and len(stem) > 3:
         stem = stem[:-1] + "(?:t|ci)"
