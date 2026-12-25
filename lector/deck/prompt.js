@@ -176,7 +176,6 @@ const DK_CHAPTER_PIC = () => `${Plate.ask({ many: true, under: 'the headline of 
 Only when a chapter is about a shape that none of these kinds can show (a curve, the layout of a screen, a place in space), it goes without this line and ends with [[draw: what a hand would have to draw, one sentence with the real names and values]] instead.`;
 function dkLessonPrompt(t, node, o) {
   const { talk, ask, lang, msg } = woAsk(t, node, o), bare = tkTopic(), small = o.frag && o.frag.length < 60 ? '4 or 5' : bare || o.q || o.frag || msg.length > 700 ? '4 to 6' : '3 to 5';
-  const old = o.refine && o.old && o.old.world && o.old.world.stage ? o.old.world.stage.cards.map(x => { const y = Deck.at(x, x.base); return `## ${y.h}\n${y.say}`; }).join('\n\n').slice(0, 16000) : '';
   return `LESSON
 ${bare ? 'Somebody wants to learn something from the beginning and has typed what it is.' : 'Somebody works with an AI assistant, often one that writes code, and has come upon a thing that they do not really understand. They want to learn it from the beginning.'} You are the best teacher they could have. You write a lesson that they read in about five minutes. Afterwards they can explain the thing to a colleague in their own words, and they know what to do with it.
 
@@ -189,14 +188,6 @@ ${bare ? '- Exactly what they typed. A broad subject gets its heart, the few ide
 - What somebody has to know first is taught first, in a sentence or two, when it is not certain that they know it.
 
 ${DK_TEACH(lang, o.plain ? 'easy' : o.depth)}
-${old ? `\nTHEY HAVE READ THIS LESSON, AND WANT IT CHANGED
-<<<LESSON
-${tkSafe(old)}
-LESSON>>>
-What they want: <<<WISH
-${tkSafe(o.refine)}
-WISH>>>
-Write the whole lesson again as they want it. What they have not complained about stays as good as it was, the example too, unless the wish is about it.\n` : ''}
 ${DK_CHAPTER_PIC()}
 
 HOW THE PAGE LOOKS. Write exactly this and nothing before or after it:
@@ -215,7 +206,7 @@ ${DK_CHAPTER}
 /* one chapter more, for somebody who has stopped at one of them */
 function dkLessonMore(t, n, o, j) {
   const { talk, ask, lang } = woAsk(t, n, o), st = dkOf(n), c = j.re && st.cards.find(x => x.id === j.re), all = st.cards.map((x, i) => { const y = Deck.at(x, x.base); return `${i + 1}. ${y.h}\n${y.say}`; }).join('\n\n');
-  const wish = c ? `They have stopped at chapter ${st.cards.indexOf(c) + 1}, "${dkAt(c).h}", and ${{ simple: 'want exactly this chapter SIMPLER: the same matter on the same example, with the same names and values, and no new story. Find the step that was left out, the term that was not explained, the sentence that said two things at once, and put it right: smaller steps, at each one what happens and why', another: 'do not get it. Teach the same thing once more from another side: another concrete case, plainer words, smaller steps, beginning at the place where people usually stumble. Do not say that you are explaining it again', ex: 'want an example: one concrete case with real values, from its beginning to its end, that shows exactly this', draw: 'want to see it. Two or three sentences, and a picture that shows exactly this', whyQ: 'ask why: the real reason behind exactly this, one or two links deeper' }[j.how] || 'want to know more about it'}. Write ONE chapter${j.how === 'draw' ? ', with a picture' : ''}.` : `They wish: <<<WISH\n${tkSafe(j.wish || (DK_ANGLES[j.a] || '') + (j.t ? ' ' + j.t : ''))}\nWISH>>>\nFollow it in form and tone, but keep to the facts. Write 1 or 2 chapters.`;
+  const wish = c ? `They have stopped at chapter ${st.cards.indexOf(c) + 1}, "${dkAt(c).h}", and ${{ mend: j.how === 'mend' ? mdCard(j) : '', simple: 'want exactly this chapter SIMPLER: the same matter on the same example, with the same names and values, and no new story. Find the step that was left out, the term that was not explained, the sentence that said two things at once, and put it right: smaller steps, at each one what happens and why', another: 'do not get it. Teach the same thing once more from another side: another concrete case, plainer words, smaller steps, beginning at the place where people usually stumble. Do not say that you are explaining it again', ex: 'want an example: one concrete case with real values, from its beginning to its end, that shows exactly this', draw: 'want to see it. Two or three sentences, and a picture that shows exactly this', whyQ: 'ask why: the real reason behind exactly this, one or two links deeper' }[j.how] || 'want to know more about it'}. Write ONE chapter${j.how === 'draw' ? ', with a picture' : ''}.` : `They wish: <<<WISH\n${tkSafe(j.wish || (DK_ANGLES[j.a] || '') + (j.t ? ' ' + j.t : ''))}\nWISH>>>\nFollow it in form and tone, but keep to the facts. Write 1 or 2 chapters.`;
   return `LESSON
 You have written a lesson for somebody, and they ask you for a little more.
 
@@ -239,7 +230,7 @@ ${DK_CHAPTER}`;
 /* one more angle, one card said differently, or the depths that are missing, for a deck that is there */
 function dkMorePrompt(t, n, o, j) {
   const { talk, ask, lang } = woAsk(t, n, o), bare = tkTopic(), st = dkOf(n), c = j.re && st.cards.find(x => x.id === j.re), all = st.cards.map((x, i) => { const y = Deck.at(x, x.base); return `${i + 1}. [${x.a}${y.b ? ', ' + y.b.block : ''}] ${y.h}${y.say ? ': ' + y.say : ''}`; }).join('\n'), now = c && dkAt(c), rule = WAY_RULES[st.lean];
-  const wish = j.level ? '' : c ? `They stand on card ${st.cards.indexOf(c) + 1}, "${now.h}", and ${{ another: 'do not get it. Say the very same thing in another way: another form, another concrete case, plainer words, from the side on which people usually stumble here. Do not say that you are explaining it again', ex: 'want an example: one concrete case with real values that shows exactly this', draw: 'want to see it: the form that shows exactly this as a picture, with as few words as possible. No card without a form', whyQ: 'ask why: the real reason behind exactly this, one or two links deeper' }[j.how] || 'want to know more about it'}. Write ONE card.` : j.wish ? `They want to see the matter in their own way: <<<WISH\n${tkSafe(j.wish)}\nWISH>>>\nFollow this wish in form and tone, but keep to the facts. Write 1 to 4 cards.` : `They want one more angle: "${j.a}", ${DK_ANGLES[j.a]}.${j.t ? ` They were promised: "${tkSafe(j.t)}".` : ''} Write 1 to 3 cards with this angle.`;
+  const wish = j.level ? '' : c ? `They stand on card ${st.cards.indexOf(c) + 1}, "${now.h}", and ${{ mend: j.how === 'mend' ? mdCard(j) : '', another: 'do not get it. Say the very same thing in another way: another form, another concrete case, plainer words, from the side on which people usually stumble here. Do not say that you are explaining it again', ex: 'want an example: one concrete case with real values that shows exactly this', draw: 'want to see it: the form that shows exactly this as a picture, with as few words as possible. No card without a form', whyQ: 'ask why: the real reason behind exactly this, one or two links deeper' }[j.how] || 'want to know more about it'}. Write ONE card.` : j.wish ? `They want to see the matter in their own way: <<<WISH\n${tkSafe(j.wish)}\nWISH>>>\nFollow this wish in form and tone, but keep to the facts. Write 1 to 4 cards.` : `They want one more angle: "${j.a}", ${DK_ANGLES[j.a]}.${j.t ? ` They were promised: "${tkSafe(j.t)}".` : ''} Write 1 to 3 cards with this angle.`;
   return `A person walks through a deck of cards that explains something to them. You add to it.
 ${rule && !j.wish ? `\n${rule.split('\n')[0]}\n` : ''}
 ${talk}
@@ -252,7 +243,7 @@ DECK>>>
 
 ${j.level ? `The person wants these cards at another depth, ${DK_DEPTH[j.level]}. Write one line for each of them:\n${tkSafe(j.cards.map((x, i) => { const y = Deck.at(x, x.base); return `${i + 1}. ${y.h}${y.say ? ': ' + y.say : ''}${y.b ? ` [shows: ${y.b.block}]` : ''}`; }).join('\n'))}` : `${wish}\nIt is written for this depth: ${DK_DEPTH[o.depth]}.\nBuild on what the deck has said and do not repeat it. Keep its example where one is there.`}
 
-The forms, one on a card, whichever shows this fastest${c && now.b ? `; "${now.b.block}" was there already, take another one` : ''}:
+The forms, one on a card, whichever shows this fastest${c && now.b ? `; "${now.b.block}" ${j.how === 'mend' ? 'stands there now, and stays unless another one shows it better' : 'was there already, take another one'}` : ''}:
 ${dkForms()}
 
 ${dkPicAsk()}

@@ -86,7 +86,7 @@ Sklep wysyła prośbę o zwrot 1042. {'To dopisek do rozdziału ' + how[1] if ho
 
 1. Bramka zapisuje 1042.
 2. Dopiero potem wysyła pieniądze."""
-    again = re.search(r"What they want: <<<WISH\n(.*?)\nWISH>>>", asked, re.S)
+    again = re.search(r"<<<REMARK\n(.*?)\nREMARK>>>", asked, re.S)
     return """Każdy zwrot dostaje numer, żeby pieniądze wyszły tylko raz.
 
 Sieć czasem gubi odpowiedź i sklep pyta drugi raz. Po lekcji będziesz wiedzieć, jak tego nie zapłacić dwa razy.
@@ -318,6 +318,32 @@ def slides(asked: str) -> str:
     return lines({"plan": {"title": "Zwrot idzie raz", "kick": "Bramka pamięta numer 1042 i drugi raz nie płaci.", "left": [{"t": "Restart serwera nie był sprawdzony", "n": [ns[0]]}] if ns[0] else []}}, *told)
 
 
+def put_right(text: str, asked: str) -> str:
+    """What was said about an explanation is seen in the first thing that comes back."""
+    said, out, first = re.search(r"<<<REMARK\n(.*?)\nREMARK>>>", asked, re.S)[1][:60], [], True
+    slide = {"title": f"Poprawione: {said}", "points": ["Numer 1042 idzie raz"], "svg": "", "say": [{"t": f"Teraz inaczej: {said}.", "s": 0}]}
+    if "This very slide is not right yet" in asked:
+        return lines(slide)
+    if "You have made a set of narrated slides" in asked:
+        return lines(slide, *({**slide, "title": f"Nowy slajd {n}"} for n in (2, 3)))
+    if text.startswith("##"):
+        return re.sub(r"^## .*", f"## Poprawione: {said}", text, count=1)
+    for line in text.splitlines():
+        try:
+            o = json.loads(line)
+        except ValueError:
+            out.append(line)
+            continue
+        if isinstance(o.get("kick"), str):
+            o["kick"] = f"Poprawione: {said}"
+        if first and isinstance(o.get("h"), str) and "card" not in o:
+            o["h"], first = f"Poprawione: {said}", False
+        if isinstance(o.get("does"), str):
+            o["does"] = f"Poprawione: {said}. " + o["does"]
+        out.append(json.dumps(o, ensure_ascii=False))
+    return "\n".join(out) + "\n"
+
+
 def main() -> None:
     args = sys.argv[1:]
     if args[:2] == ["auth", "status"]:
@@ -367,6 +393,8 @@ def main() -> None:
         print(json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "WebSearch", "input": {"query": "nocne agenty cennik"}}]}}))
         sys.stdout.flush()
         time.sleep(1.5)
+    if "<<<REMARK" in asked and "HOW THE PAGE LOOKS" not in asked:
+        text = put_right(text, asked)
     slow = "powoli" in asked and "<already_shown>\n" not in asked or "pomału" in asked.partition("\nTHE QUESTION\n")[2]  # an answer that takes its time, for whoever asks on before it is done
     step = 60 if slow else 300
     for i in range(0, len(text), step):

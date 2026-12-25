@@ -89,10 +89,10 @@ def test_slides_from_a_short_answer(apps, visit):
     page = talk(apps, visit, "Why does the sensor", "DS18B20")
     shot = short(page)
     head = shot.locator("h3").inner_text()
-    before = len(page.asked)
     shot.get_by_role("button", name="Slajdy").click()
     ready(page)
-    assert head in page.asked[-1] and len(page.asked) == before + 1  # they start from what has just been read
+    made = [x for x in page.asked if "into slides with a narrator" in x]  # the answer may still have been asking for its picture
+    assert len(made) == 1 and head in made[0]  # they start from what has just been read
     back(page)
     expect(page.locator("#tkTurns .sx h3").last).to_be_visible()
 

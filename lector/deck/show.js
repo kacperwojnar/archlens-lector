@@ -108,10 +108,10 @@ function dkMenuAt(b) {
   if (!$('dkMenu').hidden) { const r = b.getBoundingClientRect(), w = $('wo').getBoundingClientRect(), m = $('dkMenu'); m.style.top = r.bottom - w.top + 6 + 'px'; m.style.left = Math.max(10, Math.min(w.width - m.offsetWidth - 10, r.left - w.left)) + 'px'; m.style.right = 'auto'; m.style.maxHeight = w.bottom - r.bottom - 24 + 'px'; }
 }
 /* a lesson that is not right yet is written once more, with what somebody has to say about it */
-function dkRefine() { dkWish(); wo.wish = 'lesson'; $('woQ').placeholder = dw('refineP'); $('woQgo').textContent = dw('refineGo'); }
+function dkRefine() { mdHeld.wo = 'whole'; mdBar(); $('woQ').focus(); }
 /* the question field takes a wish for once */
-function dkWish() { wo.wish = true; $('woQ').placeholder = dw('wish'); $('woQgo').textContent = dw('wishGo'); $('woQ').focus(); }
-function dkWished(q) { const whole = wo.wish === 'lesson', n = wo.node; wo.wish = false; woNames(); $('woQgo').textContent = tt('askWGo'); if (q && whole) { if (genSet.has(n.id)) note(tt('waitOther')); else woExplain({ ...dkOrigin(n), again: true, node: n, refine: q, tell: 'show', lean: 'learn' }); } else if (q) dkWant({ a: 'own', wish: q }); }
+function dkWish() { wo.wish = true; mdBar(); $('woQ').placeholder = dw('wish'); $('woQgo').textContent = dw('wishGo'); $('woQ').focus(); }
+function dkWished(q) { wo.wish = false; woNames(); $('woQgo').textContent = tt('askMore'); mdBar(); if (q) dkWant({ a: 'own', wish: q }); }
 /* up and down: the same card, said more simply or more exactly. It was written together with the first one, so it is there at once */
 function dkSetDepth(d) {
   const n = wo.node, was = dkDepth(); if (!Deck.DEPTHS.includes(d) || d === was || wo.on && woDeck(n) && dkLearns(n)) return; const play = wo.playing; if (play) woPause(); setCfg('depth', d); if (!wo.on || !woDeck(n)) return; dkHold(n);
@@ -343,11 +343,11 @@ function dkWant(j) {
 }
 function dkDrop(n, j) { if (j.ac) j.ac.abort(); dkJobs.set(n, jobsOf(n).filter(x => x !== j)); if (wo.on && wo.node === n) { const i = wo.i; dkHold(n); wo.i = wo.last = Math.min(i, dkStops(n).length - 1); if (wo.spot && wo.spot.id === j.id && j.re) wo.i = wo.last = Math.max(0, dkStops(n).findIndex(s => s.id === j.re)); wo.shown = ''; dkShow(n, wo.i, 'fresh'); woAll(); woBar(); woChips(); } }
 async function dkRun(n, j) {
-  const t = wo.t, o = Object.assign(dkOrigin(n), { job: j, depth: dkDepth() }), ac = j.ac = new AbortController(); let seen = 0, count = 0; const rich = dkLearns(n) && !j.level; j.o = o; if (j.level) j.cards = dkOf(n).cards.filter(c => !c.lv[j.level]);
+  const t = wo.t, o = Object.assign(dkOrigin(n), { job: j, depth: dkDepth() }), ac = j.ac = new AbortController(); let seen = 0, count = 0; const rich = dkLearns(n) && !j.level; j.o = o; if (j.how === 'mend') j.snap = mdSnap(n); if (j.level) j.cards = dkOf(n).cards.filter(c => !c.lv[j.level]);
   const news = () => { dkCame(n, j); if (wo.on && wo.node === n) { dkHold(n); woBar(); woChips(); if (wo.waiting) woAfter(); } }, how = { source: '' }, open = () => dkOf(n);
   try {
     if (!dkFacts.has(n)) dkFacts.set(n, woFacts(o)); const facts = await dkFacts.get(n), prompt = (rich ? dkLessonMore : dkMorePrompt)(t, n, o, j).split(WOCODE).join(facts); how.source = prompt; if (ac.signal.aborted) return;
-    const take = (s, end) => { if (rich) { if (dkChapters(n, Deck.lesson(s.trimStart().startsWith('#') ? 'x\n\n' + s : s, end).cards, o)) { count++; news(); } return; } const r = jsonRun(s, seen); seen = r.end; let got = false; for (const x of r.out) if (dkTake(n, x, o, how, open)) { got = true; count++; } if (dkGrow(n, s.slice(seen), o, open)) got = true; if (got) news(); }, r = await callAI(prompt, { signal: ac.signal, src: tk.src, kind: 'clear', asked: j.wish || woTyped(o), onText: ({ text }) => take(text) }); take(r.text + '\n', true); addUsage(t, r, prompt); if (!count) throw new Error(tt('failed'));
+    const take = (s, end) => { if (rich) { if (dkChapters(n, Deck.lesson(s.trimStart().startsWith('#') ? 'x\n\n' + s : s, end).cards, o)) { count++; news(); } return; } const r = jsonRun(s, seen); seen = r.end; let got = false; for (const x of r.out) if (dkTake(n, x, o, how, open)) { got = true; count++; } if (dkGrow(n, s.slice(seen), o, open)) got = true; if (got) news(); }, r = await callAI(prompt, { signal: ac.signal, src: tk.src, kind: 'clear', asked: j.wish || woTyped(o), onText: ({ text }) => take(text) }); take(r.text + '\n', true); addUsage(t, r, prompt); if (!count) throw new Error(tt('failed')); if (j.how === 'mend') { dkGrown(n, o); mdSwap(n, j); }
     dkJobs.set(n, jobsOf(n).filter(x => x !== j)); saveTree(t, n.id); if (!j.level && !(wo.on && wo.node === n)) note(tt('readyS') + dkJobName(j), { label: tt('opens'), run: () => { if (tk.tree !== t) tkOpenTree(t, n.id); else { woOpen(n.id); if (j.first) dkGo(n, j.first); } } });
   } catch (e) { if (ac.signal.aborted) return; if (j.got || j.level && count) { dkJobs.set(n, jobsOf(n).filter(x => x !== j)); saveTree(t, n.id); } else if (j.level) { dkJobs.set(n, jobsOf(n).filter(x => x !== j)); note(tt('failed') + ': ' + why(e)); } else j.err = why(e); }
   dkGrown(n, o); if (wo.on && wo.node === n) { dkHold(n); woBar(); woChips(); dkFresh(n); }

@@ -93,3 +93,7 @@ html:not([data-look="kolaz"]) .nr .sx{--sx-line:var(--line);--sx-round:14px}html
 #lsFrom:not([hidden]){display:inline-flex;align-items:center;width:auto;border-radius:99px;gap:7px;padding:0 13px 0 9px;font:600 15px/1 var(--tr);white-space:nowrap}
 @media(max-width:640px){#lsFrom{padding:0 9px}#lsFrom span{display:none}}
 @media(prefers-reduced-motion:reduce){.sl-steps li.on::before,.tk-t.sl-hit{animation:none}}
+
+/* what is done with what somebody types under an explanation: ask on, put this place right, put all of it right */
+.md{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:0 0 7px}.md[hidden]{display:none}.md .seg button{height:32px;padding:0 13px;font-size:14px;min-width:0;white-space:nowrap}.md .tk-link{font-size:14.5px}.md-say{font:italic 400 16px/1.3 var(--say,"Libre Caslon Text",Georgia,serif)}#foot .md{grid-column:1/-1;margin:2px 0 0}
+@media(max-width:640px){.md{gap:4px 12px;margin-bottom:6px}.md .seg{flex:1 1 100%}.md .seg button{flex:1;padding:0 8px;font-size:13.5px}}
