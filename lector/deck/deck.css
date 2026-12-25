@@ -127,3 +127,7 @@ html:not([data-look="kolaz"]) .nr .sx{--sx-line:var(--line);--sx-round:14px}html
 .dg-f{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:3px;font-size:13.5px;color:var(--mute)}.dg-f .mine{color:var(--ink);font-weight:600}
 .dg-from{margin:4px 0 20px}.dg-from ul{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:5px;font:400 14.5px/1.4 var(--tr)}.dg-from i,.dg-sure{color:var(--mute)}.dg-from .dg-sure{margin:0;font:400 15px/1.4 var(--tr)}
 @media(max-width:560px){.dg-when .dg-no{border-left:0;border-top:1.5px dashed var(--edge)}}
+/* on a wide page the switch stands beside the questions, not in a row of its own, and the way into the cards is never below the edge */
+@media(min-width:1000px){#wo>.wo-foot{grid-template-columns:minmax(0,1fr) auto;column-gap:16px}#wo>.wo-foot>*{grid-column:1/-1}#wo>.wo-foot>#woNext{grid-column:1}#wo>.wo-foot>#woAim{grid-column:2;align-self:end;justify-self:end;margin:0;max-width:44vw}#wo>.wo-foot>#woNext:empty+#woAim{grid-column:1/-1;justify-self:start}}
+.dk.ds-cover>.dk-l>.dk-foot{position:sticky;bottom:0;z-index:2;background:var(--bg);margin-inline:0!important;padding-inline:var(--px)}
+@media(max-width:430px){.wo-top{column-gap:2px}.wo-top .seg button{padding-inline:9px!important;min-width:0}.wo-top>.q{width:36px;min-width:36px}}

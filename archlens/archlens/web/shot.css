@@ -105,3 +105,5 @@
 
 /* the picture under the first line, from the engravings: as large as the answer is wide */
 .sx-plate{margin:18px 0 22px;min-height:120px}.sx-plate.on{display:grid;place-items:center;min-height:240px;border:1.5px dashed color-mix(in srgb,currentColor 34%,transparent);opacity:.75}
+/* in the dark looks the sheet with a drawing is paper by lamplight, not a white window */
+html:is([data-look=grafit],:not([data-look])) .sx-canvas{background:#dfdacd;border-color:#dfdacd}
