@@ -77,7 +77,7 @@ const Deck = (() => {
     /* what happens when, on one or several lanes that run at the same time */
     time(b) { const ev = A(b.ev).filter(x => x && S(x.l, 60) && Number.isFinite(num(x.t))).slice(0, 14).map(x => ({ t: +x.t, to: num(x.to) > +x.t ? +x.to : null, l: S(x.l, 60), who: S(x.who, 28), k: K(x.k) })).sort((p, q) => p.t - q.t), end = Math.max(...ev.map(e => e.to == null ? e.t : e.to)); return ev.length > 1 && end > ev[0].t && new Set(ev.map(e => e.who)).size < 6 ? { u: S(b.u, 14), ev, from: from(b.from) } : null; },
     /* who says what to whom, one line after another */
-    talk(b) { const who = A(b.who).map(x => S(x, 28)).filter(Boolean).slice(0, 5), at = x => Number.isInteger(x) ? x : who.indexOf(S(x, 28)), items = A(b.items).map(x => x && { from: at(x.from), to: at(x.to), t: S(x.t, 90), k: x.k === 'lost' ? 'lost' : K(x.k), note: S(x.note, 160) }).filter(x => x && x.t && who[x.from] && who[x.to]).slice(0, 12); return who.length > 1 && items.length > 1 ? { who, items } : null; },
+    talk(b) { const who = A(b.who).map(x => S(x, 28)).filter(Boolean).slice(0, 5), at = x => Number.isInteger(x) ? x : who.indexOf(S(x, 28)), items = A(b.items).map(x => x && { from: at(x.from), to: at(x.to), t: S(x.t, 90), k: x.k === 'lost' ? 'lost' : K(x.k), note: S(x.note, 160) }).filter(x => x && x.t && who[x.from] && who[x.to]).slice(0, 12); const figs = A(b.figs).map(x => S(x, 24)).slice(0, 5); return who.length > 1 && items.length > 1 ? { who, items, ...(figs.length ? { figs } : {}) } : null; },
     /* what lies in what */
     tree(b) { let n = 0; const one = (x, d) => { if (!x || !S(x.n, 60) || d > 4 || ++n > 30) return null; return { n: S(x.n, 60), is: S(x.is, 140), k: K(x.k), in: A(x.in).map(y => one(y, d + 1)).filter(Boolean) }; }, root = one(b.root, 0); return root && root.in.length ? { root } : null; },
     layers(b) { const items = A(b.items).filter(x => x && S(x.n, 50)).slice(0, 7).map(x => ({ n: S(x.n, 50), is: S(x.is, 150), k: K(x.k) })); return items.length > 1 ? { items, top: S(b.top, 50), foot: S(b.foot, 50) } : null; },
@@ -101,6 +101,7 @@ const Deck = (() => {
     /* something the person knows already, part by part, and where the likeness ends */
     like(b) { const items = A(b.items).filter(x => x && S(x.a, 80) && S(x.r, 120)).slice(0, 6).map(x => ({ a: S(x.a, 80), r: S(x.r, 120) })); return S(b.to, 60) && items.length > 1 ? { to: S(b.to, 60), items, limit: S(b.limit, 220) } : null; },
   };
+  if (typeof Plate === 'object') FORMS.pic = b => { const p = Plate.clean(b.pic); return p ? { pic: p } : null; }; // the large picture from the engravings
   function form(b) { const f = b && typeof b === 'object' && Object.prototype.hasOwnProperty.call(FORMS, b.block) && FORMS[b.block](b); return f ? { block: b.block, h: S(b.h, 120), ...f } : null; }
 
   /* ---------- the cards ----------
@@ -113,12 +114,12 @@ const Deck = (() => {
     return say || b || h && typeof x.block !== 'string' ? { h, say, b } : null; // a headline over a form that cannot be drawn is no card
   };
   /* what a form is mostly for, when nobody has said it */
-  const ANGLE_OF = { pair: 'example', table: 'compare', list: 'picture', steps: 'do', map: 'picture', bars: 'numbers', line: 'numbers', source: 'source', sim: 'try', quiz: 'check', decide: 'when', time: 'how', talk: 'how', tree: 'picture', layers: 'picture', cycle: 'how', chain: 'why', formula: 'numbers', dots: 'numbers', scale: 'numbers', quad: 'compare', terms: 'sheet', asked: 'asked', myth: 'traps', like: 'known', live: 'how', run: 'how' };
+  const ANGLE_OF = { pic: 'how', pair: 'example', table: 'compare', list: 'picture', steps: 'do', map: 'picture', bars: 'numbers', line: 'numbers', source: 'source', sim: 'try', quiz: 'check', decide: 'when', time: 'how', talk: 'how', tree: 'picture', layers: 'picture', cycle: 'how', chain: 'why', formula: 'numbers', dots: 'numbers', scale: 'numbers', quad: 'compare', terms: 'sheet', asked: 'asked', myth: 'traps', like: 'known', live: 'how', run: 'how' };
   function card(x, block, depth, id) {
     if (!x || typeof x !== 'object') return null;
     const c = { id: S(x.id, 24) || id, a: Object.prototype.hasOwnProperty.call(ANGLES, x.a) ? x.a : ANGLE_OF[x.block] || 'core', re: S(x.re, 24), own: S(x.own, 90), q: S(x.q, 200), at: S(x.at && typeof x.at === 'string' ? x.at : '', 160), base: DEPTHS.includes(x.base) ? x.base : depth, lv: {} };
     /* a chapter of a lesson: written like a page, with a picture that is drawn for it */
-    if (x.rich === true) { c.rich = true; if (x.story === true) c.story = true; c.draw = S(x.draw, 500); if (typeof x.svg === 'string' && x.svg.startsWith('<svg') && x.svg.length <= 24000) { c.svg = x.svg; c.seen = S(x.seen, 200); } }
+    if (x.rich === true) { c.rich = true; if (x.story === true) c.story = true; c.draw = S(x.draw, 500); const p = x.pic && typeof Plate === 'object' && Plate.clean(x.pic); if (p) c.pic = p; if (typeof x.svg === 'string' && x.svg.startsWith('<svg') && x.svg.length <= 24000) { c.svg = x.svg; c.seen = S(x.seen, 200); } }
     if (x.lv && typeof x.lv === 'object') DEPTHS.forEach(d => { const f = x.lv[d] && face(x.lv[d], block, c.rich); if (f) c.lv[d] = f; }); else { const f = face(x, block, c.rich); if (f) c.lv[c.base] = f; }
     if (!c.lv[c.base]) c.base = DEPTHS.find(d => c.lv[d]) || ''; if (!c.base) return null;
     const b = c.lv[c.base]; if (!b.h) b.h = b.b && b.b.h || b.say.split(/(?<=[.!?…])\s/)[0].slice(0, 130); if (b.b && b.b.at === c.at) c.at = ''; return b.h ? c : null;
@@ -133,9 +134,9 @@ const Deck = (() => {
     if (!all) page = page.replace(/\n[ \t]*(?:#[^\n]*|=+|\*+|\|[^\n]*)$/, '').replace(/\[\[[^\]]*\]?$/, ''); // half a headline, half a row, half a wish for a picture
     const parts = [{ h: '', lines: [] }]; for (const l of page.split('\n')) { if (/^\s*```/.test(l)) code = !code; const m = !code && /^#{1,3}\s+(.+?)\s*#*$/.exec(l); if (m && (parts.length === 1 || !/^###/.test(l))) parts.push({ h: m[1].replace(/\*\*/g, '').replace(/^\d+[.)]\s+/, ''), lines: [] }); else parts[parts.length - 1].lines.push(l); }
     const top = parts.shift().lines.join('\n').trim().split(/\n\s*\n/), bare = s => String(s || '').replace(/\*\*/g, '').replace(/\s*\n\s*/g, ' ').trim(), ready = all || parts.length > 0;
-    const cards = parts.map((p, i) => { let draw = ''; const say = p.lines.join('\n').replace(/\[\[\s*(?:draw|picture|rysunek)\s*:?\s*([\s\S]*?)\]\]/i, (m, d) => { draw = d.replace(/\s+/g, ' ').trim(); return ''; }).replace(/\n{3,}/g, '\n\n').trim(); return { h: p.h, say, draw, whole: all || i < parts.length - 1 }; });
+    const cards = parts.map((p, i) => { let draw = ''; const last = !all && i === parts.length - 1, own = typeof Plate === 'object' ? Plate.cut(p.lines.join('\n')) : { text: p.lines.join('\n'), pic: null, open: false }, say = own.text.replace(/\[\[\s*(?:draw|picture|rysunek)\s*:?\s*([\s\S]*?)\]\]/i, (m, d) => { draw = d.replace(/\s+/g, ' ').trim(); return ''; }).replace(/\n{3,}/g, '\n\n').trim(); return { h: p.h, say, draw, ...(own.pic ? { pic: own.pic } : {}), ...(own.open && last ? { inking: true } : {}), whole: !last }; });
     /* what the example of the lesson is about, before anything is taught with it: a few sentences, and what each name and number stands for */
-    let story = null; if (cards.length && /^@?(?:story|historia)\b/i.test(cards[0].h)) { const c = cards.shift(), items = [], say = c.say.split('\n').filter(l => { const m = /^\s*[-*]\s+(.+?)\s*(?:=|:|\s[–—-]\s)\s*(.+)$/.exec(l); if (!m) return true; const n = m[1].replace(/[*`]/g, '').trim(); if (n && items.length < 8) items.push({ n: n.slice(0, 60), is: m[2].replace(/\*\*/g, '').trim().slice(0, 160) }); return false; }).join('\n').trim(); story = { say, items, whole: c.whole }; }
+    let story = null; if (cards.length && /^@?(?:story|historia)\b/i.test(cards[0].h)) { const c = cards.shift(), items = [], say = c.say.split('\n').filter(l => { const m = /^\s*[-*]\s+(.+?)\s*(?:=|:|\s[–—-]\s)\s*(.+)$/.exec(l); if (!m) return true; const n = m[1].replace(/[*`]/g, '').trim(); if (n && items.length < 8) items.push({ n: n.slice(0, 60), is: m[2].replace(/\*\*/g, '').trim().slice(0, 160) }); return false; }).join('\n').trim(); story = { say, items, ...(c.pic ? { pic: c.pic } : {}), whole: c.whole }; }
     let tail = null; if (cut) { const s = text.slice(cut.index + cut[0].length), a = s.indexOf('{'), z = s.lastIndexOf('}'); if (a >= 0) { try { tail = JSON.parse(s.slice(a, z + 1)); } catch (e) { tail = done ? half(s) : null; } } }
     return { kick: top.length > 1 || ready ? bare(top[0]) : '', gist: bare(top.slice(1).join(' ')), ready, story, cards, tail };
   }

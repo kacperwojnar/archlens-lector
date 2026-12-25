@@ -252,6 +252,57 @@ def concretes(asked: str) -> str:
                  {"pick": {"n": "Nocnik", "why": "Pracuje z wyłączonym laptopem."}, "gap": "Limit sesji nie jest podany.", "next": ["tylko darmowe", "bez chmury"]})
 
 
+def pictured(asked: str) -> str:
+    """Every way of telling with its picture given as data. The topic is an invented courier program, "Latawiec"."""
+    way = {"kind": "way", "items": [{"f": "envelope", "n": "zlecenie", "v": "nr 77", "t": "czeka na kuriera"}, {"f": "geese", "n": "Latawiec", "v": "2 min", "t": "wybiera trasę", "x": "main"},
+                                    {"f": "house", "n": "adres", "v": "ul. Zmyślona 5", "t": "odbiera paczkę"}], "cap": "Zlecenie 77 trafia pod adres po dwóch minutach."}
+    pair = {"kind": "pair", "items": [{"f": "hourglass", "n": "ręcznie", "v": "40 min"}, {"f": "bolt", "n": "z Latawcem", "v": "2 min"}], "rows": [{"l": "Kto wybiera trasę?", "a": "dyspozytor", "b": "program", "k": "b"}], "cap": "Program skraca wybór trasy z 40 do 2 minut."}
+    pic = lambda p: json.dumps({"pic": p}, ensure_ascii=False)  # noqa: E731
+    if "HOW YOU TEACH" in asked:
+        return f"""Latawiec sam wybiera trasę kuriera.
+
+Po lekcji będziesz wiedzieć, skąd bierze trasę.
+
+## STORY
+{pic(way)}
+Zlecenie 77 właśnie wpadło do systemu.
+
+- 77 = numer zlecenia
+- `Latawiec` = program, który wybiera trasę
+
+## Dyspozytor traci 40 minut na trasę
+{pic(pair)}
+Dyspozytor porównuje mapy ręcznie i dzwoni do kuriera.
+
+## Latawiec liczy trasę w 2 minuty
+{pic({**way, "kind": "loop"})}
+Program sprawdza korki co minutę.
+
+===
+{{"rule":"Trasę liczy program.","not":"","words":[],"next":["Ile to kosztuje?"],"title":"Latawiec","quiz":{{"ask":"Co robi Latawiec?","options":[{{"t":"Wybiera trasę","ok":true,"why":"Tak."}},{{"t":"Pakuje paczkę","ok":false,"why":"Nie."}},{{"t":"Dzwoni","ok":false,"why":"Nie."}}]}}}}"""
+    if "taken to an imagined place" in asked:
+        scene = {"by": "", "spot": "okienko", "f": "house", "h": "Listonosz bierze list", "k": "Program bierze zlecenie", "q": "", "say": "Listonosz bierze list 77. Idzie na most.", "r": "Latawiec bierze zlecenie 77.", "c": "", "who": [0], "aha": False, "pic": way}
+        return lines([{"kick": "Latawiec sam wybiera trasę.", "pull": "Skąd zna korki?"},
+                      {"world": {"title": "Latawiec", "place": "poczta nad rzeką", "gist": "Program wybiera trasę.", "todo": "", "open": "Rano na poczcie.", "cast": [{"a": "Listonosz", "r": "Latawiec", "f": "person"}], "limit": "", "links": [], "goal": "g", "now": "n"}},
+                      scene, {**scene, "by": "so", "h": "List trafia pod adres", "pic": pair}, {"next": ["Ile to kosztuje?"]}])
+    if "about EVERY one of several things" in asked:
+        return lines([{"kick": "Dwie części: wybór trasy i powiadomienie.", "title": "Części"}, {"pic": way},
+                      {"n": "Trasa", "f": "signpost", "does": "Wybiera drogę dla zlecenia 77.", "facts": [["czas", "2 min"]], "care": ""},
+                      {"n": "Powiadomienie", "f": "bell", "does": "Pisze do klienta.", "facts": [["czas", "1 s"]], "care": ""}, {"odd": [], "next": []}])
+    if "That decides the cards" in asked:
+        return lines([{"kick": "Latawiec sam wybiera trasę kuriera."}, {"title": "Latawiec", "gist": "Program liczy trasę w dwie minuty.", "came": [], "words": [], "offer": [], "links": [], "goal": "g", "now": "n"},
+                      {"a": "point", "h": "Zlecenie 77 idzie najkrótszą drogą", "say": "Program sprawdza korki co minutę.", "block": "pic", "pic": way},
+                      {"a": "how", "h": "Kurier pyta program o drogę", "say": "Odpowiedź przychodzi od razu.", "block": "talk", "who": ["kurier", "Latawiec"], "figs": ["truck", "map"], "items": [{"from": 0, "to": 1, "t": "gdzie jadę?"}, {"from": 1, "to": 0, "t": "ul. Zmyślona 5"}]},
+                      {"rule": "Trasę liczy program.", "not": "", "next": []}])
+    return f"""Latawiec wybiera trasę w 2 minuty zamiast 40.
+{pic(pair)}
+
+Dyspozytor nie musi już porównywać map. Program sprawdza korki co minutę, więc trasa jest aktualna.
+
+===
+{{"next":["Ile to kosztuje?"]}}"""
+
+
 def main() -> None:
     args = sys.argv[1:]
     if args[:2] == ["auth", "status"]:
@@ -262,7 +313,9 @@ def main() -> None:
     if hasattr(sys.stdin, "reconfigure"):
         sys.stdin.reconfigure(encoding="utf-8")
     asked = sys.stdin.read()
-    if "\nLESSON\n" in asked and "HOW YOU TEACH" in asked:
+    if "Latawiec" in asked:
+        text = pictured(asked) if "THE PICTURE" in asked else re.sub(r'\n\{"pic".*', "", pictured(asked))
+    elif "\nLESSON\n" in asked and "HOW YOU TEACH" in asked:
         text = lesson(asked)
     elif asked.startswith("SKETCH\n") or "\nSKETCH\n" in asked:
         text = SKETCH if "Write ONLY the line of the tool again" not in asked else AGAIN

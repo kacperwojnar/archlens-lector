@@ -143,25 +143,24 @@ const Stage = (() => {
   /* ---------- on the page ---------- */
   const CSS = `.sg{position:relative;min-width:0;min-height:0;--sk:var(--ink,#1a1917);--sp:var(--sheet,#fffdf7);--sm:var(--mute,#67625a);--sr:var(--red,#e2562f)}
 .sg svg.sg-l{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
-.sg-p{position:absolute;translate:-50% -50%;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:2px 9px;padding:9px 12px 15px;background:var(--sp);color:var(--sk);border:1.6px solid var(--sk);text-align:left;font:500 12.5px/1.3 var(--tr);cursor:pointer;transition:opacity .3s}
-/* the hatched shadow is only the strip to the right and below, so it never lies on the words */
-.sg-p::before{content:'';position:absolute;left:5px;top:5px;right:-8px;bottom:-8px;background:repeating-linear-gradient(135deg,var(--sk) 0 1.2px,transparent 1.2px 5px);opacity:.55;clip-path:polygon(calc(100% - 6px) 0,100% 0,100% 100%,0 100%,0 calc(100% - 6px),calc(100% - 6px) calc(100% - 6px));pointer-events:none}
-.sg-p .fg{width:38px;height:38px}.sg-p.tall{grid-template-columns:minmax(0,1fr);justify-items:start;padding-top:10px}.sg-p.tall .fg{width:62px;height:62px}
-.sg-p b{font:400 17px/1.08 var(--td);overflow-wrap:anywhere;text-wrap:balance}.sg-p.tall b{font-size:20px}.sg-p.long b{font-size:15px}.sg-p.tall.long b{font-size:17px}.sg-p.tall small{font-size:13.5px}
-.sg-p.slim{padding:8px 8px 13px}.sg-p.slim b,.sg-p.slim.tall b{font-size:15px;overflow-wrap:break-word;hyphens:auto}
-.sg-p small{grid-column:1/-1;font:500 12.5px/1.28 var(--tr);color:var(--sm)}
-.sg-h{grid-column:1/-1;display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;margin-top:3px;min-height:calc(var(--n,0)*23px)}.sg-h:empty{display:none}.sg-p[style*="--n:0"] .sg-h{display:none}
+.sg-p{position:absolute;translate:-50% -50%;display:grid;justify-items:center;align-content:start;gap:2px;padding:4px 6px 14px;background:none;color:var(--sk);border:0;text-align:center;font:500 13px/1.3 var(--tr);cursor:pointer;transition:opacity .3s}
+/* the thing itself is drawn large; when something happens to it, it stands on a torn piece of coloured paper */
+.sg-f{position:relative;display:grid;place-items:center;width:var(--fs,84px);height:var(--fs,84px)}.sg-f .fg{width:100%;height:100%;position:relative}
+.sg-f::before{content:'';position:absolute;inset:-5% -14%;background:var(--sa,#f3c93f);opacity:0;clip-path:polygon(2% 5%,30% 1%,62% 4%,97% 0,100% 34%,98% 68%,99% 97%,66% 100%,35% 96%,1% 99%,3% 62%,0 30%);transition:opacity .2s}.sg-p.on .sg-f::before{opacity:1}
+.sg-p b{font:600 15.5px/1.15 var(--tr);overflow-wrap:anywhere;text-wrap:balance;margin-top:6px}.sg-p.slim b{font-size:14px;overflow-wrap:break-word;hyphens:auto}
+.sg-p small{font:500 13px/1.28 var(--tr);color:var(--sm);text-wrap:balance}
+.sg-h{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;margin-top:3px;min-height:calc(var(--n,0)*23px)}.sg-h:empty{display:none}.sg-p[style*="--n:0"] .sg-h{display:none}
 .sg-h i{font:500 11.5px/1.25 var(--tm);padding:3px 6px;background:var(--sa,#f3c93f);color:#1a1917;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;clip-path:polygon(0 0,100% 4%,98.500% 50%,100% 100%,0 96%,1.500% 50%)}
-.sg-s{position:absolute;left:10px;top:calc(100% - 7px);max-width:calc(100% + 14px);width:max-content;font:600 12.5px/1.16 var(--tr);padding:4px 9px 5px;background:var(--sp);color:var(--sk);border:1.5px solid var(--sk);z-index:2}
+.sg-s{position:absolute;left:50%;translate:-50% 0;top:calc(100% - 9px);max-width:calc(100% + 24px);width:max-content;font:600 12.5px/1.16 var(--tr);padding:4px 9px 5px;background:var(--sp);color:var(--sk);border:1.5px solid var(--sk);z-index:2}
 .sg-s:empty{display:none}.sg-s.wait{border-style:dashed}.sg-s.good{background:var(--sk);color:var(--sp)}.sg-s.bad{background:var(--sr);border-color:var(--sr);color:#fff}.sg-s.off{color:var(--sm);border-color:var(--sm);text-decoration:line-through}
 .sg-s.good::before{content:'✓ '}.sg-s.bad::before{content:'✗ '}
-.sg.tight .sg-p{padding-bottom:12px}.sg.tight .sg-p .fg{width:30px;height:30px}.sg.tight .sg-p small{display:none}
-.sg-p.on{border-width:2.6px}.sg-p.off{opacity:.5}.sg.busy .sg-p:not(.on){opacity:.62}
+.sg.tight .sg-p small{display:none}
+.sg-p.off{opacity:.5}.sg.busy .sg-p:not(.on){opacity:.55}
 .sg-t{position:absolute;translate:-50% -50%;z-index:3;max-width:var(--tw0,120px);width:max-content;padding:4px 9px 5px;background:var(--sk);color:var(--sp);font:600 12.5px/1.18 var(--tr);text-align:center;overflow-wrap:break-word;pointer-events:none;clip-path:polygon(0 3%,100% 0,98.500% 100%,1.500% 97%)}
 .sg-t.bad{background:var(--sr);color:#fff}.sg-t u{text-decoration:none;font:400 12px/1 var(--td);margin-right:5px;opacity:.8}
 .sg-w{fill:none;stroke:var(--sk);stroke-width:1.7;stroke-dasharray:.1 7;stroke-linecap:round;opacity:.45}
 .sg-a{fill:none;stroke:var(--sk);stroke-width:2.8}.sg-a.bad{stroke:var(--sr)}.sg-v{fill:var(--sk);stroke:none}.sg-v.bad{fill:var(--sr)}.sg-x{stroke:var(--sr);stroke-width:4;stroke-linecap:round}
-html:not([data-look="kolaz"]) .sg-p{border-radius:12px;border-color:var(--line)}html:not([data-look="kolaz"]) .sg-p::before{display:none}html:not([data-look="kolaz"]) .sg-p.on{border-color:var(--sk)}html:not([data-look="kolaz"]) :is(.sg-t,.sg-h i){clip-path:none;border-radius:7px}html:not([data-look="kolaz"]) .sg-s{border-radius:7px}`;
+html:not([data-look="kolaz"]) .sg-f::before{clip-path:none;border-radius:14px;opacity:0}html:not([data-look="kolaz"]) .sg-p.on .sg-f::before{opacity:.35}html:not([data-look="kolaz"]) :is(.sg-t,.sg-h i){clip-path:none;border-radius:7px}html:not([data-look="kolaz"]) .sg-s{border-radius:7px}`;
   const NS = 'http://www.w3.org/2000/svg', sv = (t, a, box) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (box) box.append(e); return e; };
   const h = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
   const soft = s => String(s).replace(/\S{11,}/g, w => w.replace(/[a-z0-9](?=[A-Z])|[./_](?=\w)/g, '$&\u200b'));
@@ -174,17 +173,17 @@ html:not([data-look="kolaz"]) .sg-p{border-radius:12px;border-color:var(--line)}
     const B = h('div', 'sg'), base = sv('svg', { class: 'sg-l', 'aria-hidden': 'true' }, B), cards = new Map(), room = most(stage, steps); let G = null, now = null, turn = 0, size = '';
     for (const p of stage.parts) {
       const e = h('button', 'sg-p'); e.type = 'button'; e.dataset.id = p.id; e.style.setProperty('--n', Math.min(room[p.id].has, 4)); e.classList.toggle('long', p.n.length > 17);
-      e.append(o.figure(p.f, 52), h('b', '', soft(p.n))); if (p.is) e.append(h('small', '', p.is)); e.append(h('div', 'sg-h'), h('span', 'sg-s')); e.onclick = () => o.pick && o.pick(p, e); B.append(e); cards.set(p.id, e);
+      const pic = h('span', 'sg-f'); pic.append(o.figure(p.f, 128)); e.append(pic, h('b', '', soft(p.n))); if (p.is) e.append(h('small', '', p.is)); e.append(h('div', 'sg-h'), h('span', 'sg-s')); e.onclick = () => o.pick && o.pick(p, e); B.append(e); cards.set(p.id, e);
     }
     const front = sv('svg', { class: 'sg-l', 'aria-hidden': 'true' }, B); front.style.zIndex = 2; host.append(B);
     const box = id => { const e = cards.get(id), w = e.offsetWidth, k = e.offsetHeight; return { x: e.offsetLeft - w / 2, y: e.offsetTop - k / 2, w, h: k }; }, value = () => o.value ? o.value() : null;
     /* how much height the cards need when they stand one above another, with room for a word between them */
-    const need = () => { const by = new Map(); for (const p of stage.parts) { const k = G.turn ? p.at[1] : p.at[0]; by.set(k, (by.get(k) || []).concat(cards.get(p.id).offsetHeight)); } return Math.ceil(Math.max(...[...by.values()].map(l => Math.max(...l) * G.ny + (G.ny - 1) * 50 + 34))); };
+    const need = () => { const by = new Map(); for (const p of stage.parts) { const k = G.turn ? p.at[1] : p.at[0]; by.set(k, (by.get(k) || []).concat(cards.get(p.id).offsetHeight)); } return Math.ceil(Math.max(...[...by.values()].map(l => Math.max(...l) * G.ny + (G.ny - 1) * 46 + 26))); };
     /* cards that do not fit give up their descriptions first; when that is not enough, the page grows */
     function place() {
       host.style.minHeight = ''; B.classList.remove('tight'); let W = B.clientWidth, H = B.clientHeight; if (!W || !H) return false;
       const put = () => { G = grid(stage.parts, W, H); B.style.setProperty('--tw0', (G.nx > 3 || W < 560 ? 104 : 150) + 'px');
-        for (const p of stage.parts) { const e = cards.get(p.id); e.style.width = G.w + 'px'; e.style.left = G.x(p) + 'px'; e.style.top = G.y(p) - 5 + 'px'; e.classList.toggle('tall', G.rowH > 205 + room[p.id].has * 23); e.classList.toggle('slim', G.w < 128); } };
+        for (const p of stage.parts) { const e = cards.get(p.id); e.style.width = G.w + 'px'; e.style.left = G.x(p) + 'px'; e.style.top = G.y(p) - 5 + 'px'; e.classList.toggle('slim', G.w < 128); } const has = Math.max(...stage.parts.map(p => room[p.id].has)); B.style.setProperty('--fs', Math.round(clamp(Math.min(G.w * .74, G.rowH - 92 - has * 23), 60, 128)) + 'px'); };
       put(); if (need() > H) { B.classList.add('tight'); const n = need(); if (n > H) { host.style.minHeight = n + 14 + 'px'; W = B.clientWidth; H = B.clientHeight; put(); } }
       size = B.clientWidth + 'x' + B.clientHeight; return true;
     }

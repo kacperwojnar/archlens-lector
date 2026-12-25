@@ -22,7 +22,7 @@ const dkJobs = new WeakMap(), dkFacts = new WeakMap(), jobsOf = n => dkJobs.get(
 function dkStops(n) { const st = dkOf(n); return Deck.stops({ cards: st.cards, depth: dkDepth(), jobs: jobsOf(n), frames: b => Stage.frames(b, b.steps), end: !genSet.has(n.id) && (st.cards.length > 0 || !!st.rule) }); }
 function dkBlock(b) {
   if (!b || typeof b !== 'object') return null; const h = Deck.S(b.h, 120);
-  if (b.block === 'run') { const c = Stage.clean(b, (f, x) => figOk(f) || Press.pick(x, null, Press.hash(x))); if (!c || c.parts.length < 2) return null; const steps = (Array.isArray(b.steps) ? b.steps : []).map(norm).filter(Boolean).slice(0, 14); steps.forEach(s => { s.in = s.in || []; s.do = Stage.doing(s.do, c); }); return { block: 'run', h, ...c, steps }; }
+  if (b.block === 'run') { const c = Stage.clean(b, (f, x) => Plate.figure(String(f || '').trim(), x)); if (!c || c.parts.length < 2) return null; const steps = (Array.isArray(b.steps) ? b.steps : []).map(norm).filter(Boolean).slice(0, 14); steps.forEach(s => { s.in = s.in || []; s.do = Stage.doing(s.do, c); }); return { block: 'run', h, ...c, steps }; }
   if (b.block === 'live') { const v = liveOf(b.v); return v ? { block: 'live', h, v } : null; }
   return Deck.form(b) || blockOf(b);
 }
@@ -129,14 +129,14 @@ function dkLayer(cls, how) {
   const st = $('woStage'), old = [...st.querySelectorAll('.wo-sc')], l = el('div', 'wo-sc dk ' + cls), back = wo.i < (wo.last || 0); wo.last = wo.i; st.append(l); old.forEach(x => x.remove());
   const from = { up: 'translateY(-22px)', down: 'translateY(22px)', fresh: '', view: '' }[how]; if (!reduceMo() && old.length && from !== '') l.animate([{ transform: from || `translateX(${back ? -34 : 34}px)`, opacity: .15 }, { transform: 'none', opacity: 1 }], { duration: 190, easing: 'cubic-bezier(.2,.7,.2,1)' }); return l;
 }
-const dkSig = (n, s) => { const x = s.c && dkAt(s.c); return [n.id, s.k, s.id, x ? [dkDepth(), x.has, s.c.grows || '', JSON.stringify([x.h, x.say, x.b]).length, s.c.rich && !s.c.grows && s.c.draw ? 1 : 0] : s.k === 'wait' ? s.job.err || '' : '', cfg.lang, document.documentElement.dataset.look, dkView(n)].join('|'); };
+const dkSig = (n, s) => { const x = s.c && dkAt(s.c); return [n.id, s.k, s.id, x ? [dkDepth(), x.has, s.c.grows || '', JSON.stringify([x.h, x.say, x.b]).length, s.c.rich && !s.c.grows && s.c.draw ? 1 : 0, s.c.pic ? 1 : s.c.inking ? 2 : 0] : s.k === 'wait' ? s.job.err || '' : '', cfg.lang, document.documentElement.dataset.look, dkView(n)].join('|'); };
 function dkHead(c, tag) { if (c.story) return el('p', 'dk-k dk-part', dw('storyK')); if (c.rich && !c.re) { const l = dkOf(wo.node).cards.filter(x => x.rich && !x.re && !x.story); return el('p', 'dk-k dk-part', dw('part', l.indexOf(c) + 1, genSet.has(wo.node.id) ? 0 : l.length)); } const p = el('p', 'dk-k'), a = c.re ? (dkOf(wo.node).cards.find(x => x.id === c.re) || c).a : c.a; p.append(figEl(Deck.ANGLES[a], { size: 34, now: true, color: tkInks(wo.t)[0] }), el(tag || 'span', '', c.own ? short(c.own, 60) : dw(a))); if (c.re) p.append(el('i', '', dw(c.a === a ? 'another' : c.a).toLowerCase())); return p; }
 /* what can be done with this very card; the answer comes in right behind it */
 function dkActs(n, c, sec) {
   const d = el('div', 'dk-acts'), put = (k, f) => { const b = btn(dw(k), f, 'dk-act'); b.title = dw(k + 'T'); d.append(b); }; if (n.temp || c.story) return d; if (dkLearns(n)) put('simple', () => dkWant({ re: c.id, how: 'simple' })); put('another', () => dkWant({ re: c.id, how: 'another' })); put('ex', () => dkWant({ re: c.id, how: 'ex', a: 'example' })); put('draw', () => dkWant({ re: c.id, how: 'draw', a: 'picture' })); put('whyQ', () => dkWant({ re: c.id, how: 'whyQ', a: 'why' })); return d;
 }
 /* one thought has the whole screen, so what is small is set larger until the screen is used, and what is a little too long, smaller */
-const DKOWN = new Set(['run', 'map', 'live', 'cycle', 'quad']);
+const DKOWN = new Set(['pic', 'run', 'map', 'live', 'cycle', 'quad']);
 function dkFit(r, s) {
   let was = ''; const fit = () => { if (!r.isConnected || !r.clientHeight) return; const k = r.clientWidth + 'x' + r.clientHeight; if (k === was) return; was = k; s.style.zoom = ''; if (getComputedStyle(r).overflowY === 'visible') return; for (const z of [1.34, 1.26, 1.18, 1.1, 1, .94, .88]) { s.style.zoom = z; if (r.scrollHeight <= r.clientHeight + 1 && s.scrollWidth <= s.clientWidth + 1) return; } s.style.zoom = ''; };
   if (window.ResizeObserver) new ResizeObserver(fit).observe(r); fit();
@@ -148,7 +148,7 @@ function dkShow(n, i, how) {
   const list = dkStops(n), s = list[i]; if (!s) return; shTip(); $('woCast').hidden = true; wo.shown = n.id + '|' + i; dkMark(n, i); dkBar(n); const l0 = woSheetEl();
   if (dkView(n) === 'page') { dkPage(n, list, i, how); woQuote(true); dkPens(n); return; }
   const sig = dkSig(n, s); if (l0 && l0.dk && l0.dataset.sig === sig && how !== 'fresh') { const back = i < (wo.last || 0); wo.last = i; if (s.f && l0.run) l0.run.go(s.j, !back); woQuote(true); return; }
-  if (s.c && s.c.rich) { dkRead(n, s.c, l0, sig, how); woQuote(true); dkPens(n); return; }
+  if (s.c && (s.c.rich || dkPicData(s.c))) { dkRead(n, s.c, l0, sig, how); woQuote(true); dkPens(n); return; }
   if (s.k === 'cover') dkCover(n, dkLayer('ds-cover', how)); else if (s.k === 'end') dkEnd(n, dkLayer('ds-end', how)); else if (s.k === 'wait') dkWaitCard(n, s.job, dkLayer('ds-waits gb', how));
   else {
     const c = s.c, x = dkAt(c), b = x.b, soon = !b && c.grows, l = dkLayer((!b && !soon ? 'ds-only' : dkLearns(n) || DeckForms.WIDE.has(b ? b.block : soon) || b && b.block === 'run' && Math.max(...b.parts.map(p => p.at[0])) > 2 ? 'ds-over' : 'ds-side') + (b ? ' f-' + b.block : '') + (c.grows ? ' grows' : '') + ' ' + (Object.keys(Deck.ANGLES).indexOf(c.a) % 2 ? 'gb' : 'ga'), how), left = el('div', 'dk-l'), text = el('div', 'dk-t'), h = el('h2'), say = el('div', 'dk-say');
@@ -165,8 +165,8 @@ function dkShow(n, i, how) {
 function dkRead(n, c, l0, sig, how) {
   let l = l0 && l0.dk && l0.reads === c.id ? l0 : null; const x = dkAt(c), fresh = !l;
   if (fresh) { l = dkLayer('ds-read ' + (dkOf(n).cards.indexOf(c) % 2 ? 'gb' : 'ga'), how); l.dk = true; l.reads = c.id; l.dataset.card = c.id; }
-  const top = l.scrollTop, a = el('div', 'dk-l'), t = el('div', 'dk-t'), h = el('h2'), say = el('div', 'dk-say'), pic = !c.grows && dkPic(c), foot = el('div', 'dk-foot'); h.style.setProperty('--n', x.h.length); shText(h, [x.h]); dkSayIn(say, x.say, true); const who = !c.story && dkLegend(n); t.append(h, ...(who ? [who] : []), say, ...(pic ? [pic] : []));
-  if (c.grows) t.append(el('p', 'dk-soon', dw('making') + '…')); else { const list = dkStops(n), k = list.findIndex(s => s.id === c.id), nx = list[k + 1]; foot.append(dkActs(n, c)); if (nx) { const b = btn('', () => woGo(k + 1), 'btn dk-next'); b.append(el('b', '', dw('nextOne')), codeIn(el('span'), nx.k === 'card' ? dkAt(nx.c).h : dkName(n, nx))); foot.append(b); } } a.append(dkHead(c), t, foot); shWords(a, n); l.replaceChildren(a); l.dataset.sig = sig; if (!fresh) l.scrollTop = top;
+  const top = l.scrollTop, a = el('div', 'dk-l'), t = el('div', 'dk-t'), h = el('h2'), say = el('div', 'dk-say'), pic = !c.grows && c.rich && dkPic(c), plate = dkPlate(c), foot = el('div', 'dk-foot'); h.style.setProperty('--n', x.h.length); shText(h, [x.h]); dkSayIn(say, x.say, true); const who = c.rich && !c.story && dkLegend(n), miss = !c.rich && dkMissing(n, c, x); t.append(h, ...(who ? [who] : []), ...(plate ? [plate] : []), say, ...(miss ? [miss] : []), ...(pic ? [pic] : [])); a.classList.toggle('pl', !!plate); if (c.at) foot.append(el('p', 'wo-loc', c.at));
+  if (c.grows) t.append(el('p', 'dk-soon', dw('making') + '…')); else { const list = dkStops(n), k = list.findIndex(s => s.id === c.id), nx = list[k + 1]; foot.append(dkActs(n, c)); if (nx && dkLearns(n)) { const b = btn('', () => woGo(k + 1), 'btn dk-next'); b.append(el('b', '', dw('nextOne')), codeIn(el('span'), nx.k === 'card' ? dkAt(nx.c).h : dkName(n, nx))); foot.append(b); } } a.append(dkHead(c), t, foot); shWords(a, n); l.replaceChildren(a); l.dataset.sig = sig; if (!fresh) l.scrollTop = top;
 }
 /* the example of a lesson, at hand in every chapter: nobody has to remember what the first page said */
 const dkStory = n => { const c = woDeck(n) && dkOf(n).cards.find(x => x.story); if (!c) return null; const items = [], say = dkAt(c).say.split('\n').filter(l => { const m = /^- \*\*(.+?)\*\*: (.+)$/.exec(l); if (m) items.push({ n: m[1], is: m[2] }); return !m; }).join('\n').trim(); return { say, items }; };
@@ -181,15 +181,25 @@ function dkTold(text) {
   box.querySelectorAll('p, li').forEach(e => { const s = el('span'), own = [...e.childNodes].filter(x => !/^(OL|UL|PRE|DIV)$/.test(x.nodeName)); if (!own.length) return; e.insertBefore(s, own[0]); s.append(...own); e.dataset.say = '1'; const t = s.textContent.replace(/\s+/g, ' ').trim(); lines.push(/[.!?:…]$/.test(t) ? t : t + '.'); });
   return dkToldOf = { text, box, lines };
 }
+/* The picture from the engravings, which comes with the chapter and stands above its words. It is made once: the page is built anew with every
+   line that is written, and the picture only moves over */
+const dkPlates = new WeakMap();
+/* what the picture of a card holds: that of a chapter, or the form "pic" of a card at this depth */
+const dkPicData = c => { if (c.pic) return c.pic; const b = dkAt(c).b; return b && b.block === 'pic' ? b.pic : null; };
+function dkPlate(c) {
+  const data = dkPicData(c);
+  if (cfg.draw === false && cfg.answer === 'text') return null; if (!data) return c.inking ? el('div', 'sx-plate dk-plate on', dw('drawing')) : null; const k = JSON.stringify(data) + cfg.lang + document.documentElement.dataset.look, was = dkPlates.get(c); if (was && was.k === k) return was.e;
+  const e = el('div', 'sx-plate dk-plate'); dkPlates.set(c, { k, e }); Plate.draw(e, data, { lang: cfg.lang, still: reduceMo() }); return e;
+}
 /* The picture of a chapter is drawn when somebody comes near it, by the quicker model, and kept with the lesson */
 const dkPen = new Map(), dkPicOf = c => { const p = dkPen.get(c.id); return c.svg || p && p.svg || ''; };
 function dkPic(c) {
-  if (!c.draw && !c.svg || c.nopic || cfg.draw === false && !c.svg) return null; const f = el('figure', 'sx-pic dk-pic'), box = el('div', 'sx-canvas'); f.dataset.pic = c.id; f.append(box, el('figcaption')); dkPicIn(f, c); return f;
+  if (!c.draw && !c.svg || c.pic && !c.svg || c.nopic || cfg.draw === false && !c.svg) return null; const f = el('figure', 'sx-pic dk-pic'), box = el('div', 'sx-canvas'); f.dataset.pic = c.id; f.append(box, el('figcaption')); dkPicIn(f, c); return f;
 }
 function dkPicIn(f, c) { const s = dkPicOf(c); f.classList.toggle('busy', !c.svg); if (s) Shot.picture(f.firstChild, s, c.seen || c.draw); codeIn((f.lastChild.replaceChildren(), f.lastChild), c.svg ? c.seen || '' : dw('drawing')); }
 function dkPicNew(c) { document.querySelectorAll('#woStage [data-pic="' + c.id + '"]').forEach(f => { if (c.nopic && !c.svg) f.remove(); else dkPicIn(f, c); }); }
 function dkPens(n) {
-  if (!woDeck(n) || n.temp) return; const l = dkOf(n).cards, s = dkStops(n)[wo.i], at = s && s.c ? Math.max(0, l.indexOf(s.c)) : 0; l.slice(at, at + 3).filter(c => c.rich && c.draw && !c.svg && !c.grows && !c.nopic && !dkPen.has(c.id)).slice(0, Math.max(0, 2 - dkPen.size)).forEach(c => dkDrawIt(wo.t, n, c));
+  if (!woDeck(n) || n.temp) return; const l = dkOf(n).cards, s = dkStops(n)[wo.i], at = s && s.c ? Math.max(0, l.indexOf(s.c)) : 0; l.slice(at, at + 3).filter(c => c.rich && c.draw && !c.pic && !c.svg && !c.grows && !c.nopic && !dkPen.has(c.id)).slice(0, Math.max(0, 2 - dkPen.size)).forEach(c => dkDrawIt(wo.t, n, c));
 }
 async function dkDrawIt(t, n, c, o = {}) {
   if (cfg.draw === false) return; const pen = { svg: '' }, x = o.x || Deck.at(c, c.base), news = o.news || dkPicNew; dkPen.set(c.id, pen); news(c);
@@ -203,7 +213,7 @@ async function dkDrawIt(t, n, c, o = {}) {
    stands there from the first moment, and stays one click away */
 const wdCards = new WeakMap();
 function wdOf(n, i) {
-  const s = n.slides[i - woHead(n)], w = n.world; if (!s || !w || !w.place || woDeck(n) || woEach(n)) return null; let c = wdCards.get(s); if (c) return c;
+  const s = n.slides[i - woHead(n)], w = n.world; if (!s || !w || !w.place || woDeck(n) || woEach(n) || s.plate && !s.pic) return null; let c = wdCards.get(s); if (c) return c;
   const cast = w.cast || [], who = (s.who.length ? s.who.map(k => cast[k]) : cast).filter(Boolean), say = s.lines.map(x => x.t).join(' '), fact = s.points.join(' ');
   c = { id: n.id + '-' + i, svg: s.pic || '', seen: s.seen || '', s, draw: `One moment in an imagined place, "${w.place}"${s.spot ? ', at "' + s.spot + '"' : ''}: ${s.title}. ${say}${who.length ? ' What stands for what: ' + who.map(x => `${x.a} = ${x.r}`).join('; ') + '.' : ''} Draw this place and these things, so that one sees what happens in it, and write the real name in small letters under each thing that stands for one.`.slice(0, 690), x: { h: s.title, say: say + (fact ? '\nWhat it really is: ' + fact : '') } };
   wdCards.set(s, c); return c;
@@ -228,7 +238,7 @@ function dkLearn(t, node, text, o, how, end) {
     node.world = worldOf({ kick: Deck.print(x.kick), gist: Deck.print(x.gist || x.kick), title: o.q ? short(o.q, 60) : node.title, stage: { lean: 'learn' } }); if (!node.world) return; woNews(t, node, true);
   } else if (!o.job && x.gist && node.world.gist !== x.gist) { node.world.gist = Deck.print(x.gist).slice(0, 700); const g = wo.on && wo.node === node && $('woStage').querySelector('.wo-gist'); if (g) shText((g.replaceChildren(), g), sents(node.world.gist)); }
   if (x.story && x.story.whole && !o.told && (x.story.say || x.story.items.length)) {
-    o.told = true; const c = Deck.card({ a: 'known', rich: true, story: true, h: dw('storyH'), say: [x.story.say, x.story.items.map(i => `- **${i.n}**: ${i.is}`).join('\n')].filter(Boolean).join('\n\n'), id: '' }, dkBlock, o.depth || 'mid', 'c' + shortId()); if (c) { dkOf(node).cards.unshift(c); woNews(t, node); }
+    o.told = true; const c = Deck.card({ a: 'known', rich: true, story: true, h: dw('storyH'), say: [x.story.say, x.story.items.map(i => `- **${i.n}**: ${i.is}`).join('\n')].filter(Boolean).join('\n\n'), pic: x.story.pic, id: '' }, dkBlock, o.depth || 'mid', 'c' + shortId()); if (c) { dkOf(node).cards.unshift(c); woNews(t, node); }
   }
   if (dkChapters(node, x.cards, o)) woNews(t, node);
   const e = x.tail; if (!e || o.ended) return; o.ended = true; const st = dkOf(node), S = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '', q = e.quiz && Deck.card({ a: 'check', block: 'quiz', h: dw('quizH'), ask: e.quiz.ask, options: e.quiz.options, id: '' }, dkBlock, o.depth || 'mid', 'c' + shortId());
@@ -239,8 +249,8 @@ function dkLearn(t, node, text, o, how, end) {
 function dkChapters(n, list, o) {
   const st = dkOf(n), job = o.job, mine = o.chapters = o.chapters || []; let news = false;
   list.slice(0, 14).forEach((x, i) => {
-    const k = [x.h, x.say, x.draw, x.whole].join('|'), was = mine[i]; if (was && was.k === k) return; const c = Deck.card({ a: 'core', rich: true, h: x.h, say: x.say, draw: x.draw, re: job && job.re || '', own: job && job.wish || '', id: '' }, dkBlock, o.depth || 'mid', 'c' + shortId()); if (!c) return;
-    c.grows = x.whole ? '' : 'on'; news = true; if (was) { Object.assign(was.c, { lv: c.lv, draw: c.draw, grows: c.grows }); was.k = k; } else { mine.push({ k, c }); if (!st.base) st.base = c.base; Deck.place(st.cards, c); if (job) { job.first = job.first || c.id; job.got = (job.got || 0) + 1; } }
+    const k = [x.h, x.say, x.draw, x.whole, x.pic ? 1 : x.inking ? 2 : 0].join('|'), was = mine[i]; if (was && was.k === k) return; const c = Deck.card({ a: 'core', rich: true, h: x.h, say: x.say, draw: x.draw, pic: x.pic, re: job && job.re || '', own: job && job.wish || '', id: '' }, dkBlock, o.depth || 'mid', 'c' + shortId()); if (!c) return;
+    c.grows = x.whole ? '' : 'on'; if (x.inking) c.inking = true; news = true; if (was) { Object.assign(was.c, { lv: c.lv, draw: c.draw, grows: c.grows, inking: c.inking }, c.pic && !was.c.pic ? { pic: c.pic } : {}); was.k = k; } else { mine.push({ k, c }); if (!st.base) st.base = c.base; Deck.place(st.cards, c); if (job) { job.first = job.first || c.id; job.got = (job.got || 0) + 1; } }
   });
   return news;
 }
@@ -259,13 +269,15 @@ function dkCover(n, l) {
   if (dkLearns(n)) l.classList.add('dk-learns');
   const w = n.world, kick = w.kick || w.title || n.title, a = el('div', 'dk-l'), h = el('h1', 'kick'), r = el('div', 'dk-r'); h.style.setProperty('--n', kick.length); shText(h, [kick]); a.append(el('p', 'wo-kick', tt('inOne')), h); if (w.gist && w.gist !== kick) a.append(shText(el('p', 'wo-gist'), sents(w.gist))); a.append(el('dl', 'dk-words'), el('div', 'dk-foot')); r.append(el('div', 'dk-came'), el('ol', 'dk-toc')); l.append(a, r); shWords(a, n); dkCoverFill(n, l);
 }
+/* the figure on which the picture of each card turns, small beside its headline on the first page: one that no other card has, where there is one */
+const dkMinis = cards => { const used = new Set(); return new Map(cards.map(c => { const p = dkPicData(c), l = p ? [...p.items.filter(y => y.x === 'main' || y.x === 'bad'), ...(p.of ? [p.of] : []), ...p.items].map(y => y.f) : [], f = l.find(y => !used.has(y)) || l[0] || ''; used.add(f); return [c.id, f]; })); };
 function dkCoverFill(n, l) {
   const st = dkOf(n), came = l.querySelector('.dk-came'), toc = l.querySelector('.dk-toc'), foot = l.querySelector('.dk-foot'), gen = genSet.has(n.id); if (!came || !toc) return; const ck = JSON.stringify([st.came, cfg.lang]);
   /* the words that will be used, said at the start and not only under a click; who has them in the head goes on */
   const book = l.querySelector('.dk-words'), bk = JSON.stringify([st.words, cfg.lang]); if (book && book.dataset.k !== bk) { book.dataset.k = bk; const list = (st.words || []).filter(x => x.w && x.is); book.hidden = !list.length; book.setAttribute('aria-label', dw('wordsK')); book.replaceChildren(...(list.length ? [el('p', '', dw('wordsK')), ...list.map(x => { const d = el('div'); d.append(codeIn(el('dt'), x.w), codeIn(el('dd'), x.is)); return d; })] : [])); }
   if (came.dataset.k !== ck) { came.dataset.k = ck; came.replaceChildren(...(st.came.length ? [shCame(n)] : [])); }
-  const cards = st.cards, k = JSON.stringify([cards.map(c => [c.id, dkAt(c).h]), gen, cfg.lang]); if (toc.dataset.k === k) return; toc.dataset.k = k; toc.classList.toggle('many', cards.length > 7);
-  toc.replaceChildren(...cards.map(c => { const li = el('li', c.re ? 'sub' : c.story ? 'story' : ''), b = el('button'), t = el('span'); b.type = 'button'; b.append(...(c.rich && !c.own ? c.story ? [el('i', '', dw('storyK'))] : [] : [el('i', '', c.own ? short(c.own, 30) : dw(c.a))]), codeIn(t, dkAt(c).h)); b.onclick = () => dkGo(n, c.id); li.append(b); return li; }), ...(gen ? [el('li', 'gen', dw('making') + '…')] : []));
+  const cards = st.cards, mini = dkMinis(cards), k = JSON.stringify([cards.map(c => [c.id, dkAt(c).h, mini.get(c.id)]), gen, cfg.lang]); if (toc.dataset.k === k) return; toc.dataset.k = k; toc.classList.toggle('many', cards.length > 7);
+  toc.replaceChildren(...cards.map(c => { const li = el('li', c.re ? 'sub' : c.story ? 'story' : ''), b = el('button'), t = el('span'); b.type = 'button'; b.append(...(c.rich && !c.own ? c.story ? [el('i', '', dw('storyK'))] : [] : [el('i', '', c.own ? short(c.own, 30) : dw(c.a))]), codeIn(t, dkAt(c).h)); const f = mini.get(c.id); if (f) { b.classList.add('pic'); b.append(figEl(f, { size: 62, color: tkInks(wo.t)[cards.indexOf(c) % 2] })); } b.onclick = () => dkGo(n, c.id); li.append(b); return li; }), ...(gen ? [el('li', 'gen', dw('making') + '…')] : []));
   if (foot) { const go = cards.length ? btn(dkLearns(n) ? dw('learnGo') : gen ? dw('start') : dw('startN', cards.length), () => dkGo(n, cards[0].id), 'btn dk-go') : null; foot.replaceChildren(...(go ? [go] : []), ...(matchMedia('(pointer:coarse)').matches || !cards.length ? [] : [el('p', 'dk-keys', dw(dkLearns(n) ? 'keysL' : 'keys'))])); }
 }
 function dkEnd(n, l) {
@@ -307,8 +319,8 @@ function dkPageFill(n, l, list) {
     if (!sec || sec.dataset.sig !== sig) {
       const x = el('section', 'dk-sec ds-' + s.k); x.dataset.id = s.id; x.dataset.sig = sig; if (sec) sec.replaceWith(x); sec = x;
       if (s.k === 'end') dkEnd(n, x); else if (s.k === 'wait') dkWaitCard(n, s.job, x); else {
-        const c = s.c, v = dkAt(c), b = v.b, a = el('div', 'dk-l'), t = el('div', 'dk-t'), h = el('h2'), say = el('div', 'dk-say'), run = b && b.block === 'run' && s.f; if (c.re) x.classList.add('ds-sub'); a.append(dkHead(c)); t.append(h, say); a.append(t); const m = dkMissing(n, c, v); if (m) t.append(m); if (c.at) a.append(el('p', 'wo-loc', c.at)); a.append(dkActs(n, c)); x.append(a); if (!run) { shText(h, [v.h]); if (v.say) dkSayIn(say, v.say, v.rich); shWords(a, n); if (c.rich) { const p = dkPic(c); if (p) t.append(p); } }
-        if (at) at.after(x); if (b) { const r = el('div', 'dk-r'); x.append(r); const q = dkDraw(r, b, n); if (run) { x.run = q; q.say = (j, y) => dkRunSay(n, q.fs[j], y, h, say, c); const nav = el('div', 'df-steps'), move = d => q.pick(Math.max(0, Math.min(q.fs.length - 1, (q.now || 0) + d))); q.pick = j => { woPause(); q.now = j; const k = dkStops(n).findIndex(y => y.id === c.id && y.j === j); if (k >= 0) { wo.i = wo.last = k; wo.shown = n.id + '|' + k; dkMark(n, k); } q.go(j, true); woAll(); woBar(); }; const go = q.go; q.go = (j, mv) => { q.now = j; go(j, mv); num.textContent = dw('stepOf', j + 1, q.fs.length); }; const num = el('span'); nav.append(btn('‹', () => move(-1), 'df-b'), btn(dw('nextOne'), () => move(1), 'df-n'), num); r.append(nav); q.go(0, false); } }
+        const c = s.c, v = dkAt(c), b = v.b, a = el('div', 'dk-l'), t = el('div', 'dk-t'), h = el('h2'), say = el('div', 'dk-say'), run = b && b.block === 'run' && s.f; if (c.re) x.classList.add('ds-sub'); a.append(dkHead(c)); t.append(h, say); a.append(t); const m = dkMissing(n, c, v); if (m) t.append(m); if (c.at) a.append(el('p', 'wo-loc', c.at)); a.append(dkActs(n, c)); x.append(a); if (!run) { shText(h, [v.h]); if (v.say) dkSayIn(say, v.say, v.rich); shWords(a, n); if (c.rich) { const p = dkPic(c); if (p) t.append(p); } } const pl = dkPlate(c); if (pl) say.before(pl);
+        if (at) at.after(x); if (b && b.block !== 'pic') { const r = el('div', 'dk-r'); x.append(r); const q = dkDraw(r, b, n); if (run) { x.run = q; q.say = (j, y) => dkRunSay(n, q.fs[j], y, h, say, c); const nav = el('div', 'df-steps'), move = d => q.pick(Math.max(0, Math.min(q.fs.length - 1, (q.now || 0) + d))); q.pick = j => { woPause(); q.now = j; const k = dkStops(n).findIndex(y => y.id === c.id && y.j === j); if (k >= 0) { wo.i = wo.last = k; wo.shown = n.id + '|' + k; dkMark(n, k); } q.go(j, true); woAll(); woBar(); }; const go = q.go; q.go = (j, mv) => { q.now = j; go(j, mv); num.textContent = dw('stepOf', j + 1, q.fs.length); }; const num = el('span'); nav.append(btn('‹', () => move(-1), 'df-b'), btn(dw('nextOne'), () => move(1), 'df-n'), num); r.append(nav); q.go(0, false); } }
       }
     }
     if (at.nextElementSibling !== sec) at.after(sec); at = sec;
@@ -371,6 +383,6 @@ function dkBlockNotes(b) {
     terms: () => b.items.flatMap(x => ['- **' + x.n + '**: ' + x.is + (x.for ? ' ' + dw('forWhat') + ' ' + x.for : '') + (x.not ? ' ' + dw('notWith') + ' ' + x.not : ''), ...(x.code ? ['', '```', x.code, '```', ''] : [])]), asked: () => b.items.flatMap(x => ['- **' + x.q + '**', '  ' + x.a]), sim: () => b.out.map(o => '- ' + o.t + ' = `' + o.f + '`' + (o.u ? ' ' + o.u : '')), quiz: () => [b.ask, '', ...b.options.map(o => '- ' + (o.ok ? '✓ ' : '') + o.t + (o.why ? ': ' + o.why : ''))], decide: () => b.nodes.map(x => x.end ? '- **' + x.end + '**' + (x.why ? ': ' + x.why : '') : '- ' + x.ask), time: () => b.ev.map(e => '- ' + e.t + (e.to == null ? '' : '–' + e.to) + ' ' + b.u + (e.who ? ' · ' + e.who : '') + ': ' + e.l),
     talk: () => b.items.map((x, i) => (i + 1) + '. ' + b.who[x.from] + ' → ' + b.who[x.to] + ': ' + x.t), tree: () => { const l = []; (function w(x, d) { l.push('  '.repeat(d) + '- ' + x.n + (x.is ? ': ' + x.is : '')); x.in.forEach(y => w(y, d + 1)); })(b.root, 0); return l; }, layers: () => b.items.map((x, i) => (i + 1) + '. ' + x.n + (x.is ? ': ' + x.is : '')), cycle: () => b.items.map((x, i) => (i + 1) + '. ' + x.n + (x.is ? ': ' + x.is : '')), chain: () => b.items.map(x => '- ' + (x.by ? tt('by_' + x.by) + ' ' : '') + x.t),
     formula: () => ['`' + b.f + '`', '', ...b.parts.map(p => '- `' + p.q + '`: ' + p.is + (p.v ? ' (' + p.v + ')' : '')), ...(b.out ? ['', b.out] : [])], dots: () => b.groups.map(g => '- ' + g.l + ': ' + dw('outOf', g.n, g.of)), scale: () => b.items.map(x => '- ' + x.l + ': ' + (x.s || x.v + ' ' + b.u)), quad: () => b.items.map(q => '- ' + q.n + (q.is ? ': ' + q.is : '')), myth: () => b.items.map(x => '- ' + dw('seems') + ': ' + x.no + ' ' + dw('really') + ': ' + x.yes), like: () => [...b.items.map(x => '- ' + x.a + ' → ' + x.r), ...(b.limit ? ['', b.limit] : [])],
-    live: () => [], run: () => [...b.parts.map(p => '- ' + p.n + ': ' + p.is), '', ...b.steps.map((s, i) => (i + 1) + '. ' + s.title + ': ' + s.lines.map(l => l.t).join(' '))]
+    pic: () => [Plate.told(b.pic)], live: () => [], run: () => [...b.parts.map(p => '- ' + p.n + ': ' + p.is), '', ...b.steps.map((s, i) => (i + 1) + '. ' + s.title + ': ' + s.lines.map(l => l.t).join(' '))]
   }[b.block]; return f ? [...f(), ''] : bkNotes({ ...b, h: '' });
 }

@@ -336,7 +336,7 @@ def test_the_model_is_asked_for_one_thing_in_the_terms_of_the_person():
     text = prompt(want="example", q="daj prosty przykład zwrotu", plain=True, talk="Ty: zwroty idą dwa razy")
     assert "They want AN EXAMPLE" in text and "daj prosty przykład zwrotu" in text and "Write in Polish" in text and "simple words" in text
     assert "TOOLS" not in text and "Never one long paragraph" in text  # it is written like a page, and not filled into a form
-    assert len(text) < 9000 and len(prompt(want="point", talk="x" * 90000, here="y" * 90000)) < 32000
+    assert len(text) < 13000 and len(prompt(want="point", talk="x" * 90000, here="y" * 90000)) < 35000  # the picture and its figures take 4000 of them
     shown = prompt(want="show", form="table", q="pokaż w tabeli")
     assert '- "table"' in shown and '- "verdict"' not in shown  # a form that they name is the form that they get
     drawn = prompt(want="show", q="narysuj, jak idzie zwrot", talk="Ty: zwroty idą dwa razy")

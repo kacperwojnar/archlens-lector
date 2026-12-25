@@ -50,7 +50,7 @@ ${o.web ? `- You can search the web, so SEARCH BEFORE YOU WRITE: names, prices, 
 
 THE PICTURE. "how" shows one real run of this from its beginning to its end, with the real names and with values (hours, files, amounts, a status): what one would see if one watched it. No general scheme that would fit anything. Its data:
 ${typeof Plate === 'object' ? Plate.spec() : '{}'}
-Most often "way" or "time"; "gate", "loop", "fan" or "bars" only when that is what really decides. Figures for "f", also in "x"; take the one that shows what the thing DOES, never the same twice, and leave it empty when none does: ${typeof Press === 'object' ? Press.NAMES.join(' ') : ''}
+Most often "way" or "time"; "gate", "loop", "fan" or "bars" only when that is what really decides. Figures for "f", also in "x"; take the one that shows what the thing DOES, never the same twice, and leave it empty when none does: ${typeof Plate === 'object' ? Plate.figureNames() : ''}
 
 Write ONLY JSON, one object on each line, in this order, no other text:
 {"h":"the answer itself in one sentence of at most 24 words, with the names: in A what the thing is, what goes in and what comes out; in B which one to take for this need and what they get from it"}
@@ -66,7 +66,7 @@ Write ONLY JSON, one object on each line, in this order, no other text:
   function clean(d) {
     if (!d || typeof d !== 'object') return null; const ask = A(d.ask).map(a => (typeof a === 'string' ? { l: S(a, 40), n: false } : a && S(a.l, 40) ? { l: S(a.l, 40), n: a.n === true } : null)).filter(Boolean).slice(0, 6), used = [];
     const items = A(d.items).filter(x => x && typeof x === 'object' && S(x.n, 70)).slice(0, 8).map(x => {
-      const own = S(x.f, 60).toLowerCase(), f = typeof Press !== 'object' ? own : own && Press.has(own) && !used.includes(own) ? own : Press.ICON[own] && !used.includes(Press.ICON[own]) ? Press.ICON[own] : Press.fig(`${x.is || ''} ${x.when || ''}`, { strict: true, least: 9, not: used }) || Press.mono(x.n); used.push(f);
+      const own = S(x.f, 60).toLowerCase(), f = typeof Press !== 'object' ? own : own && Press.has(own) && !used.includes(own) && Plate.right(own, `${x.n} ${x.is || ''} ${x.when || ''}`) ? own : Press.ICON[own] && !used.includes(Press.ICON[own]) ? Press.ICON[own] : Press.fig(`${x.is || ''} ${x.when || ''}`, { strict: true, least: 9, not: used }) || Press.mono(x.n); used.push(f);
       return { n: S(x.n, 70), by: S(x.by, 40), f, is: S(x.is, 320), v: ask.map((_, i) => S(A(x.v)[i], 70) || '?'), when: cond(x.when, d.one), not: cond(x.not, d.one), start: S(x.start, 160).replace(/^`|`$/g, ''), src: link(x.src) };
     });
     const how = typeof Plate === 'object' ? Plate.clean(d.how) : null, pick = d.pick && S(d.pick.n, 70) ? { n: S(d.pick.n, 70), why: S(d.pick.why, 240) } : null; if (!items.length && !how) return null;

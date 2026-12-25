@@ -102,3 +102,6 @@
 .kt-memo.hid .m{cursor:pointer}.kt-memo.hid .m:not(.seen) :is(.n,.t){visibility:hidden}.kt-memo.hid .m:not(.seen) .n{position:relative}.kt-memo.hid .m:not(.seen) .n::after{content:'?';visibility:visible;position:absolute;left:50%;top:0;translate:-50% 0;font:400 25px/1 var(--td)}.kt-memo.hid .m:not(.seen) .no{visibility:hidden}.kt-memo.hid .hook{visibility:hidden}
 .kt-t-memo:fullscreen{background:var(--bg);color:var(--ink);padding:3vh 4vw;overflow:auto;display:grid;align-content:safe center}.kt-t-memo:fullscreen .kt-memo{zoom:1.35}
 @container (max-width:640px){.kt-memo{--row:3!important}}@container (max-width:470px){.kt-memo{--row:2!important;padding:14px 8px 16px}.kt-memo .in{row-gap:14px}.kt-memo .hook{font-size:18.5px}.by-story .m:nth-child(2n)::after{display:none}}
+
+/* the picture under the first line, from the engravings: as large as the answer is wide */
+.sx-plate{margin:18px 0 22px;min-height:120px}.sx-plate.on{display:grid;place-items:center;min-height:240px;border:1.5px dashed color-mix(in srgb,currentColor 34%,transparent);opacity:.75}

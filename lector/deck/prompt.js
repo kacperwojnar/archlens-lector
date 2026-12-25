@@ -57,6 +57,7 @@ function dkForms() {
 - "asked": {"block":"asked","items":[{"q":"the question as it is asked","a":"the answer as one says it aloud, 2 to 4 sentences","then":"what they ask next, or empty"}]} 3 to 7
 - "pair": the same small task twice, without and with, before and now, wrong and right. {"block":"pair","task":"the one task both sides do, at most 14 words","sides":[{"n":"at most 4 words","text":"the real thing itself (code, a sentence, a sum), at most 9 lines of at most 44 characters","marks":["a piece of that text, letter for letter, in which the difference lies"],"end":"what comes out of it or what it costs, at most 14 words","k":"good, bad or empty"},{the other side, in the same order of lines}]}
 - "table": the same questions put to each; only questions on which they differ. {"block":"table","cols":["2 to 4 things by name"],"rows":[{"l":"the question, at most 6 words","c":[{"t":"its answer, at most 14 words","k":"good, bad, open or empty"}]}],"pick":index of the one to take when the facts decide it, otherwise -1,"why":"when to take which, one sentence, or empty","from":"…"}
+- "pic": the large picture: who does what with what, before and after, what is let through, what comes back. {"block":"pic","pic":{…}}, see THE PICTURE below
 - "list": every thing there is, none left out. {"block":"list","items":[{"n":"real name","in":"its group, or empty","t":"what is true of this one alone, at most 30 words","at":"file or place, or empty","k":"good, bad, open or empty"}]}
 - "steps": something to do. {"block":"steps","items":[{"t":"what to do, a verb first, at most 24 words","code":"the command or text to enter, or empty","ok":"what shows that it worked, or empty"}]}
 - "source": the original with notes. {"block":"source","at":"where it stands, or empty","text":"copied letter for letter, at most 14 lines","marks":[{"q":"a piece of that text, letter for letter","t":"what it says or does here, at most 24 words"}]} 1 to 6 marks
@@ -65,7 +66,7 @@ function dkForms() {
 - "layers": things that lie on each other or are passed one after another. {"block":"layers","top":"what comes in, or empty","items":[{"n":"name","is":"what this layer does, at most 14 words"}],"foot":"what goes out, or empty"} 2 to 7
 - "cycle": what comes back to its beginning. {"block":"cycle","items":[{"n":"at most 3 words","is":"what happens there, at most 18 words"}],"exit":"when it ends, or empty"} 3 to 7
 - "chain": one thing leads to the next. {"block":"chain","items":[{"by":"because, so, but or then","t":"one link, a whole short sentence","k":"bad for the root of the trouble, otherwise empty"}]} 3 to 6
-- "talk": who says what to whom, in order: protocols, calls, agreements. {"block":"talk","who":["2 to 5 names"],"items":[{"from":index,"to":index,"t":"what is said, at most 6 words","k":"good, bad, lost when it never arrives, or empty","note":"what this step means, a short whole sentence, or empty"}]} 3 to 10
+- "talk": who says what to whom, in order: protocols, calls, agreements. {"block":"talk","who":["2 to 5 names"],"figs":["for each of them a figure from the list in THE PICTURE, or empty"],"items":[{"from":index,"to":index,"t":"what is said, at most 6 words","k":"good, bad, lost when it never arrives, or empty","note":"what this step means, a short whole sentence, or empty"}]} 3 to 10
 - "time": what happens when, also at the same time. {"block":"time","u":"unit","ev":[{"t":number,"to":number when it lasts, otherwise null,"who":"its lane, or empty","l":"at most 6 words","k":"good, bad or empty"}],"from":"…"} 3 to 12
 - "bars": which amount is large. {"block":"bars","u":"unit, at most 8 characters, or empty","items":[{"l":"at most 5 words","v":number,"k":"bad for the one that matters, otherwise empty"}],"from":"…"} 2 to 7, one unit
 - "line": how it grows, falls or where two things cross. {"block":"line","x":"what runs along the bottom, at most 4 words","u":"unit, or empty","s":[{"n":"at most 3 words","p":[[x,value]]}],"at":null or {"x":number,"t":"what happens there, at most 6 words"},"from":"…"} 1 to 3 lines of 3 to 13 points
@@ -117,13 +118,15 @@ What is this person missing? That decides the cards.
 - They have to act now: "steps" come right after the answer.
 - A small question gets few cards. No card for the sake of completeness, no card that says again what another one says.
 - What a card rests on is said on it or before it. A fact that is told only on a later card (each key works once) is said here in half a sentence, or the cards change places.
-- The sentences explain. A form stands beside them when it shows at one look what they cannot: an order of events between several parties, a before and an after, amounts, a choice between several things, a line of code. A card whose words say it all needs none, and is a good card. Never the same form on two cards that follow each other.
+- The sentences explain, and beside them stands something to look at: a card of words alone is hard to read. Take the form that shows this at one look, and when none of the others does it better, take "pic". The first card is always "pic": the whole mechanism at one look, with the real things in it. Of the others at least every second one has "pic", "run", "map", "talk", "time", "bars" or another form that is seen and not read, and there are at least two "pic" in a deck of four cards or more. Never the same picture twice: two "pic" that follow each other are of different kinds.
 
 Every card has an angle "a", what it is for:
 ${Object.entries(DK_ANGLES).map(([k, v]) => `"${k}": ${v}.`).join('\n')}
 ${plan.angles.length ? `The person wants these angles first, in this order: ${plan.angles.map(a => `"${a}"`).join(', ')}. Add others only where the answer needs them.\n` : ''}
 The forms, one on a card, whichever shows this matter fastest:
 ${dkForms()}
+
+${dkPicAsk()}
 
 ${dkHow(lang, bare)}
 
@@ -165,8 +168,12 @@ HOW YOU WRITE
 - Language of everything: ${lang}.${cfg.lang === 'pl' ? ' Natural Polish, as one professional says it to another, never translated from English word for word. English terms that Polish professionals really use stay and are inflected (commit, worker, deploy).' : ''} Names from the code stay exactly as written.
 - Markdown inside a chapter: paragraphs of 1 to 3 sentences, numbered steps for an order of events, points with a bold name for things of one kind, a small table (at most 3 columns, a few words in a cell) for a comparison, a block of code of at most 14 lines, each at most 72 characters. Take what fits; never one long paragraph, and never a list where sentences explain better.`;
 const DK_CHAPTER = `## headline: a whole statement with a verb, at most 10 words
-the text of the chapter, 70 to 170 words and the code or the table
-[[draw: what is to be seen, one sentence with the real names and values from the text]] the last line of the chapter, and only where a picture shows faster than words what happens, moves, is missing or differs`;
+{"pic":{…}} the picture of this chapter, on one line
+the text of the chapter, 70 to 170 words and the code or the table`;
+/* the picture on a card */
+const dkPicAsk = () => Plate.ask({ many: true, under: 'the headline of a card with the form "pic"', form: '"block":"pic","pic":{…}', lone: 'A card that is seen better in another form takes that one.' });
+const DK_CHAPTER_PIC = () => `${Plate.ask({ many: true, under: 'the headline of every chapter, and of STORY too,', lone: 'Every chapter has its own: it shows what THIS chapter adds, and never the same scene as the chapter before. A thing of the example keeps its figure and its name through the whole lesson, so that it is known again. The first of them, under STORY, shows who is there and what goes between them on an ordinary day, before the trouble.' })}
+Only when a chapter is about a shape that none of these kinds can show (a curve, the layout of a screen, a place in space), it goes without this line and ends with [[draw: what a hand would have to draw, one sentence with the real names and values]] instead.`;
 function dkLessonPrompt(t, node, o) {
   const { talk, ask, lang, msg } = woAsk(t, node, o), bare = tkTopic(), small = o.frag && o.frag.length < 60 ? '4 or 5' : bare || o.q || o.frag || msg.length > 700 ? '4 to 6' : '3 to 5';
   const old = o.refine && o.old && o.old.world && o.old.world.stage ? o.old.world.stage.cards.map(x => { const y = Deck.at(x, x.base); return `## ${y.h}\n${y.say}`; }).join('\n\n').slice(0, 16000) : '';
@@ -190,15 +197,18 @@ What they want: <<<WISH
 ${tkSafe(o.refine)}
 WISH>>>
 Write the whole lesson again as they want it. What they have not complained about stays as good as it was, the example too, unless the wish is about it.\n` : ''}
+${DK_CHAPTER_PIC()}
+
 HOW THE PAGE LOOKS. Write exactly this and nothing before or after it:
 the whole matter in one plain sentence of at most 22 words, in words that somebody understands who has not had the lesson yet: what it is for, before how it is done
 
 2 or 3 sentences: what trouble this is about, and what they will be able to do after the lesson
 ## STORY
+{"pic":{…}}
 2 to 4 calm sentences that set the example up, before anything is taught with it: whose system it is, who does what in it, what has just happened. Nothing of the trouble or the solution yet. Then what each name, number and thing of the example stands for, everything that comes back in the chapters, 3 to 7 of them:
 - name or value exactly as it stands in the chapters = what it is here, at most 12 plain words
 ${DK_CHAPTER}
-… ${small} chapters in all, 2 to 4 of them with a picture. Each one goes on from the one before, and uses only names and values that the STORY has introduced or that it introduces itself.
+… ${small} chapters in all, each with its picture. Each one goes on from the one before, and uses only names and values that the STORY has introduced or that it introduces itself.
 ===
 {"title":"what the lesson is about, 2 to 5 words","rule":"what is worth keeping from all this, one sentence of at most 18 words","not":"the wrong conclusion that people easily draw here, and what is true instead, at most 28 words","quiz":{"ask":"a small new case, in one or two sentences, and a question that only somebody who has understood can answer","options":[{"t":"at most 14 words","ok":true for the only right one,"why":"why it is right, or what is wrong in it, at most 26 words"}] 3 options},"words":[{"w":"a term exactly as it stands in your chapters","is":"what it means here, at most 12 plain words"}] 2 to 6,"next":["3 questions of at most 9 words that they would ask next"]}`;
 }
@@ -221,6 +231,8 @@ ${wish} Build on what the lesson has said, do not say it again, and keep its exa
 
 ${DK_TEACH(lang, o.depth)}
 
+${DK_CHAPTER_PIC()}
+
 Write exactly this and nothing before or after it:
 ${DK_CHAPTER}`;
 }
@@ -242,6 +254,8 @@ ${j.level ? `The person wants these cards at another depth, ${DK_DEPTH[j.level]}
 
 The forms, one on a card, whichever shows this fastest${c && now.b ? `; "${now.b.block}" was there already, take another one` : ''}:
 ${dkForms()}
+
+${dkPicAsk()}
 
 ${dkHow(lang, bare)}
 

@@ -17,6 +17,8 @@ const DeckForms = (() => {
   }
 
   const DRAW = {
+    /* the large picture from the engravings (plate.js) */
+    pic(s, b) { Plate.draw(s, b.pic, { lang: cfg.lang, still: reduceMo(), max: 980 }); },
     sim(s, b) {
       const go = Deck.trial(b), set = Object.fromEntries(b.in.map(x => [x.k, x.at])), box = el('div', 'df-sim'), left = el('div', 'df-in'), right = el('div', 'df-out'), word = el('p', 'df-say'); word.setAttribute('aria-live', 'polite');
       const pos = (x, v) => x.log ? Math.log(v / x.min) / Math.log(x.max / x.min) * 1000 : v, val = (x, p) => { if (!x.log) return +p; const v = x.min * Math.pow(x.max / x.min, p / 1000), e = 10 ** Math.max(x.whole ? 0 : -3, Math.floor(Math.log10(v)) - 1); return Math.max(x.min, Math.min(x.max, Math.round(v / e) * e)); };
@@ -63,7 +65,7 @@ const DeckForms = (() => {
       const light = k => [...list.children].forEach((x, i) => { x.classList.toggle('dim', k >= 0 && i > k); x.classList.toggle('on', i === k); marks[i].classList.toggle('dim', k >= 0 && i > k); marks[i].classList.toggle('on', i === k); }); steps(s, b.ev.length, light);
     },
     talk(s, b) {
-      const N = b.who.length, box = el('div', 'df-talk'); box.style.setProperty('--n', N); const hd = el('div', 'df-who'); b.who.forEach(w => hd.append(el('b', '', w))); const life = el('div', 'df-life'); b.who.forEach(() => life.append(el('i'))); box.append(hd, life);
+      const N = b.who.length, box = el('div', 'df-talk'); box.style.setProperty('--n', N); const hd = el('div', 'df-who'); const used = []; b.who.forEach((w, i) => { const d = el('div'), f = Plate.figure((b.figs || [])[i], w, b.items.filter(x => x.from === i).map(x => x.t).join(' '), used, ''); used.push(f); d.append(figEl(f, { size: 84, color: Press.SETS[Press.hash(b.who.join('')) % Press.SETS.length][i % 2] }), el('b', '', w)); hd.append(d); }); const life = el('div', 'df-life'); b.who.forEach(() => life.append(el('i'))); box.append(hd, life);
       const rows = b.items.map((x, i) => { const r = el('div', 'df-msg ' + x.k + (x.from === x.to ? ' self' : x.to < x.from ? ' back' : '')), a = Math.min(x.from, x.to), z = Math.max(x.from, x.to), g = el('div', 'df-arr'); g.style.left = (a + .5) / N * 100 + '%'; g.style.width = (x.from === x.to ? .5 : z - a) / N * 100 + '%'; const t = el('span'); t.append(el('u', '', i + 1)); codeIn(t, x.t); g.append(t); r.append(g); if (x.note) { const p = codeIn(el('p', 'df-under'), x.note); p.style.marginLeft = g.style.left; p.style.width = g.style.width; r.append(p); } box.append(r); return r; });
       s.append(box); steps(s, rows.length, k => { rows.forEach((r, i) => { r.classList.toggle('dim', k >= 0 && i > k); r.classList.toggle('on', i === k); }); });
     },
@@ -119,7 +121,7 @@ const DeckForms = (() => {
     }
   };
   /* forms that need the whole width have their words above them, the others beside them */
-  const WIDE = new Set(['terms', 'asked', 'table', 'pair', 'line', 'time', 'talk', 'source', 'sim', 'scale', 'steps', 'list']);
+  const WIDE = new Set(['pic', 'terms', 'asked', 'table', 'pair', 'line', 'time', 'talk', 'source', 'sim', 'scale', 'steps', 'list']);
   /* how long the eye needs for it when nobody turns the pages by hand, in milliseconds */
   const LOOK = { terms: 9000, table: 6500, pair: 6500, source: 6500, list: 6500, steps: 6000, line: 5000, map: 5000, tree: 5000, formula: 5000, live: 5000, quad: 5000, myth: 4500, like: 4500, bars: 3500, scale: 4500, dots: 3000 };
   return { DRAW, WIDE, LOOK };
