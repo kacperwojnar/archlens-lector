@@ -143,7 +143,7 @@ def _bare(items: list[dict]) -> dict[str, list[dict]]:
 def history(skip: tuple[str, ...] = (), items: list[dict] | None = None, wait: float = WAIT) -> dict:
     """Every day on which something was said, newest first."""
     every = chats.list_chats(watching=True) if items is None else items
-    left = find._wait(every, wait)
+    left = find.wait_for(every, wait)
     here = {find._key(item): item for item in _items(every, skip)}
     days: dict[str, dict] = {}
 
@@ -218,7 +218,7 @@ def one(day: str, skip: tuple[str, ...] = (), items: list[dict] | None = None, w
     """The conversations of a day, and the map when there is one. news: conversations that began or went on after it was made."""
     named(day)
     every = chats.list_chats(watching=True) if items is None else items
-    left = find._wait(every, wait)
+    left = find.wait_for(every, wait)
     here = {find._key(item): item for item in _items(every, skip)}
     talks = [_talk(here[key], turns) for key, turns in _rows(day, here).items()]
     talks += [{**{name: item[name] for name in SHOWN if item.get(name)}, "asked": 0, "turns": 0, "bare": True, "to": item["updated"]} for item in _bare(list(here.values())).get(day, [])]
@@ -279,7 +279,7 @@ def material(day: str, skip: tuple[str, ...] = (), items: list[dict] | None = No
     """The day as text: {"text", "refs": {"1.2": the message with that number}, "talks", "out": messages that did not fit}.
     Every conversation gets an equal share of the room; what a short one does not need goes to the long ones."""
     every = chats.list_chats(watching=True) if items is None else items
-    find._wait(every, wait)
+    find.wait_for(every, wait)
     here = {find._key(item): item for item in _items(every, skip)}
     rows = _rows(day, here)
     need = {key: sum(map(len, _lines(1, turns, STEPS[0]))) for key, turns in rows.items()}

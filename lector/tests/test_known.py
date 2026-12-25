@@ -3,6 +3,7 @@ import json
 import os
 import subprocess
 from pathlib import Path
+from urllib.parse import quote
 
 import pytest
 
@@ -123,3 +124,16 @@ print(json.dumps({"type": "result", "is_error": False, "result": text, "usage": 
     signin.clear_status()
     status, body = post(server, "/api/generate", {"prompt": "What is the limit?", "provider": "cursor", "look": {"source": "claude", "id": SESSION}})
     assert status == 200 and "At most 7 loaves." in body and "@@LOOK" not in body and '"on": "look"' in body
+
+
+def test_a_question_in_the_words_of_a_project_finds_it_without_being_told(server, talk, computer):  # noqa: F811
+    """Nobody has to say which project they mean; a question about anything else belongs to none."""
+    (computer / "harbour").mkdir()
+    (computer / "harbour" / "README.md").write_text("# Harbour\n\nShips wait for a free berth and pay by the hour.\n", encoding="utf-8")
+    (computer / "projects.json").write_text(json.dumps({"projects": [str(computer / "harbour"), str(talk)]}), encoding="utf-8")
+    known.projects(True)
+    asked = lambda q: next((one["name"] for one in known.projects() if one["key"] == json.loads(get(server, "/api/guess?q=" + quote(q))[1])["key"]), "")  # noqa: E731
+    assert asked("how many ships fit when no berth is free?") == "harbour"
+    assert asked("when can people order bread for the evening?") == "bakery"
+    assert asked("may somebody order the whole oven?") == "bakery"  # said only in a conversation
+    assert asked("what is a berth of ships") == asked("how do I cook a soup for sunday") == asked("bread") == ""

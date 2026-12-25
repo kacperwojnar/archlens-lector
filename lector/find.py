@@ -219,7 +219,7 @@ def catch_up(items: list[dict]) -> bool:
         return False
 
 
-def _wait(items: list[dict], wait: float) -> int:
+def wait_for(items: list[dict], wait: float) -> int:
     """How many conversations are still to be read when the waiting is over."""
     until = time.monotonic() + wait
     while not catch_up(items):
@@ -248,6 +248,21 @@ def _quote(text: str, folded: str, words: list[str]) -> dict:
             "after": (" " if after[:1].isspace() else "") + one(after) + ("…" if end < len(text) else "")}
 
 
+def said(keys: set[str], words: list[str]) -> dict[str, set[str]]:
+    """Which of these folded words stand in which of the conversations, as far as they have been read."""
+    con, out = _open(), {}
+    con.create_function("spotted", 2, lambda word, folded: spot(word, folded) is not None, deterministic=True)
+    try:
+        for word in words:
+            other = form(word)
+            for key, in con.execute("SELECT DISTINCT key FROM turns WHERE instr(fold, ?) > 0 OR (instr(fold, ?) > 0 AND spotted(?, fold))", (word, other[0] if other else word, word)):
+                if key in keys:
+                    out.setdefault(key, set()).add(word)
+        return out
+    finally:
+        con.close()
+
+
 def search(query: str, items: list[dict] | None = None, wait: float = WAIT) -> dict:
     """{"found": {"source|id": {"n", "id", "role", "count", "before", "match", "after"}}, "left": conversations still to be read}"""
     words = [fold(word) for word in query.split()][:8]
@@ -255,7 +270,7 @@ def search(query: str, items: list[dict] | None = None, wait: float = WAIT) -> d
     if len("".join(words)) < 2:  # the page asks so when the person goes to the search field: the reading starts before the first letter
         catch_up(items)
         return {"found": {}, "left": _left}
-    left = _wait(items, wait)
+    left = wait_for(items, wait)
     con = _open()
     con.create_function("spotted", 2, lambda word, folded: spot(word, folded) is not None, deterministic=True)
     try:

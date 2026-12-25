@@ -88,3 +88,19 @@ def test_a_conversation_without_its_words_still_answers_about_its_project(apps, 
         assert "Money goes in and out here" in part(asked[0], "project")
     finally:
         db.unlink()
+
+
+def test_nobody_has_to_say_which_project_a_question_is_about(apps, visit):
+    """The words of the question are the words of one project: it is chosen before the eyes of the person, and one click takes it away."""
+    page = visit(apps.lector + "/", 1440, 900, storage={"lector.v1.cfg": json.dumps({"lang": "pl", "sound": False, "brief": False})})
+    asked = told(page)
+    page.locator("#newB").click()
+    chosen = page.locator('#nwPj button[aria-pressed="true"]')
+    page.locator("#nwIn").fill("Dlaczego zwrot pieniędzy klienta idzie czasem dwa razy?")
+    expect(chosen).to_have_text("webshop")
+    page.locator("#nwIn").fill("Jak ugotować rosół na niedzielny obiad?")
+    expect(chosen).to_have_count(0)
+    page.locator("#nwIn").fill("Dlaczego zwrot pieniędzy klienta idzie czasem dwa razy?")
+    page.locator("#nwIn").press("Enter")  # sooner than the choice could be seen
+    expect(page.locator(".sx h3").first).to_be_visible()
+    assert "Money goes in and out here" in part(asked[0], "project")

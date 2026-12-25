@@ -25,6 +25,12 @@ def test_a_second_picture_is_never_read_as_text():
     assert first["text"].strip() == second["text"].strip() == "Tekst."
 
 
+def test_the_code_that_follows_a_picture_keeps_its_fence():
+    good, code = json.dumps({"pic": WAY}, ensure_ascii=False), "```python\nprint(1)\n```\nTekst."
+    bare, fenced = in_node(f"""console.log(JSON.stringify([Plate.cut('Tak.\\n' + {json.dumps(good)} + '\\n\\n' + {json.dumps(code)}), Plate.cut('Tak.\\n```json\\n' + {json.dumps(good)} + '\\n```\\nTekst.')]));""")
+    assert code in bare["text"] and bare["pic"] and fenced["pic"] and "`" not in fenced["text"]
+
+
 def test_a_figure_tells_the_truth_or_gives_way_to_letters():
     script = """console.log(JSON.stringify([Plate.figure('clock', 'termin'), Plate.figure('note', 'FakeMailer', 'zapisuje adres'), Plate.figure('note', 'piosenka', 'gra muzyka'),
         Plate.figure('geese', 'RabbitMQ', ''), Plate.figure('nie-ma-takiej', 'Xyzzy'), Plate.figure('envelope', 'e-mail', '', ['envelope'])]));"""

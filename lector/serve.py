@@ -673,6 +673,9 @@ class Handler(OwnNames, BaseHTTPRequestHandler):
         if url.path == "/api/projects":  # what can be asked about without a conversation
             self.send_json(200, {"projects": [{key: one[key] for key in ("key", "name", "updated")} for one in known.projects()]})
             return
+        if url.path == "/api/guess":  # which of them a question speaks of, when it does not say so
+            self.send_json(200, {"key": known.guess((parse_qs(url.query).get("q") or [""])[0])})
+            return
         if url.path in ("/api/map", "/api/map/touched", "/api/changed", "/api/around", "/api/every", "/api/brief"):
             query = parse_qs(url.query)
             source, chat_id = (query.get("source") or [""])[0], (query.get("id") or [""])[0]

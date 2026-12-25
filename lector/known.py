@@ -9,12 +9,14 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import threading
 import time
 from pathlib import Path
 
 import brief
 import chats
+import find
 import maps
 from seek import Look
 
@@ -57,21 +59,24 @@ def projects(fresh: bool = False) -> list[dict]:
     with _lock:
         if not fresh and _list["projects"] and time.monotonic() - _list["at"] < KEEP:
             return _list["projects"]
-        seen, found = set(), {}
+        seen, found, talks = {}, {}, {}
         for chat in chats.list_chats(watching=True, quick=True):
             name = (chat["source"], chat.get("project") or "")
             if name in seen or len(seen) > 80:  # one look at each project, not one at each of hundreds of conversations
+                if name in seen and name[1]:
+                    talks[seen[name]].append((chat["source"] + "|" + chat["id"], chat.get("title") or ""))
                 continue
             root = _folder(chats.folders_of(chat["source"], chat["id"]))
             if root:
-                seen.add(name)
-                found.setdefault(os.path.normcase(root), {"root": root, "updated": chat.get("updated") or ""})
+                seen[name] = os.path.normcase(root)
+                talks.setdefault(seen[name], []).append((chat["source"] + "|" + chat["id"], chat.get("title") or ""))
+                found.setdefault(seen[name], {"root": root, "updated": chat.get("updated") or ""})
         for root in _opened():
             found.setdefault(os.path.normcase(root), {"root": root, "updated": ""})
         out = list(found.values())[:MOST]
         names = [os.path.basename(one["root"]) or one["root"] for one in out]
         for one, name in zip(out, names):
-            one["key"] = key_of(one["root"])
+            one["key"], one["talks"] = key_of(one["root"]), talks.get(os.path.normcase(one["root"]), [])[:60]
             one["name"] = f"{name} ({os.path.basename(os.path.dirname(one['root']))})" if names.count(name) > 1 else name
         _list.update(at=time.monotonic(), projects=out)
         return out
@@ -80,6 +85,48 @@ def projects(fresh: bool = False) -> list[dict]:
 def root_of(key: str) -> str:
     hit = next((one for one in projects() if one["key"] == key), None) or next((one for one in projects(True) if one["key"] == key), None)
     return hit["root"] if hit else ""
+
+
+# words that any question may hold; what is left names the matter
+COMMON = frozenset("""jest jako jaki jaka jakie jakich nikt ktorej ktorego ktorym ktorzy dzieje stanie zdarzy bierze kiedy gdzie dlaczego czemu ktory ktora ktore ktorych ktos cos moze mozna trzeba powinno powinien bedzie bylo byly dziala
+dzialaja dzialanie robi robia zrobic uzyc uzywa uzywac wyglada wytlumacz opisz pokaz powiedz roznica roznia rozni prosto prostym przyklad przykladzie krotko dokladnie krok kroku calosc
+caly cala cale tego temu przez miedzy potem przed tylko albo oraz jesli zeby zepsuc problem blad bledy kod kodu program aplikacja aplikacji system strona plik pliki dane nowy nowa duzo malo
+what when where which while about does work works should could would have with from this that there their into make made show tell explain describe simple example between after before
+code file files data application program system page error problem mean means need using used different difference""".split())
+MEANING = re.compile(r"^\s*(?:co to(?: jest| sa| znaczy)?|czym (?:jest|sa)|co oznacza|what (?:is|are) (?:an? )?|what does .* mean)\b")
+VERSUS = re.compile(r"\brozni(?:a|ca|ce)?\b|\bdiffer|\bversus\b|\bvs\b|\blepsz|\bbetter\b")  # two things side by side are more often two products than two parts
+_words: dict[str, tuple[float, str]] = {}
+
+
+def _told(one: dict) -> str:
+    """The words that a project is told in: its own description, the names in it, and what was said while it was worked on."""
+    kept_at, text = _words.get(one["root"], (-1e9, ""))
+    if time.monotonic() - kept_at > 600:
+        text = one["name"] + " " + brief.brief(one["root"], 26_000)
+        _words[one["root"]] = (time.monotonic(), text := find.fold(text))
+    return text + " " + find.fold(" ".join(title for _, title in one["talks"]))
+
+
+def guess(question: str, wait: float = 1.5) -> str:
+    """The key of the project whose words a question is made of, "" when it could be about anything. "How does a parcel get to
+    the resident" is about the one project where parcels and residents are spoken of, and nobody should have to say so first."""
+    folded = find.fold(question[:600])
+    if MEANING.match(folded):
+        return ""
+    words = list(dict.fromkeys(word for word in re.findall(r"[a-z][a-z0-9_]{3,}", folded) if word not in COMMON))[:12]
+    listed, until = projects()[:12], time.monotonic() + wait
+    if len(words) < 2 or not listed:
+        return ""
+    find.wait_for(chats.list_chats(watching=True), wait)  # the first time their words are still being read
+    said = find.said({key for one in listed for key, _ in one["talks"]}, words)
+    holds: dict[str, set[str]] = {}
+    for one in listed:
+        told = _told(one) if one["root"] in _words or time.monotonic() < until else find.fold(one["name"])
+        holds[one["key"]] = {word for word in words if find.spot(word, told) or re.search(rf"\b{word[:max(5, len(word) - 3)]}", told) or any(word in said.get(key, ()) for key, _ in one["talks"])}
+    most = max(1, len(listed) // 3)
+    own = {key: sum(sum(word in other for other in holds.values()) <= most for word in got) for key, got in holds.items()}
+    best, *rest = sorted(own.items(), key=lambda pair: -pair[1])
+    return best[0] if best[1] >= (3 if VERSUS.search(folded) else 2) and best[1] * 5 >= len(words) * 2 and (not rest or rest[0][1] < best[1]) else ""
 
 
 def look(source: str, chat_id: str) -> Look | None:

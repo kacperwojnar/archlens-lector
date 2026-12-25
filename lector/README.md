@@ -259,6 +259,8 @@ project, and files with passwords or keys, and what git ignores, stay closed to 
 has only its title offers its project and a few ready questions. The answer stands on what the project says of itself, what it is started with and built on, how its parts call each other, and on its code.
 A pasted conversation can be joined with its project in the same place.
 
+You do not have to say which project you mean. When the words of your question are the words of one of your projects (in its code, its description or the conversations about it), Lector marks that project under the field before you send the question. One click takes the mark away. This is worked out on your computer, without a model.
+
 #### Specifics instead of explanations
 
 **Specifics** is for when you know the basics and want to know what there really is: tools by name, commands, limits, prices, versions. No comparisons and no invented scenes. What the model does not
