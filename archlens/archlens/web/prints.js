@@ -241,7 +241,7 @@ handthread: a hand pulls the thread out of a tangle | rozplat* splatan* zagmatw*
 handstop: a raised hand says stop | odmow* odmaw* odrzuc* zabron* zablokowan* blokuje_dostep* forbidden denied reject* 403 brak_dostep* no_access stop zatrzym* | nie_moge nie_wolno
 handkey: a hand gives a key | dac_dostep* nada*_dostep* nadac_uprawn* oauth* sso autoryz* authoriz* authoris* delegat* logow*_przez* log*_in_with sign_in_with login_with* zaloguj*_przez* | dostep* access* klucz_api api_key*
 bankcard: a payment card | kart*_kredyt* kart*_debet* kart*_bank* kart*_platnicz* credit_card* debit_card* payment_card* visa mastercard blik card_payment* | karta karty karte kart karcie card cards
-payterm: a card terminal that prints a receipt | terminal*_platnicz* card_terminal* payment_terminal* contactless zblizeniow* platnosc* zaplac* placi placic placenie oplac* pay payment* paying checkout paid blik paypal stripe przelewy24 | transakcj* transaction* kup* sprzedaz*
+payterm: a card terminal that prints a receipt | terminal*_platnicz* card_terminal* payment_terminal* contactless zblizeniow* platnosc* zaplac* placi placic placenie oplac* pay payment* paying checkout paid blik paypal stripe przelewy24 | transakcj*_kart* kup* sprzedaz*
 receipt: a till receipt | paragon* receipt* rachun* wydruk* potwierdzen*_zakup* | wydatk* expens* zakup*
 invoice: an invoice with a stamp | faktur* invoice* billing rozliczen* ksef korekt*_faktur* | ksiegow* accounting naleznosc*
 wallet: a wallet | portfel* wallet* oszczedza* budzet_domow* | pieniadz* money
@@ -266,7 +266,7 @@ hook: a letter on a fishing hook | phishing* wyludz* webhook* haczyk* spam scam*
 safe: a bank safe | sejf* safe_box kopi*_zapasow* backup* zapasow* vault* przechow*_bezpieczn* | odzyskiw* restore* archiwiz*
 gavel: a judge's gavel | sąd sądu sądzie sądow* sady_ wyrok* prawnik* prawo prawa_autor* prawn* law laws lawyer* legal* court* rodo gdpr przepisy ustawa ustawy ustawodaw* regulacj* licytacj* auction* pozew* | kara kary regulamin*
 chain: a chain | zaleznos* dependenc* lancuch* chain* blockchain* bitcoin* kryptowalut* crypto* npm_install* pip_install* | powiazan* link links
-sensor: a sensor that sends its reading | czujnik* sensor* pomiar* esp32 arduino iot raspberry detektor* ds18b20 | odczyt* reading* mierz* measure*
+sensor: a sensor that sends its reading | czujnik* sensor* pomiar* esp32 arduino iot raspberry detektor* ds18b20 | odczyt*_temper* odczyt*_licznik* mierz* measure*
 rack: a server cabinet | serwer* server* hosting* vps host backend* infrastruktur* | usluga uslug* service*
 laptop: a laptop | laptop* komputer* computer* notebook_dell pc macbook* desktop windows linux | program* aplikacj* app
 mobile: a smartphone | smartfon* telefon* phone* smartphone* mobile* android* iphone* ios aplikacj*_mobiln* sms* powiadomien*_push push_notif* | ekran* screen*
@@ -330,7 +330,7 @@ cards: a drawer of index cards | indeks* index* paginac* paginat* indeksow* kata
 tokens: a word cut into pieces | token* tokeniz* tokenow embedding* wektor* vector* segmentac* chunk* podzial_tekst* split_text | kawalk* fragment*
 frame: only the framed part of a long text is lit | okn*_kontekst* context_window* kontekst* context* pamiec_rozmow* dlugosc_prompt* | zakres* scope*
 unicorn: a unicorn, a thing that does not exist | halucyn* hallucin* zmysla* zmyslon* zmyslani* made_up makes_up unicorn* jednoroz* nieistniejac* bajk* fairy* fikcj* | wymysl* fake falszyw* startup*
-calendar: a calendar with a day marked | kalendarz* calendar* data_urodz* termin* deadline* harmonogram* schedul* data_wydan* miesiac* month* tydzien week* rezerwac* booking* wizyt* appointment* urlop* vacation* swiet* holiday* | dzien dni day days date daty data
+calendar: a calendar with a day marked | kalendarz* calendar* data_urodz* termin* deadline* harmonogram* schedul* data_wydan* miesiac* month* tydzien week* rezerw* reserv* booking* wizyt* appointment* urlop* vacation* swiet* holiday* | dzien dni day days date daty data
 alarm: an alarm clock | budzik* alarm_clock* wstaw* rano wake* przypomn* remind* cron cronjob* o_godzin* timer* punktualn* cykliczn*_zadan* | godzin* hour* o_trzeciej
 night: the moon and a clock | co_noc nocn* w_nocy night* overnight o_trzeciej batch_job zadani*_noc* o_polnocy midnight | wieczor*
 sun: the sun | slonc* slonecz* sun sunny upal* opalan* witamin*_d lato summer oparzen*_slon* | cieplo swiatlo ciepl*
@@ -400,7 +400,7 @@ ask: a question mark | pytan* question* quiz* zagadk* riddle* niewiadom* unknown
 infinity: a road without an end | nieskoncz* infinit* bez_konca endless* wieczn* eternal* | nigdy_sie_nie never_end*
 form: a form to fill in | formularz* form forms ankiet*_formularz* walidac*_formularz* wniosek* wniosk* application_form* pole_formularz* | wypeln* fill_in input*
 www: a browser with an address | domen* domain* dns_rekord* url adres*_stron* adres*_www www strona_internet* stron*_internet* website* web_page* witryn* przegladark* browser* seo chrome firefox landing_page* wordpress* pozycjonow* | stron* html css frontend
-dashboard: a dashboard with charts | dashboard* panel*_administr* pulpit* kokpit* grafan* monitoring* metryk* metric* kpi analityk* analytic* statystyki_stron* power_bi tableau | raportow* podglad* przeglad*
+dashboard: a dashboard with charts | dashboard* panel*_administr* pulpit* kokpit* grafan* monitoring* metryk* metric* kpi analityk* analytic* statystyki_stron* power_bi tableau | raportow* podglad*
 pulse: a heartbeat on a monitor | health_check* healthcheck* heartbeat* ekg monitor*_serwer* uptime* dostepnosc_serw* zyje_serwer liveness* | stan_system* status*
 adapter: an adapter between two different plugs | adapter* przejsciowk* kompatybiln* compatib* interfejs* interface* wrapper* wzorzec_adapter* mapper* zgodnos* | dopasow* integrac* konwerter*
 blocks: toy blocks | modul* modular* mikroserw* microservic* komponent* component* klock* blocks lego skladani* building_block* bibliotek*_komponent* | element* czesc*
@@ -415,7 +415,7 @@ pizza: a pizza with a slice out | pizz* ulamk*_pizz* kawalek_pizz* wlosk*_kuchni
 cake: a birthday cake | tort* cake* urodzin* birthday* ciast* rocznic* anniversar* deser* dessert* cukier* sugar* slodycz* sweets | swieto* celebrat*
 carrot: a carrot | marchew* carrot* warzyw* vegetab* wegetarian* vegan* wegansk* motywac* motivat* zachet* incentiv* | zdrowe_jedz* bodziec*
 ghost: a ghost | duch duchy ducha ghost* znika* zniknel* disappear* vanish* niewidoczn* invisible halloween* null undefined fantom* phantom* | brakuj* missing pust*
-palette: a painter's palette | kolory_stron* palet* palette* malow* paint* artyst* artist* sztuk* art design* projektow*_graficzn* ui ux figma motyw* theme* | wyglad* look_and_feel styl*
+palette: a painter's palette | kolory_stron* palet* palette* malow* paint* artyst* artist* dziel*_sztuk* sztuk*_piekn* histori*_sztuk* galeri*_sztuk* sztuk*_wspolczesn* art design* projektow*_graficzn* ui ux figma motyw* theme* | wyglad* look_and_feel styl*
 phonebook: a phone book with tabs | dns ksiazk*_telefon* kontakt* contact* phonebook* lista_adres* katalog_firm* slownik* dictionar* hashmap* hash_table* mapa_klucz* directory_service* | numer_telefon* wpis_dns
 lifebuoy: a lifebuoy | ratun* rescue* pomoc_w help_desk disaster_recover* odzyskan*_po awaryjn* sos przetrw* survive* plan_awar* fallback* failover* | ratow* uratow* save_me
 extinguisher: a fire extinguisher | gasnic* gasic extinguish* pozar* fire_fight* fire_safety hotfix* naprawa_awar* | szybka_napraw*
@@ -452,7 +452,7 @@ bars: a bar chart | wykres* chart* slupk* bar_chart* wizualiz*_dan* data_visual*
 bell: a bell | powiadom* notif* dzwonek* dzwonk* bell bells subskryb* subscrib* | przypomnien* informuj*
 target: a target with an arrow | cel cele celu goal* target* trafno* accuracy precyzj* precision* okr strzal* kpi_cel* | dokladno* skup* focus*
 sieve: a funnel that lets some through | filtr* filter* sito lejek* lejk* funnel* walidac* validat* sprawdzan*_dan* oczyszcz* sanitiz* odsiew* selekcj* | odrzuc* wybier*
-geese: geese on their way | migrac* migrat* przenies* przenos* przenosz* przeprowadz* moving move_to relocat* emigr* przesiad*_na ptak*_migr* | przejsc* zmian*_na
+geese: geese on their way | migracj*_ptak* migrac*_ludn* przenies* przenos* przenosz* przeprowadz* moving move_to relocat* emigr* przesiad*_na ptak*_migr* | przejsc* zmian*_na
 flask: a laboratory flask | test* testy testow* unit_test* jednostkow* laborator* experiment* eksperyment* ab_test* chemiczn* probowk* pytest* e2e tdd qa | sprawdz* prob* try
 scales: a pair of scales | porown* compar* vs versus roznic* rozni* differ* lepsz* better co_wybrac wybor* choose choosing which_one waga wage wagi za_i_przeciw pros_and_cons sprawiedl* justice | albo decyz* decid* decision*
 hourglass: an hourglass | klepsydr* hourglass* uplyw* czas_mija ttl czas_zyc* time_to_live wygasa* zbyt_dlugo* cierpliw* patien* | czeka* wait*
@@ -593,7 +593,7 @@ sensor>envelope>mobile: czujnik*_wysyl* sensor*_send* odczyt*_na_telefon*
 noentry>www: cors
 key>branch: klucz*_repozytor* secret*_repo* key*_github* klucz*_github* haslo_w_repo*
 leak+chip: wyciek*_pamiec* memory_leak*
-rack!: 500 502 503 504 internal_server_error blad*_serwera server_error* server_down serwer_nie_odpow*
+rack!: blad*_500 bled*_500 error*_500 status_500 http_500 kod*_500 502 503 504 internal_server_error blad*_serwera server_error* server_down serwer_nie_odpow*
 person>door: wdroz*_osob* wdroz*_pracownik* onboard* nowy_pracownik* new_hire*
 piggy+umbrella: poduszk*_finans* emergency_fund*
 plane+hourglass: lot*_opozn* opozn*_lot* flight*_delay* delayed_flight*
@@ -602,7 +602,7 @@ sensor>thermo: czujnik*_temperatur* temperature_sensor* ds18b20
 handcard>payterm: plac*_kart* zaplac*_kart* platnosc*_kart* pay*_by_card pay*_with_card kart*_w_sklep*
 import>drum: zaimport*_plik* zaimport*_do_baz* import*_do_baz* importow*_plik*_baz* wczyt*_do_baz* import*_csv import*_plik* csv_to_database import_into_database plik*_do_baz*
 password>door: nie_moge_sie_zalogowac nie_moge_zalogow* cannot_log_in can_t_log_in haslo_dobre login_fails
-drum>truck>drum: migrac*_baz* migrat*_database* database_migrat* migrow*_baz* przenies*_baz* schema_migrat*
+drum>truck>drum: migracj* migration* migrac*_baz* migrat*_database* database_migrat* migrow*_baz* przenies*_baz* schema_migrat*
 cargo!: wdrozen*_nie_dziala po_wdrozen* nieudan*_wdrozen* failed_deploy* deploy_failed after_deploy* broke_after
 hand*>barrier: limit*_zapytan* rate_limit* 429 zbyt_wiele_zapyt* too_many_request* limit_api api_limit*
 hourglass>login: sesj*_wygas* session*_expir* wylogow*_po token*_wygas*
@@ -619,7 +619,7 @@ handkey>door: oauth* login_with_google logow*_przez_google sign_in_with single_s
 mailbox?: mail_nie_dochodz* nie_dochodz* nie_doszedl email_not_arriv* mail_never_arriv* maile_nie_przychodz* mail*_not_deliver*
 envelope>bin: do_spamu spam_folder trafia*_spam*
 undo+branch: cofn*_commit* undo_commit* git_revert revert_commit* git_reset
-spread>rack: load_balanc* rozdziel*_ruch* rozklad*_ruch*
+spread>rack: balancer* loadbalancer* load_balanc* rozdziel*_ruch* rozklad*_ruch*
 logroll+loupe: blad_w_log* bledu_w_log* find_error_logs przeszuk*_log* szukan*_log* read_the_logs logach_blad
 shelf>page>robot: rag retrieval_augment* wyszuk*_dokument*_model*
 robot+frame: okn*_kontekst* context_window*
@@ -810,7 +810,7 @@ $*: duzo wiele many lots mnostw* setki tysiac*
     return names.map((n, i) => { const w = words(own[i]).reverse().map(x => LAYER[x]).find(Boolean), f = [w, fig(own[i], { strict: true, not: used }), fig(own[i] + ' ' + (more[i] || ''), { strict: true, not: used }), mono(own[i] || n), mono(n)].find(x => x && !used.includes(x)) || mono(n); used.push(f); return f; });
   }
   /* somebody is a person, whatever they carry; else the thing the words name for certain; else nothing */
-  Press.names((text, older) => { const o = older(text); return o === 'person' || o === 'crowd' ? o : fig(text, { strict: true, least: 15 }) || o; });
+  Press.names((text, older) => { const o = older(text); return o === 'person' || o === 'crowd' ? o : fig(text, { strict: true, least: o ? 9 : 15 }) || o; });
   /* the figure of a title: never by chance. What no figure fits gets its own initial */
   const pick = (text, kinds, seed, not) => fig(text, { not, strict: true }) || (kinds || []).map(k => Press.BYKIND[k]).find(f => f && !(not || []).includes(f)) || fig(text, { not });
   Object.assign(Press, { read, find, fig, figs, fits, mono, parts, pick, topic, fold, IS });

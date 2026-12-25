@@ -65,5 +65,5 @@ def test_a_phone_shows_first_what_waits_and_every_way_on_can_be_pressed(apps, vi
     page.locator("#tkTurns .tk-a").last.get_by_role("button", name="Wytłumacz to").click()
     expect(page.locator(".sx-go")).to_be_visible()
     boxes = [b.bounding_box() for b in page.locator(".sx-end > *:visible").all()]
-    assert len(boxes) == 3 and all(b["height"] < 50 and b["x"] >= 0 and b["x"] + b["width"] <= 390 for b in boxes)
+    assert len(boxes) == 4 and all(b["height"] < 50 and b["x"] >= 0 and b["x"] + b["width"] <= 390 for b in boxes)
     assert not any(a["x"] < b["x"] + b["width"] + 6 and b["x"] < a["x"] + a["width"] + 6 and a["y"] < b["y"] + b["height"] and b["y"] < a["y"] + a["height"] for i, a in enumerate(boxes) for b in boxes[i + 1:])

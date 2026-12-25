@@ -361,7 +361,7 @@ function dkWayPick(after, all) {
   /* an answer in place comes first; the ways that always open slides or a story stand behind it, under their own name */
   const more = all || dkAlways || !nrBrief(); WAYS.filter(w => more || w === 'aim' || w === 'quick').forEach(w => { const b = btn(tt('way_' + w), () => { dkSetWay(w); if (w === 'own') dkTune = true; after(); const on = document.querySelector('.dk-ways [aria-pressed=true]'); if (on) on.focus({ preventScroll: true }); }, 'dk-a'); b.title = tt('wayD_' + w); b.setAttribute('aria-pressed', String(w === cfg.tell)); if (w === 'show') ways.append(el('i', 'dk-or', tt('wayOr'))); ways.append(b); });
   if (!more) { const b = btn(tt('wayOr').replace(':', '…'), () => { dkAlways = true; after(); }, 'tk-link'); b.setAttribute('aria-expanded', 'false'); ways.append(b); }
-  box.append(ways, el('p', '', tt('wayD_' + cfg.tell))); if (!nrBrief()) { box.append(tune); if (dkTune && cfg.tell !== 'world') box.append(dkMixer(after)); } return box;
+  box.append(ways, el('p', '', tt('wayD_' + cfg.tell))); if (cfg.tell === 'slides') box.append(slHow(after)); else if (!nrBrief()) { box.append(tune); if (dkTune && cfg.tell !== 'world') box.append(dkMixer(after)); } return box;
 }
 function dkMixer(after) {
   const box = el('div', 'dk-mix'), m = dkMix(), row = (k, x, d) => { const r = el('div', 'dk-mr'); r.append(el('b', '', dw(k)), x); if (d) r.append(el('small', '', d)); box.append(r); }, save = o => { setCfg('mix', { ...m, ...o }); setCfg('tell', 'own'); after(); };

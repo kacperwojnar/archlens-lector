@@ -183,6 +183,7 @@ function dyDraw(){
   const h=el('div','pg-top'),t=el('div','dy-t'),name=dyName(dy.on);t.append(el('h1','pg-h',(name?name+', ':'')+dyDate(dy.on)),el('p','',[tt('dyTalks',x.talks||talks.length),x.from&&tkClock(x.from)+'–'+tkClock(x.to),dy.left?tt('dyLeft',dy.left):''].filter(Boolean).join(' · ')));h.append(t);
   if(map&&!busy)h.append(segEl([['map',tt('dyMap')],['talks',tt('dyList')]],dy.face,v=>{if(dy.mind)dy.mind.stop();dy.face=v;dyDraw()},tt('show')));
   if(map&&!busy){const m=el('div','dy-more'),b=icoB('more',tt('moreB'),()=>menuOpen(b,l,[[tt('dyNotes'),tt('dyMap')+' · Markdown',()=>showExport(dyNotes(map),fileName(dy.on+' '+map.title,'dzien'))],said.length&&[tt('dyAgain'),dyWho(said),dyMake],[tt('dyDrop'),dyDate(dy.on),dyDrop,'red']])),l=el('div','menu');b.setAttribute('aria-haspopup','true');l.hidden=true;m.append(b,l);h.append(m)}
+  if(said.length&&!busy){const b=btn(sl('slides'),()=>slDay(),'sm');b.prepend(ico('play'));b.title=sl('day');h.append(b)}
   const top=el('div','dy-head');top.append(h);if(map&&map.gist)top.append(el('p','dy-gist',map.gist));
   if(busy){const p=el('div','dy-bar'),s=el('span','','');s.id='dyBusy';s.setAttribute('role','status');p.append(s,btn(tt('dyStop'),()=>dy.job&&dy.job.ac.abort(),'sm'));top.append(p)}
   else if(map&&d.news&&said.length){const p=el('div','dy-bar');p.append(el('span','',tt('dyNews',d.news)),btn(tt('dyAgain'),dyMake,'sm'));top.append(p)}

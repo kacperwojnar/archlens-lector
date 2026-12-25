@@ -274,6 +274,7 @@ into frameworks are listed as external.
 ## Licenses
 
 archlens vendors [ELK](https://eclipse.dev/elk/) (elkjs 0.10.0, EPL-2.0); its license is in
-`archlens/archlens/web/vendor/ELK-LICENSE.md`. Both apps load Google Fonts, archlens only in Collage, with system
-faces when there is no network; Lector also loads DOMPurify from a CDN. No license has been chosen yet for the rest of
+`archlens/archlens/web/vendor/ELK-LICENSE.md`. Lector carries [DOMPurify](https://github.com/cure53/DOMPurify) (3.5.0,
+Apache-2.0 or MPL-2.0); its license is in `lector/vendor/dompurify/LICENSE`. Both apps load Google Fonts, archlens only in
+Collage, with system faces when there is no network. No license has been chosen yet for the rest of
 this repository.

@@ -303,6 +303,21 @@ Dyspozytor nie musi już porównywać map. Program sprawdza korki co minutę, wi
 {{"next":["Ile to kosztuje?"]}}"""
 
 
+def slides(asked: str) -> str:
+    """The voice slides made from a conversation: as many as were asked for, spread over the messages that the prompt really holds."""
+    if "You read " in asked and "and write down what matters in it" in asked:
+        ns = [int(n) for n in re.findall(r"^#(\d+) (?:AGENT|PERSON)", asked, re.M)]
+        return lines(*[{"n": [n], "w": 3 if n % 10 == 0 else 1, "k": "done", "t": f"Fakt z wiadomości {n}"} for n in ns[:: max(1, len(ns) // 12)] + ns[-1:]])
+    if "You check it against the code" in asked:
+        return lines({"is": "no", "t": "Kod trzyma numery tylko w pamięci"})
+    if "You are the editor of a set of" in asked:
+        return lines({"s": "Pierwszy krok redaktora", "n": [1], "see": "numer 1042"}, {"left": [{"t": "Zapach kawy w biurze", "n": [2]}]})
+    count, ns = int(re.search(r"^Slides: exactly (\d+)", asked, re.M)[1]), [int(n) for n in re.findall(r'^#(\d+) (?:AGENT|PERSON)|"n":\[(\d+)', asked, re.M) for n in n if n] or [0]
+    svg = "<svg viewBox='0 0 800 450' xmlns='http://www.w3.org/2000/svg'><g data-s='1'><rect x='40' y='150' width='260' height='120' fill='#161b24' stroke='#4d8dff' stroke-width='4'/><text fill='#ffffff' x='170' y='220' font-size='30' text-anchor='middle'>refund 1042</text></g></svg>"
+    told = [{"title": f"Slajd {i + 1}: numer 1042", **({"n": [ns[round(i * (len(ns) - 1) / max(1, count - 1))]]} if ns[0] else {}), "points": ["Numer 1042 idzie raz"], "svg": svg, "say": [{"t": "Bramka pamięta numer 1042.", "s": 1, "k": "1042"}]} for i in range(count)]
+    return lines({"plan": {"title": "Zwrot idzie raz", "kick": "Bramka pamięta numer 1042 i drugi raz nie płaci.", "left": [{"t": "Restart serwera nie był sprawdzony", "n": [ns[0]]}] if ns[0] else []}}, *told)
+
+
 def main() -> None:
     args = sys.argv[1:]
     if args[:2] == ["auth", "status"]:
@@ -313,7 +328,9 @@ def main() -> None:
     if hasattr(sys.stdin, "reconfigure"):
         sys.stdin.reconfigure(encoding="utf-8")
     asked = sys.stdin.read()
-    if "Latawiec" in asked:
+    if any(x in asked for x in ("into slides with a narrator", "and write down what matters in it, for a colleague", "You check it against the code, so that the slides", "You are the editor of a set of")):
+        text = slides(asked)
+    elif "Latawiec" in asked:
         text = pictured(asked) if "THE PICTURE" in asked else re.sub(r'\n\{"pic".*', "", pictured(asked))
     elif "\nLESSON\n" in asked and "HOW YOU TEACH" in asked:
         text = lesson(asked)

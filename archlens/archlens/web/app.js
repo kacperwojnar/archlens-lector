@@ -2303,6 +2303,7 @@ function mountHere() {
     go: id => { if (S.ix.members.has(id)) selectMember(id, { center: S.view === 'map' }); else if (S.ix.types.has(id)) selectType(id, { center: S.view === 'map' }); },
     copy: text => { if (navigator.clipboard) navigator.clipboard.writeText(text); toast(tr('Copied.'), '', 1500); },
     help: () => { if (planReady(provider())) return null; const b = el('button', 'pill sm', esc(tr('Settings'))); b.type = 'button'; b.onclick = () => openSets(); return b; },
+    slides: SERVER ? (q, told) => sendPack(q, told) : null, // the voice and the player are in Lector
     wide: (q, as) => { if (as === 'world') { $('#askQ').value = q; sendPack(); } else drawAnswer(q); },
     shown: (yes, kind) => { const was = $('#right').hidden; if (yes) { Scenes.shut(); $('#right').hidden = false; $('#rightIn').scrollTop = 0; if (Scenes.open && $('#viewport').getBoundingClientRect().width - Scenes.pad().left < 440) Scenes.close(); /* a map between two columns would be a strip that shows nothing */ if (was && kind !== 'place' && S.view === 'map' && !Board.open && !Scenes.open) fitted(); /* the column takes a part of the map's room */ } else if (!S.sel.type && !S.sel.module) { $('#right').hidden = true; if (beside && S.view === 'map' && !Board.open && !Scenes.open && beside === standsAt()) fitAll(); /* and gives it back, unless somebody has moved the map since */ beside = ''; } } });
 }
@@ -2314,11 +2315,11 @@ async function drawAnswer(asked = '') {
   $('#askQ').value = '';
   Board.ask(q || (now.kind === 'change' ? tr('What does this change do, and how do its parts work together?') : now.kind === 'none' ? tr('What does this project do, and what are its main parts?') : tr('What does {0} do here, and what depends on it?', names)), { picks: pickedIds() });
 }
-async function sendPack() {
+async function sendPack(asked = '', told = '') {
   const now = subject();
   if (!now.items.size) { toast(tr('Pick a place first: click a card, a function or an arrow.'), 'error', 4000); return; }
-  const q = $('#askQ').value.trim() || tr(now.kind === 'change' ? 'Explain this change: what it does and how its parts work together.' : 'Explain what this does and how it connects with the rest.');
-  const names = [...now.items.values()], material = buildPack(q, now.items), title = now.name || names.slice(0, 3).map(pickLabel).join(', ') + (names.length > 3 ? ' +' + (names.length - 3) : '');
+  const q = (typeof asked === 'string' && asked) || $('#askQ').value.trim() || tr(now.kind === 'change' ? 'Explain this change: what it does and how its parts work together.' : 'Explain what this does and how it connects with the rest.');
+  const names = [...now.items.values()], material = buildPack(q, now.items) + (typeof told === 'string' && told ? '\n\n// They have just read this short answer; the slides show the same thing with drawings, and go on from there:\n' + told.split('\n').map(l => '// ' + l).join('\n') : ''), title = now.name || names.slice(0, 3).map(pickLabel).join(', ') + (names.length > 3 ? ' +' + (names.length - 3) : '');
   try { await navigator.clipboard.writeText(material); } catch (_) { /* clipboard may be blocked */ }
   if (!SERVER) { toast(tr('Copied. Paste it into Lector, in New.'), '', 5000); return; }
   let id;
