@@ -67,6 +67,7 @@ def test_a_reply_of_the_agent_becomes_slides_and_the_way_leads_back_to_it(apps, 
     assert len(page.asked) == 1 and "PaymentGateway.refund" in page.asked[0]
     expect(page.locator("#slFrom")).to_contain_text("z wiadomości")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert page.evaluate("document.querySelector('#q').offsetWidth > innerWidth * .45")  # a question has room to be typed
     back(page)
     expect(page.locator("#tkTurns")).to_contain_text("Zwrot idzie raz")  # it stands under the message
     page.locator("#tkTurns .tk-slides").nth(1).click()

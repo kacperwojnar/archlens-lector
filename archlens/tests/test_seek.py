@@ -143,3 +143,9 @@ def test_a_look_of_the_model_reaches_the_page(ask, repo):  # noqa: F811
 for piece in (''', 1), encoding="utf-8")
     _, events, _ = ask(prompt="What does it do?", look=True)
     assert {"see": "README.md"} in events and events[-1] == {"done": True, "read": ["README.md"]}
+
+
+def test_what_either_setting_keeps_from_the_proxy_stays_reachable():
+    env = seek.around_proxy({"NO_PROXY": "127.0.0.1,localhost", "no_proxy": "localhost, model.example", "KEEP": "1"})
+    assert env["NO_PROXY"] == env["no_proxy"] == "127.0.0.1,localhost,model.example" and env["KEEP"] == "1"
+    assert seek.around_proxy({})["NO_PROXY"] == "127.0.0.1,localhost"

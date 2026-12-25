@@ -250,7 +250,8 @@ def options(url: str, folder: str, web: bool) -> list[str]:
 
 def around_proxy(env: dict) -> dict:
     """The tools are on this computer, so the way to them never leads over a proxy."""
-    local = ",".join(part for part in (env.get("NO_PROXY") or env.get("no_proxy") or "", "127.0.0.1,localhost") if part)
+    both = [part.strip() for name in ("NO_PROXY", "no_proxy") for part in (env.get(name) or "").split(",")]  # the two may differ, and what one of them names has to stay reachable
+    local = ",".join(dict.fromkeys(part for part in [*both, "127.0.0.1", "localhost"] if part))
     return {**env, "NO_PROXY": local, "no_proxy": local, "ENABLE_TOOL_SEARCH": "false"}
 
 
