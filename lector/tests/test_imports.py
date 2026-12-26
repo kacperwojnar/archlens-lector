@@ -20,7 +20,7 @@ KNOWN = {
     "chats -> known",  # the project of a conversation
     "maps -> archlens.server", "maps -> archlens.workspace",  # the map beside a conversation is the whole archlens app
 }
-KNOWN_CIRCLES = {("artist", "shot")}
+KNOWN_CIRCLES = set()
 
 
 def imports(file: Path) -> set[str]:

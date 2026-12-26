@@ -8,7 +8,7 @@ How the parts fit together: [docs/architecture.md](docs/architecture.md). How to
 | folder | what is there |
 | --- | --- |
 | `archlens/archlens/` | the map: server, parsers, lenses, drawings; `web/` is its page |
-| `archlens/archlens/shared/` | what both servers use: accounts, settings, hosts, versions, what a model may read. Standard library only |
+| `archlens/archlens/shared/` | what both servers use: accounts, the way to a model, settings, hosts, versions, what a model may read. Standard library only |
 | `lector/*.py` | Lector's server. `serve.py` starts it; `chats.py` reads the conversations |
 | `lector/index.html`, `lector/deck/`, `lector/day/` | Lector's page |
 | `lector/addon/` | the add-on for the browser |

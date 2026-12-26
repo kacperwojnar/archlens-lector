@@ -18,8 +18,7 @@ from archlens.shared import signin
 
 
 def use_claude(monkeypatch, program):
-    for module in (serve, signin):
-        monkeypatch.setattr(module, "find_claude", lambda: program)
+    monkeypatch.setattr(signin, "find_claude", lambda: program)
 
 
 @pytest.fixture

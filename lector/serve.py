@@ -11,9 +11,7 @@ import contextlib
 import http.client
 import json
 import os
-import shutil
 import socket
-import subprocess
 import tempfile
 import threading
 import time
@@ -38,10 +36,10 @@ import live
 import maps
 import packs
 import trees
-from archlens.shared import seek, settings, version
+from archlens.shared import models, seek, settings, version
 from archlens.shared.hosts import OwnNames, Server
-from archlens.shared.signin import (NAMES, agent_argv, cause, claude_status, cursor_label, cursor_model, cursor_status, find_agent, find_claude, lean,
-                    login_view, other_model, providers, refused, sign_in_state, start_login, stop, submit_login_code, searches, web_tools)
+from archlens.shared.models import ModelError as GenerateError
+from archlens.shared.signin import NAMES, claude_status, cursor_label, login_view, providers, sign_in_state, start_login, submit_login_code
 
 ROOT = Path(__file__).resolve().parent
 INDEX = ROOT / "index.html"
@@ -118,61 +116,10 @@ def config() -> dict:
     }
 
 
-def text_of(message: object) -> str:
-    if not isinstance(message, dict):
-        return ""
-    parts = []
-    for block in message.get("content") or []:
-        if isinstance(block, dict) and block.get("type") == "text" and isinstance(block.get("text"), str):
-            parts.append(block["text"])
-    return "".join(parts)
-
-
-def usage_of(event: dict) -> dict | None:
-    raw = event.get("usage") if isinstance(event.get("usage"), dict) else event
-    if not isinstance(raw, dict):
-        return None
-    if not any(k in raw for k in ("inputTokens", "outputTokens", "input_tokens", "output_tokens")):
-        return None
-    return {
-        "inputTokens": int(raw.get("inputTokens") or raw.get("input_tokens") or 0),
-        "outputTokens": int(raw.get("outputTokens") or raw.get("output_tokens") or 0),
-    }
-
-
-class GenerateError(Exception):
-    """An answer that did not come. It says why in one sentence; passing: the same question may work a moment later."""
-
-    def __init__(self, said: object, name: str = "Claude"):
-        text, self.passing = cause(said, name)
-        self.said = said
-        super().__init__(text)
-
-
-# How long a program may say nothing at all. While it thinks it reports about once a second, so a longer silence is a hang.
 RETRY_AFTER = float(os.environ.get("LECTOR_RETRY_AFTER") or 1.5)  # seconds before the one more try after a passing failure
-SILENCE = float(os.environ.get("LECTOR_SILENCE") or 120)
+SILENCE = float(os.environ.get("LECTOR_SILENCE") or 120)  # so long a program may say nothing at all
 AT_ONCE = ("\n\nA person is waiting in front of the screen and sees nothing until your first characters arrive. Begin with the first line "
            "of the output right away. A quick good answer beats a perfect late one.")
-
-
-class Quiet:
-    """Ends a program that has stopped answering. heard() after each line it says."""
-
-    def __init__(self, proc: subprocess.Popen) -> None:
-        self.proc, self.at, self.hung = proc, time.monotonic(), False
-        threading.Thread(target=self._watch, daemon=True).start()
-
-    def heard(self) -> None:
-        self.at = time.monotonic()
-
-    def _watch(self) -> None:
-        while self.proc.poll() is None:
-            if time.monotonic() - self.at > SILENCE:
-                self.hung = True
-                stop(self.proc)
-                return
-            time.sleep(min(1.0, SILENCE / 4))
 
 
 def no_tell(stage: str, **more: object) -> None:
@@ -182,138 +129,9 @@ def no_tell(stage: str, **more: object) -> None:
 def run_cursor(prompt: str, write, cancelled: threading.Event, tell=no_tell, eyes: seek.Look | None = None) -> dict:
     if eyes:  # our tools cannot be handed to Cursor, so it asks for a look in its answer
         return seek.rounds(eyes, prompt, lambda asked, to: run_cursor(asked, to, cancelled, tell), write, tell)
-    model = cursor_model()
-    try:
-        return _run_cursor(model, prompt, write, cancelled, tell)
-    except GenerateError as exc:
-        if not other_model(exc.said, model):
-            raise
-    return _run_cursor(cursor_model(), prompt, write, cancelled, tell)
-
-
-def _run_cursor(model: str, prompt: str, write, cancelled: threading.Event, tell) -> dict:
-    status = cursor_status()
-    if not status["available"]:
-        raise GenerateError(status["reason"])
-    agent = find_agent()
-    if not agent:
-        raise GenerateError(status["reason"])
-    wrapped = (
-        "Answer the Lector request below. Do not use tools. Do not read or change files. "
-        "Do not run commands. Reply with only the answer the request asks for, with no preamble.\n\n"
-        "<<<LECTOR\n" + prompt + "\nLECTOR>>>"
-    )
-    work = tempfile.mkdtemp(prefix="lector-cursor-")
-    args = [
-        "-p",
-        "--mode", "ask",
-        "--trust",
-        "--model", model,
-        "--output-format", "stream-json",
-        "--stream-partial-output",
-        "--workspace", work,
-    ]
-    try:
-        proc = subprocess.Popen(
-            agent_argv(agent, args),
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            cwd=work,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        )
-    except OSError as exc:
-        shutil.rmtree(work, ignore_errors=True)
-        raise GenerateError("Could not start the Cursor CLI: " + str(exc)) from exc
-
-    assert proc.stdin and proc.stdout
-    err_chunks: list[str] = []
-
-    def drain_err() -> None:
-        if proc.stderr:
-            err_chunks.append(proc.stderr.read())
-
-    drain = threading.Thread(target=drain_err, daemon=True)
-    drain.start()
-
-    def feed() -> None:
-        try:
-            proc.stdin.write(wrapped)
-            proc.stdin.close()
-        except OSError:
-            pass
-
-    threading.Thread(target=feed, daemon=True).start()
-
-    text = ""
-    usage = {"inputTokens": 0, "outputTokens": 0, "cost": 0.0}
-    saw_result = False
-    quiet = Quiet(proc)
-    try:
-        tell("start")
-        for line in proc.stdout:
-            quiet.heard()
-            if cancelled.is_set():
-                raise GenerateError("Cancelled.")
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                event = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            if not isinstance(event, dict):
-                continue
-            kind = event.get("type")
-            if not text and kind not in ("assistant", "result"):
-                tell("think")
-            if kind == "assistant":
-                # Partial stream: only deltas with a timestamp and no model_call_id are new text.
-                if "timestamp_ms" in event and "model_call_id" not in event:
-                    piece = text_of(event.get("message"))
-                    if piece:
-                        text += piece
-                        write(piece)
-                elif "timestamp_ms" not in event and "model_call_id" not in event and not text:
-                    piece = text_of(event.get("message"))
-                    if piece:
-                        text += piece
-                        write(piece)
-            elif kind == "result":
-                saw_result = True
-                if event.get("is_error"):
-                    raise GenerateError(str(event.get("result") or event.get("error") or "Cursor returned an error."), "Cursor")
-                final = event.get("result")
-                if isinstance(final, str) and final:
-                    if not text:
-                        text = final
-                        write(final)
-                    elif final.startswith(text) and final != text:
-                        write(final[len(text):])
-                        text = final
-                    elif final != text:
-                        text = final
-                got = usage_of(event)
-                if got:
-                    usage.update(got)
-        code = proc.wait(timeout=30)
-        drain.join(timeout=5)  # the program may end before its last words, which say why, have been read
-    finally:
-        stop(proc)
-        shutil.rmtree(work, ignore_errors=True)
-
-    if cancelled.is_set():
-        raise GenerateError("Cancelled.")
-    if quiet.hung:
-        raise GenerateError(f"Cursor has said nothing for {SILENCE:.0f} seconds, so Lector stopped it. Try again.")
-    if code != 0 and not text:
-        detail = "".join(err_chunks).strip() or f"Cursor CLI exited with {code}."
-        raise GenerateError(detail, "Cursor")
-    if not text:
-        raise GenerateError("Cursor returned an empty answer." if saw_result else "Cursor returned no answer.")
-    return usage
+    wrapped = ("Answer the Lector request below. Do not use tools. Do not read or change files. Do not run commands. Reply with only the answer the request asks for, with no preamble.\n\n"
+               "<<<LECTOR\n" + prompt + "\nLECTOR>>>")
+    return {**models.cursor(wrapped, "lector", write, tell, limits=models.Limits(silence=SILENCE), cancelled=cancelled)[1], "cost": 0.0}
 
 
 def claude_model(tier: str) -> str:
@@ -325,211 +143,28 @@ def claude_model(tier: str) -> str:
     return CLAUDE_STANDARD
 
 
-def run_claude_cli(prompt: str, tier: str, write, cancelled: threading.Event, tell=no_tell, web: bool = False, eyes: seek.Look | None = None) -> dict:
-    cli = find_claude()
-    if not cli:
-        raise GenerateError("Claude Code is not installed. Use Sign in to Claude.")
-    wrapped = (
-        "Answer the Lector request below. " + ("Look things up with the tools that you have, as the request says. " if eyes else "You may search the web, and use no other tool. Do not read or change files. " if web else "Do not use tools. Do not read or change files. ") +
-        "Do not run commands. Reply with only the answer the request asks for, with no preamble.\n\n"
-        "<<<LECTOR\n" + prompt + "\nLECTOR>>>" + (seek.ONLY if eyes else "" if web else AT_ONCE)
-    )
-    work = tempfile.mkdtemp(prefix="lector-claude-")
-    args = [
-        "-p",
-        "--output-format", "stream-json",
-        "--verbose",
-        "--include-partial-messages",
-        *(seek.options(f"http://127.0.0.1:{PORT}/look/{eyes.token}", work, web) if eyes else [*web_tools(web), "--disallowedTools", "mcp__*"]),
-        "--permission-mode", "dontAsk",
-        "--model", claude_model(tier),
-        *lean("medium" if tier == "best" else "low", bool(eyes)),
-    ]
-    env = {name: value for name, value in os.environ.items() if name != "CLAUDE_CODE_EFFORT_LEVEL"}  # it would win over --effort
-    env = seek.around_proxy(env) if eyes else env
-    try:
-        proc = subprocess.Popen(
-            agent_argv(cli, args),
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            cwd=work,
-            env=env,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        )
-    except OSError as exc:
-        shutil.rmtree(work, ignore_errors=True)
-        raise GenerateError("Could not start Claude Code: " + str(exc)) from exc
-
-    assert proc.stdin and proc.stdout
-    err_chunks: list[str] = []
-
-    def drain_err() -> None:
-        if proc.stderr:
-            err_chunks.append(proc.stderr.read())
-
-    drain = threading.Thread(target=drain_err, daemon=True)
-    drain.start()
-
-    def feed() -> None:
-        try:
-            proc.stdin.write(wrapped)
-            proc.stdin.close()
-        except OSError:
-            pass
-
-    threading.Thread(target=feed, daemon=True).start()
-
-    text, spoken = "", False
-    usage = {"inputTokens": 0, "outputTokens": 0, "cost": 0.0}
-    quiet = Quiet(proc)
-    try:
-        tell("start")
-        for line in proc.stdout:
-            quiet.heard()
-            if cancelled.is_set():
-                raise GenerateError("Cancelled.")
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                event = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            if not isinstance(event, dict):
-                continue
-            kind = event.get("type")
-            piece = ""
-            if (web or eyes) and kind == "assistant":
-                for stage, query in [("search", query) for query in searches(event)] + [("look", what) for what in seek.looks_in(event)]:
-                    if spoken:  # what it says before it looks something up is no part of the answer; from the first word on the page reads only this line
-                        write("\n@@ANEW " + json.dumps({"on": stage, "q": query}) + "\n")
-                    else:
-                        tell(stage, q=query)
-                    text = ""
-            if not spoken and kind == "system" and event.get("subtype") == "api_retry":
-                tell("retry", turn=int(event.get("attempt") or 0), why=str(event.get("error") or "")[:80])
-            if kind == "stream_event":
-                inner = event.get("event") if isinstance(event.get("event"), dict) else {}
-                delta = inner.get("delta") if isinstance(inner.get("delta"), dict) else {}
-                if inner.get("type") == "content_block_delta" and isinstance(delta.get("text"), str):
-                    piece = delta["text"]
-            elif kind == "assistant" and not text:
-                piece = text_of(event.get("message"))
-            if piece:
-                text += piece
-                spoken = True
-                write(piece)
-            elif kind in ("system", "stream_event"):
-                if not spoken and event.get("subtype") != "api_retry":
-                    tell("think")
-            elif kind == "result":
-                if event.get("is_error"):
-                    raise GenerateError(str(event.get("result") or event.get("error") or "Claude returned an error."))
-                final = event.get("result")
-                if isinstance(final, str) and final:
-                    if not text:
-                        text = final
-                        write(final)
-                    elif final.startswith(text) and final != text:
-                        write(final[len(text):])
-                        text = final
-                    elif final != text and not text.startswith(final):
-                        text = final
-                raw = event.get("usage") if isinstance(event.get("usage"), dict) else {}
-                usage["inputTokens"] = int(raw.get("inputTokens") or raw.get("input_tokens") or 0)
-                usage["outputTokens"] = int(raw.get("outputTokens") or raw.get("output_tokens") or 0)
-        code = proc.wait(timeout=30)
-    finally:
-        stop(proc)
-        shutil.rmtree(work, ignore_errors=True)
-    if cancelled.is_set():
-        raise GenerateError("Cancelled.")
-    if quiet.hung:
-        raise GenerateError(f"Claude has said nothing for {SILENCE:.0f} seconds, so Lector stopped it. Try again.")
-    if code != 0 and not text:
-        drain.join(2)
-        if refused("".join(err_chunks)):
-            return run_claude_cli(prompt, tier, write, cancelled, tell, web, eyes)
-        detail = "".join(err_chunks).strip() or f"Claude Code exited with {code}."
-        raise GenerateError(detail)
-    if not text:
-        raise GenerateError("Claude returned an empty answer.")
-    return usage
-
-
 def run_claude(prompt: str, tier: str, write, cancelled: threading.Event, tell=no_tell, web: bool = False, eyes: seek.Look | None = None) -> dict:
-    status = claude_status()
-    if status.get("signedIn"):
-        return run_claude_cli(prompt, tier, write, cancelled, tell, web, eyes)
-    if eyes:
-        return seek.rounds(eyes, prompt, lambda asked, to: run_claude(asked, tier, to, cancelled, tell), write, tell)
-    key = os.environ.get("ANTHROPIC_API_KEY")
-    if not key:
-        raise GenerateError(status.get("reason") or "Claude is not signed in. Use Sign in to Claude.")
     model = claude_model(tier)
-    body = json.dumps({
-        "model": model,
-        "max_tokens": 16000,
-        "stream": True,
-        "messages": [{"role": "user", "content": prompt}],
-    }).encode("utf-8")
-    req = urllib.request.Request(
-        "https://api.anthropic.com/v1/messages",
-        data=body,
-        headers={
-            "content-type": "application/json",
-            "x-api-key": key,
-            "anthropic-version": "2023-06-01",
-        },
-        method="POST",
-    )
-    usage = {"inputTokens": 0, "outputTokens": 0, "cost": 0.0}
-    text = ""
-    try:
-        with urllib.request.urlopen(req, timeout=300) as res:
-            for raw in res:
-                if cancelled.is_set():
-                    raise GenerateError("Cancelled.")
-                line = raw.decode("utf-8", "replace").strip()
-                if not line.startswith("data:"):
-                    continue
-                payload = line[5:].strip()
-                if not payload or payload == "[DONE]":
-                    continue
-                try:
-                    event = json.loads(payload)
-                except json.JSONDecodeError:
-                    continue
-                kind = event.get("type")
-                if kind == "content_block_delta":
-                    delta = event.get("delta") or {}
-                    piece = delta.get("text") if isinstance(delta, dict) else ""
-                    if piece:
-                        text += piece
-                        write(piece)
-                elif kind == "message_start":
-                    got = ((event.get("message") or {}).get("usage") or {})
-                    usage["inputTokens"] = int(got.get("input_tokens") or 0)
-                elif kind == "message_delta":
-                    got = event.get("usage") or {}
-                    if got.get("output_tokens") is not None:
-                        usage["outputTokens"] = int(got.get("output_tokens") or 0)
-                elif kind == "error":
-                    err = event.get("error") or {}
-                    raise GenerateError(str(err.get("message") or "Claude returned an error."))
-    except urllib.error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", "replace")[:400]
-        raise GenerateError(detail or f"Claude HTTP {exc.code}") from exc
-    except urllib.error.URLError as exc:
-        raise GenerateError("Could not reach Claude: " + str(exc.reason)) from exc
-    if not text:
-        raise GenerateError("Claude returned an empty answer.")
-    inp, out = CLAUDE_RATES.get(model, (0.0, 0.0))
-    usage["cost"] = (usage["inputTokens"] * inp + usage["outputTokens"] * out) / 1_000_000
-    return usage
+    if not claude_status().get("signedIn"):
+        if eyes:
+            return seek.rounds(eyes, prompt, lambda asked, to: run_claude(asked, tier, to, cancelled, tell), write, tell)
+        spent = models.api(prompt, model, 16000, 300, write, cancelled)[1]
+        inp, out = CLAUDE_RATES.get(model, (0.0, 0.0))
+        return {**spent, "cost": (spent["inputTokens"] * inp + spent["outputTokens"] * out) / 1_000_000}
+    may = ("Look things up with the tools that you have, as the request says. " if eyes else "You may search the web, and use no other tool. Do not read or change files. " if web
+           else "Do not use tools. Do not read or change files. ")
+    wrapped = ("Answer the Lector request below. " + may + "Do not run commands. Reply with only the answer the request asks for, with no preamble.\n\n"
+               "<<<LECTOR\n" + prompt + "\nLECTOR>>>" + (seek.ONLY if eyes else "" if web else AT_ONCE))
+
+    def looked(stage: str, query: str, spoken: bool) -> None:
+        if spoken:  # what it says before it looks something up is no part of the answer; from the first word on the page reads only this line
+            write("\n@@ANEW " + json.dumps({"on": stage, "q": query}) + "\n")
+        else:
+            tell(stage, q=query)
+
+    spent = models.claude(wrapped, model, "lector", write, tell, looked, effort="medium" if tier == "best" else "low", web=web,
+                          tools=(lambda work: seek.options(f"http://127.0.0.1:{PORT}/look/{eyes.token}", work, web)) if eyes else None, limits=models.Limits(silence=SILENCE), cancelled=cancelled)[1]
+    return {**spent, "cost": 0.0}
 
 
 class Handler(OwnNames, BaseHTTPRequestHandler):

@@ -11,25 +11,21 @@ import json
 import os
 import re
 import secrets
-import shutil
-import subprocess
-import tempfile
 import threading
 import time
 
-from . import drawings, usage
+from . import drawings, shot, usage
 from .agent_tools import Tools, slim
 from .drawings import FORMAT, report
 from .look import Look, simple
+from .shared import models
 from .workspace import Workspace, scope_of
 
 LANGUAGES = {"pl": "Polish", "en": "English", "de": "German", "es": "Spanish", "fr": "French", "it": "Italian", "cs": "Czech", "uk": "Ukrainian", "pt": "Portuguese"}
-MODELS = {"standard": os.environ.get("ARCHLENS_CLAUDE_MODEL") or usage.CLAUDE_MODEL,
-          "best": os.environ.get("ARCHLENS_CLAUDE_BEST") or "claude-opus-5-6"}
-
 
 RETRY_AFTER = float(os.environ.get("ARCHLENS_RETRY_AFTER") or 1.5)  # seconds before the one more try
 SMALL = 250  # members of a repository that an agent without tools sees as a whole
+EFFORT = "medium"  # it reads the code, chooses a level and checks its drawing: more to think about than a short answer
 TOOLS_AFTER = float(os.environ.get("ARCHLENS_TOOLS_SECONDS") or 25)  # so long the way with tools may be silent at the start
 
 
@@ -296,95 +292,42 @@ class Run:
         return self.last
 
     def _with_tools(self, tier: str, mcp_url: str) -> dict:
-        cli = usage.find_claude()
-        if not cli:
-            raise usage.UsageError("Claude Code is not installed. Use Sign in to Claude.")
         question = prompt(self.ws, self.scope, self.ask, True)  # before the start: Claude Code waits 3 seconds for its input, a big repository takes longer
-        work = tempfile.mkdtemp(prefix="archlens-draw-")
-        config = os.path.join(work, "mcp.json")
-        with open(config, "w", encoding="utf-8") as fh:
-            json.dump({"mcpServers": {"archlens": {"type": "http", "url": f"{mcp_url}{'&' if '?' in mcp_url else '?'}run={self.token}"}}}, fh)
-        args = ["-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--tools", "", "--mcp-config", config, "--strict-mcp-config",
-                "--allowedTools", "mcp__archlens", "--permission-mode", "dontAsk", "--model", MODELS.get(tier) or MODELS["standard"]]
-        local = ",".join(x for x in (os.environ.get("NO_PROXY") or os.environ.get("no_proxy") or "", "127.0.0.1,localhost") if x)
-        env = {**os.environ, "NO_PROXY": local, "no_proxy": local, "ENABLE_TOOL_SEARCH": "false"}
-        try:
-            proc = subprocess.Popen(usage.agent_argv(cli, args), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=work, env=env,
-                                    text=True, encoding="utf-8", errors="replace")
-        except OSError as exc:
-            shutil.rmtree(work, ignore_errors=True)
-            raise usage.UsageError("Could not start Claude Code: " + str(exc)) from exc
-        errors: list[str] = []
-        threading.Thread(target=lambda: errors.append(proc.stderr.read()), daemon=True).start()
 
-        def feed() -> None:
-            try:
-                proc.stdin.write(question)
-                proc.stdin.close()
-            except OSError:
-                pass
+        def tools(work: str) -> list[str]:
+            config = os.path.join(work, "mcp.json")
+            with open(config, "w", encoding="utf-8") as fh:
+                json.dump({"mcpServers": {"archlens": {"type": "http", "url": f"{mcp_url}{'&' if '?' in mcp_url else '?'}run={self.token}"}}}, fh)
+            return ["--tools", "", "--mcp-config", config, "--allowedTools", "mcp__archlens"]
 
-        threading.Thread(target=feed, daemon=True).start()
-        threading.Thread(target=self._watch, args=(proc,), daemon=True).start()
-        spent, writing, size, at, failed = {"inputTokens": 0, "outputTokens": 0}, "", (0, 0, 0), 0.0, ""
-        drawing, silent = False, threading.Event()
+        writing, size, at, drawing = "", (0, 0, 0), 0.0, False
 
-        def give_up() -> None:
-            silent.set()
-            proc.kill()
-
-        clock = threading.Timer(TOOLS_AFTER, give_up)
-        clock.start()
-        try:
-            for line in proc.stdout:
-                if self.cancelled.is_set():
-                    raise Cancelled()
-                try:
-                    event = json.loads(line)
-                except json.JSONDecodeError:
-                    continue
-                kind = event.get("type")
-                if kind in ("stream_event", "result"):
-                    clock.cancel()
-                if kind == "stream_event":
-                    inner = event.get("event") or {}
-                    block, delta = inner.get("content_block") or {}, inner.get("delta") or {}
-                    if inner.get("type") == "content_block_start":
-                        drawing, writing, size = block.get("type") == "tool_use" and str(block.get("name") or "").endswith("draw_on_map"), "", (0, 0, 0)
-                        if drawing:
-                            self.send({"drawing_starts": True, "again": self.last is not None})
-                    elif inner.get("type") == "content_block_delta" and drawing and isinstance(delta.get("partial_json"), str):
-                        writing += delta["partial_json"]
-                        if time.monotonic() - at > .3:
-                            size, at = self._draft(writing, size), time.monotonic()
-                elif kind == "result":
-                    if event.get("is_error"):
-                        failed = str(event.get("result") or event.get("error") or "Claude returned an error.")
-                    raw = event.get("usage") if isinstance(event.get("usage"), dict) else {}
-                    spent = {"inputTokens": int(raw.get("input_tokens") or 0), "outputTokens": int(raw.get("output_tokens") or 0)}
-            code = proc.wait(timeout=30)
-        finally:
-            clock.cancel()
-            if proc.poll() is None:
-                proc.kill()
-            shutil.rmtree(work, ignore_errors=True)
-        if silent.is_set() and not self.last:
-            raise Silent("Claude Code did not get to the tools of the map.")
-        if not self.last and (failed or code):
-            raise usage.UsageError((failed or "".join(errors).strip() or f"Claude Code exited with {code}."))
-        return spent
-
-    def _watch(self, proc: subprocess.Popen) -> None:
-        """Stop the agent soon after the page has gone, even while it is silent."""
-        while proc.poll() is None:
-            if self.cancelled.wait(1.0):
-                if proc.poll() is None:
-                    proc.kill()
+        def hear(event: dict) -> None:
+            nonlocal writing, size, at, drawing
+            if event.get("type") != "stream_event":
                 return
+            inner = event.get("event") or {}
+            block, delta = inner.get("content_block") or {}, inner.get("delta") or {}
+            if inner.get("type") == "content_block_start":
+                drawing, writing, size = block.get("type") == "tool_use" and str(block.get("name") or "").endswith("draw_on_map"), "", (0, 0, 0)
+                if drawing:
+                    self.send({"drawing_starts": True, "again": self.last is not None})
+            elif inner.get("type") == "content_block_delta" and drawing and isinstance(delta.get("partial_json"), str):
+                writing += delta["partial_json"]
+                if time.monotonic() - at > .3:
+                    size, at = self._draft(writing, size), time.monotonic()
+
+        ended = models.claude_events(question, usage.MODELS.get(tier) or usage.MODELS["standard"], "archlens", hear, effort=EFFORT, tools=tools, limits=models.Limits(first=TOOLS_AFTER), cancelled=self.cancelled)
+        if ended.why == "cancelled":
+            raise Cancelled()
+        if ended.why == "first" and not self.last:
+            raise Silent("Claude Code did not get to the tools of the map.")
+        if not self.last and (ended.failed or ended.code):
+            raise usage.UsageError(ended.failed or ended.errors or f"Claude Code exited with {ended.code}.")
+        return models.used(ended.last.get("usage"))
 
     def _written(self, tier: str, text: str) -> tuple[str, dict]:
         """The answer of Claude Code without tools; the sheet fills while it is being written."""
-        from . import shot
         got, size, at = "", (0, 0, 0), 0.0
 
         def more(event: dict) -> None:
@@ -393,7 +336,7 @@ class Run:
             if "{" in got and time.monotonic() - at > .3:
                 size, at = self._draft(got[got.index("{"):], size), time.monotonic()
 
-        return shot._written(tier, text, more)
+        return shot.written(tier, text, more)
 
     def _without_tools(self, provider: str, tier: str = "standard") -> dict:
         text = prompt(self.ws, self.scope, self.ask, False)

@@ -140,7 +140,8 @@ everything that reads this computer is missing.
 
 ## How a question reaches a model
 
-Both apps ask in the same way. `signin.py` finds the programs and the account.
+Both apps ask in the same way, through one file: `shared/models.py` starts Claude Code and Cursor and calls the API. Whoever asks says only what differs: the answer whole or piece by piece, how long it
+may take or be silent, which tools it has, and how much it thinks. `shared/signin.py` finds the programs and the account.
 
 ```mermaid
 flowchart TB
@@ -156,8 +157,8 @@ flowchart TB
     api --> lines
 ```
 
-- **Claude Code is started bare**: without your hooks, plugins, skills and MCP servers, with `--permission-mode dontAsk`, with little silent thinking, and without keeping the
-  session. An older Claude Code that does not know one of these options is asked again without it.
+- **Claude Code is started bare**: without your hooks, plugins, skills and MCP servers, with `--permission-mode dontAsk`, with little silent thinking (a drawing on the map and the best model get
+  more), and without keeping the session. An effort set in `CLAUDE_CODE_EFFORT_LEVEL` does not count here. An older Claude Code that does not know one of these options is asked again without it.
 - **Looking into the code** (`seek.py`): `search_code`, `read_file`, `list_files`, `search_conversation`, `read_message`. At most 18 looks for one
   question, 14,000 characters for each, 150,000 together. They only read, stay inside the project, and pass over private files and files that git ignores. A
   token opens them for this one question and is then forgotten.
@@ -187,7 +188,7 @@ copies the shared parts into it, and `lector/tests/test_press.py` fails while th
 
 | kind | files | how Lector gets them |
 | --- | --- | --- |
-| server | `shared/`: `signin.py`, `settings.py`, `hosts.py`, `version.py`, `brief.py`, `seek.py` | imports them: `from archlens.shared import …` |
+| server | `shared/`: `signin.py`, `models.py`, `settings.py`, `hosts.py`, `version.py`, `brief.py`, `seek.py` | imports them: `from archlens.shared import …` |
 | page | `web/`: `press.js`, `prints.js`, `mind.js`, `stage.js`, `fresh.js`, `aim.js`, `kit.js`, `plate.js`, `real.js`, `shot.js`, `shot.css` | copies inside `lector/index.html`, each between two marks |
 
 The same script puts Lector's own parts into the page: `lector/deck/*`, `lector/day/*` and DOMPurify from `lector/vendor`. So **never edit those blocks in `index.html`**;
@@ -218,7 +219,8 @@ the next run of the script overwrites them.
 | `review.py`, `explain.py`, `describe.py` | the review pack, the short brief, the description for a pull request |
 | `agent_tools.py`, `mcp_server.py` | the tools for agents, over HTTP and over stdio |
 | `artist.py` | the agent that draws |
-| `shot.py`, `usage.py` | one short answer; Claude or Cursor, and what it used |
+| `shot.py`, `usage.py` | one short answer; which model archlens asks, and what it used |
+| `shared/models.py` | the way to a model: Claude Code, Cursor or the API, with limits and one more try |
 | `shared/seek.py`, `shared/brief.py` | what a model may look up; a whole project in a few pages |
 | `shared/signin.py`, `settings.py`, `hosts.py`, `version.py` | accounts, common settings, who may ask, versions and updates |
 | `projects.py`, `open_lector.py` | the list of projects; starting Lector when it is closed |
@@ -246,7 +248,7 @@ the next run of the script overwrites them.
 
 | file | what it is for |
 | --- | --- |
-| `serve.py` | the local server, and the way to Claude or Cursor |
+| `serve.py` | the local server, and what Lector asks a model for |
 | `chats.py`, `cursor_state.py` | reading conversations; how newer versions of Cursor keep them |
 | `live.py` | the stream of what is being said |
 | `find.py`, `days.py` | the search in every word; the days and their maps |

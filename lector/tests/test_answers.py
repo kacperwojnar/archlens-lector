@@ -76,7 +76,7 @@ def test_an_error_after_the_first_word_does_not_lose_the_words(claude):
 def test_the_stages_and_the_error_travel_beside_the_text(server, claude, monkeypatch):  # noqa: F811
     claude("late")
     monkeypatch.setattr(serve, "claude_status", lambda: {"signedIn": True})
-    monkeypatch.setattr(serve, "find_claude", lambda: os.environ["LECTOR_CLAUDE"])
+    monkeypatch.setattr(signin, "find_claude", lambda: os.environ["LECTOR_CLAUDE"])
     status, body = post(server, "/api/generate", {"prompt": "Say hello", "provider": "claude"})
     lines = body.splitlines()
     assert status == 200 and json.loads(lines[0][len("@@WAIT "):]) == {"on": "start"}
@@ -88,7 +88,7 @@ def test_an_answer_that_never_began_is_asked_for_once_more(server, claude, monke
     claude(mode)
     monkeypatch.setattr(serve, "RETRY_AFTER", 0.01)
     monkeypatch.setattr(serve, "claude_status", lambda: {"signedIn": True})
-    monkeypatch.setattr(serve, "find_claude", lambda: os.environ["LECTOR_CLAUDE"])
+    monkeypatch.setattr(signin, "find_claude", lambda: os.environ["LECTOR_CLAUDE"])
     lines = [line for line in post(server, "/api/generate", {"prompt": "Say hello", "provider": "claude"})[1].splitlines() if line and not line.startswith("@@USAGE")]
     assert lines[-1] == last and any('"turn": 1' in line for line in lines)
     assert (tmp_path / "fake.py.seen").read_text() == "xx"
