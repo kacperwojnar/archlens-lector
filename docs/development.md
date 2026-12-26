@@ -117,9 +117,14 @@ quick tests and tried in the browser.
 
 See [Adding to it](collage.md#adding-to-it) in the page about the look.
 
+### A feature of Lector
+
+Lector's server has a folder for each feature: `conversations`, `days`, `projects`, `explain`, each with its tests beside it. `days`, `projects` and `explain` do not import each other; they use `conversations` and
+`archlens.shared`, and `conversations` uses only the shared modules. `lector/tests/test_imports.py` holds this. What two features need goes one step down, not across.
+
 ### A source of conversations
 
-Add a reader to `lector/chats.py` and an entry in `GROUPS`. The order is the order of precedence: a conversation found twice is shown once. A reader only reads, skips what it cannot understand and reports it, so that one broken file hides nothing else. Write an
+Add a reader to `lector/conversations/chats.py` and an entry in `GROUPS`. The order is the order of precedence: a conversation found twice is shown once. A reader only reads, skips what it cannot understand and reports it, so that one broken file hides nothing else. Write an
 invented example into the tests, never a real conversation.
 
 ### A file for the page of archlens
@@ -134,7 +139,7 @@ Every text is there in English and Polish: in `web/words.js` for archlens, in th
 
 - **Say only what is proven.** The map shows what the code says; everything else is marked as a guess or left out.
 - **Plain words.** Short sentences in the pages, the messages and the documentation.
-- **Lector needs nothing but Python.** `lector/*.py` and `archlens/archlens/shared` use the standard library only.
+- **Lector needs nothing but Python.** Its server and `archlens/archlens/shared` use the standard library only.
 - **Reading must not disturb.** No locks in git, no writing into the files of other programs.
 - **Nothing private.** The repository is public. `archlens/tests/test_nothing_private.py` fails when a key, an address of a person or a home folder of somebody gets into a file. Use `example.com` and names such as `C:\Users\me`.
 - **A commit says what is now true**, in a sentence, with the reason below it.

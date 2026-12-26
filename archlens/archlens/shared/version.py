@@ -47,7 +47,7 @@ def code_stamp(root: Path | None = None) -> str:
     if not root:
         return _digest(sorted(Path(__file__).resolve().parents[1].rglob("*.py")))
     parts = sorted(folder.parent for folder in (root / "lector").glob("*/__init__.py"))  # not the tests, nor what the page is made of
-    return _digest([*sorted((root / "archlens" / "archlens").rglob("*.py")), *sorted((root / "lector").glob("*.py")), *(file for part in parts for file in sorted(part.rglob("*.py")))])
+    return _digest([*sorted((root / "archlens" / "archlens").rglob("*.py")), *sorted((root / "lector").glob("*.py")), *(file for part in parts for file in sorted(part.rglob("*.py")) if "tests" not in file.parts[len(part.parts):])])
 
 
 def page_stamp(root: Path | None = None) -> str:

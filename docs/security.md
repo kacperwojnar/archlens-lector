@@ -108,7 +108,7 @@ Your **own** Claude Code or Cursor session, connected through `archlens mcp`, ke
 | Markdown notes, pictures of a map | what was explained, with real names |
 | Lector as an artifact | the database rule in [Running it](../lector/README.md#running-it) keeps everything private to you. Keep that rule when you publish your own |
 
-For a report of a problem use `python start.py --check` and `python lector/chats.py`: they print numbers and states only.
+For a report of a problem use `python start.py --check` and `python lector/conversations`: they print numbers and states only.
 
 ## The limits
 

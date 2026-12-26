@@ -246,17 +246,24 @@ the next run of the script overwrites them.
 
 ### Lector, the server (`lector/`)
 
+One folder for each feature, with its tests. `days`, `projects` and `explain` do not import each other; they use `conversations` and the shared modules, and `conversations` only the shared ones
+(`lector/tests/test_imports.py`).
+
 | file | what it is for |
 | --- | --- |
 | `serve.py` | the local server, and what Lector asks a model for |
+| `conversations/` | |
 | `chats.py`, `cursor_state.py` | reading conversations; how newer versions of Cursor keep them |
 | `live.py` | the stream of what is being said |
-| `find.py`, `days.py` | the search in every word; the days and their maps |
-| `cloud.py`, `addon/` | conversations from Claude's servers, brought by the add-on |
+| `find.py` | the search in every word |
+| `cloud.py`, and `lector/addon/` | conversations from Claude's servers, brought by the add-on |
 | `kept.py`, `exports.py` | claude.ai conversations kept whole; the file of *Export data* |
+| `days/days.py` | the days and their maps |
+| `projects/` | |
 | `known.py`, `around.py`, `every.py` | the project behind a conversation, the names in a message, all things of a kind |
-| `maps.py`, `packs.py` | the map beside a conversation; what the map sends |
-| `trees.py` | what was explained, one file for each tree |
+| `maps.py` | the map beside a conversation |
+| `explain/` | |
+| `trees.py`, `packs.py` | what was explained, one file for each tree; what the map sends |
 | `beside.py` | finds archlens, whose shared modules Lector imports |
 | `sync_press.py` | puts the shared parts and Lector's own parts into the page |
 

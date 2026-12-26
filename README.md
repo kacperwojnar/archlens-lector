@@ -272,20 +272,22 @@ lector/
   sync_press.py           puts the deck, the days and what both pages share from archlens into the app after an edit
   beside.py               finds archlens, whose shared modules Lector uses
   serve.py                local server: Claude or Cursor as the usage source
-  chats.py, live.py       read conversations from Claude Code, Cursor, Grok and claude.ai, and stream the open one
-  cursor_state.py         the form in which newer versions of Cursor keep a conversation
-  known.py                the projects behind the conversations, for questions about one of them
-  around.py               what the names in a message are in the project: where they are defined and who uses them
-  every.py                all things of a kind in the project, with what reaches them and what they send on
-  find.py                 the search in every word of every conversation
-  days.py                 what was said on each day, and the kept maps of the days
-  trees.py                what was explained, one file for each tree
-  kept.py, exports.py     keep claude.ai conversations whole, and take them from the file of Claude's Export data
-  addon/, cloud.py        the add-on for the browser that brings conversations from Claude's servers, and what takes them in
-  maps.py, packs.py       the archlens map beside a conversation, and what is sent from the map
+  conversations/          what was said to the agents
+    chats.py, live.py       read conversations from Claude Code, Cursor, Grok and claude.ai, and stream the open one
+    cursor_state.py         the form in which newer versions of Cursor keep a conversation
+    find.py                 the search in every word of every conversation
+    kept.py, exports.py     keep claude.ai conversations whole, and take them from the file of Claude's Export data
+    cloud.py                takes in what the add-on for the browser (addon/) brings from Claude's servers
+  days/                   what was said on each day, and the kept maps of the days
+  projects/               the project behind a conversation
+    known.py                the projects behind the conversations, for questions about one of them
+    around.py               what the names in a message are in the project: where they are defined and who uses them
+    every.py                all things of a kind in the project, with what reaches them and what they send on
+    maps.py                 the archlens map beside a conversation
+  explain/                what was explained, one file for each tree (trees.py), and what is sent from the map (packs.py)
   vendor/                 DOMPurify, and the readers for the storage of Chromium
   tolearn/                the /tolearn skill as a Claude plugin
-  tests/                  pytest suite
+  tests/                  pytest suite; the tests of one feature are in its folder
 e2e/                      both apps in a real browser, on an invented computer with invented conversations
 evals/                    are the answers good? Asked with a real model, and judged
 docs/                     the documentation; its first page is docs/README.md

@@ -67,7 +67,7 @@ class Lab:
 
     def publish(self, note="two"):
         """A newer version in the remote main."""
-        for part in ("archlens/archlens/shared/version.py", "lector/packs.py"):
+        for part in ("archlens/archlens/shared/version.py", "lector/serve.py"):
             with open(self.maker / part, "a", encoding="utf-8", newline="") as file:
                 file.write(f"\n# {note}\n")
         git(self.maker, "commit", "-q", "-am", note)
@@ -117,7 +117,7 @@ def test_work_that_is_not_in_main_is_left_alone(lab):
 
 def test_uncommitted_changes_are_never_overwritten(lab):
     lab.publish()
-    file = lab.folder / "lector" / "packs.py"
+    file = lab.folder / "lector" / "serve.py"
     file.write_text(file.read_text(encoding="utf-8") + "# mine\n", encoding="utf-8")
     before = lab.head()
     assert "uncommitted changes" in lab.fetch() and lab.head() == before and file.read_text(encoding="utf-8").endswith("# mine\n")
@@ -125,7 +125,7 @@ def test_uncommitted_changes_are_never_overwritten(lab):
 
 def test_uncommitted_changes_elsewhere_do_not_stop_the_update(lab):
     newest = lab.publish()
-    file = lab.folder / "lector" / "trees.py"
+    file = lab.folder / "lector" / "explain" / "trees.py"
     file.write_text(file.read_text(encoding="utf-8") + "# mine\n", encoding="utf-8")
     assert "CHANGED True" in lab.fetch() and lab.head() == newest and file.read_text(encoding="utf-8").endswith("# mine\n")
 

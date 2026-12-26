@@ -438,7 +438,7 @@ def test_claude_chats_skip_copies_and_keep_each_session(server, tmp_path, monkey
 
 
 def test_a_long_title_ends_at_a_word():
-    import chats
+    from conversations import chats
 
     assert chats._display_title("Napraw koszyk") == "Napraw koszyk"
     title = chats._display_title("Klienci mają móc anulować zamówienie, dopóki nie zostało wysłane. Dodaj to i zadbaj o zwrot pieniędzy.")
@@ -597,7 +597,7 @@ def test_agent_sessions_and_claude_web_chats_are_listed(server, tmp_path, monkey
 
 
 def test_claude_titles_survive_a_missing_browser_blob(tmp_path):
-    import chats
+    from conversations import chats
 
     leveldb = tmp_path / "https_claude.ai_0.indexeddb.leveldb"
     leveldb.mkdir()

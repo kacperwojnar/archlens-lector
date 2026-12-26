@@ -24,18 +24,10 @@ from urllib.parse import parse_qs, urlparse
 
 import beside  # noqa: F401  (first: it finds archlens, which the others need)
 
-import around
-import chats
-import cloud
-import days
-import every
-import exports
-import find
-import known
-import live
-import maps
-import packs
-import trees
+from projects import around, every, known, maps
+from conversations import chats, cloud, exports, find, live
+from days import days
+from explain import packs, trees
 from archlens.shared import models, seek, settings, version
 from archlens.shared.hosts import OwnNames, Server
 from archlens.shared.models import ModelError as GenerateError

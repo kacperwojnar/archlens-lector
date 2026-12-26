@@ -381,7 +381,7 @@ def check() -> None:
         row(f"{NAMES[app]} :{port}", state)
     if not installed():
         return
-    probe = ("import sys, json; sys.path.insert(0, 'lector'); import beside; from archlens.shared import signin; import chats; "
+    probe = ("import sys, json; sys.path.insert(0, 'lector'); import beside; from archlens.shared import signin; from conversations import chats; "
              "print(json.dumps([{k: v.get('reason') or 'OK' for k, v in signin.providers().items()}, [[r['source'], r['found'], len(r['problems'])] for r in chats.report()]]))")
     try:
         got = subprocess.run([str(python_in(VENV)), "-c", probe], cwd=str(HERE), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=90, stdin=subprocess.DEVNULL, **hidden())

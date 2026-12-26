@@ -9,7 +9,11 @@ How the parts fit together: [docs/architecture.md](docs/architecture.md). How to
 | --- | --- |
 | `archlens/archlens/` | the map: server, parsers, lenses, drawings; `web/` is its page |
 | `archlens/archlens/shared/` | what both servers use: accounts, the way to a model, settings, hosts, versions, what a model may read. Standard library only |
-| `lector/*.py` | Lector's server. `serve.py` starts it; `chats.py` reads the conversations |
+| `lector/serve.py` | Lector's server: the start and the addresses |
+| `lector/conversations/` | reading, following, searching and keeping what was said to agents |
+| `lector/days/` | the days (the page of it is in `lector/day/`) |
+| `lector/projects/` | the project behind a conversation: which it is, names, things of a kind, the map |
+| `lector/explain/` | what was explained, and what the map sends |
 | `lector/index.html`, `lector/deck/`, `lector/day/` | Lector's page |
 | `lector/addon/` | the add-on for the browser |
 | `docs/` | documentation; it changes together with the code |
@@ -18,7 +22,7 @@ How the parts fit together: [docs/architecture.md](docs/architecture.md). How to
 ## Who may import whom
 
 `days`, `projects` and `explain` do not import each other. They use `conversations` and the shared modules; `conversations` uses only the shared ones.
-`lector/tests/test_imports.py` says which file belongs where, and holds the exceptions that still exist. That list only gets shorter.
+`lector/tests/test_imports.py` checks it, and holds the exceptions that still exist. The tests of a feature are in its folder. That list only gets shorter.
 
 ## Tests
 
