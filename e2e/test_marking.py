@@ -1,0 +1,155 @@
+"""Words marked anywhere get the same bubble: an answer in two or three sentences at once, and an explanation of its own on demand."""
+from __future__ import annotations
+
+import json
+
+import pytest
+from playwright.sync_api import expect
+
+LAST = "sprawdza teraz"
+MARK = """([box, words]) => { const w = document.createTreeWalker(document.querySelector(box), NodeFilter.SHOW_TEXT); let n;
+  while ((n = w.nextNode())) { const i = n.data.indexOf(words); if (i < 0 || !n.parentElement.getClientRects().length || n.parentElement.closest('button')) continue;
+    const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + words.length); n.parentElement.scrollIntoView({ block: 'center' }); const s = getSelection(); s.removeAllRanges(); s.addRange(r); return n.data; }
+  return ''; }"""
+
+
+def cfg(**more) -> dict:
+    return {"lector.v1.cfg": json.dumps({"lang": "pl", "sound": False, "aim": 1, "tell": "show", "before": False, "wide": "cards", **more})}
+
+
+def explained(apps, visit, wide=1440, high=900, **more):
+    page = visit(apps.lector + "/", wide, high, storage=cfg(**more))
+    page.route("**/api/every?*", lambda route: route.fulfill(json={"items": []}))
+    page.locator("#tkList .tk-row").filter(has_text="Dlaczego zwrot").first.evaluate("e => e.click()")
+    expect(page.locator("#tkTurns")).to_contain_text(LAST)
+    page.asked = []
+    page.on("request", lambda r: r.url.endswith("/api/generate") and page.asked.append(r.post_data_json["prompt"]))
+    page.locator("#tkTurns .tk-a").last.get_by_role("button", name="Wytłumacz to").click()
+    return page
+
+
+def branches(page) -> int:
+    return page.evaluate("Math.max(...JSON.parse(localStorage['lector.v1.talks'] || '[]').map(t => Object.keys(t.nodes).length), 0)")
+
+
+def word(page, box) -> str:
+    """A word of six letters or more that can be seen in this place."""
+    got = page.evaluate("""box => { const w = document.createTreeWalker(document.querySelector(box), NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const m = /\\p{L}{6,}/u.exec(n.data), p = n.parentElement, b = p.getBoundingClientRect(); if (m && b.width && !p.closest('button,svg,.wo-cast') && getComputedStyle(p).visibility === 'visible' && b.left >= 0 && b.right <= innerWidth) return m[0]; } }""", box)
+    assert got, box
+    return got
+
+
+def told(page):
+    """The explanation is written to its end."""
+    expect(page.locator("#woNext button").first).to_be_visible(timeout=15000)
+    page.wait_for_timeout(400)
+
+
+def ask(page, box, words, question):
+    """Marks the words and simply begins to write."""
+    page.wait_for_timeout(300)
+    assert page.evaluate(MARK, [box, words]), f"no {words!r} in {box}"
+    expect(page.locator("#explain")).to_be_visible()
+    before = len(page.asked)
+    page.keyboard.type(question, delay=20)
+    expect(page.locator("#fq")).to_have_value(question)
+    page.keyboard.press("Enter")
+    expect(page.locator("#exAns .xq").last).to_have_text(question)
+    expect(page.locator("#exAns .xmore")).to_have_text("Wyjaśnij to szerzej")
+    said = page.asked[-1]
+    assert len(page.asked) == before + 1 and "in 2 or 3 short spoken sentences" in said and f"«{words}»" in said and f"«{question}»" in said
+    return said
+
+
+@pytest.mark.parametrize("wide, high", [(1440, 900), (390, 844)])
+@pytest.mark.parametrize("tell, box, step", [("show", "#woStage", True), ("learn", "#woStage", True), ("world", "#woStage", True), ("all", "#woStage", False)])
+def test_marked_words_in_an_explanation_are_asked_about_at_once(apps, visit, tell, box, step, wide, high):
+    page = explained(apps, visit, wide, high, tell=tell)
+    told(page)
+    if step:
+        page.locator("#woNextB").click()
+        page.wait_for_timeout(700)
+    was, count = branches(page), page.locator("#woCount").inner_text()
+    marked = word(page, box)
+    said = ask(page, box, marked, "do czego to jest?")
+    assert "An explanation that was made for them" in said and "Dlaczego zwrot" in said
+    assert branches(page) == was and page.locator("#woCount").inner_text() == count  # nothing grew, and nobody was moved
+    b = page.locator("#explain").bounding_box()
+    assert b["x"] >= 0 and b["x"] + b["width"] <= wide and b["y"] >= 0 and b["y"] + b["height"] <= high
+    page.keyboard.press("Escape")  # closes the bubble, and not the explanation
+    expect(page.locator("#explain")).to_be_hidden()
+    expect(page.locator("#wo")).to_be_visible()
+
+
+def test_deeper_and_more_grow_a_branch_of_the_explanation(apps, visit):
+    page = explained(apps, visit)
+    told(page)
+    page.locator("#woNextB").click()
+    page.wait_for_timeout(700)
+    was, words = branches(page), word(page, "#woStage")
+    ask(page, "#woStage", words, "skąd to się bierze?")
+    page.locator("#exAns .xmore").click()
+    expect(page.locator("#explain")).to_be_hidden()
+    page.wait_for_timeout(600)
+    assert "skąd to się bierze?" in page.asked[-1] and words in page.asked[-1] and "spoken sentences" not in page.asked[-1]
+    told(page)
+    page.locator("#woNextB").click()
+    page.wait_for_timeout(700)
+    assert branches(page) == was + 1
+    assert page.evaluate(MARK, ["#woStage", word(page, "#woStage")])
+    page.locator("#goDeeper").click()
+    page.wait_for_timeout(600)
+    told(page)
+    assert "Co to znaczy: „" in page.asked[-1] and branches(page) == was + 2
+
+
+@pytest.mark.parametrize("wide, high", [(1440, 900), (390, 844)])
+def test_marked_words_of_a_conversation_and_of_a_short_answer(apps, visit, wide, high):
+    page = explained(apps, visit, wide, high, tell="aim")
+    shot = page.locator("#tkTurns .sx")
+    expect(shot.locator("h3")).to_contain_text("Bramka pamięta numer", timeout=15000)
+    page.wait_for_timeout(1200)
+    for box, seen in (("#tkTurns", "Their conversation with a coding agent"), ("#tkTurns .sx", "The explanation on their screen")):
+        words = "PaymentGateway.refund" if box == "#tkTurns" else word(page, box)
+        assert page.evaluate(MARK, [box, words])
+        expect(page.locator("#tkPop")).to_be_visible()
+        expect(page.locator("#tkPopGo")).to_be_visible()  # what was there before is still there
+        for part in ("#tkPop", "#tkPopQ", "#tkPopAsk button"):
+            b = page.locator(part).bounding_box()
+            assert b["x"] >= 0 and b["x"] + b["width"] <= wide and b["y"] >= 0 and b["y"] + b["height"] <= high, part
+        before = len(page.asked)
+        page.keyboard.type("dlaczego akurat tak?", delay=20)
+        expect(page.locator("#tkPopQ")).to_have_value("dlaczego akurat tak?")
+        page.keyboard.press("Enter")
+        expect(page.locator("#tkPop")).to_be_hidden()
+        expect(page.locator("#exAns .xq")).to_have_text("dlaczego akurat tak?")
+        expect(page.locator("#exAns .xmore")).to_be_visible()
+        assert len(page.asked) == before + 1 and seen in page.asked[-1] and f"«{words}»" in page.asked[-1]
+        page.locator("#fq").fill("a potem?")  # one asks on in the bubble
+        page.locator("#fq").press("Enter")
+        expect(page.locator("#exAns .xq")).to_have_count(2)
+        page.locator("#fq").press("Escape")
+        expect(page.locator("#explain")).to_be_hidden()
+    expect(page.locator("#wo")).to_be_hidden()
+    assert page.evaluate(MARK, ["#tkTurns", "PaymentGateway.refund"])
+    expect(page.locator("#tkPop")).to_be_visible()
+    page.locator("#tkPopQ").click()  # the field can be clicked, and the menu stays
+    page.wait_for_timeout(400)
+    expect(page.locator("#tkPop")).to_be_visible()
+    page.locator("#tkTitle").click()
+    expect(page.locator("#tkPop")).to_be_hidden()
+
+
+def test_marked_words_of_a_day(apps, visit):
+    page = visit(apps.lector + "/", 1440, 900, storage=cfg())
+    page.asked = []
+    page.on("request", lambda r: r.url.endswith("/api/generate") and page.asked.append(r.post_data_json["prompt"]))
+    page.locator("#daysB").click()
+    expect(page.locator("#dyMain")).to_contain_text("webshop")
+    assert page.evaluate(MARK, ["#dyMain", "webshop"])
+    expect(page.locator("#explain")).to_be_visible()
+    expect(page.locator("#goDeeper")).to_be_hidden()  # there is no tree here that could grow
+    page.keyboard.type("co to za projekt?", delay=20)
+    page.keyboard.press("Enter")
+    expect(page.locator("#exAns .xa")).not_to_have_text("…")
+    assert "A page that says what they worked on" in page.asked[-1] and "webshop" in page.asked[-1]

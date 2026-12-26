@@ -160,7 +160,7 @@ body:is(.focus,.wofull){--rail:0px}body:is(.focus,.wofull) .side{display:none}
 .signin{border:1.5px solid var(--edge);padding:14px 16px;margin:0 0 14px;background:var(--sheet)}
 .signin p{margin:0 0 8px}.signin a{color:inherit;font-weight:700}
 .signin form{display:flex;gap:8px;flex-wrap:wrap}.signin input{flex:1 1 200px}
-.signin input,#ckA,#fq,.atrow input{height:42px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink);font-size:16px}
+.signin input,#ckA,#fq,#tkPopQ,.atrow input{height:42px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink);font-size:16px}
 .inbox{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-bottom:1.5px solid var(--edge);padding:0 0 10px;margin:0 0 14px;flex:none}
 .inbox span{font:italic 400 16px/1.3 var(--tc);color:var(--mute)}.inbox b{flex:1 1 240px;font:400 19px/1.25 var(--td)}
 </style>
@@ -384,7 +384,7 @@ body.ls-veil :is(#tag,#st,#pts,#live,#vis,#code,#doors){visibility:hidden}.slide
 </div>
 </section>
 <svg class="wo-thread" id="woThread" aria-hidden="true"><path/></svg>
-<div class="tk-pop" id="tkPop" hidden><button type="button" class="btn" id="tkPopGo"></button><button type="button" class="sm" id="tkPopLearn"></button><button type="button" class="sm" id="tkPopKeep"></button><button type="button" class="sm" id="tkPopMap" hidden></button><button type="button" class="q" id="tkPopCopy"><svg class="i"><use href="#i-copy"/></svg></button></div>
+<div class="tk-pop" id="tkPop" hidden><button type="button" class="btn" id="tkPopGo"></button><button type="button" class="sm" id="tkPopLearn"></button><button type="button" class="sm" id="tkPopKeep"></button><button type="button" class="sm" id="tkPopMap" hidden></button><button type="button" class="q" id="tkPopCopy"><svg class="i"><use href="#i-copy"/></svg></button><form id="tkPopAsk"><input id="tkPopQ" autocomplete="off" data-tp="Ask about it: a short answer here"><button class="sm" data-t="Ask"></button></form></div>
 </section>
 <div class="signin" id="signBox" hidden><p id="signText"></p><p><a id="signLink" href="#" target="_blank" rel="noopener" data-t="Open the sign-in page"></a></p><form id="signCode" hidden><input id="signCodeIn" autocomplete="off" data-tp="Paste the code from the browser"><button class="btn" data-t="Send code"></button></form></div>
 </main>
@@ -402,7 +402,7 @@ body.focus #cap{font-size:clamp(20px,2vw,30px);max-width:none}
 body.focus.still{cursor:none}
 body.focus.idle :is(#foot,#lsTop){display:none}
 body.focus #ckQ{font-size:clamp(24px,2.4vw,36px)}
-#explain{position:fixed;z-index:6;display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--sheet);border:1.5px solid var(--ink);padding:8px;max-width:min(580px,94vw)}
+#explain{position:fixed;z-index:30;display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--sheet);border:1.5px solid var(--ink);padding:8px;max-width:min(580px,94vw)}
 #goDeeper{max-width:250px;overflow:hidden;text-overflow:ellipsis;display:inline-block}
 #exAns{flex:1 1 100%;margin:4px 6px 2px;font-size:18px;line-height:1.45;max-height:40vh;overflow:auto}
 #exAns.loading{color:var(--mute)}
@@ -7223,7 +7223,7 @@ const PLT={
 'A junior developer on your team asks: “{0}” Explain it to them in two or three sentences.':'Młodszy programista z Twojego zespołu pyta: „{0}” Wytłumacz mu to w dwóch albo trzech zdaniach.','A junior developer on your team asks what “{0}” is about and why it matters. Explain it to them in two or three sentences.':'Młodszy programista z Twojego zespołu pyta, o co chodzi w „{0}” i czemu to ważne. Wytłumacz mu to w dwóch albo trzech zdaniach.','Teach a junior: explaining it is the best test of understanding':'Naucz młodszego: tłumaczenie to najlepszy sprawdzian',
 'Your answers were spot on, so new lessons go one level deeper.':'Odpowiadasz bezbłędnie, więc nowe lekcje wejdą poziom głębiej.','The questions were hard, so new lessons go one level simpler.':'Pytania były trudne, więc nowe lekcje będą o poziom prostsze.','Could not check it automatically: {0}':'Nie udało się tego ocenić: {0}',
 'Previous slide':'Poprzedni slajd','Next slide':'Następny slajd','Play':'Odtwórz','Pause':'Pauza','Slide {0}':'Slajd {0}','Question about the topic':'Pytanie o temat','Dictate a question':'Powiedz pytanie','Speak instead of typing':'Powiedz zamiast pisać','Speak: it goes as soon as you stop':'Powiedz: wyśle się, gdy skończysz','Ask about the fragment by voice':'Zapytaj o ten fragment głosem','Wait…':'Chwila…','Full screen':'Pełny ekran','Exit full screen':'Wyjdź z pełnego ekranu',
-'Quick':'Krótko','Explain it in 2 or 3 sentences (S)':'Wyjaśnia w 2 albo 3 zdaniach (S)','A new branch of slides (E)':'Nowa gałąź slajdów (E)','Ask about it: a short answer here':'Zapytaj o to, krótka odpowiedź tutaj','Question about the selected fragment':'Pytanie o zaznaczony fragment','Ask':'Zapytaj','A short answer in this bubble (Enter)':'Krótka odpowiedź w tym dymku (Enter)','Slides on this question':'Slajdy o tym pytaniu','A new branch of slides about it':'Nowa gałąź slajdów o tym','Could not answer: {0}':'Nie udało się odpowiedzieć: {0}','Go deeper: {0}':'Głębiej: {0}',
+'Quick':'Krótko','Explain it in 2 or 3 sentences (S)':'Wyjaśnia w 2 albo 3 zdaniach (S)','A new branch of slides (E)':'Nowa gałąź slajdów (E)','Ask about it: a short answer here':'Zapytaj o to, krótka odpowiedź tutaj','Question about the selected fragment':'Pytanie o zaznaczony fragment','Ask':'Zapytaj','A short answer in this bubble (Enter)':'Krótka odpowiedź w tym dymku (Enter)','Explain this at length':'Wyjaśnij to szerzej','An explanation of its own about this question':'Osobne wyjaśnienie tego pytania','Slides on this question':'Slajdy o tym pytaniu','A new branch of slides about it':'Nowa gałąź slajdów o tym','Could not answer: {0}':'Nie udało się odpowiedzieć: {0}','Go deeper: {0}':'Głębiej: {0}',
 'Delete branch':'Usuń gałąź','Delete this branch and the branches under it':'Usuwa tę gałąź i gałęzie pod nią','Sample lesson':'Przykładowa lekcja','question branch':'gałąź z pytania','zoom branch':'gałąź w głąb','follow-up':'dopowiedzenie','unchecked: {0}':'niesprawdzone: {0}','▶ Line by line':'▶ Linia po linii',
 'Preparing: {0}':'Przygotowuję: {0}','The first slide comes in a moment, sometimes after a minute; the rest arrives while you watch.':'Pierwszy slajd pojawi się za chwilę, czasem dopiero po minucie. Reszta powstaje w trakcie oglądania.','Writing the first slide':'Powstaje pierwszy slajd','{0} is thinking it through':'{0} zastanawia się nad odpowiedzią','{0} is busy, trying again':'{0} jest teraz zajęty, próbuję jeszcze raz','Starting {0}':'Uruchamiam: {0}','The answer was cut off.':'Odpowiedź urwała się w połowie.','Could not prepare the lesson':'Nie udało się przygotować lekcji','The answer came back in the wrong format. Try again.':'Odpowiedź przyszła w złym formacie. Spróbuj jeszcze raz.','The answer came back in the wrong format.':'Odpowiedź przyszła w złym formacie.','Going deeper: “{0}”':'Wchodzę głębiej: „{0}”','Answering: {0}':'Odpowiadam: {0}',' (≈{0} tokens)':' (≈{0} tokenów)',
 'Usage limit reached. Try again in a while.':'Plan doszedł do limitu. Spróbuj za jakiś czas.','Usage limit reached. It starts again {0}.':'Plan doszedł do limitu. Ruszy znowu: {0}.','The agent finished without a drawing.':'Agent skończył bez rysunku.','This is too long for the model. Ask about a smaller part.':'To za długie dla modelu. Zapytaj o mniejszy fragment.','The model has too much to do right now. Try again in a minute.':'Model ma teraz za dużo pracy. Spróbuj za minutę.','The model could not be reached. Check the internet connection.':'Nie ma połączenia z modelem. Sprawdź internet.','Claude was not allowed for this page, so nothing can be generated.':'Ta strona nie ma zgody na używanie Claude’a, więc nic nie powstanie.','No AI here: open this page in Claude.':'Tutaj nie ma modelu. Otwórz tę stronę w Claude.','Unknown error':'Nieznany błąd','Cursor needs Lector opened from the local server. Run python lector/serve.py, then open the address it prints.':'Cursor działa tylko z Lectorem uruchomionym na komputerze. Uruchom „python lector/serve.py” i otwórz adres, który wypisze.','Cursor is not signed in.':'Cursor nie jest połączony.','Claude is not signed in.':'Claude nie jest połączony.',
@@ -9266,17 +9266,21 @@ $('tkCol').addEventListener('pointerleave',()=>tkStarAt(null));
 $('tkStar').addEventListener('pointerenter',()=>{if(tkBlock)tkBlock.classList.add('tk-lit')});
 $('tkStar').addEventListener('pointerleave',()=>{if(tkBlock)tkBlock.classList.remove('tk-lit')});
 $('tkStar').addEventListener('click',e=>{const b=tkBlock,t=tkTurnOf(b);if(!t)return;tkStarAt(null);woExplain({turn:t,frag:b.innerText.trim(),at:tkAt(e)})});
-let tkSel=null,tkSelH=0;
-function tkPopHide(){$('tkPop').hidden=true;tkSel=null}
+let tkSel=null,tkSelH=0,tkSelBox=null;
+function tkPopHide(){$('tkPop').hidden=true;tkSel=null;$('tkPopQ').value='';if(exKey){clearTimeout(exKey.t);exKey=null}}
 function tkOnSel(){
-  if(view!=='chats')return;const s=getSelection();
+  if(view!=='chats'||$('tkPop').contains(document.activeElement))return;const s=getSelection();
   if(!s||s.isCollapsed||!s.rangeCount){if(!$('tkPop').hidden)tkPopHide();if(tk.later){tk.later=false;tkPaint()}return}
   const r=s.getRangeAt(0),x=s.toString().trim(),t=tkTurnOf(r.startContainer);
   if(x.length<3||!t||!$('tkTurns').contains(r.startContainer)){tkPopHide();return}
-  const inn=(r.startContainer.nodeType===1?r.startContainer:r.startContainer.parentNode).closest('.nr');tkSel={turn:t,frag:x.slice(0,1500),points:(n=>n>1&&n<10?n:0)(r.cloneContents().querySelectorAll('li').length),...(inn?{near:inn.dataset.id}:{})};$('tkPopMap').hidden=!mapCan();const p=$('tkPop'),b=r.getBoundingClientRect(),touch=matchMedia('(pointer:coarse)').matches;p.hidden=false;
+  const inn=(r.startContainer.nodeType===1?r.startContainer:r.startContainer.parentNode).closest('.nr');tkSel={turn:t,frag:x.slice(0,1500),points:(n=>n>1&&n<10?n:0)(r.cloneContents().querySelectorAll('li').length),...(inn?{near:inn.dataset.id}:{})};$('tkPopMap').hidden=!mapCan();const p=$('tkPop'),b=r.getBoundingClientRect(),touch=matchMedia('(pointer:coarse)').matches;p.hidden=false;tkSelBox=b;$('tkPopQ').value='';
   const w=p.offsetWidth,h=p.offsetHeight,y=touch||b.top-h-10<8?b.bottom+(touch?26:10):b.top-h-10;p.style.left=Math.max(8,Math.min(innerWidth-w-8,b.left+b.width/2-w/2))+'px';p.style.top=Math.max(8,Math.min(innerHeight-h-8,y))+'px'}
 document.addEventListener('selectionchange',()=>{if(view!=='chats')return;clearTimeout(tkSelH);tkSelH=setTimeout(tkOnSel,180)});
-$('tkPop').addEventListener('mousedown',e=>e.preventDefault());
+$('tkPop').addEventListener('mousedown',e=>{if(e.target!==$('tkPopQ'))e.preventDefault()});
+document.addEventListener('pointerdown',e=>{if(!$('tkPop').hidden&&$('tkPop').contains(document.activeElement)&&!$('tkPop').contains(e.target))tkPopHide()});
+$('tkPopQ').addEventListener('keydown',e=>{if(e.key==='Escape')tkPopHide()});
+$('tkPopAsk').addEventListener('submit',e=>{e.preventDefault();const q=$('tkPopQ').value.trim(),s=tkSel,box=tkSelBox;if(!q||!s)return;const x=s.near&&nr.live.get(s.near);tkPopHide();quiet(()=>getSelection().removeAllRanges());
+  labelMode=true;placeEx(box,s.frag,false,{k:'talk',turn:s.turn,near:s.near||'',text:x?x.slot.innerText.slice(0,4000):''});if(!exBtn.hidden)quickEx(q)});
 $('tkPopGo').addEventListener('click',e=>{const s=tkSel,at=tkAt(e);if(!s)return;getSelection().removeAllRanges();tkPopHide();const x=s.near&&nr.live.get(s.near);if(x){x.follow=true;x.api.type(tt('nrMeans',short(s.frag,300)));return}woExplain(Object.assign({at},s))});
 $('tkPopLearn').addEventListener('click',e=>{const s=tkSel,at=tkAt(e);if(!s)return;getSelection().removeAllRanges();tkPopHide();const {near,...o}=s;woLearn(Object.assign({at},o))});
 $('tkPopKeep').addEventListener('click',e=>{const s=tkSel,at=tkAt(e);if(!s)return;getSelection().removeAllRanges();tkPopHide();const x=s.near&&nr.live.get(s.near);if(x){x.follow=true;x.api.type(Shot.word(cfg.lang,'keep')+': «'+s.frag.replace(/[«»]/g,'')+'»');return}woExplain(Object.assign({at,want:'keep'},s))});
@@ -10943,8 +10947,8 @@ function miniTree(shape,rootId){
   return svg;
 }
 /* ---------- select text or click a diagram label to grow a deeper branch ---------- */
-const exBtn=$('explain');let selText='',selT=0,labelMode=false,exRect=null,exWide=false,exKey=null;
-function hideEx(){exBtn.hidden=true;labelMode=false;exWide=false;if(exKey){clearTimeout(exKey.t);exKey=null}$('fq').value='';if(quickAc){quickAc.abort();quickAc=null}if(qSpeak){qSpeak=false;stopSp()}}
+const exBtn=$('explain');let selText='',selT=0,labelMode=false,exRect=null,exWide=false,exKey=null,exAt=null;
+function hideEx(){exBtn.hidden=true;labelMode=false;exWide=false;exAt=null;if(exKey){clearTimeout(exKey.t);exKey=null}$('fq').value='';if(quickAc){quickAc.abort();quickAc=null}if(qSpeak){qSpeak=false;stopSp()}}
 function fitEx(){
   if(exBtn.hidden||!exRect)return;
   exBtn.style.left='0px';const bw=exBtn.offsetWidth,bh=exBtn.offsetHeight; // from the edge, or the old place would make it narrower
@@ -10953,22 +10957,43 @@ function fitEx(){
   exBtn.style.left=x+'px';exBtn.style.top=y+'px';
 }
 function hold(){if(playing){playing=false;if(phase==='speak'){pauseSp();paused=true}icon()}}
-/* wide: about anything in the lesson, asked in the field below, and not about words that were marked */
-function placeEx(rect,text,wide){
+/* ---------- the same bubble wherever there is something to read ----------
+   At first only slides and files had it. Words marked in a conversation, in a short answer, on a card, in a chapter, a scene, the list or on the page
+   of a day get the same: an answer in two or three sentences at once, and an explanation of its own when somebody wants more */
+function exFind(el){
+  if(!el||!el.closest||el.closest('textarea,input,button:not(.dk-toc button)'))return null;
+  if(view==='days')return $('daysView').contains(el)?{k:'day',text:(el.closest('section,article,li,.dy-main')||$('daysView')).innerText}:null;
+  if(view!=='chats'||!wo.on||wo.wish||!wo.node||nrMk&&nrMk.on)return null;
+  const box=['woNear','woStage','woTale'].map($).find(x=>x&&x.contains(el));return box?{k:'world',node:wo.node,text:((el.closest('.sx,.ev-i,.dk-sec,.dk')||box).innerText||'').slice(0,4000)}:null}
+/* what the model has to know about it: what is on the screen, and the message behind it */
+function exTold(at,ask){
+  const title=tk.chat&&tk.chat.title||(tk.tree||{}).topic||'',msg=(t,n)=>t?`\n\nThe message of the conversation that it is about:\n${tkTell(t,n)}`:'';
+  if(at.k==='day')return tkSafe(`A page that says what they worked on, day by day. The part they are reading:\n${at.text.slice(0,5000)}`);
+  if(at.k==='talk')return tkSafe(`Their conversation with a coding agent: ${title}${at.text?`\n\nThe explanation on their screen:\n${at.text.slice(0,4000)}`:''}${msg(at.turn,at.text?1800:4200)}\n\nWhat was said around it:\n${nrTalk(at.turn,ask).slice(0,6000)}`);
+  const n=at.node;return tkSafe(`An explanation that was made for them: ${title}${n.title&&n.title!==title?' › '+n.title:''}\nThe place they are reading:\n${at.text}\n\nThe card that is open: ${isMap(n)?'':nrCard(n).slice(0,5000)}${msg(mapTurn(n),1800)}`)}
+/* more than a few sentences: an explanation of its own, in the way in which they are reading */
+function exMore(at,t,q){
+  const about=short(t,q?140:300);if(at.k==='day')return;
+  if(at.k==='talk'){const w=nrWide({},{q:q||''});if(at.near||q)woExplain({turn:at.turn,q:q?`${q} („${about}”)`:tt('nrMeans',about),...w});else woExplain({turn:at.turn,frag:t,...w});return}
+  const n=at.node,x=q?`${q} („${about}”)`:tt('nrMeans',about),way=n.world&&!woEach(n)?tellOf(n):'show';if(isMap(n)){woAskQ(x);return}
+  woExplain({q:x,parent:n.temp?n.parent:n.id,turn:mapTurn(n),tell:way,...(way==='show'?{lean:woDeck(n)?leanOf(n):nrWide({},{q:x}).lean}:{})})}
+/* wide: about anything in the lesson, asked in the field below, and not about words that were marked. at: somewhere else than on slides and in a file */
+function placeEx(rect,text,wide,at){
   selText=String(text||'').replace(/\s+/g,' ').trim().slice(0,300);
-  if(!selText||!rect||(view==='slides'?!L.slides[cur]:view!=='file')){hideEx();return}
-  exWide=!!wide;exBtn.classList.toggle('wide',exWide);exBtn.classList.toggle('filectx',view==='file');
+  if(!selText||!rect||!at&&(view==='slides'?!L.slides[cur]:view!=='file')){hideEx();return}
+  exWide=!!wide;exAt=at||null;exBtn.classList.toggle('wide',exWide);exBtn.classList.toggle('filectx',view==='file'||!!at&&at.k==='day');
   if(quickAc){quickAc.abort();quickAc=null}
   $('goDeeper').textContent=tr('Go deeper: {0}','„'+(selText.length>24?selText.slice(0,22)+'…':selText)+'”');$('fq').value='';
   $('exAns').hidden=true;$('exAns').textContent='';$('exQuick').disabled=false;exThread=[];
   exBtn.hidden=false;exRect=rect;fitEx();
-  hold();
+  hold();if(at&&wo.on&&wo.playing)woPause();
 }
 function onSel(){
   if(exBtn.contains(document.activeElement))return;
   const s=getSelection();
   if(!s||s.isCollapsed||!s.rangeCount){if(!labelMode)hideEx();return}
-  const r=s.getRangeAt(0);
+  const r=s.getRangeAt(0),at=s.toString().trim()?exFind(r.startContainer.nodeType===1?r.startContainer:r.startContainer.parentNode):null;
+  if(at){labelMode=false;placeEx(r.getBoundingClientRect(),s.toString(),false,at);return}
   const inFile=view==='file'&&$('fvCode').contains(r.commonAncestorContainer);
   if(!inFile&&!document.querySelector('.slide').contains(r.commonAncestorContainer)&&!$('cap').contains(r.commonAncestorContainer)||!s.toString().trim()){if(!labelMode)hideEx();return}
   labelMode=false;placeEx(r.getBoundingClientRect(),s.toString());
@@ -10993,6 +11018,7 @@ function drawThread(ask,cur){
   exThread.slice(-3).forEach(x=>add(x.q,x.a));
   if(cur!=null)add(ask,cur);
   const last=cur==null&&exThread[exThread.length-1];
+  if(last&&last.q&&exAt&&exAt.k!=='day'){const b=btn(tr('Explain this at length'),()=>{const at=exAt,t=selText,q=last.q;hideEx();quiet(()=>getSelection().removeAllRanges());exMore(at,t,q)},'sm xmore');b.type='button';b.title=tr('An explanation of its own about this question');b.addEventListener('mousedown',e=>e.preventDefault());box.append(b)}
   if(last&&last.q&&view==='slides'){const b=document.createElement('button');b.type='button';b.className='sm xmore';b.textContent=tr('Slides on this question');b.title=tr('A new branch of slides about it');
     b.addEventListener('mousedown',e=>e.preventDefault());b.addEventListener('click',()=>{const t=selText,q=last.q;const wide=exWide;hideEx();quiet(()=>getSelection().removeAllRanges());if(wide)questionQ(q);else fragQ(t,q)});box.append(b)}
   box.scrollTop=box.scrollHeight;fitEx();
@@ -11007,28 +11033,28 @@ function speakQ(txt){
 }
 async function quickEx(ask){
   ask=typeof ask==='string'?ask.trim():'';
-  const t=selText,s=L.slides[cur],inFile=view==='file'&&fv;if(!t||(!s&&!inFile)||exBtn.hidden)return;
-  const key=(inFile?'file|'+fv.path:(L.id||'')+'|'+L.at+'|'+cur)+'|'+(exWide?'':t)+'|'+ask,box=$('exAns'),wide=exWide;
+  const t=selText,at=exAt,s=at?null:L&&L.slides[cur],inFile=!at&&view==='file'&&fv;if(!t||(!s&&!inFile&&!at)||exBtn.hidden)return;
+  const key=(at?at.k+'|'+(tk.id||'')+'|'+(at.node?at.node.id:at.turn?at.turn.id:'')+'|'+Press.hash(at.text||''):inFile?'file|'+fv.path:(L.id||'')+'|'+L.at+'|'+cur)+'|'+(exWide?'':t)+'|'+ask,box=$('exAns'),wide=exWide;
   box.hidden=false;
   const show=x=>drawThread(ask,x);
   const done=v=>{exThread.push({q:ask,a:v});drawThread()};
   if(quickCache.has(key)&&!exThread.length){const v=quickCache.get(key);done(v);speakQ(v);return}
   if(quickAc)quickAc.abort();const ac=quickAc=new AbortController();
   box.classList.add('loading');show('…');$('exQuick').disabled=true;
-  const lang=inFile?cfg.lang:L.lang;
-  const ctx=inFile?`File: ${fv.path}\nThe code around it:\n${fvAround(t)}`
+  const lang=at||inFile?cfg.lang:L.lang,where=at?{talk:'a conversation with a coding agent',world:'an explanation',day:'a page about their days of work'}[at.k]:inFile?'a code file':'a lesson slide';
+  const ctx=at?exTold(at,ask):inFile?`File: ${fv.path}\nThe code around it:\n${fvAround(t)}`
     :`Lesson topic: ${L.topic}\nCurrent slide: ${s.title}: ${s.points.join('; ')}${s.code?`\nCode on the slide:\n${s.code.slice(0,1500)}`:''}\nNarration of the slide: ${s.lines.map(l=>l.t).join(' ').slice(0,1500)}`;
   const all=wide?`Lesson topic: ${L.topic}\nThe slides of this part, in order:\n${L.slides.map(mdSlideText).join('\n\n').slice(0,9000)}\n\nOn the screen now: slide ${cur+1}, "${s.title}"${s.code?`, with this code:\n${s.code.slice(0,1500)}`:''}`:'';
   const before=exThread.slice(-3).map(x=>(x.q?`Q: ${x.q}\n`:'Q: (explain the fragment)\n')+`A: ${x.a}`).join('\n');
-  const p=`${wide?'Answer the viewer\'s question, asked in the middle of a narrated lesson,':`${ask?'Answer the viewer\'s question, asked while looking at':'Explain'} a fragment of ${inFile?'a code file':'a lesson slide'}`} in 2 or 3 short spoken sentences, in ${langName(lang)}.
+  const p=`${wide?'Answer the viewer\'s question, asked in the middle of a narrated lesson,':`${ask?'Answer the viewer\'s question, asked while looking at':'Explain'} a fragment of ${where}`} in 2 or 3 short spoken sentences, in ${langName(lang)}.
 The viewer works in software, mostly in .NET; when the lesson is about something else, say nothing about code. Viewer level: ${LV[cfg.level]||LV.beginner}
 ${wide?all:`${ctx}
 The viewer ${ask?'is looking at':'selected'}: «${t}»`}
-${before?`\nAlready said in this conversation (do not repeat it):\n${before}\n`:''}${ask?`Their question: «${ask}»\n\nAnswer exactly this question, ${wide?'with the names and values of the lesson. "This" and "it" mean what is on the screen now. What the lesson leaves out you answer from what you know of the subject, and you never remark that the lesson does not say it. Only about their own code or project do you say that you cannot see it, when nothing above shows it':'even when it is general rather than about the fragment'}: if it asks what a word means, say what it is in plain words first, then in one sentence how it shows up here. Define any other term you use.`:'\nSay what it means here, in plain words, and define any term you use.'} Add one tiny concrete example only if it helps. No preamble, no markdown, no lists, at most 70 words.`;
+${before?`\nAlready said in this conversation (do not repeat it):\n${before}\n`:''}${ask?`Their question: «${ask}»\n\nAnswer exactly this question, ${wide?'with the names and values of the lesson. "This" and "it" mean what is on the screen now. What the lesson leaves out you answer from what you know of the subject, and you never remark that the lesson does not say it. Only about their own code or project do you say that you cannot see it, when nothing above shows it':'even when it is general rather than about the fragment'}: if it asks what a word means, say what it is in plain words first, then in one sentence how it shows up here. Define any other term you use.${at?' What is not shown above you answer from what you know of the subject; about their own code or project never guess, and say in a few words when it cannot be seen here.':''}`:'\nSay what it means here, in plain words, and define any term you use.'} Add one tiny concrete example only if it helps. No preamble, no markdown, no lists, at most 70 words.`;
   try{
-    const r=await callAI(p,{quick:true,signal:ac.signal,onText:x=>{if(quickAc===ac)show(cleanQ(x.text))}});
+    const r=await callAI(p,{quick:true,signal:ac.signal,...(at&&at.k!=='day'?{src:tk.src}:{}),onText:x=>{if(quickAc===ac)show(cleanQ(x.text))}});
     if(quickAc!==ac)return;
-    if(!inFile)addUsage(L,r,p);const v=cleanQ(r.text);if(!before)quickCache.set(key,v);done(v);speakQ(v);
+    const own=at?at.k!=='day'&&(wo.on&&wo.t||tk.tree):!inFile&&L;if(own)addUsage(own,r,p);const v=cleanQ(r.text);if(!before)quickCache.set(key,v);done(v);speakQ(v);
   }catch(e){if(quickAc===ac)show(ac.signal.aborted?'':tr('Could not answer: {0}',why(e)))}
   finally{if(quickAc===ac){quickAc=null;box.classList.remove('loading');$('exQuick').disabled=false}else box.classList.remove('loading')}
 }
@@ -11041,7 +11067,7 @@ function askHere(q){
   $('q').value='';dictBase='';mdFoot();quickEx(q)}
 const askBubble=()=>{const q=$('fq').value.trim();if(!q){$('fq').focus();return}$('fq').value='';quickEx(q)};
 $('exQuick').addEventListener('click',()=>{if($('fq').value.trim())askBubble();else quickEx()});
-$('goDeeper').addEventListener('click',()=>{const t=selText;hideEx();quiet(()=>getSelection().removeAllRanges());zoomQ(t)});
+$('goDeeper').addEventListener('click',()=>{const t=selText,at=exAt;hideEx();quiet(()=>getSelection().removeAllRanges());if(at)exMore(at,t);else zoomQ(t)});
 exBtn.addEventListener('submit',e=>{e.preventDefault();askBubble()});
 addEventListener('resize',()=>{if(exBtn.hidden)return;if(exWide){exRect=$('foot').getBoundingClientRect();fitEx();$('exAns').scrollTop=$('exAns').scrollHeight}else hideEx()}); // the keyboard of a phone that goes away is a resize too
 
@@ -11886,9 +11912,11 @@ document.addEventListener('keydown',e=>{
   if(menuAt&&(e.key==='ArrowDown'||e.key==='ArrowUp')){e.preventDefault();const xs=[...menuAt[1].children],i=xs.indexOf(document.activeElement);xs[(i+(e.key==='ArrowDown'?1:xs.length-1))%xs.length].focus();return}
   if(menuAt)return;
   /* Whoever marks something and simply begins to write is asking about it, so the letters go into the field. "e" and "s" are shortcuts only when nothing follows them; "v" asks by voice */
-  if(!exBtn.hidden&&!ckRes&&/^[\p{L}\p{N}?]$/u.test(e.key)&&!/^v$/i.test(e.key)&&(!(e.ctrlKey||e.metaKey||e.altKey)||e.getModifierState('AltGraph'))){
-    const f=exWide?$('q'):$('fq'),k=e.key.toLowerCase();if(exKey&&e.repeat){e.preventDefault();return}
-    if(!exWide&&!exKey&&(k==='e'||k==='s')){e.preventDefault();exKey={key:e.key,t:setTimeout(()=>{exKey=null;if(k==='e')$('goDeeper').click();else quickEx()},350)};return}
+  if(e.key==='Escape'&&!exBtn.hidden&&exAt){quiet(()=>getSelection().removeAllRanges());hideEx();return}
+  const pop=exBtn.hidden&&view==='chats'&&!$('tkPop').hidden;
+  if((!exBtn.hidden||pop)&&!ckRes&&/^[\p{L}\p{N}?]$/u.test(e.key)&&!/^v$/i.test(e.key)&&(!(e.ctrlKey||e.metaKey||e.altKey)||e.getModifierState('AltGraph'))){
+    const f=pop?$('tkPopQ'):exWide?$('q'):$('fq'),k=e.key.toLowerCase();if(exKey&&e.repeat){e.preventDefault();return}
+    if(!exWide&&!exKey&&(k==='e'||k==='s'&&!pop)){e.preventDefault();exKey={key:e.key,t:setTimeout(()=>{exKey=null;if(pop)$('tkPopGo').click();else if(k==='e')$('goDeeper').click();else quickEx()},350)};return}
     if(exKey){clearTimeout(exKey.t);f.value+=exKey.key;exKey=null}f.focus({preventScroll:true});return}
   if(!ckRes&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&placeKey(e))return;
   if(view==='chats'){if(!e.ctrlKey&&!e.metaKey&&!e.altKey)tkKey(e);return}
@@ -12004,9 +12032,9 @@ html[data-look="kolaz"] .btn.btn:hover:not(:disabled){background:#3a3834}
 html[data-look="kolaz"] .menu{border-radius:0;box-shadow:none}html[data-look="kolaz"] .menu button{border-radius:0}
 html[data-look="kolaz"] .sm.del,html[data-look="kolaz"] .crumbs .del{color:var(--red);border-color:transparent}
 /* lines to write on */
-html[data-look="kolaz"] :is(#q,#ckA,#fq,#tkQ,#woQ,#chatQ,.fld,.atrow input,.signin input){background:none;border:0;border-bottom:1.5px solid #1a1917;border-radius:0;padding:0 2px;font:400 17px var(--cas);color:#1a1917}
+html[data-look="kolaz"] :is(#q,#ckA,#fq,#tkPopQ,#tkQ,#woQ,#chatQ,.fld,.atrow input,.signin input){background:none;border:0;border-bottom:1.5px solid #1a1917;border-radius:0;padding:0 2px;font:400 17px var(--cas);color:#1a1917}
 html[data-look="kolaz"] ::placeholder{color:#7a756c;opacity:1;font-style:italic}
-html[data-look="kolaz"] :is(#q,#ckA,#fq,#tkQ,#woQ,#chatQ,.fld,.atrow input,.signin input):focus{outline:0;border-bottom-width:3px}
+html[data-look="kolaz"] :is(#q,#ckA,#fq,#tkPopQ,#tkQ,#woQ,#chatQ,.fld,.atrow input,.signin input):focus{outline:0;border-bottom-width:3px}
 html[data-look="kolaz"] :is(#chatQ,.st-own .fld){font-size:15.5px}html[data-look="kolaz"] :is(#tkQ,#woQ){padding:9px 2px;line-height:1.35}
 html[data-look="kolaz"] select{appearance:none;-webkit-appearance:none;background:var(--caret) no-repeat right 15px center/9px 6px;border:1.5px solid #1a1917;border-radius:99px;height:42px;padding:0 32px 0 16px;font:500 15px var(--text);color:#1a1917;cursor:pointer;text-overflow:ellipsis}
 html[data-look="kolaz"] .tk-filters select{height:36px;font-size:14px;padding-left:14px}
@@ -12281,7 +12309,8 @@ body.intalk main{padding:0;overflow:hidden}
 .tk-behind{font:italic 400 16px/1.5 var(--tc);color:var(--mute);margin:22px 0 8px}
 .tk-none .tk-do{margin-top:0}.tk-none a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .tk-older{display:block;margin:0 0 18px}
-.tk-pop{position:fixed;z-index:30;display:flex;align-items:center;gap:6px;padding:6px;background:var(--sheet);border:2px solid var(--ink)}
+.tk-pop form{flex:1 1 100%;display:flex;gap:6px}.tk-pop input{flex:1 1 0;min-width:0}
+.tk-pop{position:fixed;z-index:30;display:flex;flex-wrap:wrap;max-width:min(660px,94vw);align-items:center;gap:6px;padding:6px;background:var(--sheet);border:2px solid var(--ink)}
 #tkPopGo{display:inline-flex;gap:9px;align-items:center}
 ::highlight(woq){background-color:var(--hq,#ffb400);color:var(--hqt,#171614)}
 ::highlight(found){background-color:#ffd76a;color:#171614}

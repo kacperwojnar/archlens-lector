@@ -276,6 +276,12 @@ version is kept, one key away.
 
 When several things were told as one, say what you miss: "write these six out better", "you still describe the whole" or "each on a slide of its own". Lector reads this as a correction without a click, and each thing gets a card, a chapter or a slide of its own.
 
+#### Ask about any words, at once
+
+Mark a word or a sentence anywhere you read: in a conversation, in a short answer, on a card, in a chapter, a scene, the list, on slides, in a file or on the page of a day. Then simply begin to write. Two or three
+sentences answer in a bubble after a few seconds; nothing new grows and you stay where you are. You can ask on in the same bubble. **Go deeper**, or **Explain this at length** under an answer, makes an explanation of its own
+in the way in which you are reading. In a conversation the same menu also has **Explain this**, **From the beginning**, **Remember** and the map. A file and the page of a day have only the short answer.
+
 #### Several things together
 
 **Mark** in the corner of an answer, or `Ctrl` + click, lets you pick lines, cells, figures or whole messages, also on the cards of a deck. Then **Explain together**, **Example**
@@ -441,7 +447,7 @@ into the agent's window. Its answer then appears here by itself.
 | `Space` | play / pause | `←` `→` | previous / next scene |
 | `Q` | ask a question | `F` | full screen |
 | `M` | voice on / off | `V` | dictate a question |
-| `Esc` | one step back | `G` | the code on the map, and back |
+| `Esc` | the bubble away, or one step back | `G` | the code on the map, and back |
 | `R` | swap the picture and the reality | `1` to `6` | the point, an example, simpler, show me, why, remember |
 | `Ctrl` + click | mark a thing in an answer | | |
 
