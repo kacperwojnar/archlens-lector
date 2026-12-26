@@ -249,7 +249,7 @@ function dkLearn(t, node, text, o, how, end) {
 /* the chapters that have come so far, each in its place: those of the lesson itself, or those that somebody has asked for at one of them */
 function dkChapters(n, list, o) {
   const st = dkOf(n), job = o.job, mine = o.chapters = o.chapters || []; let news = false;
-  list.slice(0, 14).forEach((x, i) => {
+  list.slice(0, 24).forEach((x, i) => {
     const k = [x.h, x.say, x.draw, x.whole, x.pic ? 1 : x.inking ? 2 : 0].join('|'), was = mine[i]; if (was && was.k === k) return; const c = Deck.card({ a: 'core', rich: true, h: x.h, say: x.say, draw: x.draw, pic: x.pic, re: job && job.re || '', own: job && job.wish || '', id: '' }, dkBlock, o.depth || 'mid', 'c' + shortId()); if (!c) return;
     c.grows = x.whole ? '' : 'on'; if (x.inking) c.inking = true; news = true; if (was) { Object.assign(was.c, { lv: c.lv, draw: c.draw, grows: c.grows, inking: c.inking }, c.pic && !was.c.pic ? { pic: c.pic } : {}); was.k = k; } else { mine.push({ k, c }); if (!st.base) st.base = c.base; Deck.place(st.cards, c); if (job) { job.first = job.first || c.id; job.got = (job.got || 0) + 1; } }
   });

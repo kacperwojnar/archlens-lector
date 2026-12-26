@@ -435,3 +435,21 @@ def test_the_note_is_taken_off_the_answer_and_never_shown():
     assert fenced["h"] == "Numer znika." and fenced["note"]["goal"] == NOTE["goal"]
     assert broken["h"] == "Numer znika po restarcie." and not broken["note"]  # a broken note costs the note, never the answer
     assert "note" not in plain and plain["h"] == "Numer znika po restarcie."
+
+
+APART = [  # said about what was told as one whole; how many things they speak of, and whether they say that they want them apart
+    ("z 6 elementow ktore opisal jako calosc ma opisac w slajdach kady z osobna", 6, True), ("każdy z 6 elementów ma mieć swój slajd", 6, True), ("rozdziel te sześć elementów na osobne slajdy", 6, True),
+    ("nie, każdy z osobna", 0, True), ("nie razem tylko każdy osobno", 0, True), ("nie opisałeś każdego z osobna", 0, True), ("na slajdzie 3 masz 6 elementów, opisz każdy osobno", 6, True), ("opisz te elementy osobno, po 2 zdania", 0, True),
+    ("czy możesz opisać każdy z 6 elementów osobno?", 6, True), ("one slide per element", 0, True), ("split it into 6 slides", 6, True), ("opisz każdy z 6 elementów", 6, False), ("opisz wszystkie 6 elementów", 6, False),
+    ("opisz te trzy opcje po kolei", 3, False), ("opisz każdy z nich po kolei", 0, False), ("nie razem, opisz je po kolei", 0, True),
+    ("mialem owage zeby lepiej rozpisac 6 elemtow a on nadal sie skupial na claosci", 6, True), ("lepiej rozpisz te 6 elementów", 6, True), ("rozwiń te 6 consumerów", 6, True), ("6 elementów jest za słabo opisanych", 6, True), ("za mało o tych 6 elementach", 6, True),
+    ("skup się na 6 elementach a nie na całości", 6, True), ("te elementy są za ogólnie opisane", 0, True), ("nadal opisujesz całość", 0, True), ("czemu nadal opisujesz całość?", 0, True), ("describe the 6 elements better", 6, True), ("opisz te 6 elementów", 6, False)]
+TOGETHER = ["popraw każdy slajd", "na każdym slajdzie brakuje liczb", "each slide is too long", "każdy z tych slajdów ma za dużo tekstu", "czemu każdy z nich działa osobno?", "co robi każdy z 6 elementów?", "nie opisuj każdego z osobna", "nie rozbijaj tego na osobne slajdy",
+            "nie rozumiem całości", "całość jest za ogólna", "opisz to za każdym razem krócej", "rozbij zapytanie na dwa mniejsze", "opisz wszystkie zmiany", "popraw drugi krok", "",
+            "rozwiń 2 ostatnie slajdy", "opisz lepiej 3 krok", "opisz krok 3 dokładniej", "rozwiń to w 3 zdaniach", "opisz dokładniej w 3 punktach", "za mało konkretów, daj 5 liczb", "porównaj dokładniej te 3 opcje", "skup się na całości", "opisz lepiej całość", "rozwiń ten wątek", "ile kosztuje 6 elementów?"]
+
+
+def test_each_by_itself_is_read_from_the_words():
+    got = in_node("console.log(JSON.stringify(%s.map(x => Aim.each(x))));" % json.dumps([w[0] for w in APART], ensure_ascii=False))
+    assert [(g or {}).get("n") for g in got] == [w[1] for w in APART] and [(g or {}).get("sure") for g in got] == [w[2] for w in APART]
+    assert in_node("console.log(JSON.stringify(%s.map(x => Aim.each(x))));" % json.dumps(TOGETHER, ensure_ascii=False)) == [None] * len(TOGETHER)

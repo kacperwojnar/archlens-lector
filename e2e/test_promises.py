@@ -147,6 +147,69 @@ def test_the_bubble_answers_shortly_remembers_and_makes_slides(apps, visit):
     assert "Pytanie numer 4?" in sent.value.post_data
 
 
+@pytest.mark.parametrize("wide, high", [(1440, 900), (390, 844)])
+def test_a_question_during_the_slides_gets_a_short_answer_and_no_new_slides(apps, visit, wide, high):
+    page = visit(apps.lector + "/", 1440, 900, storage=cfg())
+    lesson(page)
+    page.set_viewport_size({"width": wide, "height": high})
+    title, count = page.locator("#st").inner_text(), page.locator("#count").inner_text()
+    asked = []
+    page.on("request", lambda r: r.url.endswith("/api/generate") and asked.append(r.post_data_json["prompt"]))
+    expect(page.locator("#q")).to_have_attribute("placeholder", "Dopytaj o cokolwiek, krótka odpowiedź pojawi się tutaj")
+    for n, q in enumerate(["co znaczy ten slajd?", "a skąd ten numer?"], 1):
+        page.locator("#q").fill(q)
+        page.locator("#q").press("Enter")
+        expect(page.locator("#exAns .xq")).to_have_count(n)
+        expect(page.locator("#exAns .xq").last).to_have_text(q)
+        expect(page.locator("#exAns .xmore")).to_be_visible()
+        expect(page.locator("#q")).to_have_value("")
+        page.locator("#q").click()  # asking on does not close what was answered
+    assert len(asked) == 2 and "On the screen now: slide" in asked[0] and "in 2 or 3 short spoken sentences" in asked[0] and "co znaczy ten slajd?" in asked[1].split("Already said")[1]
+    assert page.locator("#st").inner_text() == title and page.locator("#count").inner_text() == count  # the show stands where it stood
+    box, field = page.locator("#explain").bounding_box(), page.locator("#foot").bounding_box()
+    assert box["y"] >= 0 and box["y"] + box["height"] <= field["y"] and page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.set_viewport_size({"width": 390, "height": 700})  # a phone whose keyboard comes or goes: the answer stays, in the middle
+    page.wait_for_timeout(200)
+    box = page.locator("#explain").bounding_box()
+    assert abs(box["x"] + box["width"] / 2 - 195) < 3 and box["y"] >= 0
+    expect(page.locator("#explain > :visible")).to_have_count(1)  # the answers alone: the field below is the place to ask on, and the player stays free
+    with page.expect_request("**/api/generate") as sent:
+        page.locator("#exAns .xmore").click()  # slides only when somebody wants them
+    assert "a skąd ten numer?" in sent.value.post_data and "slide lines" in sent.value.post_data
+    expect(page.locator("#explain")).to_be_hidden()
+
+
+def test_slides_grow_when_the_words_ask_for_slides(apps, visit):
+    page = visit(apps.lector + "/", 1440, 900, storage=cfg())
+    lesson(page)
+    page.locator("#q").fill("jak to działa po restarcie? pokaż na slajdach")
+    with page.expect_request("**/api/generate") as sent:
+        page.locator("#q").press("Enter")
+    assert "slide lines" in sent.value.post_data
+    expect(page.locator("#explain")).to_be_hidden()
+
+
+def test_writing_after_marking_a_word_asks_about_it(apps, visit):
+    """The letters used to be shortcuts: "e" made new slides and "d" opened the days, while somebody was typing a question."""
+    page = visit(apps.lector + "/", 1440, 900, storage=cfg())
+    lesson(page)
+    mark = lambda: page.locator("#pts li").first.evaluate("e => { const r = document.createRange(); r.selectNodeContents(e); const s = getSelection(); s.removeAllRanges(); s.addRange(r) }")
+    for words in ("efekt jaki?", "dlaczego tak?", "skąd to?"):
+        mark()
+        expect(page.locator("#fq")).to_be_visible()
+        page.keyboard.type(words, delay=30)
+        expect(page.locator("#fq")).to_have_value(words)
+        page.keyboard.press("Enter")
+        expect(page.locator("#exAns .xq").last).to_have_text(words)
+        page.keyboard.press("Escape")
+        expect(page.locator("#explain")).to_be_hidden()
+    mark()
+    expect(page.locator("#fq")).to_be_visible()
+    with page.expect_request("**/api/generate") as sent:
+        page.keyboard.press("e")  # alone it is still the shortcut
+    assert "slide lines" in sent.value.post_data
+
+
 def test_the_project_that_opens_first_is_picked_on_the_page(apps, visit):
     other = apps.home.parent / "code" / "library"
     write(other, {"books.py": "class Shelf:\n    def lend(self, title):\n        return Loan(title)\n\n\nclass Loan:\n    def __init__(self, title):\n        self.title = title\n"})

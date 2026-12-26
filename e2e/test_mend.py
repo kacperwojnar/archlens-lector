@@ -176,3 +176,124 @@ def test_what_grew_from_the_old_base_waits_to_be_refreshed(apps, visit):
     expect(page.locator("#woAim")).to_contain_text("Poprzednia wersja", timeout=15000)
     page.locator("#woTreeB").click()
     expect(page.locator("#woTree .mi-n").filter(has_text="do odświeżenia")).to_have_count(0)
+
+
+SIX = "z 6 elementów, które opisałeś jako całość, opisz w slajdach każdy z osobna"
+NAMES = [f"Element {n}" for n in range(1, 7)]
+
+
+def ends(prompt) -> str:
+    """What the model reads last."""
+    return prompt.split("BEFORE YOU WRITE, ONCE MORE WHAT COUNTS MOST.")[1]
+
+
+def test_what_was_told_as_a_whole_is_told_one_by_one(apps, visit):
+    page = explained(apps, visit)
+    was = heads(page)
+    page.locator("#woNextB").click()
+    say(page, SIX, pressed="Popraw całość")  # nobody has to press anything: it is a remark, and one about all of it
+    expect(page.locator("#woAim")).to_contain_text("Poprzednia wersja", timeout=15000)
+    assert heads(page) == [f"{x} robi swoje" for x in NAMES] and len(kept(page)) == 1
+    asked = page.asked[-1]
+    assert "Then 6 to 8 cards" in asked and SIX in ends(asked) and "6 things are 6 cards" in ends(asked) and f'They had "{was[0]}" on the screen' in asked
+    say(page, "za ogólnie, brakuje numerów", choose="Popraw całość")  # what was taken apart stays apart
+    page.wait_for_timeout(1500)
+    assert "Then 6 or 7 cards" in page.asked[-1] and "za ogólnie, brakuje numerów" in ends(page.asked[-1])
+
+
+@pytest.mark.parametrize("words, read", [
+    ("opisz każdy z 6 elementów osobno", "Popraw całość"), ("każdy consumer na osobnej karcie", "Popraw całość"), ("consumery opisałeś jako całość, opisz każdy osobno", "Popraw całość"),
+    ("miałeś lepiej rozpisać te 6 elementów, a nadal skupiasz się na całości", "Popraw całość"), ("rozwiń ten wątek", "Zapytaj"),
+    ("opisz każdy consumer osobno", "Zapytaj"), ("opisz te trzy opcje po kolei", "Zapytaj"), ("opisz każdy endpoint", "Zapytaj")])
+def test_a_question_about_all_of_a_kind_still_gets_the_list(apps, visit, words, read):
+    page = explained(apps, visit)
+    page.locator("#woQ").fill(words)
+    expect(page.locator("#woAim [aria-pressed=true]")).to_have_text(read)
+
+
+def test_one_card_becomes_a_card_for_each_thing(apps, visit):
+    page = explained(apps, visit)
+    was = heads(page)
+    page.locator("#woNextB").click()
+    say(page, SIX, choose="Popraw to miejsce")
+    expect(page.locator("#woAim")).to_contain_text("Poprzednia wersja", timeout=15000)
+    assert heads(page) == [f"{x} robi swoje" for x in NAMES] + was[1:]
+    assert "Write 6 cards, one for each thing." in page.asked[-1] and "Write ONE card" not in page.asked[-1]
+    page.locator("#woAim").get_by_role("button", name="Poprzednia wersja").click()
+    assert heads(page) == was
+
+
+@pytest.mark.parametrize("choose", ["", "Popraw to miejsce", "Zapytaj"])
+def test_slides_tell_each_thing_on_its_own_slide(apps, visit, choose):
+    page = visit(apps.lector + "/", 1440, 900, storage=cfg())
+    page.asked = []
+    page.on("request", lambda r: r.url.endswith("/api/generate") and page.asked.append(r.post_data_json["prompt"]))
+    expect(page.locator("#tkTurns")).to_contain_text(LAST)
+    page.locator("#tkSlidesB").click()
+    expect(page.locator("#slAim")).to_be_visible(timeout=15000)
+    if page.locator("#play[aria-label='Pauza']").count():
+        page.locator("#play").click()
+    titles = lambda: [s["title"] for s in kept(page, "trees")[0]["slides"]]
+    was = titles()
+    at = next(i for i, x in enumerate(was) if x in page.locator("#st").inner_text())  # the slide on the screen
+    page.locator("#q").fill(SIX)
+    if choose:
+        page.locator("#slAim").get_by_role("button", name=choose).click()
+    expect(page.locator("#slAim [aria-pressed=true]")).to_have_text(choose or "Popraw całość")
+    page.locator("#q").press("Enter")
+    if choose == "Zapytaj":  # a question stays a question, and still gets as many slides as there are things
+        page.wait_for_timeout(1500)
+        assert "Then exactly 6 slide lines" in page.asked[-1] and titles() == was
+        return
+    expect(page.locator("#slAim")).to_contain_text("Poprzednia wersja", timeout=15000)
+    assert titles() == (NAMES if not choose else was[:at] + NAMES + was[at + 1:])
+    assert "exactly one new slide" not in page.asked[-1]
+    if not choose:
+        assert "Slides: 6 for the 6 things" in page.asked[-1] and SIX in ends(page.asked[-1])
+
+
+def test_one_place_becomes_several_when_only_the_model_sees_that_it_is_about_several(apps, visit):
+    """No list of words knows every way to say it. What decides then is what comes back, and it is taken whole."""
+    words = "o bramce, numerach i kwicie jest po jednym słowie"
+    page = explained(apps, visit)
+    was = heads(page)
+    page.locator("#woNextB").click()
+    say(page, words, choose="Popraw to miejsce")
+    expect(page.locator("#woAim")).to_contain_text("Poprzednia wersja", timeout=15000)
+    assert heads(page) == [f"{x} robi swoje" for x in NAMES[:3]] + was[1:]
+    assert "or one for each thing when the remark is about several" in page.asked[-1]
+    page.locator("#woSlidesB").click()
+    expect(page.locator("#slAim")).to_be_visible(timeout=15000)
+    if page.locator("#play[aria-label='Pauza']").count():
+        page.locator("#play").click()
+    titles = lambda: [s["title"] for s in kept(page, "trees")[0]["slides"]]
+    was = titles()
+    at = next(i for i, x in enumerate(was) if x in page.locator("#st").inner_text())
+    page.locator("#q").fill(words)
+    page.locator("#slAim").get_by_role("button", name="Popraw to miejsce").click()
+    page.locator("#q").press("Enter")
+    expect(page.locator("#slAim")).to_contain_text("Poprzednia wersja", timeout=15000)
+    assert titles() == was[:at] + NAMES[:3] + was[at + 1:]
+
+
+def test_a_short_answer_opens_slides_with_each_thing_by_itself(apps, visit):
+    page = visit(apps.lector + "/", 1440, 900, storage=cfg(tell="aim"))
+    page.asked = []
+    page.on("request", lambda r: r.url.endswith("/api/generate") and page.asked.append(r.post_data_json["prompt"]))
+    expect(page.locator("#tkTurns")).to_contain_text(LAST)
+    page.locator("#tkTurns .tk-a").last.get_by_role("button", name="Wytłumacz to").click()
+    expect(page.locator(".sx-h")).to_contain_text("Bramka pamięta numer", timeout=15000)
+    page.locator(".sx-ask textarea").fill(SIX)
+    page.locator(".sx-ask textarea").press("Enter")
+    expect(page.locator("#slAim")).to_be_visible(timeout=20000)
+    made = next(p for p in page.asked if "into slides with a narrator" in p)
+    assert "Slides: exactly 8." in made and "Bramka pamięta numer" in made.split("<<<TOLD")[1] and "6 things are 6 slides" in ends(made)
+
+
+def test_a_list_on_one_page_becomes_slides_when_they_ask_for_slides(apps, visit):
+    page = explained(apps, visit, tell="all")
+    page.locator("#woStage .ev-i").first.wait_for()
+    say(page, SIX, pressed="Popraw całość")
+    expect(page.locator("#slAim")).to_be_visible(timeout=20000)
+    made = next(p for p in page.asked if "into slides with a narrator" in p)
+    assert "Slides: exactly 8." in made and "<<<TOLD" in made

@@ -46,6 +46,7 @@ function nrBox(after) {
 /* does this question belong here? One that asks for the whole matter, for each thing of a kind or for a story opens what is made for that */
 /* A big answer to typed words is a lesson, or cards for who has chosen them in the settings or asks for slides. The link under a short answer says itself which one it opens */
 const nrCards = q => /slajd|prezentacj|\bkart(y|ach|ami)?\b|slides?\b|\bcards\b/i.test(q || '');
+const nrSlides = q => /slajd|prezentacj|slides?\b|\bpresentation\b/i.test(q || '');
 const nrWide = (a, o = {}) => { const learn = o.learn != null ? o.learn : cfg.wide !== 'cards' && !nrCards(o.q); return { tell: a.as === 'world' ? 'world' : 'show', lean: a.as === 'world' ? undefined : o.learn ? 'learn' : a.want === 'remind' ? 'recall' : a.plain && !learn ? 'easy' : a.want === 'numbers' ? 'facts' : a.want === 'show' ? 'see' : learn ? 'learn' : '', plain: a.plain }; };
 /* concretes: asked for by name in the question, or chosen for every question that does not say what else it wants */
 const nrHard = q => { const a = Aim.read(q); return a.want === 'real' && a.size !== 'wide' && !a.as || cfg.tell === 'real' && !a.want && !a.as && a.size !== 'wide' && !a.always; };
@@ -137,6 +138,8 @@ function nrMount(t, d) {
       if (n) { const way = r.as === 'world' || n.world && !woEach(n) && tellOf(n) === 'world' ? 'world' : 'show'; woExplain({ q: q || r.q || d.q, parent: n.id, turn, short, ...nrWide({ ...a, as: way === 'world' && !r.learn ? way : '' }, { q: r.q, learn: r.learn }) }); return; }
       woExplain({ short, ...(d.whole && !q ? { whole: true } : { turn, frag: d.frag, ...(q ? { q } : {}), ...(tkTopic() ? { topic: true, q: q || turn && tkAnswer(turn) } : {}) }), ...nrWide({ ...a, as: r.as || '' }, { q: r.q, learn: r.learn }), at: tkAt({ currentTarget: x.api.root }) }); },
     learn: r => H.wide({ ...r, learn: true }), slides: r => slFrom({ shot: d, card: r.card }),
+    /* each of six things by itself has no room in a short answer: it opens as slides when they say so, else beside the conversation */
+    each: r => { if (nrSlides(r.q)) slFrom({ shot: d, card: r.card, q: r.q }); else H.wide(r); },
     remove: () => { t.shots = (t.shots || []).filter(y => y !== d); nrDrop(d.id); saveTree(t, t.rootId); tkHead(); },
     close: () => { if (!d.cards.length) { t.shots = (t.shots || []).filter(y => y !== d); nrDrop(d.id); } if (nr.last === d.id) nr.last = ''; $('tkScroll').focus({ preventScroll: true }); } };
   x.api = Shot.mount(d, H); x.slot = el(d.frag ? 'div' : 'div', 'nr'); x.slot.dataset.id = d.id; x.slot.append(x.api.root);
