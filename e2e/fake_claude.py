@@ -410,6 +410,8 @@ def put_right(text: str, asked: str) -> str:
     many = re.search(r"They speak of (\d+) things", asked)
     if many:
         return apart(text, asked, int(many[1]))
+    if "po jednym słowie" in said:  # nothing in these words is a number or "each": the model itself sees that several things are meant
+        return apart(text, asked, 3)
     slide = {"title": f"Poprawione: {said}", "points": ["Numer 1042 idzie raz"], "svg": "", "say": [{"t": f"Teraz inaczej: {said}.", "s": 0}]}
     if "This very slide is not right yet" in asked:
         return lines(slide)

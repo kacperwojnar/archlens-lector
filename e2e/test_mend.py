@@ -203,6 +203,7 @@ def test_what_was_told_as_a_whole_is_told_one_by_one(apps, visit):
 
 @pytest.mark.parametrize("words, read", [
     ("opisz każdy z 6 elementów osobno", "Popraw całość"), ("każdy consumer na osobnej karcie", "Popraw całość"), ("consumery opisałeś jako całość, opisz każdy osobno", "Popraw całość"),
+    ("miałeś lepiej rozpisać te 6 elementów, a nadal skupiasz się na całości", "Popraw całość"), ("rozwiń ten wątek", "Zapytaj"),
     ("opisz każdy consumer osobno", "Zapytaj"), ("opisz te trzy opcje po kolei", "Zapytaj"), ("opisz każdy endpoint", "Zapytaj")])
 def test_a_question_about_all_of_a_kind_still_gets_the_list(apps, visit, words, read):
     page = explained(apps, visit)
@@ -249,6 +250,30 @@ def test_slides_tell_each_thing_on_its_own_slide(apps, visit, choose):
     assert "exactly one new slide" not in page.asked[-1]
     if not choose:
         assert "Slides: 6 for the 6 things" in page.asked[-1] and SIX in ends(page.asked[-1])
+
+
+def test_one_place_becomes_several_when_only_the_model_sees_that_it_is_about_several(apps, visit):
+    """No list of words knows every way to say it. What decides then is what comes back, and it is taken whole."""
+    words = "o bramce, numerach i kwicie jest po jednym słowie"
+    page = explained(apps, visit)
+    was = heads(page)
+    page.locator("#woNextB").click()
+    say(page, words, choose="Popraw to miejsce")
+    expect(page.locator("#woAim")).to_contain_text("Poprzednia wersja", timeout=15000)
+    assert heads(page) == [f"{x} robi swoje" for x in NAMES[:3]] + was[1:]
+    assert "or one for each thing when the remark is about several" in page.asked[-1]
+    page.locator("#woSlidesB").click()
+    expect(page.locator("#slAim")).to_be_visible(timeout=15000)
+    if page.locator("#play[aria-label='Pauza']").count():
+        page.locator("#play").click()
+    titles = lambda: [s["title"] for s in kept(page, "trees")[0]["slides"]]
+    was = titles()
+    at = next(i for i, x in enumerate(was) if x in page.locator("#st").inner_text())
+    page.locator("#q").fill(words)
+    page.locator("#slAim").get_by_role("button", name="Popraw to miejsce").click()
+    page.locator("#q").press("Enter")
+    expect(page.locator("#slAim")).to_contain_text("Poprzednia wersja", timeout=15000)
+    assert titles() == was[:at] + NAMES[:3] + was[at + 1:]
 
 
 def test_a_short_answer_opens_slides_with_each_thing_by_itself(apps, visit):
