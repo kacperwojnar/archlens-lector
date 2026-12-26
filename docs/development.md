@@ -4,7 +4,7 @@ How to work on the two apps: set up, run the tests, and add a language, a rule, 
 
 ## Set up
 
-There is no build step. The pages are plain files that the browser gets as they are.
+There is no build step. The pages are plain files that the browser gets as they are. The one exception is the [new page of Lector](#the-new-page-of-lector), whose built file is in the repository.
 
 ```powershell
 git clone https://github.com/kacperwojnar/archlens-lector.git
@@ -79,6 +79,20 @@ python lector/sync_press.py
 ```
 
 `lector/tests/test_press.py` fails when a copy differs. Never change the part between the markers in `lector/index.html` by hand: the next copy would remove it.
+
+## The new page of Lector
+
+`lector/web` holds the page of Lector written anew in React and TypeScript. It is shown under `/next`, beside the old one, until it can do all of it. Whoever only
+runs Lector needs no Node: the built page, `lector/web/dist/index.html`, is in the repository.
+
+| to do | run in `lector/web` (Node 22) |
+| --- | --- |
+| set up | `npm ci` |
+| see a change at once | `python lector/serve.py` in the main folder, then `npm run dev` |
+| check and build | `npm run check`: types, linter, tests, and the page in one file |
+
+CI builds the page again and fails when it differs from the one in the repository. The rules and the layout are in [`lector/web/CLAUDE.md`](../lector/web/CLAUDE.md);
+the browser tests are in `e2e/test_next.py`.
 
 ## Adding something
 

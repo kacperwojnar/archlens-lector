@@ -45,6 +45,7 @@ from signin import (NAMES, agent_argv, cause, claude_status, cursor_label, curso
 
 ROOT = Path(__file__).resolve().parent
 INDEX = ROOT / "index.html"
+NEXT = ROOT / "web" / "dist" / "index.html"  # the page that is being written anew in lector/web, beside the old one until it can do all of it
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("LECTOR_PORT") or "7331")
 
@@ -597,6 +598,9 @@ class Handler(OwnNames, BaseHTTPRequestHandler):
         url = urlparse(self.path)
         if url.path in ("/", "/index.html"):
             self.send_bytes(200, INDEX.read_bytes(), "text/html; charset=utf-8")
+            return
+        if url.path == "/next":
+            self.send_bytes(200, NEXT.read_bytes(), "text/html; charset=utf-8")
             return
         if url.path == "/api/config":
             self.send_json(200, config())

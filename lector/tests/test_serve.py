@@ -771,3 +771,9 @@ def test_another_program_on_the_port_is_not_taken_for_lector(tmp_path):
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_the_new_page_is_one_file_that_needs_no_node():
+    page = serve.NEXT.read_text(encoding="utf-8")
+    assert '<div id="root"></div>' in page and 'data-look="kolaz"' in page and 'id="claude-artifacts-manifest"' in page
+    assert not [tag for tag in ('<script type="module" src=', '<script src=', '<link rel="modulepreload"', '<link rel="stylesheet" crossorigin', "/src/main.tsx") if tag in page]

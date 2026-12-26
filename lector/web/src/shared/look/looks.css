@@ -1,0 +1,27 @@
+/* The colours and letters of each look, and what Collage does its own way (docs/collage.md). */
+html[data-look="porcelana"]{color-scheme:light;--bg:#e9ecf0;--chrome:#f8f9fb;--line:#e0e4ea;--ink:#171c26;--mute:#5f6a7c;--amber:#171c26;--blue:#5f6a7c;--green:#1f9d61;--red:#d6493d;--field:#fff;--soft:#edf0f4;--code:#f6f7fa}
+html[data-look="grafit"]{color-scheme:dark;--bg:#18191b;--chrome:#1f2023;--line:#3b3e44;--ink:#f1f1f3;--mute:#9698a0;--amber:#f2bd73;--blue:#c9cace;--green:#7ed0a2;--red:#f28f86;--field:#292b2f;--soft:#2b2d31;--code:#18191b}
+html[data-look="tusze"]{color-scheme:light;--bg:#eef0f7;--chrome:#eef0f7;--line:#8b93c9;--ink:#1b2069;--mute:#545b9d;--amber:#ff5c39;--blue:#1f27a8;--green:#1f27a8;--red:#ff5c39;--field:#f8f9fd;--soft:#dfe2f0;--code:#f8f9fd}
+html[data-look="kolaz"]{--edge:#1a1917;color-scheme:light;--bg:#f7f4ed;--chrome:#f7f4ed;--line:#1a191733;--ink:#1a1917;--mute:#67625a;--amber:#1a1917;--blue:#1a1917;--green:#1f7a33;--red:#b23a1a;--field:#fffdf7;--soft:#ece7da;--code:#fffdf7;--serif:Gloock,Georgia,serif;--text:'Schibsted Grotesk',system-ui,sans-serif;--cas:'Libre Caslon Text',Georgia,serif;--mono:'Spline Sans Mono',ui-monospace,Consolas,monospace;--star:polygon(50% 0,59% 27%,82% 10%,75% 37%,100% 42%,77% 57%,92% 81%,65% 76%,61% 100%,45% 79%,22% 93%,26% 66%,0 60%,22% 45%,6% 21%,34% 27%);--caret:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%231a1917' stroke-width='1.4'/%3E%3C/svg%3E")}
+html[data-look="kolaz"] body{font-size:16px}
+html[data-look="kolaz"] :focus-visible{outline:2px solid #1a1917;outline-offset:3px}
+html[data-look="kolaz"] ::selection{background:#1a1917;color:#f7f4ed}
+html[data-look="kolaz"] .btn.btn{color:#f7f4ed}
+html[data-look="kolaz"] .btn.btn:hover:not(:disabled){background:#3a3834}
+html[data-look="kolaz"] .menu{border-radius:0;box-shadow:none}html[data-look="kolaz"] .menu button{border-radius:0}
+html[data-look="porcelana"] .btn{color:#fff}
+html[data-look="grafit"] .btn{color:#1a1408}
+html[data-look="tusze"] .btn{color:#1b2069}
+html[data-look="kolaz"] main{padding:clamp(14px,2.4vh,30px) clamp(18px,3.1vw,44px) 14px;scrollbar-color:#1a1917 transparent}
+html[data-look] #exText{background:var(--field);border-color:var(--line);color:var(--ink)}
+html[data-look] .mbox{background:var(--field);border-color:var(--line);color:var(--ink)}
+html[data-look] .modal{background:color-mix(in srgb,var(--bg) 72%,transparent)}
+html[data-look="kolaz"] #exText{background:var(--field);border:1.5px solid #1a1917;border-radius:0;font-family:var(--mono);color:#1a1917}
+html[data-look="kolaz"] .treehead{border-bottom:1.5px solid #1a1917;padding-bottom:12px}
+html[data-look="kolaz"] .treehead b{font:400 clamp(30px,3vw,48px)/1.05 var(--serif);letter-spacing:-.01em}
+html[data-look="kolaz"] .treehead span{font:italic 400 16px var(--cas)}
+html[data-look="kolaz"] .mbox{background:var(--bg);border:2px solid #1a1917;border-radius:0;padding:22px}
+html[data-look="kolaz"] .modal{background:#1a1917b3}
+html:not([data-look="kolaz"]) .page :is(h1,h2){font-weight:800;letter-spacing:-.01em}
+html:not([data-look="kolaz"]) .sd-logo{font-weight:700}
+html:not([data-look="kolaz"]) #toast{border-radius:14px}

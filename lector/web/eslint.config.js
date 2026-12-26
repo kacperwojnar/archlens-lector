@@ -16,6 +16,10 @@ export default ts.config(
     plugins: { lector: { rules: { layers: layers(resolve(import.meta.dirname, 'src')) } } },
     rules: {
       'lector/layers': 'error',
+      /* small enough to be read whole, and to be changed line by line */
+      'max-lines': ['error', { max: 300, skipBlankLines: true, skipComments: true }],
+      'max-len': ['error', { code: 180, ignoreStrings: true, ignoreTemplateLiterals: true, ignoreRegExpLiterals: true }],
+      '@typescript-eslint/no-explicit-any': 'error',
       'no-restricted-syntax': [
         'error',
         { selector: 'JSXAttribute[name.name="dangerouslySetInnerHTML"]', message: HTML },

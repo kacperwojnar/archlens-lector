@@ -1,0 +1,36 @@
+# The new page of Lector (lector/web)
+
+React, TypeScript and Vite. It is shown under `/next` and takes over from `lector/index.html` part by part. Until the user
+switches, the old page, `lector/deck` and `lector/day` stay as they are.
+
+## Before you finish
+
+    npm ci            once
+    npm run check     types, linter, quick tests, and the build (a few seconds)
+    python -m pytest -q e2e/test_next.py -n auto     in the main folder, in a real browser
+
+Commit `dist/index.html` together with the sources: a clone has to run without Node, and CI builds it again and compares.
+
+## Where things are
+
+| folder | what belongs there |
+| --- | --- |
+| `src/features/<name>` | one feature: page, state, texts, styles, tests. Others use only its `index.ts` |
+| `src/shared` | what more than one feature needs: `api`, `settings`, `texts`, `ui`, `look`, `engines`, `navigation`, `keys`, `voice` |
+| `src/app` | the frame that puts the features together |
+| `build` | the shared files of archlens as modules, and the rule about imports |
+
+`features/days` is the example to follow: `read.ts`, `prompt.ts`, `notes.ts` and `thoughts.ts` are plain functions, `store.ts` holds the state and the
+work that goes on while the page is closed, the `.tsx` files only show.
+
+## Rules
+
+- A feature imports only `shared` and `features/conversations`. `shared` knows no feature. The linter checks it.
+- The page runs with the local server and as an artifact on claude.ai. Everything that differs goes through `Host` in `shared/api`. Never call `window.claude` or `fetch('api/…')` in a feature.
+- Text of a model or a conversation is given to React as text, never as HTML. A drawing goes through DOMPurify first. Keys and passwords are taken out with `withoutSecrets` before a question is sent.
+- The files in `archlens/archlens/web` are used by both apps. Import them as `archlens:<name>`; never copy or rewrite them here.
+- Saved data keeps its form: `lector.v1.*` in the browser, and `inbox`, `projects`, `trees`, `trees/<id>/nodes` in the database of the artifact.
+- Every text is there in Polish and English, in the `texts.ts` of its feature. Plain words, short sentences.
+- No `any`, no file over 300 lines, no new library without asking the user.
+- State that outlives a page: `createStore`. No effect that only copies one state into another.
+- Keep the class names and ids of the old page where the thing is the same; the browser tests look for them.

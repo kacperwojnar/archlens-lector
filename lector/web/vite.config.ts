@@ -8,7 +8,7 @@ import { sharedFiles } from './build/shared-files.ts'
 export default defineConfig({
   base: './',
   plugins: [sharedFiles(), react(), viteSingleFile()],
-  build: { target: 'es2022', reportCompressedSize: false },
+  build: { target: 'es2022', modulePreload: false, reportCompressedSize: false },
   server: { fs: { allow: ['../..'] }, proxy: { '/api': 'http://127.0.0.1:7331', '/map': 'http://127.0.0.1:7331' } },
   test: { environment: 'jsdom', environmentOptions: { jsdom: { url: 'http://127.0.0.1/next' } }, include: ['src/**/*.test.{ts,tsx}', 'build/**/*.test.ts'] },
 })

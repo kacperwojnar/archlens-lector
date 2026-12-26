@@ -199,6 +199,7 @@ A change is chosen with `scope`, `pr`, `base` and `head`, the language of texts 
 | address | answer |
 | --- | --- |
 | `/` | the page |
+| `/next` | the new page, which is being written in `lector/web` |
 | `/api/live?source=&id=` | server-sent events: `chats` (the list), `chat` (new or changed turns of the open one), `state`, `gone`, `cloud`, `export`, `ping` |
 | `/api/chats`, `/api/chats/<source>/<id>` | all conversations; one with its turns |
 | `/api/chat-sources` | how many come from where, and what could not be read |
