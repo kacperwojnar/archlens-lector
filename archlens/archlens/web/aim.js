@@ -170,5 +170,24 @@ const Aim = (() => {
   const fixes = q => REMARK.test(norm(q) + ' ') && !/^(?:a |no |i )?(?:czy|jak|co|kto|dlaczego|czemu|kiedy|gdzie|how|why|when|where|what|who|does|is|are) /.test(norm(q));
   /* under an answer that is made of facts nearly every line narrows it; only a question about how or why goes on from it */
   const asksOn = q => { const s = norm(q); return !!s && !fixes(q) && (/^(?:a |no |i )?(?:czemu|dlaczego|po co|kiedy|gdzie|skad|co to|co sie|co jesli|co jak|czym sie|jak (?!najtan|najlep|najszyb)|why|how|when|where|what is|what does|what happens|what if)(?: |$)/.test(s) || /\?\s*$/.test(String(q)) && ['why', 'how', 'error', 'risk', 'diff', 'where', 'do', 'what'].includes(read(q).want)); };
-  return { fixes, asksOn, read, bare, norm, off, fits, WANTS };
+  /* "you told the six as one whole, tell each of them by itself": what was told together falls apart into its things, one after another.
+       n     how many there are, when the words say it, otherwise 0
+       sure  they speak of apart, of a slide for each or of "not as a whole"; without it they only name "each", which can also ask for a list
+     Null when they want nothing of the kind, ask a question, or want just that no more */
+  const EVERY = '(?:ka(?:zd|d|dz)(?:y|a|e|ego|ej|ym|emu)|each|every)(?! (?:raz|razem|razu|dnia|dzien|time|day)(?: |$))', APART = '(?:z osobna|osobno|oddzielnie|pojedynczo|separately|individually|on (?:its|their) own|by (?:itself|themselves)|one at a time)', TURNS = '(?:po kolei|one by one)', // "in turn" is an order and can ask for a list
+    PAGE = '(?:slajd\\w*|kart(?:a|e|y|ach|ami)?|karcie|rozdzial\\w*|scen(?:a|e|y|ie|ach)?|slides?|cards?|chapters?|scenes?)(?= |$)', TELLIT = '(?:opis(?:z|ac|al|uj)\\w*|wytlumacz\\w*|wyjasni\\w*|omow\\w*|przedstaw\\w*|pokaz\\w*|rozpisz\\w*|rozwin\\w*|describe|explain|show|cover|present)', gap = (a, b) => `(?:\\S+ ){${a},${b}}?`, rx = (...l) => new RegExp('(?:^| )(?:' + l.join('|') + ')(?= |$)');
+  const SPLITS = rx('z osobna', `${EVERY} ${gap(0, 8)}${APART}`, `${APART} ${gap(0, 5)}${EVERY}`, `${TELLIT} ${gap(0, 8)}${APART}`, `(?:osobn|oddzieln|wlasn|swoj|swoim|separate|own)\\w* ${gap(0, 1)}${PAGE}`, `po (?:jedn(?:ym|ej) )?${PAGE} (?:na|dla|o)`, 'po jedn(?:ym|ej) (?:na|dla)', `(?:one|1|a) ${PAGE} (?:per|for) \\S+`,
+    `${EVERY} ${gap(1, 6)}${PAGE}`, `${PAGE} ${gap(0, 4)}${EVERY}`, `(?:rozbi\\w+|rozdziel\\w*|podziel\\w*|rozloz\\w*|split|break|divide) ${gap(0, 6)}(?:na|into) ${gap(0, 2)}(?:osobn\\w*|oddzieln\\w*|pojedyncz\\w*|separate|element\\w*|czesci|parts|pieces|${PAGE})`,
+    '(?:nie|zamiast) (?:jako |w )?(?:jedn\\w+ )?(?:calosc|razem|hurtem|zbiorczo)', 'not (?:as (?:a|one) whole|(?:all )?together)', `${TELLIT} ${gap(0, 6)}(?:jako (?:jedn\\w+ )?calosc|as (?:a|one) whole)`);
+  const NAMES = rx(`${TELLIT} ${gap(0, 8)}${TURNS}`, `${EVERY} ${gap(0, 3)}${TURNS}`, `${TELLIT} ${gap(0, 4)}${EVERY}`, `${EVERY} ${gap(1, 8)}${TELLIT}`), ALL = rx(`${TELLIT} ${gap(0, 4)}(?:wszystk(?:ie|ich|im|imi)|all)`), OWNS = new RegExp(`(^| )${EVERY}(?: (?:z|ze|of)(?: \\S+){0,3})? ${PAGE}`, 'g'), // "each slide is too long" is about the slides and not about the things on them
+    KEEPS = /(?:^| )(?:nie (?:opisuj|rozbijaj|dziel|rozdzielaj|rob|rozpisuj|pokazuj|tlumacz|wyjasniaj|omawiaj|trzeba|musisz|potrzebuje|chce)|(?:don t|do not|no need to) \S+)(?= |$)/, POLITE = /^(?:a |no |i )?(?:czy )?(?:mozesz|moglbys|moglabys|mozna|da sie|can you|could you|would you)(?= )/, ASKING = /^(?:a |no |i )?(?:czy|jak|co|kto|dlaczego|czemu|kiedy|gdzie|how|why|when|where|what|who|does|do|is|are) /;
+  const COUNT = { dwa: 2, dwie: 2, dwoch: 2, two: 2, trzy: 3, trzech: 3, three: 3, cztery: 4, czterech: 4, four: 4, piec: 5, pieciu: 5, five: 5, szesc: 6, szesciu: 6, six: 6, siedem: 7, siedmiu: 7, seven: 7, osiem: 8, osmiu: 8, eight: 8, dziewiec: 9, dziewieciu: 9, nine: 9, dziesiec: 10, dziesieciu: 10, ten: 10, jedenascie: 11, jedenastu: 11, eleven: 11, dwanascie: 12, dwunastu: 12, twelve: 12 };
+  /* "slide 3" names a place, and "two sentences on each" is a length: neither says how many things there are */
+  const howMany = w => { const i = w.findIndex((x, k) => { const n = COUNT[x] || (/^\d{1,2}$/.test(x) ? +x : 0); return n > 1 && n <= 20 && !/^(?:slajd|kart|slide|card|krok|step|punkt|point|numer|number|nr|wersj|version|po$|max|maks|najwyzej|okolo|about|line|lini)/.test(w[k - 1] || '') && !/^(?:zdani|slow|minut|sekund|linij|akapit|przyklad|sentence|word|second|line|paragraph|example)/.test(w[k + 1] || ''); }); return i < 0 ? 0 : COUNT[w[i]] || +w[i]; };
+  function each(q) {
+    const all = norm(q), polite = POLITE.test(all); if (!all || all.length > 600 || KEEPS.test(all) || !polite && ASKING.test(all)) return null;
+    const s = all.replace(OWNS, '$1'), n = howMany(s.split(' ')), sure = SPLITS.test(s); if (!sure && !NAMES.test(s) && !(n && ALL.test(s)) || !polite && /\?\s*$/.test(String(q)) && !new RegExp(TELLIT).test(s)) return null;
+    return { n, sure };
+  }
+  return { fixes, asksOn, each, read, bare, norm, off, fits, WANTS };
 })();

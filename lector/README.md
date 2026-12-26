@@ -274,6 +274,8 @@ know it looks up on the web, and the sources stand below. A remark such as "I me
 **Correct this** under an answer, on a card, on a lesson or on slides takes a remark in your own words. The explanation is written anew in the same place and no new branch grows. The earlier
 version is kept, one key away.
 
+When several things were told as one, say so: "tell each of the six by itself, on slides of their own". Lector reads this as a correction without a click. Each thing gets a card, a chapter or a slide of its own.
+
 #### Several things together
 
 **Mark** in the corner of an answer, or `Ctrl` + click, lets you pick lines, cells, figures or whole messages, also on the cards of a deck. Then **Explain together**, **Example**

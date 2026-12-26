@@ -390,9 +390,26 @@ def slides(asked: str) -> str:
     return lines({"plan": {"title": "Zwrot idzie raz", "kick": "Bramka pamięta numer 1042 i drugi raz nie płaci.", "left": [{"t": "Restart serwera nie był sprawdzony", "n": [ns[0]]}] if ns[0] else []}}, *told)
 
 
+def apart(text: str, asked: str, n: int) -> str:
+    """Each thing by itself, as many as they speak of; what shape it has is read from what is asked for."""
+    names = [f"Element {i}" for i in range(1, n + 1)]
+    if "narrated slides" in asked or "narrated visual lesson" in asked:
+        return lines(*({"title": x, "points": [f"{x} robi swoje"], "svg": "", "say": [{"t": f"{x} stoi tu sam.", "s": 0}]} for x in names))
+    if text.startswith("##"):
+        return "\n\n".join(f"## {x} robi swoje\n{x} stoi tu sam." for x in names)
+    cards = [{"a": "core", "h": f"{x} robi swoje", "say": f"{x} stoi tu sam."} for x in names]
+    if "You add to it." in asked:
+        return lines(*cards)
+    got = [json.loads(line) for line in text.splitlines() if line.strip()]
+    return lines(*(o for o in got if "kick" in o or "gist" in o), *cards, *(o for o in got if "rule" in o))
+
+
 def put_right(text: str, asked: str) -> str:
     """What was said about an explanation is seen in the first thing that comes back."""
     said, out, first = re.search(r"<<<REMARK\n(.*?)\nREMARK>>>", asked, re.S)[1][:60], [], True
+    many = re.search(r"They speak of (\d+) things", asked)
+    if many:
+        return apart(text, asked, int(many[1]))
     slide = {"title": f"Poprawione: {said}", "points": ["Numer 1042 idzie raz"], "svg": "", "say": [{"t": f"Teraz inaczej: {said}.", "s": 0}]}
     if "This very slide is not right yet" in asked:
         return lines(slide)
