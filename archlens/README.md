@@ -5,6 +5,9 @@
 An interactive architecture map of any repository, with the changes from your working tree, a branch or a
 pull request laid over it.
 
+More about it: [all commands and options](../docs/cli.md#archlens) · [settings, files and variables](../docs/configuration.md) · [tools, formats and addresses](../docs/api.md) ·
+[what it reads and sends](../docs/security.md) · [when something does not work](../docs/troubleshooting.md) · [how it is built](../docs/architecture.md)
+
 Each module (project) is a sheet of coloured paper with an engraving on its edge. On it lie the namespaces or folders,
 and every type is a paper card that lists its members. Each member opens to its body. Card headers carry the change:
 green added, yellow modified, red removed, and a lilac edge for unchanged code that depends on what changed. Flow view follows a method through what it calls, the messages it publishes and the
@@ -248,7 +251,7 @@ save, an entity change with no migration, a new endpoint without the authorizati
 removed member that is still called, a stale signature, an unhandled enum value, a frontend route the
 backend does not define, and a status change without a guard. Findings appear on the map as a separate
 risk layer (**View → Notes and rules on the map**) and under **Worth checking** on the left. `/review-changes` walks the pack and stores confirmed risks
-as notes.
+as notes. Every rule, when it speaks and what it needs to see: [Architecture findings](../docs/eval-review.md).
 
 ## Lector: the same change as a narrated lesson
 
@@ -386,8 +389,9 @@ are in [docs/collage.md](../docs/collage.md).
 | Java | classes, interfaces, enums, records | Spring mappings, Kafka/Rabbit listeners |
 | Go | structs, interfaces, methods attached to receivers, package functions | `HandleFunc`/gin routes, embedded fields |
 
-Modules come from `.csproj`, `package.json`, `pyproject.toml`, `setup.py`, `requirements.txt`, `go.mod`,
-`pom.xml` and `build.gradle`. A folder without a manifest groups by its top-level directory.
+Modules come from `.csproj`, `.fsproj`, `.vbproj`, `package.json`, `pyproject.toml`, `setup.py`, `requirements.txt`, `go.mod`,
+`pom.xml`, `build.gradle`, `build.gradle.kts` and `Cargo.toml`. A folder without a manifest groups by its top-level directory. F#, Visual Basic, Kotlin and Rust have no parser yet:
+of such a project the map knows only what its manifest says.
 
 ## How it works
 
@@ -407,6 +411,8 @@ Modules come from `.csproj`, `package.json`, `pyproject.toml`, `setup.py`, `requ
 
 Resolution is syntactic, not a compiler. Calls into frameworks or through dynamic dispatch stay listed as
 "external".
+
+The same in more detail, with every module: [Architecture](../docs/architecture.md). How to add a language, a rule or a lens: [Development](../docs/development.md#adding-something).
 
 ## Tests
 

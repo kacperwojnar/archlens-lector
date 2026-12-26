@@ -1,0 +1,280 @@
+# Architecture
+
+What the repository is made of, how data goes through it, and which file does what. For setting up and changing it, see
+[Development](development.md); for the exact addresses and formats, see [Interfaces](api.md).
+
+- [Two apps, one computer](#two-apps-one-computer)
+- [archlens: from files to the map](#archlens-from-files-to-the-map)
+- [Lector: from conversations to an explanation](#lector-from-conversations-to-an-explanation)
+- [How a question reaches a model](#how-a-question-reaches-a-model)
+- [How the two apps meet](#how-the-two-apps-meet)
+- [What both apps share](#what-both-apps-share)
+- [Every module](#every-module)
+- [Decisions and their price](#decisions-and-their-price)
+
+## Two apps, one computer
+
+| | archlens | Lector |
+| --- | --- | --- |
+| question it answers | where is it, and what changed | how does it work, and why |
+| server | `archlens serve`, Python 3.10+, port 7317 | `python lector/serve.py`, Python 3.10+, port 7331 |
+| needs | git, and tree-sitter with six grammars | only the standard library of Python; git for questions about code |
+| page | `archlens/archlens/web/`, several plain files | `lector/index.html`, one file |
+| also runs as | one HTML file (`archlens export`), an MCP server (`archlens mcp`) | a Claude artifact, without any server |
+| keeps | notes and drawings in the repository's `.git`, the list of projects and the usage in `~/.archlens` | explanations, days and the search index in `~/.lector` |
+
+Neither has a build step: what is in the repository is what the browser loads. Both servers use `http.server` from Python, answer only
+on this computer, and there is no server of ours behind them. A model is reached through a program that you have signed in to.
+
+```mermaid
+flowchart LR
+    subgraph computer["your computer"]
+        repo[("git repository")]
+        talks[("files of Claude Code,<br/>Cursor and the browser")]
+        arch["archlens<br/>:7317"]
+        lector["Lector<br/>:7331"]
+        shared[("~/.archlens<br/>settings, projects, outbox")]
+        kept[("~/.lector<br/>trees, days, search")]
+        cli["claude · agent<br/>signed-in programs"]
+    end
+    model(("the model"))
+    repo --> arch
+    talks -- "read only" --> lector
+    repo -- "code a reply is about" --> lector
+    arch <--> shared
+    lector <--> shared
+    lector <--> kept
+    arch -- "served inside Lector<br/>under /map/" --- lector
+    arch --> cli
+    lector --> cli
+    cli --> model
+```
+
+## archlens: from files to the map
+
+```mermaid
+flowchart TB
+    scope["gitscope.py<br/>two snapshots and the changed files"] --> parse["langs/*<br/>types, members, calls, routes, messages"]
+    manifests["modules.py<br/>manifests to modules"] --> model
+    parse --> model["analyzer.py<br/>names resolved, base and head compared"]
+    model --> enrich["enrich.py<br/>goal, clusters, findings, walk, notes"]
+    enrich --> ws["workspace.py<br/>one repository, models kept by their stamp"]
+    ws --> views["lenses.py · scenes.py · intent.py · drawings.py"]
+    ws --> tools["agent_tools.py · query.py<br/>21 tools"]
+    ws --> text["review.py · explain.py · describe.py<br/>notes.py (digest) · lector.py"]
+    views --> server["server.py"]
+    tools --> server
+    tools --> mcp["mcp_server.py<br/>over stdio"]
+    server --> page["web/<br/>the viewer"]
+    ws --> file["export.py<br/>one HTML file"]
+    text --> cli["cli.py"]
+```
+
+1. **A scope is two snapshots.** `gitscope.py` reads the working tree, the index or any commit. Commits are read with `git cat-file` and are never
+   checked out, so a pull request can be shown without touching your files. git is always called with `GIT_OPTIONAL_LOCKS=0`, and `git diff`
+   works on a copy of the index, so a commit you make at that moment never fails because of archlens. Files over 600 KB, binary files and folders such as
+   `node_modules`, `bin` or `dist` are passed over.
+2. **Every file is parsed by itself.** An extractor turns one source file into its types, their members, and for each member the calls, type
+   references, HTTP routes and published messages. Names stay names here. Extractors exist for C#, TypeScript and JavaScript, Python, Java and Go. A grammar that
+   cannot be loaded switches off only its own language.
+3. **Files belong to modules.** `modules.py` finds the manifests. A file belongs to the module whose manifest is in the nearest folder above it; without
+   one it is grouped by its top folder.
+4. **Names are resolved** in `analyzer.py`, the way each language does it: namespaces and usings, packages and imports, `tsconfig` paths. A call
+   is resolved through the declared type of its receiver: locals, parameters, fields, primary constructors, `this`, `base`. What cannot be resolved
+   stays in the model as an external call and is never guessed.
+5. **The change is laid over it.** The base side of the changed files is parsed too, and both sides are compared symbol by symbol. A moved type and a changed signature
+   are modifications. What was removed stays in the model with the status `removed`, so it can be drawn.
+6. **What needs no model is added** by `enrich.py`: the goal of the change (title of the pull request, commit messages), clusters of what belongs together, the
+   [findings of the rules](eval-review.md), a walk through the change, and the notes that were stored for this scope.
+7. **The result is kept** in `workspace.py` for up to six scopes. The page asks for a cheap *stamp* (HEAD, `git status`, dates and sizes of the changed files,
+   date of the notes); only a new stamp makes the model be built again. That is how the map follows your edits.
+
+**Lenses, scenes and drawings** are three ways to say something about the model:
+
+| | made by | stands | example |
+| --- | --- | --- | --- |
+| **lens** (`lenses.py`) | the code alone | on a sheet over the map | the states of a saga, who may do what |
+| **scene** (`scenes.py`) | the code alone | on the map itself, moving | an invoice travelling through every place that handles it |
+| **drawing** (`drawings.py`) | an agent or a person | on a sheet over the map | whatever makes the question clear |
+
+`intent.py` reads a question in Polish or English against the names of this repository and picks the scenes it can mean. No model is asked, so the
+list is there while you type. A drawing may show anything, but each node and arrow names its place, and `drawings.py` looks there: see
+[the levels of proof](api.md#drawings).
+
+## Lector: from conversations to an explanation
+
+```mermaid
+flowchart LR
+    files[("files of the agents")] --> chats["chats.py<br/>15 readers, one list"]
+    addon["addon/<br/>in your browser"] --> cloud["cloud.py · kept.py"]
+    zip["Claude's Export data"] --> exports["exports.py"] --> kept2[("claude-chats.db")]
+    cloud --> kept2
+    kept2 --> chats
+    chats --> live["live.py<br/>a stream to the page"]
+    chats --> find["find.py<br/>search.db"] --> days["days.py"]
+    live --> page["index.html"]
+    days --> page
+    chats --> known["known.py · around.py · every.py · maps.py<br/>the project behind a conversation"] --> page
+    page -- "a question with its material" --> gen["serve.py<br/>/api/generate"]
+    gen --> page
+    page -- "what was explained" --> trees["trees.py"]
+```
+
+1. **Reading conversations.** `chats.py` has one reader for each place where a program keeps its conversations. The same conversation found in two
+   places becomes one entry; the place with the text wins over the place with only the title. Databases of a running program are read from a temporary copy or read-only, and nothing is written
+   back.
+2. **Following them.** The page opens one stream of server-sent events. `live.py` looks at the files about every 0.4 seconds and sends the list,
+   the turns of the open conversation as they grow, and what the agent is doing now.
+3. **Finding and counting.** `find.py` keeps the words of all conversations in one SQLite file, so the search and the calendar of days read each
+   conversation once.
+4. **The project behind a conversation.** `known.py` knows which folder a conversation worked in. `around.py` looks up the names from a message with `git grep`,
+   `every.py` lists all things of a kind, `maps.py` opens the archlens map, `brief.py` sums up the whole project.
+5. **The page writes the question.** This is unusual and worth knowing: the prompts are in the page (`lector/deck/*.js`, `archlens/archlens/web/shot.js`), because the page knows what is on the screen. The server only
+   carries them to the model and brings back the answer as it is written.
+6. **The page checks the answer.** A model writes JSON Lines. Each line is read, brought within limits and refused when it does not
+   have the form it claims (`kit.js`, `engine.js`, `plate.js`, `stage.js`). Drawings are cleaned with DOMPurify, so nothing in them can load, run or link.
+7. **It is kept** as a tree, one file each in `~/.lector/trees`, and a copy of the newest ones in the browser.
+
+As a Claude artifact the same page has no server. It then asks Claude through the artifact runtime and keeps lessons in the artifact's database;
+everything that reads this computer is missing.
+
+## How a question reaches a model
+
+Both apps ask in the same way. `signin.py` finds the programs and the account.
+
+```mermaid
+flowchart TB
+    q["a question from the page"] --> who{"whose plan?"}
+    who -- "Claude" --> cc["Claude Code, started for one answer<br/>in an empty temporary folder"]
+    who -- "Claude, not signed in,<br/>ANTHROPIC_API_KEY is set" --> api["Anthropic API"]
+    who -- "Cursor" --> cu["Cursor CLI"]
+    cc --> t{"what may it do?"}
+    t -- "usually" --> none["no tools at all"]
+    t -- "concretes, lessons" --> web["search of the web, nothing else"]
+    t -- "a question about code" --> look["five look tools over HTTP<br/>/look/&lt;token&gt;"]
+    cu --> lines["looks as lines in the answer,<br/>5 rounds at most"]
+    api --> lines
+```
+
+- **Claude Code is started bare**: without your hooks, plugins, skills and MCP servers, with `--permission-mode dontAsk`, with little silent thinking, and without keeping the
+  session. An older Claude Code that does not know one of these options is asked again without it.
+- **Looking into the code** (`seek.py`): `search_code`, `read_file`, `list_files`, `search_conversation`, `read_message`. At most 18 looks for one
+  question, 14,000 characters for each, 150,000 together. They only read, stay inside the project, and pass over private files and files that git ignores. A
+  token opens them for this one question and is then forgotten.
+- **Drawing on the map** (`artist.py`): the agent gets the 21 tools of the map under `/mcp?run=<token>`. When the tools stay silent for 25
+  seconds, or the program has none, it gets the facts in the question instead and one round of corrections.
+- **Usage** is added up for each app and each account, from what the program reports.
+
+The models are listed in [Configuration](configuration.md#accounts-and-models).
+
+## How the two apps meet
+
+| through | direction | what for |
+| --- | --- | --- |
+| `~/.archlens/settings.json` | both | language, look, whose plan, quality, standing wishes |
+| `~/.archlens/outbox/*.json` | archlens → Lector | *Explain in Lector*. An open Lector takes the file at once and moves it to `outbox/sent`, so only one Lector gets it |
+| `/map/<key>/…` on Lector's server | Lector → archlens | the whole archlens app beside a conversation. `maps.py` loads the archlens package into Lector's process; when its parsers are missing, one click installs them into `~/.archlens/lib` |
+| `.git/archlens/drawings` | both | a drawing made in one is shown by the other |
+| Lector's database on claude.ai | archlens → Lector | the exact atlas and a card about the change, written by `/explain-changes` |
+| `start.py` | both | starts and updates them together |
+
+Each app also works alone. Lector without archlens has no map. archlens without Lector keeps the pack and copies it, so that you can paste it.
+
+## What both apps share
+
+The source is always in `archlens/archlens`. `python lector/sync_press.py` copies it into Lector, and `lector/tests/test_press.py` fails while the two differ.
+
+| kind | files | where the copy is |
+| --- | --- | --- |
+| server | `signin.py`, `shared.py`, `hosts.py`, `version.py`, `brief.py`, `seek.py` | `lector/` under the same names |
+| page | `press.js`, `prints.js`, `mind.js`, `stage.js`, `fresh.js`, `aim.js`, `kit.js`, `plate.js`, `real.js`, `shot.js`, `shot.css` | inside `lector/index.html`, each between two marks |
+
+The same script puts Lector's own parts into the page: `lector/deck/*`, `lector/day/*` and DOMPurify from `lector/vendor`. So **never edit those blocks in `index.html`**;
+the next run of the script overwrites them.
+
+## Every module
+
+### archlens, the server (`archlens/archlens/`)
+
+| file | what it is for |
+| --- | --- |
+| `cli.py` | the `archlens` command |
+| `gitscope.py` | snapshots of a repository and the scopes made of them |
+| `langs/` | one extractor for each language; `base.py` has the records they fill |
+| `modules.py` | manifests to modules |
+| `analyzer.py` | the model: names resolved, edges, the change |
+| `enrich.py` | adds goal, clusters, findings, walk and notes to a model |
+| `goal.py` | what the change is meant to do, from the pull request and the commits |
+| `categorize.py` | clusters: which pieces of a change belong together |
+| `rules.py` | the findings that need no model |
+| `workspace.py` | one open repository; models are kept until the files change |
+| `look.py` | one indexed look at a model, for lenses, drawings and tools |
+| `query.py` | callers, callees, impact, message flow, paths |
+| `lenses.py` | states, events, roles, objects, the change, as ready drawings |
+| `scenes.py`, `intent.py` | what moves through the code, and which scene a question means |
+| `drawings.py` | the format of a drawing, its check against the code, where it is kept |
+| `notes.py` | the digest for an AI, the notes it writes, the outbox |
+| `review.py`, `explain.py`, `describe.py` | the review pack, the short brief, the description for a pull request |
+| `agent_tools.py`, `mcp_server.py` | the tools for agents, over HTTP and over stdio |
+| `artist.py` | the agent that draws |
+| `shot.py`, `usage.py` | one short answer; Claude or Cursor, and what it used |
+| `seek.py`, `brief.py` | what a model may look up; a whole project in a few pages |
+| `signin.py`, `shared.py`, `hosts.py`, `version.py` | accounts, common settings, who may ask, versions and updates |
+| `projects.py`, `open_lector.py` | the list of projects; starting Lector when it is closed |
+| `lector.py` | the atlas and the lesson for Lector |
+| `server.py`, `export.py` | the local server; one HTML file |
+
+### archlens, the page (`archlens/archlens/web/`)
+
+| file | what it is for |
+| --- | --- |
+| `index.html`, `app.js`, `app.css` | the viewer: layout, cards, panel, code and diffs, flow |
+| `levels.js` | the system from far, and the camera down to the code |
+| `scene.js` | scenes on the map, and the field that understands a question |
+| `board.js` | lenses and drawings over the map |
+| `here.js` | the short answer beside the map |
+| `aim.js` | what somebody wants, read from how they ask |
+| `kit.js`, `shot.js`, `shot.css` | the tools an answer is shown with, and the short answer |
+| `plate.js`, `real.js` | the picture in an answer; concrete things by name |
+| `press.js`, `prints.js` | the printing press of Collage and its 358 figures |
+| `mind.js`, `stage.js` | the map of thoughts; the working model of a case |
+| `fresh.js`, `words.js`, `looks.css` | version and update; the Polish texts; the looks |
+| `vendor/` | ELK, which lays out the map |
+
+### Lector, the server (`lector/`)
+
+| file | what it is for |
+| --- | --- |
+| `serve.py` | the local server, and the way to Claude or Cursor |
+| `chats.py`, `cursor_state.py` | reading conversations; how newer versions of Cursor keep them |
+| `live.py` | the stream of what is being said |
+| `find.py`, `days.py` | the search in every word; the days and their maps |
+| `cloud.py`, `addon/` | conversations from Claude's servers, brought by the add-on |
+| `kept.py`, `exports.py` | claude.ai conversations kept whole; the file of *Export data* |
+| `known.py`, `around.py`, `every.py` | the project behind a conversation, the names in a message, all things of a kind |
+| `maps.py`, `packs.py` | the map beside a conversation; what the map sends |
+| `trees.py` | what was explained, one file for each tree |
+| `sync_press.py` | puts the shared parts and Lector's own parts into the page |
+
+### Lector, the page (`lector/index.html`, and the parts it is made of)
+
+| file | what it is for |
+| --- | --- |
+| `deck/near.js` | the short answer inside the conversation, and 16 more tools for it |
+| `deck/engine.js`, `forms.js`, `show.js`, `prompt.js`, `deck.css` | the cards: rules, forms, player, and what the model is asked for |
+| `deck/brief.js`, `dig.js` | for whom and what kind of lesson; going into a broad topic |
+| `deck/mend.js` | a remark that corrects an explanation in its place |
+| `deck/slides.js` | slides with a voice from anything |
+| `day/day.js`, `day.css` | the days and the map of one day |
+| the rest of `index.html` | conversations, lessons, projects, trees, settings, voice |
+
+## Decisions and their price
+
+| decision | why | what it costs |
+| --- | --- | --- |
+| tree-sitter, not a compiler | works on any checkout at once, also on one that does not build | calls through dynamic dispatch or into frameworks stay external |
+| no build step, no framework | a clone runs; the page can be one file and an artifact | long files, and copies that a script has to keep equal |
+| Lector's server needs only Python | it starts everywhere, also without archlens | its own reading of protobuf and SQLite stores |
+| the program you are signed in to, not an API key | your plan pays, and no key is kept here | an answer waits for a program to start; options change with its version |
+| conversations are read from files, not through an interface | nothing to install into the agent, and nothing can be sent to it by mistake | a new version of Cursor or Claude can change its files, and a reader has to follow |
+| every drawn line is checked | a drawing cannot claim what the code does not say | an agent needs a round of corrections more |

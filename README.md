@@ -2,13 +2,25 @@
 
 # archlens + Lector
 
-Two tools for understanding code quickly, built to work together:
+Coding agents write code faster than people can read it. These two tools give the understanding back: what the code is made of, what a change did to it, and what the agent
+has just told you. They run on your computer, on the Claude or Cursor plan you already have, and they work together:
 
-- **[archlens](archlens/)** draws any repository as a map you can walk through, and lays a change on top of it:
-  your uncommitted work, a branch or a pull request. It answers *where* and *what changed*.
-- **[Lector](lector/)** turns a topic, a piece of code, a diff, a whole project or a chat into a narrated lesson with
-  moving pictures. It answers *how it works* and *why*, out loud. It also follows your **conversations with Claude Code
-  and Cursor live** and explains any reply you choose: straight, one thing after another, or as a scene in an imagined place.
+- **[archlens](archlens/)** draws any git repository as a map you can walk through, and lays a change on top of it:
+  your uncommitted work, a branch or a pull request. It answers *where* and *what changed*. The map is read from the code itself, without a model.
+- **[Lector](lector/)** follows your **conversations with Claude Code, Cursor and Grok live** and explains any reply you choose: in one sentence, straight, one thing after another, or as a scene in an
+  imagined place. It also turns a topic, a piece of code, a diff, a whole project or a chat into a narrated lesson with moving pictures. It answers *how it works* and *why*, out loud.
+
+| you want to | use | begin with |
+| --- | --- | --- |
+| understand what an agent has just answered or done | Lector | **Explain this** under its reply |
+| see what a branch or a pull request really changes | archlens | the map with the scope *branch* or *pull request* |
+| find your way in a repository you do not know | archlens | "where are the invoices" in the field under the map |
+| check a change before the review | archlens | `archlens review`: findings with file and line, no model needed |
+| give your own agent the exact architecture | archlens | `archlens mcp`: 21 tools |
+| learn a topic, or have code explained aloud | Lector | **New** |
+
+**[Quick start](#quick-start)** · **[Documentation](docs/README.md)** · [Commands](docs/cli.md) · [Configuration](docs/configuration.md) · [Security and privacy](docs/security.md) ·
+[When something does not work](docs/troubleshooting.md) · [Architecture](docs/architecture.md) · [Development](docs/development.md)
 
 They meet in the conversation. When you talk about code with Claude Code or Cursor, the change appears on the map next to
 the chat, and an agent draws on that map whatever makes the matter clear, while Lector tells it.
@@ -41,7 +53,7 @@ slides rarely look alike.
 
 ![The agent's reply on the left, the scene that explains it on the right](docs/images/lector-world.jpg)
 
-Opened from its local server, Lector shows the conversation you are having with Claude Code or Cursor as it happens:
+Opened from its local server, Lector shows the conversation you are having with Claude Code, Cursor or Grok as it happens:
 what the agent answers, what it is doing now, when it waits for your decision. All your conversations are on one list, with a small
 [add-on for the browser](lector/README.md#all-conversations-from-claude) also those from claude.ai and Claude Code in the cloud, and one
 search goes through every word said in them. When a reply is hard to follow, choose
@@ -164,6 +176,8 @@ flowchart LR
 | Claude Code, Cursor | archlens | `archlens mcp` | your agent reads the exact model and draws on the map with `draw_on_map` |
 | any chat | Lector | `/tolearn` | the chat's question, conclusions and key code, as a lesson waiting in the inbox |
 
+The inside of both, module by module, is in [Architecture](docs/architecture.md); the formats and addresses they use to talk to each other are in [Interfaces](docs/api.md).
+
 ## Quick start
 
 You need Python 3.10+ and git. Clone this repository, then start both apps in their newest version:
@@ -191,6 +205,8 @@ what the folder holds, and says so.
 **Settings** in both apps say which version runs. When a newer one is there, **Update** fetches it, starts both apps again and
 refreshes the page. The page also says when the folder already holds newer code than the running program.
 
+Every option of `start.py` and of the two apps is in [Commands](docs/cli.md). When a start does not work, look at [When something does not work](docs/troubleshooting.md#starting).
+
 To run one app alone, see [archlens/README.md](archlens/README.md#install) and [lector/README.md](lector/README.md#running-it).
 Lector also runs without any server, as a Claude artifact within your Claude plan; that page also says how to publish your own copy and
 install `/tolearn`.
@@ -206,24 +222,36 @@ type and the rules for new pictures are in [docs/collage.md](docs/collage.md).
 ```
 start.py                  both apps in their newest version; start.cmd and start.command call it
 archlens/                 the map: Python backend (tree-sitter, git) + vanilla JS viewer (ELK layout)
-  archlens/               package: language extractors, git scopes, analyzer, notes, review, MCP, server
+  archlens/               the package
+    cli.py, workspace.py  the commands, and how a scope becomes a model
+    gitscope.py           what changed: working tree, index, branch, pull request, a range of commits
+    langs/                one reader for each language: C#, TypeScript and JavaScript, Python, Java, Go
+    modules.py            the parts of a system, from its project files
+    analyzer.py           joins the files: types, calls, messages, inheritance, and the two sides of a change
+    enrich.py, goal.py, categorize.py    what a change is for, and the pieces it falls into
+    rules.py, review.py   the architecture findings, and the pack for a review
+    notes.py, describe.py, explain.py    the notes on a change, the digest for an agent, the short brief and the description of a pull request
+    query.py              callers, flows, paths and the reach of a change
     lenses.py             ready ways to look: states, events, roles, one object, the change
     scenes.py             what moves through the code, told in steps: a thing, a life, a request, messages, a change
     intent.py             what somebody wants to see, from a question in their own words
     drawings.py, look.py  drawings on the map, each node and arrow checked against the code
+    agent_tools.py        21 tools for an agent; mcp_server.py: over standard input and output; artist.py: the agent that archlens starts to draw
+    server.py             the page and its addresses; projects.py: the projects it can switch between, and the default one
+    shot.py, usage.py     the answers in the page, and the plan they run on
+    export.py             the map as one HTML file
+    lector.py, open_lector.py    the atlas and the packs for Lector, and starting it when it is closed
     brief.py, seek.py     what a whole project is in a few pages, and what a model may search and read while it answers, shared with Lector
-    agent_tools.py        21 tools for an agent (MCP), artist.py: the agent that archlens starts to draw
     signin.py, shared.py  signing in from the page and the common settings, both shared with Lector
     hosts.py              the server of both apps, and which requests it answers, shared with Lector
     version.py            which version runs and whether there is a newer one, shared with Lector
-    projects.py           the projects the page can switch between, and the default one
   archlens/web/           the viewer: index.html, app.js, app.css, vendored ELK
     words.js              every text of the page in Polish and English
     board.js              lenses and drawings over the map
     levels.js             the system seen from far, and the camera from there down to the code
     scene.js              the scenes on the map, and the field that understands a question
     aim.js                what somebody wants, read from how they ask: the size, the form, the language, in both apps
-    kit.js, shot.js       46 small tools to show one thing with, and the short answer that uses one of them, in both apps
+    kit.js, shot.js       small tools to show one thing with, and the short answer that uses one of them, in both apps
     here.js               that answer beside the map
     press.js, prints.js   the printing press of Collage: 358 figures, 12 inks, printed diagrams
     plate.js, real.js     the picture that stands in an answer, and the answer with concrete things and where they were found
@@ -232,7 +260,8 @@ archlens/                 the map: Python backend (tree-sitter, git) + vanilla J
     fresh.js              the version in Settings and the update, in both apps
     looks.css             Collage and the side looks
   tests/                  pytest suite
-  .claude/commands/       /explain-changes, /explain-in-chat, /review-changes and /to-lector for Claude Code
+  tools/eval/             the cases with a known mistake, and the measurement of the rules
+  .claude/commands/       the commands for Claude Code: /explain-changes, /explain-in-chat, /review-changes, /to-lector
 lector/
   index.html              the whole Lector app (one file, published as a Claude artifact)
   deck/                   the explanations as cards: what is asked for, what is checked, how it is drawn and played; near.js: the short answer in the conversation;
@@ -240,7 +269,7 @@ lector/
   day/                    the Days page: the calendar of the work and the map of one day
   sync_press.py           puts the deck, the days and what both apps share from archlens into the app after an edit
   serve.py                local server: Claude or Cursor as the usage source
-  chats.py, live.py       read conversations from Claude Code, Cursor and claude.ai, and stream the open one
+  chats.py, live.py       read conversations from Claude Code, Cursor, Grok and claude.ai, and stream the open one
   cursor_state.py         the form in which newer versions of Cursor keep a conversation
   known.py                the projects behind the conversations, for questions about one of them
   around.py               what the names in a message are in the project: where they are defined and who uses them
@@ -251,11 +280,20 @@ lector/
   kept.py, exports.py     keep claude.ai conversations whole, and take them from the file of Claude's Export data
   addon/, cloud.py        the add-on for the browser that brings conversations from Claude's servers, and what takes them in
   maps.py, packs.py       the archlens map beside a conversation, and what is sent from the map
+  brief.py, seek.py, hosts.py, shared.py, signin.py, version.py    copies of the files in archlens, made by sync_press.py
+  vendor/                 DOMPurify, and the readers for the storage of Chromium
   tolearn/                the /tolearn skill as a Claude plugin
   tests/                  pytest suite
 e2e/                      both apps in a real browser, on an invented computer with invented conversations
-docs/collage.md           the look: inks, type, motion, how to add a picture
-docs/images/              pictures used in the READMEs
+evals/                    are the answers good? Asked with a real model, and judged
+docs/                     the documentation; its first page is docs/README.md
+  cli.md, configuration.md, troubleshooting.md, security.md    for using the apps
+  architecture.md, api.md, development.md                      for changing them and building on them
+  collage.md              the look: inks, type, motion, how to add a picture
+  learning.md             the research behind the explanations
+  eval-review.md          the architecture findings, and how they were measured
+  images/                 pictures used in the documentation
+.github/workflows/        the tests on Linux, Windows and macOS
 ```
 
 ## Design principles
@@ -272,7 +310,7 @@ docs/images/              pictures used in the READMEs
 - **Colour belongs to the drawings.** The page stays black on paper, so the eye goes to the picture.
 - **Code first, games optional.** The learning games follow well-studied effects, and all of them can be switched off.
 - **Your data stays yours.** Lector keeps lessons in a database only you can read and project code in the browser. It
-  sends the model only an outline and the parts you open.
+  sends the model only an outline and the parts you open. What is read, kept and sent, and who can reach the servers: [Security and privacy](docs/security.md).
 
 ## Status
 
@@ -285,6 +323,7 @@ into frameworks are listed as external.
 
 archlens vendors [ELK](https://eclipse.dev/elk/) (elkjs 0.10.0, EPL-2.0); its license is in
 `archlens/archlens/web/vendor/ELK-LICENSE.md`. Lector carries [DOMPurify](https://github.com/cure53/DOMPurify) (3.5.0,
-Apache-2.0 or MPL-2.0); its license is in `lector/vendor/dompurify/LICENSE`. Both apps load Google Fonts, archlens only in
+Apache-2.0 or MPL-2.0); its license is in `lector/vendor/dompurify/LICENSE`. It also carries two readers for the storage of Chromium by CCL Forensics,
+`ccl_chromium_reader` and `ccl_simplesnappy`, under the MIT license, which stands at the top of their files. Both apps load Google Fonts, archlens only in
 Collage, with system faces when there is no network. No license has been chosen yet for the rest of
 this repository.
