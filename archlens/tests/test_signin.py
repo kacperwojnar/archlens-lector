@@ -103,6 +103,8 @@ def test_a_failure_says_what_the_program_said_and_a_later_sign_in_is_noticed(cur
         failed = until("failed")
         assert "Something went wrong" in failed["detail"] and "agent login" in failed["detail"]
     mark.write_text("")  # the person signed in in a terminal
+    if WINDOW:  # while the window waits, the sign-in asks the program by itself, and until it has asked again the page gets the answer from before
+        until("done")
     assert signin.sign_in_state()["providers"]["cursor"]["available"]
 
 
