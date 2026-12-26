@@ -124,7 +124,9 @@ Lector's server has a folder for each feature: `conversations`, `days`, `project
 
 ### A source of conversations
 
-Add a reader to `lector/conversations/chats.py` and an entry in `GROUPS`. The order is the order of precedence: a conversation found twice is shown once. A reader only reads, skips what it cannot understand and reports it, so that one broken file hides nothing else. Write an
+Each source is one file in `lector/conversations/sources/`, and all of them end with a `SOURCE` of the same form: `listed()` for the list, `read(id)` for one conversation, and when it is known, where it
+worked and which files change. Write such a file and add it to `GROUPS` in `lector/conversations/chats.py` (and to `CURSOR` there when it holds words of Cursor). The order is the order of precedence: a conversation found
+twice is shown once. `turns.py` makes the turns and `reading.py` opens files and databases. A reader only reads, skips what it cannot understand and reports it, so that one broken file hides nothing else. Write an
 invented example into the tests, never a real conversation.
 
 ### A file for the page of archlens

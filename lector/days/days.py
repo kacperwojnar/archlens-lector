@@ -15,6 +15,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from conversations import chats, find, kept
+from conversations.turns import short
 
 WAIT = 1.2  # how long an answer waits for the reading of new conversations
 LETTERS = 90_000  # of one day, for the model
@@ -206,7 +207,7 @@ def _talk(item: dict, turns: list[tuple]) -> dict:
     return {
         **{name: item[name] for name in SHOWN if item.get(name)},
         "asked": len(asked), "turns": len(turns), "from": _iso(min(turn[4] for turn in turns)), "to": _iso(max(turn[4] for turn in turns)),
-        "first": chats._short(asked[0][3], QUOTE) if asked else "", "at": asked[0][1] if asked else turns[0][1],
+        "first": short(asked[0][3], QUOTE) if asked else "", "at": asked[0][1] if asked else turns[0][1],
         "files": list(dict.fromkeys(name for turn in turns for name in (turn[6] or "").split("\n") if name))[: find.FILES],
         **({} if any(turn[5] for turn in turns) else {"rough": True}),
     }
@@ -293,5 +294,5 @@ def material(day: str, skip: tuple[str, ...] = (), items: list[dict] | None = No
         talks.append(talk)
         parts.append(f"### {number}. {talk.get('title') or 'untitled'} | project: {talk.get('project') or 'none'}\n" + "\n".join(lines))
         for k, (n, turn_id, role, text, at, *_) in enumerate(turns, 1):
-            refs[f"{number}.{k}"] = {"source": talk["source"], "chat": talk["id"], "id": turn_id, "n": n, "role": role, "at": _iso(at), "q": chats._short(text, QUOTE)}
+            refs[f"{number}.{k}"] = {"source": talk["source"], "chat": talk["id"], "id": turn_id, "n": n, "role": role, "at": _iso(at), "q": short(text, QUOTE)}
     return {"day": day, "text": "\n\n".join(parts), "refs": refs, "talks": talks, "out": dropped}

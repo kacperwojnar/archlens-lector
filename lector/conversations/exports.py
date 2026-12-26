@@ -14,6 +14,7 @@ import zipfile
 from pathlib import Path
 
 from conversations import chats, kept
+from conversations.sources import claude_web
 
 LOOK_EVERY = 3.0
 LARGEST = 3_000_000_000  # of one file inside, unpacked
@@ -119,7 +120,7 @@ def take(path: Path, name: str = "") -> dict:
                 try:
                     for value in _values(text):
                         for talk in _talks(value):
-                            chat = chats.claude_talk(talk)
+                            chat = claude_web.claude_talk(talk)
                             if chat:
                                 batch.append(chat)
                                 state["chats"] += 1

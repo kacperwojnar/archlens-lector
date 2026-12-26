@@ -9,6 +9,8 @@ import json
 import time
 
 from conversations import chats, cloud, exports
+from conversations.reading import note, problems
+from conversations.turns import bare
 
 TICK = 0.4
 LIST_EVERY = 1.5
@@ -57,7 +59,7 @@ def stream(source: str, chat_id: str, send, sleep=time.sleep, near: bool = True)
         try:
             chat = watch.read()
         except Exception as exc:  # one conversation that cannot be read does not stop the list
-            chats._note(f"open|{source}/{chat_id}", exc)
+            note(f"open|{source}/{chat_id}", exc)
             chat = None
         if chat is None:
             if turns is None:
@@ -92,12 +94,12 @@ def stream(source: str, chat_id: str, send, sleep=time.sleep, near: bool = True)
             "first": turns[0]["n"] if turns else 0,
             "total": turns[-1]["n"] + 1 if turns else 0,
             "from": start,
-            "turns": chats.bare([turn for turn in turns if start >= 0 and turn["n"] >= start]),
+            "turns": bare([turn for turn in turns if start >= 0 and turn["n"] >= start]),
         })
 
     def tell(rows: list[dict], everything: bool) -> None:
         nonlocal listed, told
-        troubles = chats.problems()
+        troubles = problems()
         text = json.dumps([rows, troubles], sort_keys=True)
         if text != listed or everything != told:  # the page also has to know that nothing more is coming
             listed, told = text, everything

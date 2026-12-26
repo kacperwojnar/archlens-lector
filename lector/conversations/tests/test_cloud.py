@@ -6,6 +6,8 @@ import urllib.error
 import urllib.request
 
 from conversations import chats, cloud, kept
+from conversations.reading import _db_uri
+from conversations.sources import claude_code, cursor_files
 import pytest
 import serve
 
@@ -170,8 +172,8 @@ def test_conversations_of_the_other_side_of_a_computer_are_found(tmp_path, monke
     monkeypatch.delenv("LECTOR_CLAUDE_PROJECTS")
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setenv("USERPROFILE", str(tmp_path / "home"))
-    assert at.parent.parent in chats.claude_project_roots()
-    assert other / ".cursor" / "projects" in chats.cursor_roots()
+    assert at.parent.parent in claude_code.claude_project_roots()
+    assert other / ".cursor" / "projects" in cursor_files.cursor_roots()
 
 
 def test_a_database_on_a_share_is_opened_by_a_path_sqlite_takes(monkeypatch):
@@ -182,7 +184,7 @@ def test_a_database_on_a_share_is_opened_by_a_path_sqlite_takes(monkeypatch):
         def as_uri(self):
             return "file://wsl.localhost/Ubuntu/home/x/state.vscdb"
 
-    assert chats._db_uri(Share()) == "file:////wsl.localhost/Ubuntu/home/x/state.vscdb?mode=ro"
+    assert _db_uri(Share()) == "file:////wsl.localhost/Ubuntu/home/x/state.vscdb?mode=ro"
 
 
 class Clock:

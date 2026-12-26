@@ -5,6 +5,8 @@ import sqlite3
 import pytest
 
 from conversations import chats, live
+from conversations.reading import memo, problems, trouble
+from conversations.sources import Source, claude_code, claude_web, cursor_ide, cursor_panel
 
 
 @pytest.fixture
@@ -15,7 +17,7 @@ def computer(tmp_path, monkeypatch):
     monkeypatch.setenv("LECTOR_CURSOR_PROJECTS", str(tmp_path / "no-cursor"))
     monkeypatch.setenv("LECTOR_CURSOR_DB", str(tmp_path / "state.vscdb"))
     monkeypatch.setenv("LECTOR_CURSOR_CHATS", str(tmp_path / "no-cli"))
-    for store in (chats._groups, chats._memo, chats._tails, chats._composer_memo, chats._trouble):
+    for store in (chats._groups, memo, claude_code._tails, cursor_ide._composer_memo, trouble):
         store.clear()
     (tmp_path / "claude" / "projects").mkdir(parents=True)
     return tmp_path
@@ -57,7 +59,7 @@ def test_a_database_that_cannot_be_read_keeps_what_was_there_and_says_so(compute
     assert set(by_id()) == {"named"}
     db.write_bytes(b"half written" * 200)
     assert set(by_id()) == {"named"}
-    assert any(str(db) == problem["place"] for problem in chats.problems())
+    assert any(str(db) == problem["place"] for problem in problems())
 
 
 def test_a_source_that_breaks_does_not_take_the_others(computer, monkeypatch):
@@ -65,16 +67,16 @@ def test_a_source_that_breaks_does_not_take_the_others(computer, monkeypatch):
         raise KeyError("a shape nobody expected")
 
     cursor_db(computer / "state.vscdb", named=composer("A name"))
-    monkeypatch.setattr(chats, "GROUPS", (("bad", broken, True), *chats.GROUPS))
+    monkeypatch.setattr(chats, "GROUPS", (Source("bad", broken, live=True), *chats.GROUPS))
     assert set(by_id()) == {"named"}
-    assert [problem["source"] for problem in chats.problems()] == ["bad"]
+    assert [problem["source"] for problem in problems()] == ["bad"]
 
 
 def test_the_older_chat_panel_and_the_lists_of_a_workspace_are_read(computer):
     db = computer / "state.vscdb"
     cursor_db(db)
     con = sqlite3.connect(db)
-    con.execute("INSERT INTO ItemTable VALUES (?, ?)", (chats.PANEL_KEY, json.dumps({"tabs": [
+    con.execute("INSERT INTO ItemTable VALUES (?, ?)", (cursor_panel.PANEL_KEY, json.dumps({"tabs": [
         {"tabId": "tab-1", "chatTitle": "From the panel", "bubbles": [{"type": "user", "text": "How?"}, {"type": "ai", "rawText": "So."}]}]})))
     con.execute("INSERT INTO ItemTable VALUES (?, ?)", ("composer.composerData", json.dumps({"allComposers": [
         {"composerId": "listed-1", "name": "Only in the list"}]})))
@@ -152,7 +154,7 @@ def test_a_cowork_session_is_read_from_its_own_record(computer):
 
 
 def test_an_archived_claude_ai_chat_is_listed(computer):
-    rows = chats._claude_list_rows({"clientState": {"queries": [
+    rows = claude_web._claude_list_rows({"clientState": {"queries": [
         {"queryKey": ["chat_conversation_list", {"archived": True}], "state": {"data": [{"uuid": "a", "name": "Old one"}]}}]}})
     assert [(row["uuid"], row["_archived"]) for row in rows] == [("a", True)]
 

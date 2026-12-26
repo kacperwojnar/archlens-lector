@@ -16,6 +16,8 @@ import unicodedata
 from pathlib import Path
 
 from conversations import chats, kept
+from conversations.reading import note
+from conversations.turns import leaf
 
 WAIT = 1.2  # a search waits this long for the reading before it answers with what is there so far
 MOST = 200  # conversations with a quotation in one answer
@@ -150,7 +152,7 @@ def _times(turns: list[dict], before: dict[int, float], updated: float) -> list[
 
 def _files(turn: dict) -> str:
     """The names of the files that this turn changed."""
-    return "\n".join(list(dict.fromkeys(chats._leaf(edit["p"]) for part in turn.get("parts") or [] for edit in part.get("e") or []))[:FILES])
+    return "\n".join(list(dict.fromkeys(leaf(edit["p"]) for part in turn.get("parts") or [] for edit in part.get("e") or []))[:FILES])
 
 
 def _put(con: sqlite3.Connection, key: str, stamp: str, turns: list[dict], updated: object = "") -> None:
@@ -180,7 +182,7 @@ def _read(items: list[dict]) -> None:
                 _left = len(items) - number - 1
     except sqlite3.Error as exc:  # a full disk, a broken file: answer with what there is, and try again in a while
         _failed = time.monotonic()
-        chats._note("search|" + str(place() or ""), exc)
+        note("search|" + str(place() or ""), exc)
     finally:
         if con is not None:
             con.close()

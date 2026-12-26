@@ -8,6 +8,8 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from conversations import chats, find
+from conversations.reading import memo, trouble
+from conversations.sources import claude_code, cursor_ide
 
 LATER = itertools.count(1, 10)
 
@@ -16,7 +18,7 @@ LATER = itertools.count(1, 10)
 def computer(tmp_path, monkeypatch):
     for name, place in (("CLAUDE_PROJECTS", "claude"), ("CLAUDE_DESKTOP", "desktop"), ("CURSOR_PROJECTS", "no-cursor"), ("CURSOR_DB", "no.vscdb"), ("CURSOR_CHATS", "no-cli"), ("SEARCH", "search.db")):
         monkeypatch.setenv("LECTOR_" + name, str(tmp_path / place))
-    for store in (chats._groups, chats._memo, chats._tails, chats._composer_memo, chats._trouble):
+    for store in (chats._groups, memo, claude_code._tails, cursor_ide._composer_memo, trouble):
         store.clear()
     (tmp_path / "claude").mkdir()
     return tmp_path

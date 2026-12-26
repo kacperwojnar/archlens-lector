@@ -26,6 +26,7 @@ import beside  # noqa: F401  (first: it finds archlens, which the others need)
 
 from projects import around, every, known, maps
 from conversations import chats, cloud, exports, find, live
+from conversations.turns import bare
 from days import days
 from explain import packs, trees
 from archlens.shared import models, seek, settings, version
@@ -292,7 +293,7 @@ class Handler(OwnNames, BaseHTTPRequestHandler):
             if len(parts) == 4:
                 chat = chats.read_chat(parts[2], parts[3])
                 if chat:
-                    chat["turns"] = chats.bare(chat["turns"])
+                    chat["turns"] = bare(chat["turns"])
                     self.send_json(200, {"ok": True, "chat": chat})
                     return
             self.send_json(404, {"error": "chat not found"})

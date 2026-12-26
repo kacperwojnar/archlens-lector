@@ -438,10 +438,10 @@ def test_claude_chats_skip_copies_and_keep_each_session(server, tmp_path, monkey
 
 
 def test_a_long_title_ends_at_a_word():
-    from conversations import chats
+    from conversations.turns import display_title
 
-    assert chats._display_title("Napraw koszyk") == "Napraw koszyk"
-    title = chats._display_title("Klienci mają móc anulować zamówienie, dopóki nie zostało wysłane. Dodaj to i zadbaj o zwrot pieniędzy.")
+    assert display_title("Napraw koszyk") == "Napraw koszyk"
+    title = display_title("Klienci mają móc anulować zamówienie, dopóki nie zostało wysłane. Dodaj to i zadbaj o zwrot pieniędzy.")
     assert title == "Klienci mają móc anulować zamówienie, dopóki nie zostało wysłane. Dodaj to i zadbaj o…"
 
 
@@ -597,7 +597,7 @@ def test_agent_sessions_and_claude_web_chats_are_listed(server, tmp_path, monkey
 
 
 def test_claude_titles_survive_a_missing_browser_blob(tmp_path):
-    from conversations import chats
+    from conversations.sources import claude_web
 
     leveldb = tmp_path / "https_claude.ai_0.indexeddb.leveldb"
     leveldb.mkdir()
@@ -605,8 +605,8 @@ def test_claude_titles_survive_a_missing_browser_blob(tmp_path):
         '{"uuid":"11111111-1111-4111-8111-111111111111","name":"Scope vs transient","updated_at":"2026-12-22T10:00:00Z"}',
         encoding="utf-8",
     )
-    cache = chats._scan_claude_files(leveldb, tmp_path / "https_claude.ai_0.indexeddb.blob")
-    rows = chats._claude_list_rows(cache)
+    cache = claude_web._scan_claude_files(leveldb, tmp_path / "https_claude.ai_0.indexeddb.blob")
+    rows = claude_web._claude_list_rows(cache)
     assert rows[0]["name"] == "Scope vs transient"
     assert rows[0]["uuid"] == "11111111-1111-4111-8111-111111111111"
 

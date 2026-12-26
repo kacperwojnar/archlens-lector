@@ -9,6 +9,9 @@ from http.server import ThreadingHTTPServer
 import pytest
 
 from conversations import chats, live
+from conversations.reading import memo, own
+from conversations.sources import claude_code
+from conversations.turns import MAX_TURNS, newest
 import serve
 
 
@@ -45,7 +48,7 @@ def home(tmp_path, monkeypatch):
     monkeypatch.setenv("LECTOR_CURSOR_PROJECTS", str(tmp_path / "cursor"))
     monkeypatch.setenv("LECTOR_CURSOR_DB", str(tmp_path / "missing.vscdb"))
     monkeypatch.setenv("LECTOR_CURSOR_CHATS", str(tmp_path / "no-cli"))
-    for store in (chats._groups, chats._memo, chats._tails):
+    for store in (chats._groups, memo, claude_code._tails):
         store.clear()
     return project
 
@@ -53,7 +56,7 @@ def home(tmp_path, monkeypatch):
 # ---------- reading a transcript ----------
 
 def test_a_reply_keeps_the_order_of_words_and_steps():
-    turns = chats.parse_claude([
+    turns = claude_code.parse_claude([
         user("Fix the login"),
         agent([{"type": "text", "text": "I look first."}, tool("Read", file_path="/home/dev/shop/src/login.ts")], "tool_use", 1),
         RESULT,
@@ -80,31 +83,31 @@ def test_a_reply_keeps_the_order_of_words_and_steps():
     ([user("Go"), agent("I will"), user("[Request interrupted by user]")], "done"),
 ])
 def test_what_the_agent_is_doing(rows, state):
-    reader = chats.ClaudeTurns()
+    reader = claude_code.ClaudeTurns()
     for row in rows:
         reader.feed(row)
     assert reader.state == state
 
 
 def test_an_agent_that_fell_silent_is_not_working():
-    assert chats._settled("writing", 5) == "working"
-    assert chats._settled("writing", 60) == "done"
-    assert chats._settled("working", 600) == "working"
-    assert chats._settled("working", 1000) == "done"
-    assert chats._settled("asks", 3600) == "asks"
+    assert claude_code.settled("writing", 5) == "working"
+    assert claude_code.settled("writing", 60) == "done"
+    assert claude_code.settled("working", 600) == "working"
+    assert claude_code.settled("working", 1000) == "done"
+    assert claude_code.settled("asks", 3600) == "asks"
 
 
 def test_a_long_conversation_keeps_the_newest_turns_and_their_numbers():
-    turns = chats._window([{"role": "user", "text": str(n)} for n in range(chats.MAX_TURNS + 25)])
-    assert len(turns) == chats.MAX_TURNS
+    turns = newest([{"role": "user", "text": str(n)} for n in range(MAX_TURNS + 25)])
+    assert len(turns) == MAX_TURNS
     assert (turns[0]["n"], turns[0]["text"]) == (25, "25")
-    assert turns[-1]["n"] == chats.MAX_TURNS + 24
+    assert turns[-1]["n"] == MAX_TURNS + 24
 
 
 def test_a_growing_file_is_read_from_where_it_was_left(tmp_path):
     path = tmp_path / "chat.jsonl"
     write(path, user("Hi"), agent("One.", None, 1))
-    tail = chats._Tail(path)
+    tail = claude_code._Tail(path)
     assert tail.read().result()[-1]["text"] == "One."
     before = tail.offset
     assert before == path.stat().st_size
@@ -123,7 +126,7 @@ def test_a_growing_file_is_read_from_where_it_was_left(tmp_path):
 def test_a_file_written_anew_is_read_from_the_start(tmp_path):
     path = tmp_path / "chat.jsonl"
     write(path, user("A long first question about many things"), agent("Yes.", "end_turn", 1))
-    tail = chats._Tail(path)
+    tail = claude_code._Tail(path)
     tail.read()
     path.write_text(json.dumps(user("Hi")) + "\n", encoding="utf-8")
     assert [turn["text"] for turn in tail.read().result()] == ["Hi"]
@@ -303,7 +306,7 @@ def test_the_server_streams_events(home):
 def test_a_message_sent_while_the_agent_works_is_part_of_the_conversation():
     say = lambda text, **more: {"type": "assistant", "message": {"content": [{"type": "text", "text": text}], **more}}
     queued = lambda **kept: {"type": "attachment", "uuid": "q1", "timestamp": "2026-12-22T10:00:00Z", "attachment": {"type": "queued_command", "commandMode": "prompt", **kept}}
-    turns = chats.parse_claude([
+    turns = claude_code.parse_claude([
         {"type": "user", "uuid": "a", "message": {"content": "Fix the queue"}},
         say("I read the code."),
         queued(prompt="Keep the old field too", origin={"kind": "human"}),
@@ -318,10 +321,10 @@ def test_a_message_sent_while_the_agent_works_is_part_of_the_conversation():
 
 def test_a_message_that_was_stopped_and_sent_again_is_shown_once():
     ask = lambda uuid, text, after: {"type": "user", "uuid": uuid, "parentUuid": after, "message": {"content": text}}
-    turns = chats.parse_claude([ask("a", "Not a chat", "z"), ask("b", "Not a chat, a picture of it", "z"), ask("c", "And keep the questions", "b")])
+    turns = claude_code.parse_claude([ask("a", "Not a chat", "z"), ask("b", "Not a chat, a picture of it", "z"), ask("c", "And keep the questions", "b")])
     assert [turn["text"] for turn in turns] == ["Not a chat, a picture of it", "And keep the questions"]
 
 
 def test_the_sessions_of_the_drawing_agent_are_not_conversations():
-    assert chats._own("/tmp/archlens-draw-_gjn_f7j") and chats._own("-tmp-archlens-claude-ab12cd34") and chats._own("/tmp/lector-claude-ab12cd34")
-    assert not chats._own("/work/archlens") and not chats._own("/work/archlens-draw")
+    assert own("/tmp/archlens-draw-_gjn_f7j") and own("-tmp-archlens-claude-ab12cd34") and own("/tmp/lector-claude-ab12cd34")
+    assert not own("/work/archlens") and not own("/work/archlens-draw")

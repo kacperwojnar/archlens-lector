@@ -8,6 +8,8 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from conversations import chats, find
+from conversations.sources import cursor_files, cursor_ide
+from conversations.turns import said_at
 from days import days
 from test_find import computer  # noqa: F401
 from test_serve import post, server  # noqa: F401
@@ -67,12 +69,12 @@ def test_a_summary_that_the_program_wrote_is_nobodys_work():
 
 
 def test_cursor_tells_the_time_in_several_ways():
-    assert chats._bubble_at({"createdAt": "2026-03-10T10:00:00.000Z"}) == "2026-03-10T10:00:00+00:00"
-    assert chats._bubble_at({"timingInfo": {"clientStartTime": 5120.4, "clientEndTime": 1773136800000}}) == "2026-03-10T10:00:00+00:00"
-    assert chats._bubble_at({"timingInfo": {"clientStartTime": 5120.4}, "createdAt": "soon"}) == ""
+    assert cursor_ide._bubble_at({"createdAt": "2026-03-10T10:00:00.000Z"}) == "2026-03-10T10:00:00+00:00"
+    assert cursor_ide._bubble_at({"timingInfo": {"clientStartTime": 5120.4, "clientEndTime": 1773136800000}}) == "2026-03-10T10:00:00+00:00"
+    assert cursor_ide._bubble_at({"timingInfo": {"clientStartTime": 5120.4}, "createdAt": "soon"}) == ""
     rows = [{"role": "user", "message": {"content": [{"type": "text", "text": "<timestamp>Tuesday, Mar 10, 2026, 12:05 PM (UTC+2)</timestamp>\n<user_query>\nWhy?\n</user_query>"}]}}]
-    assert [(turn["text"], turn["at"]) for turn in chats.parse_cursor(rows)] == [("Why?", "2026-03-10T12:05:00+02:00")]
-    assert chats._said_at("<timestamp>now</timestamp>") == "" and chats._said_at("<timestamp>Tuesday, Mar 40, 2026, 12:05 PM (UTC)</timestamp>") == ""
+    assert [(turn["text"], turn["at"]) for turn in cursor_files.parse_cursor(rows)] == [("Why?", "2026-03-10T12:05:00+02:00")]
+    assert said_at("<timestamp>now</timestamp>") == "" and said_at("<timestamp>Tuesday, Mar 40, 2026, 12:05 PM (UTC)</timestamp>") == ""
 
 
 def test_the_model_gets_every_conversation_with_numbers_that_lead_back(computer):  # noqa: F811

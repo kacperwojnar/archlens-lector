@@ -1,12 +1,14 @@
 """The list of conversations: what can be opened comes with its text, a title alone is marked."""
 import sqlite3
+from pathlib import Path
 
-from conversations import chats
+from conversations import chats, sources
+from conversations.sources import Source, cursor_search, molten
 
 
 def listed(monkeypatch, *groups):
     monkeypatch.setattr(chats, "_groups", {})
-    monkeypatch.setattr(chats, "GROUPS", tuple((f"g{n}", lambda rows=rows: rows, True) for n, rows in enumerate(groups)))
+    monkeypatch.setattr(chats, "GROUPS", tuple(Source(f"g{n}", lambda rows=rows: rows, live=True) for n, rows in enumerate(groups)))
     return {item["id"]: item for item in chats.list_chats()}
 
 
@@ -38,7 +40,7 @@ def test_the_search_index_and_the_session_index_say_which_chats_have_text(tmp_pa
     con.commit()
     con.close()
     monkeypatch.setenv("LECTOR_CURSOR_SEARCH", str(search))
-    assert {item["id"]: item["turns"] for item in chats._search_rows()} == {"told-1": 1, "bare-1": 0}
+    assert {item["id"]: item["turns"] for item in cursor_search.listed()} == {"told-1": 1, "bare-1": 0}
 
     con = sqlite3.connect(sessions)
     con.execute("CREATE TABLE sessions (id INTEGER, session_id TEXT, title TEXT, updated_at INTEGER, workspace TEXT, side_chat INTEGER)")
@@ -47,5 +49,14 @@ def test_the_search_index_and_the_session_index_say_which_chats_have_text(tmp_pa
     con.executemany("INSERT INTO turns VALUES (1, ?, 'hello')", [(1,), (2,)])
     con.commit()
     con.close()
-    monkeypatch.setattr(chats, "molten_indexes", lambda: [sessions])
-    assert {item["id"]: item["turns"] for item in chats._molten_rows()} == {"told-2": 2, "bare-2": 0}
+    monkeypatch.setattr(molten, "molten_indexes", lambda: [sessions])
+    assert {item["id"]: item["turns"] for item in molten.listed()} == {"told-2": 2, "bare-2": 0}
+
+
+def test_every_source_is_in_the_list_and_the_order_says_which_one_wins():
+    """Two places can hold the same conversation: the earlier source gives its title, so the order is a decision and not a habit."""
+    assert [source.name for source in chats.GROUPS] == ["ide", "header", "search", "cloud", "host", "grok", "molten", "panel", "cursor", "cli", "claude", "online", "cowork", "web", "history"]
+    files = {file.stem for file in Path(sources.__file__).parent.glob("*.py")} - {"__init__", "cursor_common"}
+    known = {source.listed.__module__.rsplit(".", 1)[-1] for source in chats.GROUPS}
+    assert files == known
+    assert {source for _, source in chats.CURSOR} <= set(chats.GROUPS) and set(chats.FIRST) == {source.name for source in chats.GROUPS if source.live} - {"online"}

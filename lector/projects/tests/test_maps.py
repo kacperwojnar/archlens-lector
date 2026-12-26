@@ -13,6 +13,9 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 from conversations import chats
+from conversations.reading import memo
+from conversations.sources import claude_code
+from conversations.turns import bare
 from projects import maps
 import serve
 
@@ -57,7 +60,7 @@ def talk(tmp_path, monkeypatch, repo):
     monkeypatch.setenv("LECTOR_CURSOR_PROJECTS", str(tmp_path / "cursor"))
     monkeypatch.setenv("LECTOR_CURSOR_DB", str(tmp_path / "missing.vscdb"))
     monkeypatch.setenv("LECTOR_CURSOR_CHATS", str(tmp_path / "no-cli"))
-    for store in (chats._groups, chats._memo, chats._tails, maps._roots, maps._apps):
+    for store in (chats._groups, memo, claude_code._tails, maps._roots, maps._apps):
         store.clear()
 
     def write(*edits, cwd=repo, begun=30, ended=20, text="Now `Order.cancel` works."):
@@ -82,7 +85,7 @@ def test_an_edit_is_remembered_here_and_never_sent_to_the_page(talk, repo):
     (edits,) = place["edits"].values()
     assert edits == [{"p": str(repo / "order.py"), "l": ["def cancel(self):", 'self.state = "cancelled"']}]
     assert place["folders"] == [str(repo)]
-    shown = json.dumps(chats.bare(chats.read_chat("claude", chat)["turns"]))
+    shown = json.dumps(bare(chats.read_chat("claude", chat)["turns"]))
     assert "self.state" not in shown and "order.py" in shown
 
 

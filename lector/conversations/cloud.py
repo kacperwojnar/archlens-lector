@@ -22,6 +22,9 @@ import time
 from pathlib import Path
 
 from conversations import chats, kept
+from conversations.reading import read_lines
+from conversations.sources import claude_web
+from conversations.turns import ID_RE
 
 ADDON = Path(__file__).resolve().parents[1] / "addon"
 AWAY = 200.0  # the add-on speaks every minute; after this long without a word the browser is closed
@@ -156,7 +159,7 @@ def _list(kind: str, rows: object) -> dict[str, str]:
     known, whole, news, need = kept.listed(kind), kept.heads(), {}, {}
     for row in rows:
         chat_id = str(row.get("uuid") or row.get("id") or "") if isinstance(row, dict) else ""
-        if not chats.ID_RE.match(chat_id) or row.get("is_temporary") is True:
+        if not ID_RE.match(chat_id) or row.get("is_temporary") is True:
             continue
         old = known.get(chat_id) or {}
         now = {**old, "title": _said(row, "name", "title"), "updated": _said(row, "updated_at", "last_event_at", "created_at")}
@@ -180,12 +183,12 @@ def _text(item: dict) -> int:
     """The text of one conversation. "last" says that no more of it follows now; whatever came of it, it is not asked for again
     until claude.ai says that it has changed."""
     kind, chat_id = str(item.get("kind")), str(item.get("id") or "")
-    if kind not in ("chat", "code") or not chats.ID_RE.match(chat_id):
+    if kind not in ("chat", "code") or not ID_RE.match(chat_id):
         raise ValueError("which conversation?")
     head = {**(kept.listed(kind).get(chat_id) or {})}
     new = 0
     if kind == "chat" and isinstance(item.get("talk"), dict):
-        talk = chats.claude_talk({**item["talk"], "uuid": chat_id})
+        talk = claude_web.claude_talk({**item["talk"], "uuid": chat_id})
         if talk:
             new = kept.keep([(talk[0], talk[1], talk[2] or head.get("updated") or "", talk[3])])
     elif kind == "code" and isinstance(item.get("events"), list):
@@ -260,7 +263,7 @@ def _write(chat_id: str, head: dict, rows: list[dict]) -> int:
         lines = lambda some: "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in some)
         key = kept.stat_of(path)
         if key and (_known.get(str(path)) or ((), 0, 0))[0] != key:
-            there = [row for row in chats._read_lines(path) if row.get("uuid")]
+            there = [row for row in read_lines(path) if row.get("uuid")]
             _known[str(path)] = (key, {row["uuid"] for row in there}, max((row.get("timestamp") or "" for row in there), default=""))
         _, ids, last = _known.get(str(path)) or ((), set(), "")
         new = []
@@ -273,7 +276,7 @@ def _write(chat_id: str, head: dict, rows: list[dict]) -> int:
         new.sort(key=lambda row: row["timestamp"])
         path.parent.mkdir(parents=True, exist_ok=True)
         if key and new and new[0]["timestamp"] < last:
-            every = sorted([row for row in chats._read_lines(path) if row.get("uuid")] + new, key=lambda row: row.get("timestamp") or "")
+            every = sorted([row for row in read_lines(path) if row.get("uuid")] + new, key=lambda row: row.get("timestamp") or "")
             draft = path.with_suffix(".new")
             draft.write_text(lines([_title_row(head), *every]), encoding="utf-8", newline="\n")
             os.replace(draft, path)

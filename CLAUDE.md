@@ -10,7 +10,7 @@ How the parts fit together: [docs/architecture.md](docs/architecture.md). How to
 | `archlens/archlens/` | the map: server, parsers, lenses, drawings; `web/` is its page |
 | `archlens/archlens/shared/` | what both servers use: accounts, the way to a model, settings, hosts, versions, what a model may read. Standard library only |
 | `lector/serve.py` | Lector's server: the start and the addresses |
-| `lector/conversations/` | reading, following, searching and keeping what was said to agents |
+| `lector/conversations/` | reading, following, searching and keeping what was said to agents; `sources/` has one file for each place it comes from |
 | `lector/days/` | the days (the page of it is in `lector/day/`) |
 | `lector/projects/` | the project behind a conversation: which it is, names, things of a kind, the map |
 | `lector/explain/` | what was explained, and what the map sends |
@@ -38,6 +38,7 @@ python -m pytest -q e2e -n auto        # in the main folder; needs Chromium, or 
 - `lector/vendor/` is code of other people.
 - The server of Lector uses the standard library of Python only.
 - Nothing private goes into a file, also not into a test: this repository is public.
+- The order of `GROUPS` in `lector/conversations/chats.py` decides which source wins; it is not a matter of taste.
 - Never weaken a test to make it pass.
 
 A commit says what is now true, in a sentence, with the reason below it.

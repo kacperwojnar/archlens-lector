@@ -273,7 +273,9 @@ lector/
   beside.py               finds archlens, whose shared modules Lector uses
   serve.py                local server: Claude or Cursor as the usage source
   conversations/          what was said to the agents
-    chats.py, live.py       read conversations from Claude Code, Cursor, Grok and claude.ai, and stream the open one
+    sources/                one file for each place where Claude Code, Cursor, Grok or claude.ai keep conversations
+    chats.py, live.py       put them together into one list, and stream the open one
+    turns.py, reading.py    what was said, as the page shows it; reading files and databases of other programs
     cursor_state.py         the form in which newer versions of Cursor keep a conversation
     find.py                 the search in every word of every conversation
     kept.py, exports.py     keep claude.ai conversations whole, and take them from the file of Claude's Export data

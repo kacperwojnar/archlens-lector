@@ -105,7 +105,7 @@ list is there while you type. A drawing may show anything, but each node and arr
 
 ```mermaid
 flowchart LR
-    files[("files of the agents")] --> chats["chats.py<br/>15 readers, one list"]
+    files[("files of the agents")] --> chats["conversations/<br/>15 sources, one list"]
     addon["addon/<br/>in your browser"] --> cloud["cloud.py · kept.py"]
     zip["Claude's Export data"] --> exports["exports.py"] --> kept2[("claude-chats.db")]
     cloud --> kept2
@@ -120,7 +120,7 @@ flowchart LR
     page -- "what was explained" --> trees["trees.py"]
 ```
 
-1. **Reading conversations.** `chats.py` has one reader for each place where a program keeps its conversations. The same conversation found in two
+1. **Reading conversations.** `conversations/sources/` has one file for each place where a program keeps its conversations, and `chats.py` puts them together. The same conversation found in two
    places becomes one entry; the place with the text wins over the place with only the title. Databases of a running program are read from a temporary copy or read-only, and nothing is written
    back.
 2. **Following them.** The page opens one stream of server-sent events. `live.py` looks at the files about every 0.4 seconds and sends the list,
@@ -253,7 +253,10 @@ One folder for each feature, with its tests. `days`, `projects` and `explain` do
 | --- | --- |
 | `serve.py` | the local server, and what Lector asks a model for |
 | `conversations/` | |
-| `chats.py`, `cursor_state.py` | reading conversations; how newer versions of Cursor keep them |
+| `chats.py` | the list of conversations, one of them, and where it worked: the sources put together |
+| `sources/` | one file for each place where a program keeps conversations, all of the same form |
+| `turns.py`, `reading.py` | what was said, as the page shows it; files and databases of other programs, read without disturbing them |
+| `cursor_state.py` | how newer versions of Cursor keep a conversation |
 | `live.py` | the stream of what is being said |
 | `find.py` | the search in every word |
 | `cloud.py`, and `lector/addon/` | conversations from Claude's servers, brought by the add-on |

@@ -8,6 +8,7 @@ from http.server import ThreadingHTTPServer
 import pytest
 
 from conversations import chats, exports, kept
+from conversations.sources import claude_code, claude_web
 import serve
 
 A, B, C = ("11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222", "33333333-3333-4333-8333-333333333333")
@@ -33,14 +34,14 @@ def pack(path, **files):
 def browser(monkeypatch):
     """What claude.ai has in the browser: rows of the list, and no text."""
     rows = []
-    monkeypatch.setattr(chats, "_web_all", lambda fresh: ({row["uuid"]: row for row in rows}, {}))
-    monkeypatch.setattr(chats, "_safe_file", lambda source, chat_id: None)
+    monkeypatch.setattr(claude_web, "_web_all", lambda fresh: ({row["uuid"]: row for row in rows}, {}))
+    monkeypatch.setattr(claude_code, "located", lambda chat_id: None)
     return lambda *new: rows.extend({"uuid": i, "name": name, "updated_at": at} for i, name, at in new)
 
 
 def test_an_export_gives_the_whole_conversation_to_a_chat_that_was_only_a_title(tmp_path, browser):
     browser((A, "Scope vs transient", "2026-12-20T10:00:00Z"), (B, "Newer", "2026-12-22T10:00:00Z"))
-    assert {item["id"]: item["bare"] for item in chats._claude_web_chats()} == {A: True, B: True}
+    assert {item["id"]: item["bare"] for item in claude_web.listed()} == {A: True, B: True}
     long = "word " * 30_000
     done = exports.take(pack(tmp_path / "data.zip", conversations=[
         talk(A, "Scope vs transient", message(1, "human", "What is scoped?"), message(2, "assistant", long)),
@@ -48,7 +49,7 @@ def test_an_export_gives_the_whole_conversation_to_a_chat_that_was_only_a_title(
         talk(B, "Empty"),
     ], users=[{"uuid": "u", "full_name": "Someone"}]))
     assert done == {"chats": 2, "new": 2}
-    listed = {item["id"]: item for item in chats._claude_web_chats()}
+    listed = {item["id"]: item for item in claude_web.listed()}
     assert {i: (item["bare"], item["turns"]) for i, item in listed.items()} == {A: (False, 2), B: (True, 0), C: (False, 1)}
     opened = chats.read_chat("claude", A)
     assert [turn["role"] for turn in opened["turns"]] == ["user", "assistant"] and opened["turns"][1]["text"] == long.strip()
@@ -56,7 +57,7 @@ def test_an_export_gives_the_whole_conversation_to_a_chat_that_was_only_a_title(
 
 
 def test_the_shown_branch_attachments_and_made_things_are_in_it():
-    turns = chats.claude_talk(talk(
+    turns = claude_web.claude_talk(talk(
         A, "Branches",
         message(1, "human", "Read this", attachments=[{"file_name": "notes.txt", "extracted_content": "pasted text"}], files=[{"file_name": "photo.png"}]),
         message(2, "assistant", "the first try", "m1"),
@@ -87,7 +88,7 @@ def test_a_conversation_that_went_on_in_claude_says_since_when(browser):
     browser((A, "T", "2026-12-22T10:00:00Z"))
     kept.keep([(A, "T", "2026-12-20T10:00:00Z", [{"role": "user", "text": "x", "tools": []}])])
     assert chats.read_chat("claude", A)["behind"] == "2026-12-20T10:00:00Z"
-    assert chats._public(chats._claude_web_chats()[0])["updated"] == "2026-12-22T10:00:00Z"
+    assert chats._public(claude_web.listed()[0])["updated"] == "2026-12-22T10:00:00Z"
 
 
 def test_downloads_are_looked_through_once(tmp_path, monkeypatch):
