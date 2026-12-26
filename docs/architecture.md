@@ -115,7 +115,7 @@ flowchart LR
     live --> page["index.html"]
     days --> page
     chats --> known["known.py · around.py · every.py · maps.py<br/>the project behind a conversation"] --> page
-    page -- "a question with its material" --> gen["serve.py<br/>/api/generate"]
+    page -- "a question with its material" --> gen["explain/<br/>/api/generate"]
     gen --> page
     page -- "what was explained" --> trees["trees.py"]
 ```
@@ -251,7 +251,8 @@ One folder for each feature, with its tests. `days`, `projects` and `explain` do
 
 | file | what it is for |
 | --- | --- |
-| `serve.py` | the local server, and what Lector asks a model for |
+| `serve.py` | the start of the server; it gathers the addresses of the features and hands over what two of them need of each other |
+| `*/routes.py` | which address of a feature calls which function |
 | `conversations/` | |
 | `chats.py` | the list of conversations, one of them, and where it worked: the sources put together |
 | `sources/` | one file for each place where a program keeps conversations, all of the same form |
@@ -266,6 +267,7 @@ One folder for each feature, with its tests. `days`, `projects` and `explain` do
 | `known.py`, `around.py`, `every.py` | the project behind a conversation, the names in a message, all things of a kind |
 | `maps.py` | the map beside a conversation |
 | `explain/` | |
+| `answers.py` | what Lector asks a model for, with which model, and what it used |
 | `trees.py`, `packs.py` | what was explained, one file for each tree; what the map sends |
 | `beside.py` | finds archlens, whose shared modules Lector imports |
 | `sync_press.py` | puts the shared parts and Lector's own parts into the page |

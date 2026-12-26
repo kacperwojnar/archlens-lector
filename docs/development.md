@@ -120,7 +120,10 @@ See [Adding to it](collage.md#adding-to-it) in the page about the look.
 ### A feature of Lector
 
 Lector's server has a folder for each feature: `conversations`, `days`, `projects`, `explain`, each with its tests beside it. `days`, `projects` and `explain` do not import each other; they use `conversations` and
-`archlens.shared`, and `conversations` uses only the shared modules. `lector/tests/test_imports.py` holds this. What two features need goes one step down, not across.
+`archlens.shared`, and `conversations` uses only the shared modules. `lector/tests/test_imports.py` holds this. What two features need goes one step down, not across, or `serve.py` hands it over.
+
+An address is a line in `GET` or `POST` of the feature's `routes.py`: the address and a function that gets the request as `page`. An address that ends with `/` stands for everything under it. Read what a `POST` carries only with
+`page.read_json(most)`; it refuses a larger one. Then add the address to [Interfaces](api.md#http-lector).
 
 ### A source of conversations
 

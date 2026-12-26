@@ -26,6 +26,23 @@ _HOST = re.compile(r"(\[[0-9a-f:.]+\]|[^\s:/@\[\]]+)(?::\d*)?")
 _BODY = 2_000_000
 
 
+class TooLarge(ValueError):
+    """A request with more in it than its address takes."""
+
+
+def read_json(handler, most: int) -> object:
+    """What a request carries, {} when that is nothing. Raises TooLarge above most bytes and ValueError when it is no JSON."""
+    said = handler.headers.get("Content-Length") or "0"
+    size = int(said) if said.isdecimal() else -1
+    if not 0 <= size <= most:
+        # What is left unread would be taken for the next request, so the connection ends here. A part is read all the same: closing over
+        # unread bytes can lose the answer.
+        handler.close_connection = True
+        handler.rfile.read(min(max(size, 0), _BODY))
+        raise TooLarge("too large") if size > most else ValueError("how long is it?")
+    return json.loads(handler.rfile.read(size) or b"{}")
+
+
 class Server(ThreadingHTTPServer):
     """The server of both apps. It differs from the one in Python in two places:
 

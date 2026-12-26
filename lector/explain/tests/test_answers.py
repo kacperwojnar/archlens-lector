@@ -6,8 +6,9 @@ import threading
 
 import pytest
 
-import serve
 from archlens.shared import signin
+from archlens.shared.models import ModelError
+from explain import answers
 from test_serve import post, server  # noqa: F401
 
 FAKE = '''
@@ -40,7 +41,7 @@ def claude(tmp_path, monkeypatch):
         monkeypatch.setenv("PYTHON", sys.executable)
         signin.clear_status()
         said, stages = [], []
-        run = lambda: serve.run_claude("Say hello", "standard", said.append, threading.Event(), lambda stage, **more: stages.append((stage, more.get("turn"))))
+        run = lambda: answers.run_claude("Say hello", "standard", said.append, threading.Event(), lambda stage, **more: stages.append((stage, more.get("turn"))))
         return run, said, stages
     monkeypatch.setattr(signin, "_refused", set())
     yield make
@@ -54,9 +55,9 @@ def test_the_page_hears_what_happens_before_the_first_word(claude):
 
 
 def test_a_program_that_says_nothing_is_stopped(claude, monkeypatch):
-    monkeypatch.setattr(serve, "SILENCE", 0.8)
+    monkeypatch.setattr(answers, "SILENCE", 0.8)
     run, _, _ = claude("hang")
-    with pytest.raises(serve.GenerateError, match="has said nothing"):
+    with pytest.raises(ModelError, match="has said nothing"):
         run()
 
 
@@ -68,14 +69,14 @@ def test_an_older_claude_code_is_asked_again_without_what_it_does_not_know(claud
 
 def test_an_error_after_the_first_word_does_not_lose_the_words(claude):
     run, said, _ = claude("late")
-    with pytest.raises(serve.GenerateError, match="Usage limit"):
+    with pytest.raises(ModelError, match="Usage limit"):
         run()
     assert said == ["Hello"]
 
 
 def test_the_stages_and_the_error_travel_beside_the_text(server, claude, monkeypatch):  # noqa: F811
     claude("late")
-    monkeypatch.setattr(serve, "claude_status", lambda: {"signedIn": True})
+    monkeypatch.setattr(answers, "claude_status", lambda: {"signedIn": True})
     monkeypatch.setattr(signin, "find_claude", lambda: os.environ["LECTOR_CLAUDE"])
     status, body = post(server, "/api/generate", {"prompt": "Say hello", "provider": "claude"})
     lines = body.splitlines()
@@ -86,8 +87,8 @@ def test_the_stages_and_the_error_travel_beside_the_text(server, claude, monkeyp
 @pytest.mark.parametrize("mode, last", [("stumbles", "Hello"), ("stumbles always", '@@ERROR {"error": "The model could not be reached. Check the internet connection."}')])
 def test_an_answer_that_never_began_is_asked_for_once_more(server, claude, monkeypatch, tmp_path, mode, last):  # noqa: F811
     claude(mode)
-    monkeypatch.setattr(serve, "RETRY_AFTER", 0.01)
-    monkeypatch.setattr(serve, "claude_status", lambda: {"signedIn": True})
+    monkeypatch.setattr(answers, "RETRY_AFTER", 0.01)
+    monkeypatch.setattr(answers, "claude_status", lambda: {"signedIn": True})
     monkeypatch.setattr(signin, "find_claude", lambda: os.environ["LECTOR_CLAUDE"])
     lines = [line for line in post(server, "/api/generate", {"prompt": "Say hello", "provider": "claude"})[1].splitlines() if line and not line.startswith("@@USAGE")]
     assert lines[-1] == last and any('"turn": 1' in line for line in lines)

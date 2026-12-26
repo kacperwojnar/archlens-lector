@@ -82,7 +82,6 @@ def model(server, tmp_path, monkeypatch):  # noqa: F811
     fake.write_text(LOOKING, encoding="utf-8")
     monkeypatch.setenv("FAKE_LOG", str(log))
     use_claude(monkeypatch, str(fake))
-    monkeypatch.setattr("serve.PORT", server.server_address[1])
     signin.clear_status()
 
     def send(**item):

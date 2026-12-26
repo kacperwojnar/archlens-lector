@@ -271,7 +271,7 @@ lector/
   day/                    the Days page: the calendar of the work and the map of one day
   sync_press.py           puts the deck, the days and what both pages share from archlens into the app after an edit
   beside.py               finds archlens, whose shared modules Lector uses
-  serve.py                local server: Claude or Cursor as the usage source
+  serve.py                starts the local server and gathers the addresses; each folder below lists its own in routes.py
   conversations/          what was said to the agents
     sources/                one file for each place where Claude Code, Cursor, Grok or claude.ai keep conversations
     chats.py, live.py       put them together into one list, and stream the open one
@@ -286,7 +286,7 @@ lector/
     around.py               what the names in a message are in the project: where they are defined and who uses them
     every.py                all things of a kind in the project, with what reaches them and what they send on
     maps.py                 the archlens map beside a conversation
-  explain/                what was explained, one file for each tree (trees.py), and what is sent from the map (packs.py)
+  explain/                the questions to a model (answers.py), what was explained, one file for each tree (trees.py), and what is sent from the map (packs.py)
   vendor/                 DOMPurify, and the readers for the storage of Chromium
   tolearn/                the /tolearn skill as a Claude plugin
   tests/                  pytest suite; the tests of one feature are in its folder
