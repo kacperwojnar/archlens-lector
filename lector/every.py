@@ -17,7 +17,8 @@ from collections import Counter, defaultdict
 import chats
 import maps
 from around import FLOW, PLACE, QUIET, TESTS, _deep, _Files, _inside
-from maps import PRIVATE, _git, repository
+from brief import private
+from maps import _git, repository
 
 ITEMS, CODE, EACH, HELP = 60, 60_000, 3_400, 3  # so many are explained, with so much code in all, for one of them, and so many functions they call
 REPOS = 12
@@ -188,7 +189,7 @@ class _Repo:
         out = []
         for row in _git(self.root, *args).split("\n"):
             cells = row.split("\0", 2)
-            if len(cells) == 3 and cells[1].isdigit() and len(cells[2]) < 500 and not PRIVATE.search(cells[0]) and re.search(r"\.(?:py|[cm]?[jt]sx?|cs|java|kts?|go|rs|rb|php|swift|scala|vue|svelte|exs?|dart|fs|vb)$", cells[0]):
+            if len(cells) == 3 and cells[1].isdigit() and len(cells[2]) < 500 and not private(cells[0]) and re.search(r"\.(?:py|[cm]?[jt]sx?|cs|java|kts?|go|rs|rb|php|swift|scala|vue|svelte|exs?|dart|fs|vb)$", cells[0]):
                 out.append((cells[0], int(cells[1]), cells[2]))
         return out
 
@@ -362,7 +363,7 @@ def _whole(repo: _Repo) -> list[dict]:
     """Every service of a repository as one thing: its entry points, the messages that reach it and those it sends."""
     files = defaultdict(list)
     for file in repo.files:
-        if re.search(r"\.(?:py|[cm]?[jt]sx?|cs|java|kts?|go|rs|rb|php|swift|scala|exs?|fs|vb)$", file) and not repo.test(file) and not PRIVATE.search(file):
+        if re.search(r"\.(?:py|[cm]?[jt]sx?|cs|java|kts?|go|rs|rb|php|swift|scala|exs?|fs|vb)$", file) and not repo.test(file) and not private(file):
             files[repo.service(file)].append(file)
     ways = {file: [] for group in files.values() for file in group}
     for one in _found(repo, "endpoint") + _found(repo, "handler") + _found(repo, "worker"):

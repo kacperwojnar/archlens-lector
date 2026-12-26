@@ -149,7 +149,7 @@ def test_only_the_places_the_agent_wrote_are_shown(talk, repo):
     assert "by the agent" in file["diff"] and "by the person" not in file["diff"]
 
 
-@pytest.mark.parametrize("name", [".env", ".env.local", "deploy/server.pem", "id_ed25519", "config/secrets.json", "aws_credentials"])
+@pytest.mark.parametrize("name", [".env", ".env.local", "deploy/server.pem", "id_ed25519", "config/secrets.json", "aws_credentials", ".npmrc", "auth_tokens.json", "vault.kdbx"])
 def test_files_with_secrets_stay_here(talk, repo, name):
     path = repo / name
     path.parent.mkdir(exist_ok=True)

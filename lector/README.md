@@ -388,8 +388,8 @@ rule for reasons of their own.
 - When the conversation goes on after you visualised it, **Draw what came next** adds only the new part, again on a click.
 
 The changed code is a short git diff of the files the agent edited in that message, at most 12 files and about 14,000 characters. It
-goes to the model that explains, with the conversation. Files that usually hold secrets (`.env`, keys, anything with *secret*,
-*credential* or *password* in its name) and files outside the repository are left out.
+goes to the model that explains, with the conversation. Files that usually hold secrets (`.env`, `.npmrc`, keys, settings with
+*secret*, *credential*, *password* or *token* in their name, and code such as `secrets.py`) and files outside the repository are left out.
 
 ### The code on the map
 

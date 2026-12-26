@@ -20,6 +20,7 @@ from pathlib import Path
 from urllib.parse import parse_qs
 
 import chats
+from brief import private
 
 SOURCE = Path(os.environ.get("LECTOR_ARCHLENS") or Path(__file__).resolve().parent.parent / "archlens")
 LIBS = Path(os.environ.get("ARCHLENS_LIB") or Path.home() / ".archlens" / "lib")
@@ -152,8 +153,6 @@ def scope_of_talk(root: str, place: dict) -> dict:
     return {"scope": "range", "base": base[:12]}
 
 
-# Files whose lines never leave for an explanation, also when a conversation has edited them.
-PRIVATE = re.compile(r"(^|/)(\.env[^/]*|\.netrc|\.npmrc|\.pypirc|id_[a-z0-9]+|[^/]*(secret|credential|password)[^/]*|[^/]+\.(pem|key|pfx|p12|keystore))$", re.I)
 SHOWN, EACH, FILES = 14_000, 5_000, 12
 
 
@@ -195,7 +194,7 @@ def changed(source: str, chat_id: str, turns: list[str]) -> dict:
             continue
         for edit in edits:
             file = _file_in(root, edit["p"])
-            if file and not PRIVATE.search(file):
+            if file and not private(file):
                 lines = wrote.pop(file, set()) | {line.strip() for line in edit["l"]}
                 wrote[file] = lines
     scope = scope_of_talk(root, place)

@@ -19,7 +19,33 @@ CODE = {"py": "Python", "js": "JavaScript", "mjs": "JavaScript", "cjs": "JavaScr
         "cc": "C++", "cpp": "C++", "hpp": "C++", "fs": "F#", "sql": "SQL", "sh": "Shell", "ps1": "PowerShell", "cmd": "Batch", "html": "HTML", "css": "CSS", "razor": "Razor", "proto": "Protobuf", "tf": "Terraform"}
 PLAIN = {"HTML", "CSS", "SQL", "Shell", "PowerShell", "Batch", "Protobuf", "Terraform"}  # say little about how a program thinks
 SKIP = re.compile(r"(^|/)(node_modules|vendor|dist|build|out|bin|obj|third_party|\.git|\.venv|venv|__pycache__|coverage|migrations|fixtures|__snapshots__|snapshots|locales?)(/|$)|\.min\.|\.(lock|snap|map|svg|png|jpe?g|gif|ico|woff2?|ttf|pdf|ipynb|csv)$|-lock\.(json|ya?ml)$", re.I)
-PRIVATE = re.compile(r"(^|/)(\.env[^/]*|[^/]*(secret|credential|password|token)s?[^/]*\.(json|ya?ml|toml|ini|cfg|conf|txt|env|xml|properties)|[^/]*\.(pem|key|pfx|p12|kdbx|keystore)|id_[a-z0-9]+)$", re.I)
+# One rule for both apps: what usually holds a password or a key is never shown to a model, also when git does not ignore it.
+# A name that speaks of a secret hides a configuration, a file without an ending and any ending not known here. Code is different:
+# PasswordHasher.cs and token_service.py are what a question is about, and secrets.py is a place for the secrets themselves.
+_ALWAYS = re.compile(r"(^|/)(\.env[^/]*|[^/]+\.env|[._]netrc|\.npmrc|\.pypirc|\.pgpass|\.htpasswd|\.git-credentials|\.(aws|ssh|kube)/config|\.docker/config\.json|id_[a-z0-9]+|[^/]*\.(pem|key|pfx|p12|kdbx|keystore|jks|ppk))$", re.I)
+_SPEAKS = re.compile(r"secret|credential|password|token", re.I)
+_SETTINGS = re.compile(r"\.(json|ya?ml|toml|ini|cfg|conf|txt|env|xml|properties)$", re.I)
+_TOKENIZER = re.compile(r"tokeni[sz]", re.I)  # cuts a text into words; it keeps no token
+_READABLE = re.compile(r"\.([cm]?[jt]sx?|pyi?|pyx|cs|fs[xi]?|vb|java|kts?|groovy|gradle|go|rs|rb|erb|php|swift|scala|clj[sc]?|dart|exs?|erl|hs|elm|ml|lua|pl|pm|r|jl|zig|nim|c|h|cc|cpp|cxx|hh|hpp|m|mm|sol|"
+                       r"sql|sh|bash|zsh|fish|ps1|psm1|cmd|bat|html?|cshtml|razor|vue|svelte|astro|s?css|sass|less|proto|graphql|gql|tf|md|mdx|rst|adoc|ipynb|svg|png|jpe?g|gif|webp|ico|snap|csproj)$", re.I)
+_WHOSE = r"my|app|db|database|aws|gcp|azure|api|client|user|arduino|env|config|local|dev|development|test|staging|prod|production|example|sample|default"
+_KEEPS = re.compile(rf"^\.?((?:{_WHOSE})[-_.])*(secrets?|credentials|passwords)([-_.](?:{_WHOSE}))*\.[a-z0-9]+$", re.I)
+
+
+def private(file: str) -> bool:
+    """Whether a file of a project, named with / between its folders, stays closed."""
+    name = file.rsplit("/", 1)[-1]
+    if _ALWAYS.search(file):
+        return True
+    if not _SPEAKS.search(name):
+        return False
+    if _SETTINGS.search(name):
+        return True
+    if _READABLE.search(name):
+        return bool(_KEEPS.search(name))
+    return bool(_SPEAKS.search(_TOKENIZER.sub("", name)))
+
+
 TESTS = re.compile(r"(^|/)(tests?|__tests__|specs?|e2e|evals?|benchmarks?)(/|$)|(^|/)test_[^/]*$|[._-](test|spec)s?\.[^/]+$|Tests?(/|\.csproj$|\.cs$)", re.I)
 STARTS = re.compile(r"(^|/)(start|run|main|app|index|server|serve|cli|manage|__main__|program|startup|launch)\.(py|m?js|ts|cs|go|rs|rb|java|kt|sh|cmd|ps1|command)$", re.I)
 WORDY = re.compile(r"(^|/)[^/]*(architect|overview|design|how[-_ ]?it[-_ ]?works|structure|concept|introduction|guide|projekt|opis)[^/]*\.(md|rst|adoc|txt)$", re.I)
@@ -40,7 +66,7 @@ def files_of(root: str) -> list[str]:
             listed += [os.path.relpath(os.path.join(folder, name), root).replace(os.sep, "/") for name in names]
             if len(listed) > WALKED:
                 break
-    return sorted({file for file in listed if not SKIP.search(file) and not PRIVATE.search(file)})
+    return sorted({file for file in listed if not SKIP.search(file) and not private(file)})
 
 
 class _Reader:
@@ -60,7 +86,8 @@ class _Reader:
             return ""
         if file not in self.kept:
             path, text = os.path.realpath(os.path.join(self.root, file)), ""
-            if path.startswith(self.root + os.sep) and not PRIVATE.search(file):  # a link out of the project is not followed
+            inside = path.startswith(self.root + os.sep)  # a link out of the project is not followed, nor one to a private file
+            if inside and not private(file) and not private(path[len(self.root) + 1:].replace(os.sep, "/")):
                 try:
                     with open(path, encoding="utf-8", errors="replace") as fh:
                         text = fh.read(self.most)

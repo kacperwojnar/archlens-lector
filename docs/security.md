@@ -41,8 +41,9 @@ Two of those files hold the words of your conversations: `~/.lector/search.db` a
 
 - It goes to the plan chosen in the settings: Claude, through your Claude Code, Cursor, through its CLI, or the Anthropic API with your key. Their terms apply to it.
 - In Lector, recognisable keys, tokens, passwords and private keys in conversations are replaced by `<secret>` before anything is sent. This finds known forms, not every secret.
-- When a model looks into a project, **private files stay closed**: `.env` files, keys and certificates (`.pem`, `.key`, `.pfx`, `.p12`, …), SSH keys, and configuration whose name speaks of a secret, credential,
-  password or token. So do files that git ignores and everything outside the project.
+- When a model looks into a project, **private files stay closed**: `.env` files, keys and certificates (`.pem`, `.key`, `.pfx`, `.p12`, …), SSH keys, `.npmrc`, `.netrc`, `.pypirc`, `.aws/credentials` and their like, and files whose
+  name speaks of a secret, credential, password or token. Code with such a word in its name stays readable (`PasswordHasher.cs`, `token_service.py`), because questions are about it, unless it is a place for the
+  secrets themselves (`secrets.py`, `credentials.js`). So a password written into ordinary code is sent with that code. Files that git ignores and everything outside the project stay closed too.
 - With *Searching the web* switched on, the model can also send words to a web search.
 - Opening a map, a conversation, the search or the days sends nothing. Three things do ask by themselves: *The point without asking* explains a long reply when it comes, Lector begins with a pack that you sent from the
   map, and the map of a tree asks once for short titles of its branches.

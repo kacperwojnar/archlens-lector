@@ -13,7 +13,8 @@ import threading
 from collections import Counter
 
 import chats
-from maps import PRIVATE, _file_in, _git, repository
+from brief import private
+from maps import _file_in, _git, repository
 
 NAMES, USED, LINES, SHOWN = 14, 4, 16, 9_000
 SECONDS, READ = 5, 3_000_000  # a huge repository must not hold the explanation up
@@ -92,7 +93,7 @@ def _grep(root: str, words: list[str]) -> list[tuple[str, int, str]]:
     out = []
     for row in raw.decode("utf-8", "replace").split("\n"):
         cells = row.split("\0", 2)
-        if len(cells) == 3 and cells[1].isdigit() and len(cells[2]) < 400 and not PRIVATE.search(cells[0]):
+        if len(cells) == 3 and cells[1].isdigit() and len(cells[2]) < 400 and not private(cells[0]):
             out.append((cells[0], int(cells[1]), cells[2]))
     return out
 
@@ -107,7 +108,7 @@ class _Files:
     def __call__(self, file: str) -> list[str]:
         if file not in self.kept:
             real, text = _file_in(self.root, file), ""
-            if real and not PRIVATE.search(real) and not PRIVATE.search(file):
+            if real and not private(real) and not private(file):
                 try:
                     with open(os.path.join(self.root, file), encoding="utf-8", errors="replace") as handle:
                         text = handle.read(600_000)
@@ -289,7 +290,7 @@ def _foreign(word: str, owner: str, exact: re.Pattern, hits: list, read: _Files)
 
 def _path(word: str, files: list[str], hits: list, read: _Files) -> dict | None:
     """A file by its name (line 0: its outline), or an address that is written down somewhere in the code."""
-    same = [file for file in files if (file == word or file.endswith("/" + word)) and not PRIVATE.search(file)]
+    same = [file for file in files if (file == word or file.endswith("/" + word)) and not private(file)]
     if same:
         lines = read(min(same, key=len))
         outline = [line.rstrip()[:160] for line in lines if PLACE.search(line) and not FLOW.search(line)][:LINES]
