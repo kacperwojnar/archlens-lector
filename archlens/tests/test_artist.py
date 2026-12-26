@@ -11,9 +11,10 @@ from pathlib import Path
 
 import pytest
 
-from archlens import agent_tools, artist, signin, usage
+from archlens import agent_tools, artist, usage
 from archlens.agent_tools import Tools
-from archlens.hosts import Server
+from archlens.shared import signin
+from archlens.shared.hosts import Server
 from archlens.server import App, make_handler
 from archlens.workspace import Workspace
 

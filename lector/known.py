@@ -14,11 +14,11 @@ import threading
 import time
 from pathlib import Path
 
-import brief
 import chats
 import find
 import maps
-from seek import Look
+from archlens.shared import brief
+from archlens.shared.seek import Look
 
 MOST, KEEP = 24, 45  # projects on the list, and the seconds it is good for
 _lock = threading.Lock()

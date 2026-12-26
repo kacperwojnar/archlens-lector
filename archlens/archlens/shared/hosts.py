@@ -9,7 +9,6 @@ Two things such a page can try:
   sign-in or spend somebody's plan. The browser puts the page's address in Origin, so a POST from another address is refused.
 
 Both are checked before any do_… method runs, so a new address of the server is covered without a line of its own.
-lector/hosts.py is a plain copy of this file; edit archlens/archlens/hosts.py, then run lector/sync_press.py.
 """
 from __future__ import annotations
 

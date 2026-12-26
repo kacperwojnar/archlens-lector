@@ -13,7 +13,7 @@ import threading
 from collections import Counter
 
 import chats
-from brief import private
+from archlens.shared.brief import private
 from maps import _file_in, _git, repository
 
 NAMES, USED, LINES, SHOWN = 14, 4, 16, 9_000

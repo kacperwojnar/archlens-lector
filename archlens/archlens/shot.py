@@ -15,8 +15,9 @@ import subprocess
 import tempfile
 import threading
 
-from . import seek, usage
+from . import usage
 from .artist import MODELS
+from .shared import seek
 
 MOST = 90_000  # characters of a question; the page keeps far below it
 PATIENCE = float(os.environ.get("ARCHLENS_SHOT_SECONDS") or 120)

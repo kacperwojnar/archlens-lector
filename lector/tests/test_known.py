@@ -8,7 +8,7 @@ from urllib.parse import quote
 import pytest
 
 import known
-import signin
+from archlens.shared import signin
 from test_every_chat import computer  # noqa: F401  the invented computer
 from test_serve import get, post, server, use_claude  # noqa: F401
 

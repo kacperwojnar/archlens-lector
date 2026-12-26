@@ -14,7 +14,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import serve
-import signin
+from archlens.shared import signin
 
 
 def use_claude(monkeypatch, program):
@@ -139,7 +139,7 @@ def test_a_refused_body_is_not_read_as_the_next_request(server):
 def test_another_page_starts_nothing(server, monkeypatch):
     """It may send a POST here without reading the answer: no sign-in may begin and nobody's plan may be spent."""
     begun = []
-    for module, name in ((serve, "run_cursor"), (serve, "run_claude"), (serve, "start_login"), (serve.packs, "take"), (serve.packs, "put_back"), (serve.maps, "install"), (serve.shared, "save"),
+    for module, name in ((serve, "run_cursor"), (serve, "run_claude"), (serve, "start_login"), (serve.packs, "take"), (serve.packs, "put_back"), (serve.maps, "install"), (serve.settings, "save"),
                          (serve.exports, "take")):
         monkeypatch.setattr(module, name, lambda *_, name=name: begun.append(name))
     here = f"127.0.0.1:{server.server_address[1]}"

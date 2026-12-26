@@ -64,7 +64,7 @@ Two of those files hold the words of your conversations: `~/.lector/search.db` a
 
 The servers listen on `127.0.0.1`. Two dangers remain even then, because your browser also opens pages of strangers:
 
-| danger | protection (`hosts.py`, used by both) |
+| danger | protection (`shared/hosts.py`, used by both) |
 | --- | --- |
 | a page points its own name at your computer (DNS rebinding) and reads the answers | a request for any name but `127.0.0.1`, `localhost` and `[::1]` gets 403 |
 | a page sends a request to your computer, which would start something | a `POST` with the address of another page gets 403 |

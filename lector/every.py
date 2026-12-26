@@ -17,7 +17,7 @@ from collections import Counter, defaultdict
 import chats
 import maps
 from around import FLOW, PLACE, QUIET, TESTS, _deep, _Files, _inside
-from brief import private
+from archlens.shared.brief import private
 from maps import _git, repository
 
 ITEMS, CODE, EACH, HELP = 60, 60_000, 3_400, 3  # so many are explained, with so much code in all, for one of them, and so many functions they call

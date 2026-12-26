@@ -17,11 +17,6 @@ def test_the_page_has_the_current_engines(source, start, end):
     assert copy == source.read_text(encoding="utf-8"), "run: python lector/sync_press.py"
 
 
-def test_both_apps_sign_in_the_same_way_and_share_their_settings():
-    for theirs, ours in sync_press.COPIES:
-        assert ours.read_text(encoding="utf-8") == theirs.read_text(encoding="utf-8"), "run: python lector/sync_press.py"
-
-
 def test_collage_is_the_main_look():
     page = sync_press.PAGE.read_text(encoding="utf-8")
     assert '<html lang="en" data-look="kolaz">' in page

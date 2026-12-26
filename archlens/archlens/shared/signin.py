@@ -1,8 +1,5 @@
 """Which plan can answer on this computer, Claude or Cursor, and signing in to it from the page.
 
-archlens and Lector use the same file: lector/signin.py is a copy of archlens/archlens/signin.py. Edit that one,
-then run lector/sync_press.py; lector/tests/test_press.py fails while the two differ.
-
 Both plans are reached through their own programs (claude, agent). Nothing here reads or keeps a password or a token:
 the program signs in, and this file asks it whether it is signed in.
 """

@@ -24,6 +24,8 @@ from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+import beside  # noqa: F401  (first: it finds archlens, which the others need)
+
 import around
 import chats
 import cloud
@@ -35,12 +37,10 @@ import known
 import live
 import maps
 import packs
-import seek
-import shared
 import trees
-import version
-from hosts import OwnNames, Server
-from signin import (NAMES, agent_argv, cause, claude_status, cursor_label, cursor_model, cursor_status, find_agent, find_claude, lean,
+from archlens.shared import seek, settings, version
+from archlens.shared.hosts import OwnNames, Server
+from archlens.shared.signin import (NAMES, agent_argv, cause, claude_status, cursor_label, cursor_model, cursor_status, find_agent, find_claude, lean,
                     login_view, other_model, providers, refused, sign_in_state, start_login, stop, submit_login_code, searches, web_tools)
 
 ROOT = Path(__file__).resolve().parent
@@ -611,7 +611,7 @@ class Handler(OwnNames, BaseHTTPRequestHandler):
             self.send_json(200, sign_in_state())
             return
         if url.path == "/api/settings":  # the ones archlens keeps to as well
-            self.send_json(200, {"ok": True, "settings": shared.load()})
+            self.send_json(200, {"ok": True, "settings": settings.load()})
             return
         if url.path == "/api/version":
             self.send_json(200, version.view("lector"))
@@ -749,7 +749,7 @@ class Handler(OwnNames, BaseHTTPRequestHandler):
             return
         if url.path == "/api/settings":
             try:
-                now = shared.save(json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 4000)) or b"{}"))
+                now = settings.save(json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 4000)) or b"{}"))
             except (ValueError, OSError) as exc:
                 self.send_json(400, {"error": str(exc)})
                 return

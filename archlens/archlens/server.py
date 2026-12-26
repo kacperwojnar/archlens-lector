@@ -10,13 +10,14 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlparse
 
-from . import drawings, open_lector, projects, seek, shared, shot, version
+from . import drawings, open_lector, projects, shot
 from .agent_tools import Tools
 from .artist import Cancelled, Run
-from .brief import brief
 from .gitscope import GitError, list_branches, list_prs, repo_info
-from .hosts import OwnNames, Server
 from .notes import outbox_add, outbox_pending
+from .shared import seek, settings, version
+from .shared.brief import brief
+from .shared.hosts import OwnNames, Server
 from .usage import UsageError
 from .workspace import LIVE_SCOPES, Workspace, scope_of, worktree_stamp  # noqa: F401  (worktree_stamp and LIVE_SCOPES are imported from here)
 
@@ -86,11 +87,11 @@ class App:
             from .usage import config
             return as_json(200, config())
         if path == "/api/settings":
-            return as_json(200, {"settings": shared.load()})
+            return as_json(200, {"settings": settings.load()})
         if path == "/api/version":
             return as_json(200, version.view("archlens"))
         if path == "/api/login":
-            from .signin import sign_in_state
+            from .shared.signin import sign_in_state
             return as_json(200, sign_in_state())
         if path == "/api/usage":
             from .usage import usage_view
@@ -139,7 +140,7 @@ class App:
         if not isinstance(item, dict):
             return as_json(400, {"error": "a JSON object is expected"})
         if path == "/api/login":
-            from .signin import start_login, submit_login_code
+            from .shared.signin import start_login, submit_login_code
             code = item.get("code")
             try:
                 state = submit_login_code(str(item.get("provider") or ""), code) if isinstance(code, str) and code.strip() else start_login(str(item.get("provider") or ""))
@@ -147,7 +148,7 @@ class App:
                 return as_json(400, {"error": str(exc)})
             return as_json(200, {"ok": True, "login": state})
         if path == "/api/settings":
-            return as_json(200, {"settings": shared.save(item)})
+            return as_json(200, {"settings": settings.save(item)})
         if path == "/api/update":
             version.update()
             return as_json(200, {"ok": True})

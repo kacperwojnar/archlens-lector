@@ -7,7 +7,7 @@ import threading
 import pytest
 
 import serve
-import signin
+from archlens.shared import signin
 from test_serve import post, server  # noqa: F401
 
 FAKE = '''

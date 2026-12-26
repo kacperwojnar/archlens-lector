@@ -2,7 +2,8 @@
 import json
 from pathlib import Path
 
-from archlens import signin, usage
+from archlens import usage
+from archlens.shared import signin
 
 
 def test_cursor_answer_uses_the_pinned_model(tmp_path, monkeypatch):

@@ -25,7 +25,7 @@ test = ["pytest>=8"]
 archlens = "archlens.cli:main"
 
 [tool.setuptools]
-packages = ["archlens", "archlens.langs"]
+packages = ["archlens", "archlens.langs", "archlens.shared"]
 
 [tool.setuptools.package-data]
 archlens = ["web/*.html", "web/*.js", "web/*.css", "web/vendor/*"]

@@ -153,7 +153,7 @@ Set them before the server starts. All of them are optional.
 | `LECTOR_PORT` | `7331` | the port |
 | `LECTOR_HOSTS` | | more names under which it may be opened |
 | `LECTOR_CLAUDE_QUICK`, `LECTOR_CLAUDE_STANDARD`, `LECTOR_CLAUDE_BEST` | [above](#accounts-and-models) | the models |
-| `LECTOR_ARCHLENS` | the `archlens` folder beside it | where archlens is, for the map |
+| `LECTOR_ARCHLENS` | the `archlens` folder beside it | where archlens is, for the shared modules and the map |
 | `ARCHLENS_LIB` | `~/.archlens/lib` | where its parsers are installed |
 | `LECTOR_SILENCE` | `120` | seconds without a word before an answer is given up |
 | `LECTOR_RETRY_AFTER` | `1.5` | seconds before the one more try |

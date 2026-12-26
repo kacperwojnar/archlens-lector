@@ -2,7 +2,7 @@
 likes things explained: what they always want, the picture they remember by, the tools they do not like.
 
 Each app is its own page, so neither sees what the other keeps in the browser. This small file on the computer is where
-they meet. lector/shared.py is a plain copy of this one (lector/sync_press.py makes it), because Lector also runs alone.
+they meet.
 """
 from __future__ import annotations
 

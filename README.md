@@ -241,10 +241,11 @@ archlens/                 the map: Python backend (tree-sitter, git) + vanilla J
     shot.py, usage.py     the answers in the page, and the plan they run on
     export.py             the map as one HTML file
     lector.py, open_lector.py    the atlas and the packs for Lector, and starting it when it is closed
-    brief.py, seek.py     what a whole project is in a few pages, and what a model may search and read while it answers, shared with Lector
-    signin.py, shared.py  signing in from the page and the common settings, both shared with Lector
-    hosts.py              the server of both apps, and which requests it answers, shared with Lector
-    version.py            which version runs and whether there is a newer one, shared with Lector
+    shared/               what both servers use; Lector imports it from here, and it needs nothing but Python
+      brief.py, seek.py     what a whole project is in a few pages, and what a model may search and read while it answers
+      signin.py, settings.py    signing in from the page, and the common settings
+      hosts.py              the server of both apps, and which requests it answers
+      version.py            which version runs and whether there is a newer one
   archlens/web/           the viewer: index.html, app.js, app.css, vendored ELK
     words.js              every text of the page in Polish and English
     board.js              lenses and drawings over the map
@@ -267,7 +268,8 @@ lector/
   deck/                   the explanations as cards: what is asked for, what is checked, how it is drawn and played; near.js: the short answer in the conversation;
                           brief.js: for whom and what kind of lesson; dig.js: going into a topic; mend.js: remarks; slides.js: slides from anything
   day/                    the Days page: the calendar of the work and the map of one day
-  sync_press.py           puts the deck, the days and what both apps share from archlens into the app after an edit
+  sync_press.py           puts the deck, the days and what both pages share from archlens into the app after an edit
+  beside.py               finds archlens, whose shared modules Lector uses
   serve.py                local server: Claude or Cursor as the usage source
   chats.py, live.py       read conversations from Claude Code, Cursor, Grok and claude.ai, and stream the open one
   cursor_state.py         the form in which newer versions of Cursor keep a conversation
@@ -280,7 +282,6 @@ lector/
   kept.py, exports.py     keep claude.ai conversations whole, and take them from the file of Claude's Export data
   addon/, cloud.py        the add-on for the browser that brings conversations from Claude's servers, and what takes them in
   maps.py, packs.py       the archlens map beside a conversation, and what is sent from the map
-  brief.py, seek.py, hosts.py, shared.py, signin.py, version.py    copies of the files in archlens, made by sync_press.py
   vendor/                 DOMPurify, and the readers for the storage of Chromium
   tolearn/                the /tolearn skill as a Claude plugin
   tests/                  pytest suite

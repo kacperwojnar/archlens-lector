@@ -1,5 +1,6 @@
 import pytest
 
+import beside  # noqa: F401  (first: it finds archlens)
 import chats
 import find
 import kept

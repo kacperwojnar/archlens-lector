@@ -13,8 +13,7 @@ ARCHLENS = LECTOR.parent / "archlens" / "archlens"
 
 SLICES = {"conversations": ("chats", "cursor_state", "live", "find", "kept", "exports", "cloud"), "days": ("days",),
           "projects": ("known", "around", "every", "maps"), "explain": ("trees", "packs")}
-SHARED = ("signin", "shared", "hosts", "version", "brief", "seek")
-MAY = {"conversations": {"shared"}, "days": {"conversations", "shared"}, "projects": {"conversations", "shared"}, "explain": {"conversations", "shared"}, "shared": set()}
+MAY = {"conversations": {"shared"}, "days": {"conversations", "shared"}, "projects": {"conversations", "shared"}, "explain": {"conversations", "shared"}}
 
 # What breaks the rule today. This list only gets shorter: a new entry is a wrong import, and an entry that is no longer true fails as well.
 KNOWN = {
@@ -37,18 +36,24 @@ def imports(file: Path) -> set[str]:
 
 
 def test_the_features_of_lector_import_only_what_they_may():
-    home = {name: part for part, names in SLICES.items() for name in names} | {name: "shared" for name in SHARED}
+    home = {name: part for part, names in SLICES.items() for name in names}
     broken = set()
     for name, part in home.items():
         for target in imports(LECTOR / f"{name}.py"):
             to = home.get(target)
-            if to and to != part and to not in MAY[part] or target in ("serve", "archlens.server", "archlens.workspace"):
+            of_archlens = target.startswith("archlens.") and not target.startswith("archlens.shared") and "." not in target[9:]
+            if to and to != part and to not in MAY[part] or target == "serve" or of_archlens:
                 broken.add(f"{name} -> {target}")
     assert broken == KNOWN
 
 
 def test_every_file_of_lector_belongs_somewhere():
-    assert {file.stem for file in LECTOR.glob("*.py")} == {"serve", "sync_press", *SHARED, *(name for names in SLICES.values() for name in names)}
+    assert {file.stem for file in LECTOR.glob("*.py")} == {"serve", "beside", "sync_press", *(name for names in SLICES.values() for name in names)}
+
+
+def test_nothing_that_both_share_is_kept_twice():
+    ours = {file.name for file in LECTOR.rglob("*.py") if "tests" not in file.parts and "vendor" not in file.parts} - {"__init__.py"}
+    assert not ours & {file.name for file in (ARCHLENS / "shared").glob("*.py")}
 
 
 def test_archlens_has_no_circles_and_knows_nothing_of_lector():

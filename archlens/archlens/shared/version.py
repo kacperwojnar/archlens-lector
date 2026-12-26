@@ -2,7 +2,7 @@
 
 A server keeps the code it was started with. After `git pull` the page is new and the server behind it is still the old one,
 and from the outside the two look the same. So each server remembers a stamp of its code from the start and compares it with
-the files on disk. lector/version.py is a plain copy of this file (lector/sync_press.py makes it).
+the files on disk. start.py loads this file by its path, before anything is installed.
 """
 from __future__ import annotations
 
@@ -45,8 +45,9 @@ def code_stamp(root: Path | None = None) -> str:
     """The code that a server loads when it starts. Both apps share modules, so they share the stamp."""
     root = root or home()
     if not root:
-        return _digest(sorted(Path(__file__).resolve().parent.glob("*.py")))
-    return _digest([*sorted((root / "archlens" / "archlens").rglob("*.py")), *sorted((root / "lector").glob("*.py"))])
+        return _digest(sorted(Path(__file__).resolve().parents[1].rglob("*.py")))
+    parts = sorted(folder.parent for folder in (root / "lector").glob("*/__init__.py"))  # not the tests, nor what the page is made of
+    return _digest([*sorted((root / "archlens" / "archlens").rglob("*.py")), *sorted((root / "lector").glob("*.py")), *(file for part in parts for file in sorted(part.rglob("*.py")))])
 
 
 def page_stamp(root: Path | None = None) -> str:

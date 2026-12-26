@@ -20,9 +20,9 @@ from pathlib import Path
 from urllib.parse import parse_qs
 
 import chats
-from brief import private
+from archlens.shared.brief import private
+from beside import ARCHLENS as SOURCE
 
-SOURCE = Path(os.environ.get("LECTOR_ARCHLENS") or Path(__file__).resolve().parent.parent / "archlens")
 LIBS = Path(os.environ.get("ARCHLENS_LIB") or Path.home() / ".archlens" / "lib")
 OPEN = 4
 QUIET = timedelta(hours=18)
@@ -34,13 +34,10 @@ _setup: dict = {"state": "", "detail": ""}
 
 
 def missing() -> str:
-    """What stops the map from opening here: "" for nothing, "archlens" or "parsers"."""
-    for folder in (SOURCE, LIBS):
-        if folder.is_dir() and str(folder) not in sys.path:
-            sys.path.append(str(folder))
+    """What stops the map from opening here: "" for nothing, or "parsers"."""
+    if LIBS.is_dir() and str(LIBS) not in sys.path:
+        sys.path.append(str(LIBS))
     importlib.invalidate_caches()
-    if importlib.util.find_spec("archlens") is None:
-        return "archlens"
     needed = [name.replace("-", "_") for name in parsers()] or ["tree_sitter"]
     return "parsers" if any(importlib.util.find_spec(re.split(r"[<>=!~ ]", name)[0]) is None for name in needed) else ""
 
@@ -238,7 +235,7 @@ def app_for(root: str, spent=None):
 
 
 def for_talk(source: str, chat_id: str, spent=None) -> dict:
-    """The map of a conversation, or why there is none: gone, folder, git, archlens, parsers."""
+    """The map of a conversation, or why there is none: gone, folder, git, parsers."""
     place = chats.place_of(source, chat_id)
     if not place:
         return {"ok": False, "why": "gone"}

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from archlens import seek
+from archlens.shared import seek
 
 from .conftest import run_git, write
 from .test_shot import WEB, ask  # noqa: F401  the server with the invented model

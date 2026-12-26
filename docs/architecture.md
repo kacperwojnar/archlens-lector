@@ -178,16 +178,17 @@ The models are listed in [Configuration](configuration.md#accounts-and-models).
 | Lector's database on claude.ai | archlens → Lector | the exact atlas and a card about the change, written by `/explain-changes` |
 | `start.py` | both | starts and updates them together |
 
-Each app also works alone. Lector without archlens has no map. archlens without Lector keeps the pack and copies it, so that you can paste it.
+archlens also works without Lector. Lector needs the folder `archlens` beside it for the modules both share, and nothing installed; without the parsers of archlens it only has no map. archlens without Lector keeps the pack and copies it, so that you can paste it.
 
 ## What both apps share
 
-The source is always in `archlens/archlens`. `python lector/sync_press.py` copies it into Lector, and `lector/tests/test_press.py` fails while the two differ.
+The source is always in `archlens/archlens`. Lector's server imports the modules in `shared/`; `lector/beside.py` finds them. The page is one file, so `python lector/sync_press.py`
+copies the shared parts into it, and `lector/tests/test_press.py` fails while the two differ.
 
-| kind | files | where the copy is |
+| kind | files | how Lector gets them |
 | --- | --- | --- |
-| server | `signin.py`, `shared.py`, `hosts.py`, `version.py`, `brief.py`, `seek.py` | `lector/` under the same names |
-| page | `press.js`, `prints.js`, `mind.js`, `stage.js`, `fresh.js`, `aim.js`, `kit.js`, `plate.js`, `real.js`, `shot.js`, `shot.css` | inside `lector/index.html`, each between two marks |
+| server | `shared/`: `signin.py`, `settings.py`, `hosts.py`, `version.py`, `brief.py`, `seek.py` | imports them: `from archlens.shared import …` |
+| page | `web/`: `press.js`, `prints.js`, `mind.js`, `stage.js`, `fresh.js`, `aim.js`, `kit.js`, `plate.js`, `real.js`, `shot.js`, `shot.css` | copies inside `lector/index.html`, each between two marks |
 
 The same script puts Lector's own parts into the page: `lector/deck/*`, `lector/day/*` and DOMPurify from `lector/vendor`. So **never edit those blocks in `index.html`**;
 the next run of the script overwrites them.
@@ -218,8 +219,8 @@ the next run of the script overwrites them.
 | `agent_tools.py`, `mcp_server.py` | the tools for agents, over HTTP and over stdio |
 | `artist.py` | the agent that draws |
 | `shot.py`, `usage.py` | one short answer; Claude or Cursor, and what it used |
-| `seek.py`, `brief.py` | what a model may look up; a whole project in a few pages |
-| `signin.py`, `shared.py`, `hosts.py`, `version.py` | accounts, common settings, who may ask, versions and updates |
+| `shared/seek.py`, `shared/brief.py` | what a model may look up; a whole project in a few pages |
+| `shared/signin.py`, `settings.py`, `hosts.py`, `version.py` | accounts, common settings, who may ask, versions and updates |
 | `projects.py`, `open_lector.py` | the list of projects; starting Lector when it is closed |
 | `lector.py` | the atlas and the lesson for Lector |
 | `server.py`, `export.py` | the local server; one HTML file |
@@ -254,6 +255,7 @@ the next run of the script overwrites them.
 | `known.py`, `around.py`, `every.py` | the project behind a conversation, the names in a message, all things of a kind |
 | `maps.py`, `packs.py` | the map beside a conversation; what the map sends |
 | `trees.py` | what was explained, one file for each tree |
+| `beside.py` | finds archlens, whose shared modules Lector imports |
 | `sync_press.py` | puts the shared parts and Lector's own parts into the page |
 
 ### Lector, the page (`lector/index.html`, and the parts it is made of)
@@ -274,7 +276,8 @@ the next run of the script overwrites them.
 | --- | --- | --- |
 | tree-sitter, not a compiler | works on any checkout at once, also on one that does not build | calls through dynamic dispatch or into frameworks stay external |
 | no build step, no framework | a clone runs; the page can be one file and an artifact | long files, and copies that a script has to keep equal |
-| Lector's server needs only Python | it starts everywhere, also without archlens | its own reading of protobuf and SQLite stores |
+| Lector's server needs only Python | it starts everywhere, with nothing installed | its own reading of protobuf and SQLite stores |
+| Lector imports the shared modules from archlens | one file of each instead of two that have to be kept equal | Lector does not run without the folder `archlens` beside it |
 | the program you are signed in to, not an API key | your plan pays, and no key is kept here | an answer waits for a program to start; options change with its version |
 | conversations are read from files, not through an interface | nothing to install into the agent, and nothing can be sent to it by mistake | a new version of Cursor or Claude can change its files, and a reader has to follow |
 | every drawn line is checked | a drawing cannot claim what the code does not say | an agent needs a round of corrections more |

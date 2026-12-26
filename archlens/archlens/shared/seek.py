@@ -15,10 +15,7 @@ import subprocess
 import threading
 import uuid
 
-try:
-    from .brief import _Reader, files_of, private
-except ImportError:  # Lector runs without the package around it
-    from brief import _Reader, files_of, private
+from .brief import _Reader, files_of, private
 
 LOOKS, SHOWN, ALL = 18, 14_000, 150_000  # how often it may look, how much one look shows, and all of them together
 ROUNDS = 5
