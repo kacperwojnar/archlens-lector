@@ -574,12 +574,12 @@ Select any phrase on a slide (title, bullets, captions, code) or click a label o
 - **Quick** (`S`): two or three spoken sentences about that fragment, right in the bubble;
 - **Go deeper** (`E`): a new 3-slide branch that fills exactly the gap in that fragment, in the context of the
   slide and of the whole lesson;
-- **Ask about it**: a question about the fragment gets a short answer in the bubble, read aloud. Ask on: the bubble
+- **Ask about it**: a question about the fragment gets a short answer in the bubble, read aloud. After marking you can simply begin to write. Ask on: the bubble
   shows your last questions and answers, and Claude keeps them in mind. **Slides on this question** turns the last one
   into a 2–3 slide branch. In a code file the bubble answers too, without the branches.
 
-Questions typed at the bottom (or dictated) are about the lesson as a whole: Claude picks the node of the tree
-they belong under and grows a branch there. **Simpler** and **Give an example** add one slide to the current branch.
+Questions typed at the bottom (or dictated) are about anything in the lesson. A short answer stands over the field after a few seconds, the show stays where it is, and you can ask on.
+**Slides on this question** under the answer, or words such as "show it on slides", grow a branch: Claude picks the node of the tree it belongs under. **Simpler** and **Give an example** add one slide to the current branch.
 
 Every branch is a node in the lesson's **tree** (`T`). Click a node to open it; breadcrumbs above the slide show the
 path. When a branch ends, the lesson returns to where you left the parent and carries on. Branches get short
