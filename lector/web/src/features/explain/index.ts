@@ -3,6 +3,7 @@ import 'lector:deck.css'
 import './explain.css'
 import type { TurnTools } from '../conversations'
 import { Actions, Answer } from './Answer'
+import { followReading } from './cards/aloud'
 import { followPanel } from './cards/player'
 import { followSession } from './session'
 import { places } from './live'
@@ -20,6 +21,6 @@ export { Star } from './Star'
 export const EXPLAINS: TurnTools = { Actions, places, Answer }
 /** Listens to the open conversation as long as the page is open. */
 export function followTalk(): () => void {
-  const ends = [followShots(), followPanel(), followSession(bySelf)]
+  const ends = [followShots(), followPanel(), followReading(), followSession(bySelf)]
   return () => ends.forEach((end) => end())
 }

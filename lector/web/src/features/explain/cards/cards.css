@@ -13,6 +13,7 @@
 .tk-stamp.gen b{animation:tkblink 1.2s steps(2) infinite}
 .wopen .tk-pill{bottom:20px}
 ::highlight(woq){background-color:var(--hq,#ffb400);color:var(--hqt,#171614)}
+::highlight(woread){background-color:var(--hq,#ffd76a);color:var(--hqt,#171614)}
 ::highlight(wof){text-decoration:underline dotted 2px;text-underline-offset:4px}
 .wo{--wi:var(--ink);--wp:var(--sheet);position:relative;display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--bg);border-left:1.5px solid var(--edge)}
 .wo-top{display:flex;gap:6px 4px;align-items:center;padding:11px 14px 11px 20px;border-bottom:1.5px solid var(--edge);position:relative;font-family:var(--tr);min-height:66px}
@@ -38,6 +39,7 @@
 .wo-sc.wait div:not(.fg){display:flex;gap:10px}
 .wo-foot{border-top:1.5px solid var(--edge);padding:9px 20px 14px;display:grid;gap:8px;background:var(--bg);font-family:var(--tr)}
 .wo-ctl{display:flex;align-items:center;gap:6px}
+.q.big{background:var(--ink);color:var(--bg)}.q.big:hover:not(:disabled){background:var(--ink);opacity:.85}
 .wo-count{flex:none;font-size:14.5px;color:var(--mute);min-width:44px;text-align:right;margin-right:4px}
 .wo-seg{flex:1;display:flex;gap:6px;align-items:center;margin:0 10px}
 .wo-seg button{flex:1;height:32px;border:0;background:none;padding:0;position:relative}

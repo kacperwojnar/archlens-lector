@@ -244,3 +244,62 @@ def test_every_form_is_drawn_and_none_is_wider_than_its_place(apps, visit, width
         assert form.evaluate("e => e.scrollWidth <= e.clientWidth + 2 && e.getBoundingClientRect().height > 40"), b["block"]
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), b["block"]
         page.locator("#woSeg button").first.click()
+
+
+VOICE = """const said = window.said = [], voice = {lang: 'pl-PL', name: 'Test', voiceURI: 'test'}
+class Utterance { constructor(text) { this.text = text } }
+let on = 0
+Object.defineProperty(window, 'SpeechSynthesisUtterance', {value: Utterance})
+Object.defineProperty(window, 'speechSynthesis', {value: {getVoices: () => [voice], cancel() { on++ }, speak(u) { const my = on; said.push(u.text); setTimeout(() => { if (my === on) u.onend() }, window.slow || 60) }}})"""
+
+
+def test_the_cards_read_themselves_aloud_and_stop_where_somebody_wants(apps, visit):
+    page = opened(apps, visit, sound=True)
+    settled(page)
+    page.add_init_script(VOICE)
+    page.reload()
+    page.locator("#tkTreeB").click()
+    page.get_by_role("button", name=WISH).last.click()
+    page.keyboard.press("Space")
+    expect(page.locator("#woPlay")).to_have_attribute("aria-label", "Pauza")
+    expect(page.locator("#woCount")).to_have_text("2 z 6", timeout=15000)  # it goes on by itself
+    page.wait_for_function("said.length > 3")
+    said = page.evaluate("said")
+    assert said[0] == KICK and any("Sklep prosi" in s for s in said) and not any("`" in s for s in said)
+    page.evaluate("window.slow = 60000")
+    page.locator("#woSeg button").nth(4).click()  # who goes to another card is read that one
+    page.wait_for_function("said.at(-1).startsWith('Bramka pyta sama siebie')")
+    assert page.evaluate("[...CSS.highlights.get('woread')][0].toString()").startswith("Bramka pyta sama siebie")
+    shot(page, "next-aloud")
+    page.locator("#woPlay").click()
+    count = page.evaluate("said.length")
+    page.wait_for_timeout(900)
+    expect(page.locator("#woCount")).to_have_text("5 z 6")
+    assert page.evaluate("said.length") == count and page.evaluate("CSS.highlights.has('woread')") is False
+    page.locator("#woPlay").click()
+    page.keyboard.press("Escape")  # who leaves is read nothing
+    page.wait_for_timeout(700)
+    count = page.evaluate("said.length")
+    page.wait_for_timeout(700)
+    assert page.evaluate("said.length") == count
+
+
+def test_without_a_voice_the_cards_still_go_on(apps, visit):
+    page = opened(apps, visit, sound=False, rate=1.5)
+    page.locator("#woPlay").click()
+    expect(page.locator(".rateB")).to_have_text("1,5×")
+    expect(page.locator("#woCount")).to_have_text("2 z 6", timeout=15000)
+
+
+def test_a_lesson_is_read_aloud_without_its_code_and_signs(apps, visit):
+    page = opened(apps, visit, "learn", sound=True)
+    settled(page)
+    page.add_init_script(VOICE)
+    page.reload()
+    page.locator("#tkTreeB").click()
+    page.get_by_role("button", name=WISH).last.click()
+    page.locator("#woSeg button").nth(2).click()
+    page.locator("#woPlay").click()
+    page.wait_for_function("said.length > 4")
+    said = page.evaluate("said")
+    assert not any("**" in s or "self.done.add" in s for s in said) and said.count("sklep pyta") <= 1

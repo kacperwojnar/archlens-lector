@@ -61,7 +61,7 @@ export function Cover({ n, p }: { n: DeckNode; p: Panel }) {
         {st.words.length > 0 && <dl className="dk-words" aria-label={dw('wordsK')}><p>{dw('wordsK')}</p>{st.words.map((x) => <div key={x.w}><dt>{coded(x.w)}</dt><dd>{coded(x.is)}</dd></div>)}</dl>}
         <div className="dk-foot">
           {cards.length > 0 && <button type="button" className="btn dk-go" onClick={() => goToCard(cards[0].id)}>{lesson ? dw('learnGo') : gen ? dw('start') : dw('startN', cards.length)}</button>}
-          {cards.length > 0 && !matchMedia('(pointer: coarse)').matches && <p className="dk-keys">{dw(lesson ? 'keysL' : 'keys').replace(/, (spacja|space).*/, '')}</p>}
+          {cards.length > 0 && !matchMedia('(pointer: coarse)').matches && <p className="dk-keys">{dw(lesson ? 'keysL' : 'keys')}</p>}
         </div>
       </div>
       <div className="dk-r">

@@ -3,10 +3,11 @@ import { dw } from 'lector:forms'
 import { md, mdGuess, type Aimed } from 'lector:texts'
 import { Shot } from '../../../shared/engines'
 import { useKeys } from '../../../shared/keys'
-import { useSettings } from '../../../shared/settings/settings'
+import { choose, RATES, useSettings } from '../../../shared/settings/settings'
 import { useStore } from '../../../shared/store'
 import { useTexts } from '../../../shared/texts'
 import { IconButton } from '../../../shared/ui/controls'
+import { Icon } from '../../../shared/ui/Icon'
 import { short } from '../../../shared/words'
 import { Answer } from '../Answer'
 import { places } from '../live'
@@ -17,6 +18,7 @@ import { MAP } from '../map/texts'
 import { askOver, explain, overCards } from '../shots'
 import { EXPLAIN } from '../texts'
 import { aimed, mend, refresh, spotOf } from './again'
+import { reading, stopReading, toggleReading } from './aloud'
 import { nameOf } from './Card'
 import { want } from './make'
 import { isLesson, jobsOf, making } from './nodes'
@@ -67,6 +69,7 @@ function useMarker(go: (q: string) => void) {
 
 export function Foot({ p, n, list, wish, setWish }: { p: Open; n: DeckNode; list: CardStop[]; wish: boolean; setWish: (on: boolean) => void }) {
   const shot = useTexts(EXPLAIN), t = useTexts(CARDS), field = useRef<HTMLTextAreaElement>(null), [typed, setTyped] = useState(''), held = useStore(aimed)
+  const aloud = useStore(reading), { rate, sound, lang } = useSettings()
   const s = list[p.i] as CardStop | undefined, kids = kidsOf(p.s, n.id), { next } = n.world!, spot = !!spotOf(s)
   const { button, bar, marker } = useMarker((q) => askOver(n.id, q))
   useStore(places)
@@ -75,6 +78,7 @@ export function Foot({ p, n, list, wish, setWish }: { p: Open; n: DeckNode; list
   useEffect(() => { if (wish) field.current?.focus() }, [wish])
   useKeys((e) => {
     if (e.key === 'Escape' && marker.current?.on) { marker.current.clear(); return true }
+    if (e.key === ' ' && !(e.target as Element).closest('button,a,summary')) { toggleReading(); return true }
     if (e.key.toLowerCase() !== 'q') return false
     field.current?.focus()
     return true
@@ -89,6 +93,7 @@ export function Foot({ p, n, list, wish, setWish }: { p: Open; n: DeckNode; list
     e.preventDefault()
     const typedNow = take(), q = marker.current?.take(typedNow) ?? typedNow
     if (!q) return
+    stopReading()
     if (wish) { setWish(false); want({ a: 'own', wish: q }); return }
     const how = aim(typedNow)
     if (how === 'ask') askOver(n.id, q)
@@ -103,12 +108,15 @@ export function Foot({ p, n, list, wish, setWish }: { p: Open; n: DeckNode; list
       {over && <div className="wo-near" id="woNear"><Answer key={over.id} id={over.id} /></div>}
       <div className="wo-ctl">
         <IconButton icon="up" className="wo-back" label={t.prev} onClick={() => goTo(p.i - 1)} />
+        <button type="button" className="q big" id="woPlay" title={`${aloud ? t.pause : t.play} (${t.space})`} aria-label={aloud ? t.pause : t.play} onClick={toggleReading}><Icon name={aloud ? 'pause' : 'play'} /></button>
         <div className="wo-seg" id="woSeg">
           {list.map((x, i) => <button key={`${x.id}|${x.j}`} type="button" className={`${i < p.i ? 'past' : i === p.i ? 'on' : ''}${x.j ? ' sub' : ''}`} aria-label={`${i + 1}: ${nameOf(n, x)}`} title={nameOf(n, x)} aria-current={i === p.i ? 'step' : undefined} onClick={() => goTo(i)} />)}
           {making.has(n.id) && <i />}
         </div>
         <span className="wo-count" id="woCount">{t.count(p.i + 1, list.length)}</span>
         <IconButton icon="down" className="wo-on" label={t.next} onClick={() => goTo(p.i + 1)} />
+        {aloud && <button type="button" className="q rateB" title={t.rate} aria-label={`${t.rate}: ${rate}×`} onClick={() => choose('rate', RATES[(RATES.indexOf(rate) + 1) % RATES.length])}>{String(rate).replace('.', lang === 'pl' ? ',' : '.')}×</button>}
+        <button type="button" className="q soundB" title={`${t.sound} (M)`} aria-label={t.sound} aria-pressed={sound} onClick={() => choose('sound', !sound)}><Icon name={sound ? 'sound' : 'mute'} /></button>
       </div>
       <div className="wo-next" id="woNext">
         {plain && <>

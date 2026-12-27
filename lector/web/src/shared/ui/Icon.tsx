@@ -13,12 +13,15 @@ const PATHS = {
   menu: 'M4 7h16M4 12h16M4 17h16',
   full: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
   play: 'M8 5l11 7-11 7z',
+  pause: 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z',
+  sound: 'M5 10v4h3l4 3.5v-11L8 10zM15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10',
+  mute: 'M5 10v4h3l4 3.5v-11L8 10zM15.5 9.5l5 5M20.5 9.5l-5 5',
 }
 export type IconName = keyof typeof PATHS
 
 export function Icon({ name }: { name: IconName }) {
   return (
-    <svg className={name === 'play' ? 'i f' : 'i'} viewBox="0 0 24 24" aria-hidden="true">
+    <svg className={name === 'play' || name === 'pause' ? 'i f' : 'i'} viewBox="0 0 24 24" aria-hidden="true">
       <path d={PATHS[name]} strokeWidth={name === 'more' ? 2.8 : undefined} />
     </svg>
   )
