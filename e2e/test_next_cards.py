@@ -108,7 +108,7 @@ def test_a_lesson_is_read_like_a_page(apps, visit):
     shot(page, "next-chapter")
     settled(page)
     page.reload()
-    page.locator("#tkMade").click()
+    page.locator("#tkTreeB").click()
     page.get_by_role("button", name=WISH).last.click()
     card(page, "Zgubiona odpowiedź")
     expect(page.locator("#woStage .dk-pic svg")).to_be_visible()  # kept with the lesson
@@ -192,7 +192,7 @@ def test_cards_made_on_one_page_open_on_the_other(apps, visit):
     page.wait_for_function("() => /\"stage\"/.test(localStorage['lector.v1.talks'])")
     tree = trees(page)[0]
     page.goto(apps.lector + "/next")
-    page.locator("#tkMade").click()
+    page.locator("#tkTreeB").click()
     page.get_by_role("button", name=WISH).last.click()
     card(page, "Bramka pyta sama siebie")
     page.locator("#woStage .dk-acts").get_by_role("button", name="Przykład").click()
@@ -201,7 +201,8 @@ def test_cards_made_on_one_page_open_on_the_other(apps, visit):
     after = trees(page)[0]
     ids = [n for n in tree["nodes"] if n != tree["rootId"]]
     cards = [after["nodes"][i]["world"]["stage"]["cards"] for i in ids][0]
-    assert after["nodes"][tree["rootId"]] == tree["nodes"][tree["rootId"]] and set(after["nodes"]) == set(tree["nodes"]) and len(cards) == 3
+    root = {k: v for k, v in after["nodes"][tree["rootId"]].items() if k != "xy"}  # its place on the map, which was opened here
+    assert root == tree["nodes"][tree["rootId"]] and set(after["nodes"]) == set(tree["nodes"]) and len(cards) == 3
     assert page.request.get(f"{apps.lector}/api/tree?id={after['id']}").json()["tree"] == after
     page.goto(apps.lector + "/")
     page.locator("#tkList .tk-row").filter(has_text="Dlaczego zwrot").first.click()
@@ -232,7 +233,7 @@ def test_every_form_is_drawn_and_none_is_wider_than_its_place(apps, visit, width
     node["world"]["stage"]["cards"] = cards
     page.evaluate("t => localStorage.setItem('lector.v1.talks', JSON.stringify([t]))", {**tree, "updatedAt": "2099-01-01T00:00:00Z"})
     page.reload()
-    page.locator("#tkMade").click()
+    page.locator("#tkTreeB").click()
     page.get_by_role("button", name=WISH).last.click()
     expect(page.locator("#woStage .dk-toc li")).to_have_count(len(cards))
     for i, b in enumerate(FORMS):

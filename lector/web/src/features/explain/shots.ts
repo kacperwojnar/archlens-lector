@@ -1,41 +1,25 @@
 import { host, NAMES, providerFor } from '../../shared/api'
-import { Aim, Press, Shot, type Api, type Page, type Request, type ShotPlace } from '../../shared/engines'
+import { Aim, Press, Shot, type Page, type Request, type ShotPlace } from '../../shared/engines'
 import { go } from '../../shared/navigation'
 import { look } from '../../shared/settings/look'
 import { settings } from '../../shared/settings/settings'
-import { createStore } from '../../shared/store'
 import { textsNow } from '../../shared/texts'
 import { copyText } from '../../shared/ui/copy'
 import { figureElement } from '../../shared/ui/figure'
 import { note as say } from '../../shared/ui/toast'
-import { answerOf, reading, type Place, type Turn } from '../conversations'
+import { answerOf, reading, type Turn } from '../conversations'
 import { explainCards } from './cards/make'
-import { nodeOf, turnOfNode } from './cards/nodes'
+import { changed, nodeOf, turnOfNode } from './cards/nodes'
 import { here } from './cards/player'
-import { always, cardsFor, isBrief, wantsReal } from './ever'
+import { always, cardsFor, isBrief, leanNow, wantsReal } from './ever'
 import { isTopic } from './facts'
-import { isLoose, material, stands, type Facts, type Session } from './know'
+import { isLoose, material, stands, type Session } from './know'
+import { current, drop, forget, lead, leads, live, remove, see, show, type Live } from './live'
 import { askModel, canSearch, keepNote } from './model'
 import { keepWhile, session, whenRead } from './session'
 import { EXPLAIN } from './texts'
 import { MOST, saveTree, type Tree } from './tree'
 
-/* The short answers of the open conversation. shot.js draws one and leads it; here is where it stands, what the model may know, and
-   what is kept. One that is being written goes on when another conversation is opened, and is kept with its own. */
-export interface Live { s: Session; d: ShotPlace; api: Api; facts: Facts; follow: boolean; grows: ResizeObserver }
-const live = new Map<string, Live>()
-let last = '' // the answer that was asked for last: keys and further questions go there
-
-/** Where answers stand in the open conversation, by the message. */
-export const places = createStore<Record<string, Place[]>>({})
-function show(): void {
-  const out: Record<string, Place[]> = {}
-  for (const d of session.get()?.tree.places ?? []) if (!d.node) (out[d.turn] ??= []).push({ id: d.id, frag: d.frag })
-  places.set(out)
-}
-
-const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
-const room = () => document.getElementById('tkScroll')
 const isPrint = () => look.get() === 'kolaz'
 
 /** What lies with the open conversation; null until it has been read. */
@@ -52,18 +36,6 @@ function connect(s: Session): HTMLElement | null {
   b.textContent = textsNow(EXPLAIN).connect(NAMES[by])
   b.onclick = () => go({ v: 'sets' })
   return b
-}
-
-function remove(x: Live): void {
-  x.api.drop()
-  x.grows.disconnect()
-  live.delete(x.d.id)
-}
-function forget(x: Live): void {
-  x.s.tree.gone.add(x.d.id)
-  x.s.tree.places = x.s.tree.places.filter((d) => d !== x.d)
-  remove(x)
-  show()
 }
 
 /** They want to sit down with it: cards or a lesson open beside the conversation, and begin where the answer has left them. */
@@ -96,6 +68,7 @@ function pageOf(x: Live): Page {
     save() {
       if (!d.cards.length) return
       const at = stands(s, d)
+      changed() // the map of thoughts shows it too
       saveTree(s.tree, at ? (doc) => ({ ...doc, ...at }) : undefined)
     },
     run: (prompt, o) => askModel(s, prompt, { ...o, kind: o.kind === 'draw' ? 'draw' : 'shot' }),
@@ -104,8 +77,8 @@ function pageOf(x: Live): Page {
     remove() { forget(x); saveTree(s.tree) },
     close() {
       if (!d.cards.length) forget(x)
-      if (last === d.id) last = ''
-      room()?.focus({ preventScroll: true })
+      if (leads(d.id)) lead('')
+      document.getElementById('tkScroll')?.focus({ preventScroll: true })
     },
   }
 }
@@ -121,25 +94,6 @@ export function liveOf(id: string): Live | undefined {
   x.grows.observe(x.api.root)
   live.set(id, x)
   return x
-}
-
-/** The answer comes to the eyes: all of it when there is room, else from its beginning. */
-function see(x: Live): void {
-  const box = room()
-  if (!box?.contains(x.api.root)) return
-  const r = x.api.root.getBoundingClientRect(), b = box.getBoundingClientRect(), low = r.bottom - b.bottom + 14, high = r.top - b.top - 56
-  const by = high < 0 ? high : low > 0 ? Math.min(low, high) : 0
-  if (Math.abs(by) > 2) box.scrollBy({ top: by, behavior: still() ? 'auto' : 'smooth' })
-}
-/** Somebody scrolls: from now on they lead. */
-export const letGo = (): void => live.forEach((x) => { x.follow = false })
-
-/** The answer that is before their eyes, and not folded. */
-function current(): Live | null {
-  const x = live.get(last), box = room()
-  if (!x || x.s !== session.get() || x.d.shut || !box?.contains(x.api.root)) return null
-  const r = x.api.root.getBoundingClientRect(), b = box.getBoundingClientRect()
-  return r.bottom > b.top + 30 && r.top < b.bottom - 30 ? x : null
 }
 
 /* ---- asking ---- */
@@ -176,13 +130,6 @@ function placeFor(s: Session, o: Ask, seen: Live | null): { d: ShotPlace; fresh:
   while (tree.places.length > MOST) drop(s, tree.places[0])
   return { d, fresh: true }
 }
-function drop(s: Session, d: ShotPlace): void {
-  const x = live.get(d.id)
-  if (x) remove(x)
-  s.tree.gone.add(d.id)
-  s.tree.places = s.tree.places.filter((y) => y !== d)
-}
-
 /** Explains a message, marked words, a question or all of it, in the place where it stands. */
 export function explain(o: Ask): void {
   const s = session.get()
@@ -198,7 +145,7 @@ export function explain(o: Ask): void {
   const x = liveOf(d.id)
   if (!x) return
   x.follow = !o.self
-  if (!o.self && !o.node) { last = d.id; reading.set((n) => n + 1) }
+  if (!o.self && !o.node) { lead(d.id); reading.set((n) => n + 1) }
   if (fresh || (!d.cards.length && !x.api.busy)) x.api.ask(first(o))
   else more(x, o)
   if (o.self) return
@@ -209,7 +156,7 @@ export function explain(o: Ask): void {
 function inCards(o: Ask): boolean {
   const { tell } = settings.get(), a = Aim.read(o.q ?? ''), brief = isBrief(), { q, turn, frag, whole } = o
   if (brief && (!q || tell !== 'aim' || (a.as !== 'world' && a.size !== 'wide'))) return false
-  if (!brief) { explainCards({ q, turn, frag, whole, lean: ['show', 'world', 'slides'].includes(String(tell)) ? '' : String(tell) }); return true }
+  if (!brief) { explainCards({ q, turn, frag, whole, lean: leanNow() }); return true }
   const x = !turn && !frag ? current() : null
   explainCards({ turn, frag, whole, q: x ? Shot.subject(q, x.api.card?.q, x.d.q) || q : q, ...(x ? { short: Shot.said(x.api.card) } : {}), ...cardsFor(q ?? '', a) })
   return true

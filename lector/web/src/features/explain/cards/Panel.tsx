@@ -9,9 +9,15 @@ import { useStore } from '../../../shared/store'
 import { useTexts } from '../../../shared/texts'
 import { COMMON } from '../../../shared/texts/common'
 import { IconButton } from '../../../shared/ui/controls'
+import { Menu } from '../../../shared/ui/Menu'
 import { short } from '../../../shared/words'
 import { Answer } from '../Answer'
-import { answerKey, askOver, explain, overCards, places } from '../shots'
+import { places } from '../live'
+import { remove, toldCount } from '../map/change'
+import { Marks } from '../map/Marks'
+import { mapState } from '../map/state'
+import { MAP } from '../map/texts'
+import { answerKey, askOver, explain, overCards } from '../shots'
 import { EXPLAIN } from '../texts'
 import { Bar, deepen } from './Bar'
 import { kolaz, tkInks } from './bridge'
@@ -57,15 +63,27 @@ function Waiting({ p }: { p: Open }) {
     : <div className="wo-sc wait"><Art name="lens" size={300} moves /><p>{it?.eye || t.making}</p></div>
 }
 
+/** Whether it is clear now, and where it stands among the others: asked when somebody has come to the end. */
+function Clear({ p, n }: { p: Open; n: DeckNode }) {
+  const t = useTexts(MAP)
+  return (
+    <>
+      <span className="markq">{t.isClear}</span><Marks s={p.s} n={n} />
+      {toldCount(p.s) > 1 && <button type="button" className="more" onClick={() => mapState.set((was) => ({ ...was, on: true }))}>{t.onMap}</button>}
+    </>
+  )
+}
+
 function Head({ p, n }: { p: Open; n: DeckNode | undefined }) {
-  const t = useTexts(CARDS), common = useTexts(COMMON), root = p.s.tree.doc.rootId, up = n ? wayUp(p.s, n).filter((x) => x.world) : []
+  const t = useTexts(CARDS), map = useTexts(MAP), common = useTexts(COMMON), root = p.s.tree.doc.rootId, up = n ? wayUp(p.s, n).filter((x) => x.world) : []
   return (
     <div className="wo-top">
       <p className={up.length ? 'wo-place way' : 'wo-place'} id="woPlace">
         {up.map((x) => <span key={x.id} style={{ display: 'contents' }}><button type="button" className="wo-up" onClick={() => openNode(x.id)}>{x.id === root ? t.rootH : x.title}</button><i>›</i></span>)}
         <span>{!n?.world ? t.making : n.id === root ? t.rootH : n.title}</span>
       </p>
-      <IconButton icon="full" label={t.full} onClick={() => setFull(!p.full)} />
+      {n && n.id !== root && !making.has(n.id) && <Menu label={map.more} items={[{ title: map.del, about: map.delD, run: () => remove(p.s, n), danger: true }]} />}
+      <IconButton icon="full" className="wo-full" label={t.full} onClick={() => setFull(!p.full)} />
       <IconButton icon="close" label={common.close} onClick={closePanel} />
     </div>
   )
@@ -91,7 +109,7 @@ function Foot({ p, n, list, wish, setWish }: { p: Open; n: DeckNode; list: CardS
     if (f) f.value = ''
     explain({ q, node: n.id, want: 'real' })
   }
-  const plain = s?.k === 'cover' || s?.k === 'end', holder = wish ? dw('wish') : t.askHereQ
+  const plain = s?.k === 'cover' || s?.k === 'end', clear = !making.has(n.id) && (s?.k === 'end' || !!n.mark), holder = wish ? dw('wish') : t.askHereQ
   return (
     <div className="wo-foot">
       {over && <div className="wo-near" id="woNear"><Answer key={over.id} id={over.id} /></div>}
@@ -104,8 +122,9 @@ function Foot({ p, n, list, wish, setWish }: { p: Open; n: DeckNode; list: CardS
         <span className="wo-count" id="woCount">{t.count(p.i + 1, list.length)}</span>
         <IconButton icon="down" className="wo-on" label={t.next} onClick={() => goTo(p.i + 1)} />
       </div>
-      {plain && (next.length > 0 || kids.length > 0) && (
+      {plain && (clear || next.length > 0 || kids.length > 0) && (
         <div className="wo-next" id="woNext">
+          {clear && <Clear p={p} n={n} />}
           {!isLesson(n) && next.filter((q) => !kids.some((x) => x.label === q)).map((q) => <button key={q} type="button" className="ask" onClick={() => askOver(n.id, q)}>{q}</button>)}
           {kids.map((x) => <button key={x.id} type="button" className="kid" onClick={() => openNode(x.id)}>{short(x.title, 60)}</button>)}
         </div>

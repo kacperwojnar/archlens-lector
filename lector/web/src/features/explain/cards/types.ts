@@ -41,6 +41,8 @@ export type CardStop = Stop<Frame, Job>
 export interface Want {
   q?: string; turn?: Turn; frag?: string; whole?: boolean; parent?: string; lean?: string; exact?: boolean; plain?: boolean; short?: string
   tell?: 'show'; brief?: DeckNode['brief']; depth?: Depth; job?: Job; whom?: { who?: string; field?: string; whom?: string }
+  /** a question about everything that was explained; two explanations whose connection is asked for; where a slip of the map stood */
+  tree?: boolean; joins?: string[]; near?: { x: number; y: number }
   /** which of its proposed ways led here */
   way?: string
   past?: string[]; made?: DeckCard[]; grows?: DeckCard | null; grewKey?: string;

@@ -37,6 +37,11 @@ the questions to the model are in `lector/deck`, and both pages use them from th
 What those files take of the page is given by `bridge.ts`. They move into this folder when the old page goes. Imagined worlds, lists of each thing, slides with a
 voice, maps, the choice before a lesson and corrections of a card are still on the old page, so `openOld` leads there.
 
+`features/explain/map` is the map of thoughts: `thoughts.ts` turns the tree and the short answers into what `mind.js` draws, `change.ts` marks, moves and deletes
+branches (with undo), `ask.ts` holds the questions that start there, `notes.ts` the export. It lies over the conversation, which stays on the page under it.
+Whatever changes a tree does it with a `Change` given to `saveTree`, because the old page may have written the same file meanwhile. Not here yet: the questions of a
+wide overview as slips, "refresh" after a correction, slides from a thought, and taking the drawing of a deleted map off the list in archlens.
+
 ## Rules
 
 - A feature imports only `shared` and `features/conversations`. `shared` knows no feature. The linter checks it.

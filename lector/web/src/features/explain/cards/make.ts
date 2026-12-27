@@ -51,7 +51,8 @@ function blank(s: Session, o: Want, frag: string): DeckNode {
   /* words of an explained message grow from that message, a question from the place where it was asked */
   const up = o.parent ?? (frag && turn ? nodes.find((n) => n.turn === turn.id && n.kind === 'zoom' && !n.frag && n.world)?.id : undefined) ?? rootId, plain = turn ? answerOf(turn) : ''
   const title = short(o.q || frag || plain.replace(/[#*`>|]/g, '').trim(), 60)
-  return { ...base, id: newId('w'), parent: up, title, label: (o.q || plain).slice(0, 500), frag: frag.slice(0, 300), kind: o.q ? 'question' : 'zoom', turn: turn?.id ?? '', size: sizeOf(turn) }
+  return { ...base, id: newId('w'), parent: up, title, label: (o.q || plain).slice(0, 500), frag: frag.slice(0, 300), kind: o.q ? 'question' : 'zoom', turn: turn?.id ?? '', size: sizeOf(turn),
+    ...(o.joins ? { joins: o.joins } : {}), ...(o.near ? { near: o.near } : {}) }
 }
 
 /** Explains with cards, or as a lesson, beside the conversation. */
@@ -103,7 +104,7 @@ async function write(s: Session, n: DeckNode, o: Want, prompt: string, found: Pr
     const code = await found, full = prompt.split(CODE).join(code) + (looks(s, o) ? `\n${Shot.looks}` : '')
     w.source = `${prompt.split(CODE)[0].split('<<<CONVERSATION').slice(1).join('')}${code}\n${o.q ?? ''}`
     const text = await askModel(s, full, {
-      kind: o.whole ? 'whole' : 'clear', signal: stop.signal, asked: typed(s, o), look: looks(s, o), onText: (x) => take(x),
+      kind: o.whole || o.tree || o.joins ? 'whole' : 'clear', signal: stop.signal, asked: typed(s, o), look: looks(s, o), onText: (x) => take(x),
       onSee: (q) => tell({ eye: t.codeLook(q) }), onLook: (q) => tell({ eye: t.webLook(q) }),
     })
     take(`${text}\n`, true)

@@ -1,5 +1,6 @@
 """The conversations on the new page (lector/web, under /next): the list, the search, one of them as it goes on. The old page is
 asked the same in test_lector.py, test_whole.py and test_addon.py."""
+import itertools
 import json
 import os
 import re
@@ -15,7 +16,8 @@ from test_corners import nothing, plenty  # noqa: F401 (fixtures: an empty compu
 
 PL = {"lector.v1.cfg": json.dumps({"lang": "pl", "sound": False})}
 STAYS = {"lector.v1.cfg": json.dumps({"lang": "pl", "sound": False, "follow": False})}
-LIVE = "eeeeeeee-0000-4000-8000-000000000009"
+LIVE = "eeeeeeee-0000-4000-8000-%012d"
+NUMBER = itertools.count(9)
 
 
 def shot(page, name):
@@ -32,14 +34,15 @@ def rows(page):
 def live(apps):
     """A conversation that goes on while the page looks: say(role, text or blocks) writes the next message."""
     turns = [(f"Pytanie numer {n}?", f"Odpowiedź numer {n}. " + "Dłuższe zdanie, żeby było co przewijać. " * 12) for n in range(30)]
-    transcript(apps.projects, LIVE, apps.shop.parent / "webshop", 0.02, turns)
-    path = next(apps.projects.rglob(LIVE + ".jsonl"))
+    name = LIVE % next(NUMBER)  # each test has its own: the server goes on reading a file where it stopped, and would mix two of one name
+    transcript(apps.projects, name, apps.shop.parent / "webshop", 0.02, turns)
+    path = next(apps.projects.rglob(name + ".jsonl"))
     said = []
 
     def say(role, content, **more):
         said.append(1)
         now = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
-        line = {"type": role, "uuid": f"live-{len(said)}", "parentUuid": f"live-{len(said) - 1}" if len(said) > 1 else json.loads(path.read_text(encoding="utf-8").splitlines()[-1])["uuid"], "sessionId": LIVE,
+        line = {"type": role, "uuid": f"live-{len(said)}", "parentUuid": f"live-{len(said) - 1}" if len(said) > 1 else json.loads(path.read_text(encoding="utf-8").splitlines()[-1])["uuid"], "sessionId": name,
                 "cwd": str(apps.shop.parent / "webshop"), "isSidechain": False, "timestamp": now, "message": {"role": role, "content": content, **({"id": f"msg-{len(said)}", "model": "invented", **more} if role == "assistant" else {})}}
         with path.open("a", encoding="utf-8") as out:
             out.write(json.dumps(line, ensure_ascii=False) + "\n")

@@ -12,7 +12,7 @@ import 'archlens:shot.css'
 export { Aim, Mind, Plate, Press, Real, Shot, Stage }
 export type { Api, Card, Note, Page, Place as ShotPlace, Request, RunOptions } from 'archlens:shot'
 export type { Frame, Step, Term } from 'archlens:stage'
-export type { MindMap, Thought, Thread } from 'archlens:mind'
+export type { MindMap, Point, Thought, Thread, Tool } from 'archlens:mind'
 
 /** The engraving that fits some words. */
 export const figureFor = (words: string): string => Press.named(words) || Press.pick(words, null, Press.hash(words))

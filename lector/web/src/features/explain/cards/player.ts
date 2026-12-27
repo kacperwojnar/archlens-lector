@@ -6,6 +6,7 @@ import { textsNow } from '../../../shared/texts'
 import { note } from '../../../shared/ui/toast'
 import { openOld } from '../../../shared/navigation'
 import type { Session } from '../know'
+import { closeMap, mapState } from '../map/state'
 import { session } from '../session'
 import { saved } from '../tree'
 import { now } from './context'
@@ -46,11 +47,14 @@ export function openNode(id: string): void {
   /* imagined worlds, lists of each thing, maps and slides are still on the old page */
   if (!isDeck(n) && !making.has(id)) { void saved().then(() => openOld({ v: 'chats', s: s.chat.source, c: s.chat.id })); return }
   hideTerm()
+  closeMap()
   speakOf(s, n)
   const list = stopsOf(n), back = kept()[`${s.tree.doc.id}|${id}`], i = back ? Math.max(0, Deck.find(list as Stop[], back)) : 0
   panel.set((was) => ({ s, id, i, spot: spotAt(list, i), move: '', full: was?.full ?? false }))
 }
-export const closePanel = (): void => { hideTerm(); panel.set(null) }
+export const closePanel = (): void => { hideTerm(); closeMap(); panel.set(null) }
+/** Whether something of this feature lies beside the conversation or over it. */
+export const isOpen = (): boolean => !!panel.get() || mapState.get().on
 export const setFull = (full: boolean): void => panel.set((p) => p && { ...p, full })
 
 export function goTo(i: number, move?: Move): void {
@@ -80,7 +84,7 @@ function hold(): void {
 }
 /** Listens as long as the page is open. */
 export function followPanel(): () => void {
-  const ends = [news.subscribe(hold), session.subscribe(() => { const p = panel.get(); if (p && p.s !== session.get()) closePanel() })]
+  const ends = [news.subscribe(hold), session.subscribe(() => { const p = panel.get(); if (p ? p.s !== session.get() : mapState.get().on) closePanel() })]
   return () => ends.forEach((end) => end())
 }
 

@@ -1,0 +1,47 @@
+/* The map of thoughts and the same as a list. It lies over the conversation, which keeps its place under it. The cards of the map are
+   drawn by mind.js, with styles of its own. */
+.wo.thoughts{position:absolute;inset:0;z-index:9;border-left:0}
+.talk:has(>.wo.thoughts){position:relative}
+.talk:has(>.wo.thoughts)>.tk-main{visibility:hidden}
+.tr-from{border-style:dashed;height:36px;padding:0 14px;font-size:14px}
+.markq{font:italic 400 15px/1.3 var(--tc);color:var(--mute)}
+.marks{display:inline-flex;gap:6px;align-items:center}
+:is(.wo-next,.marks) .marks button,.marks button{border:1.5px solid var(--edge);border-radius:99px;background:none;color:var(--ink);font:500 13.5px/1 var(--tr);min-height:32px;padding:0 13px;display:inline-flex;align-items:center;gap:7px}
+.marks button{white-space:nowrap;flex:none}.marks button::before{content:'';flex:none;width:9px;height:9px;border-radius:50%;border:1.5px solid currentColor}
+.marks .back[aria-pressed=true]::before{background:var(--red);border-color:var(--red)}.marks .ok[aria-pressed=true]::before{background:var(--green);border-color:var(--green)}
+.marks button[aria-pressed=true]{background:var(--tint);font-weight:700}
+.wo-tree{flex:1;min-height:0;display:flex;flex-direction:column}
+.tr-top{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:14px 28px 6px}.tr-top p{flex:1 1 240px;font:italic 400 16px/1.35 var(--tc);color:var(--mute)}
+.tr-mind{flex:1;min-height:0;border-top:1.5px solid var(--edge)}.tr-mind[hidden]{display:none}.tr-top{padding-bottom:12px!important}
+.tr-box{flex:1;min-height:0;overflow:auto;padding:12px 28px 30px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.tr-row{display:grid;grid-template-columns:250px max-content;gap:0 34px;align-items:center;padding:10px 0;position:relative;--tl:1.6px solid var(--ink)}
+.tr-msg{align-self:stretch;display:flex;flex-direction:column;justify-content:center;padding-left:30px;position:relative;color:inherit}
+.tr-msg::before{content:'';position:absolute;left:0;top:calc(50% - 7px);width:15px;height:15px;border-radius:50%;background:var(--ink)}
+.tr-msg::after{content:'';position:absolute;left:6.7px;top:-10px;bottom:-10px;border-left:var(--tl)}
+.tr-row:first-child .tr-msg::after{top:50%}.tr-row:last-child .tr-msg::after{bottom:50%}.tr-row:only-child .tr-msg::after{display:none}
+.tr-msg i{font:italic 400 14px/1.3 var(--tc);color:var(--mute)}.tr-msg p{font-size:15px;line-height:1.36;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.tr-msg.go{cursor:pointer}.tr-msg.go:hover p{text-decoration:underline;text-underline-offset:3px}
+.tr-kids{display:grid;gap:14px;position:relative}
+.tr-br{display:grid;grid-template-columns:384px max-content;gap:0 34px;align-items:center;position:relative}
+.tr-br::before{content:'';position:absolute;left:-17px;width:17px;top:50%;border-top:var(--tl)}
+.tr-row>.tr-kids>.tr-br:only-child::before{left:-34px;width:34px}
+.tr-row>.tr-kids>.tr-from{position:relative}.tr-row>.tr-kids>.tr-from::before{content:'';position:absolute;left:-35px;width:34px;top:50%;border-top:var(--tl)}.tr-row.bare{padding:4px 0}.tr-row.bare .tr-msg p{-webkit-line-clamp:2}
+.tr-kids>.tr-br:not(:only-child)::after{content:'';position:absolute;left:-17px;top:-7px;bottom:-7px;border-left:var(--tl)}
+.tr-kids>.tr-br:first-child:not(:only-child)::after{top:50%}.tr-kids>.tr-br:last-child:not(:only-child)::after{bottom:50%}
+.tr-br>.tr-kids::before,.tr-row>.tr-kids:has(>.tr-br:nth-child(2))::before{content:'';position:absolute;left:-34px;width:17px;top:50%;border-top:var(--tl)}
+.tr-card{background:var(--sheet);border:1.5px solid var(--edge);padding:10px 12px 9px}
+.tr-card.on{outline:1.5px solid var(--ink)}
+.tr-open{display:grid;grid-template-columns:60px minmax(0,1fr);gap:0 14px;align-items:center;width:100%;border:0;background:none;color:inherit;padding:0;text-align:left}
+.tr-open i{display:block;font:italic 400 14px/1.3 var(--tc);color:var(--mute)}.tr-open b{font:400 19px/1.16 var(--td);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.tr-open:hover b{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1.5px}
+.tr-card.gen .tr-open i{animation:tkblink 1.2s steps(2) infinite}
+.tr-card>.marks{margin:6px 0 0 74px;gap:2px}.tr-from{justify-self:start}.tr-card .marks button.ok,.tr-card .marks button.back{border-color:transparent;padding:0 8px;margin-left:-8px;min-height:30px;font-size:13px}.tr-card .marks .tk-link{border:0;font-size:13px;padding:0 2px;margin-left:auto;text-decoration-line:underline}
+.tr-card .marks .tk-link::before{display:none}
+.tr-none{display:grid;gap:14px;justify-items:start;padding:5vh 0}.tr-none p{font:400 18px/1.5 var(--tc);color:var(--mute)}
+@media(max-width:900px){
+.tr-top,.tr-box{padding-left:16px;padding-right:16px}.tr-row{grid-template-columns:minmax(0,1fr);gap:12px;padding:12px 0}.tr-msg::after{display:none}.tr-msg{padding-left:24px}.tr-kids{padding-left:18px;border-left:1.6px solid var(--ink)}.tr-br{grid-template-columns:minmax(0,1fr);gap:12px}.tr-row .tr-br::before,.tr-row .tr-br::after,.tr-kids::before{display:none!important}
+.tr-row>.tr-kids>.tr-from::before{display:none!important}
+.tr-top>p{display:none}
+}
+@media(max-width:560px){.tr-card>.marks{flex-wrap:wrap}}
+html:not([data-look="kolaz"]) .tr-card{border-radius:14px}html:not([data-look="kolaz"]) .tr-open b{font-weight:700}

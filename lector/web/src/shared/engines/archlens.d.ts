@@ -29,6 +29,13 @@ declare module 'archlens:mind' {
     hub?: boolean
     ghost?: boolean
     dim?: boolean
+    mark?: string
+    /** it is being written */
+    gen?: boolean
+    /** the word on the thread to its parent */
+    via?: string
+    /** where the slip stood from which it has grown */
+    near?: Point | null
     when?: number
     words?: string
     xy?: Point | null
@@ -36,7 +43,8 @@ declare module 'archlens:mind' {
     /** the question of a dashed slip */
     q?: string
   }
-  export interface Thread { a: string; b: string; how: string }
+  export interface Thread { a: string; b: string; how: string; same?: boolean }
+  export interface Tool { label: string; run: () => void; on?: boolean }
   export interface MindMap {
     set(data: { nodes: Thought[]; links: Thread[]; on: string }): void
     select(id: string): void
@@ -48,12 +56,16 @@ declare module 'archlens:mind' {
     destroy(): void
   }
   export const Mind: {
+    shared(nodes: Thought[], things: (n: Thought) => string[], told: Thread[], most: number): Thread[]
     own(nodes: Thought[], pick: (n: Thought) => (string | undefined)[]): Thought[]
     mount(host: HTMLElement, o: {
       lang: () => string
       whole?: boolean
-      open: (id: string) => void
-      grow?: (slip: Thought) => void
+      inks?: () => string[]
+      open: (id: string, stop: number | null) => void
+      grow?: (slip: Thought, at: Point) => void
+      tools?: (n: Thought) => Tool[]
+      connect?: (a: string, b: string) => void
       placed?: (at: Record<string, Point>) => void
       moved?: (at: Record<string, Point>) => void
       speak?: (text: string, alive: () => boolean) => Promise<boolean>

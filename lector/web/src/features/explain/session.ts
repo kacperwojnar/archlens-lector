@@ -11,7 +11,8 @@ const busy: ((s: Session) => boolean)[] = []
 /** Who still writes into a conversation says so here. */
 export const keepWhile = (test: (s: Session) => boolean): void => { busy.push(test) }
 const kept = new Set<Session>()
-const works = (s: Session) => busy.some((test) => test(s))
+/** Something is still being written into it. */
+export const works = (s: Session) => busy.some((test) => test(s))
 let wanted = '', entering: Promise<void> = Promise.resolve()
 
 /** Asked for while what lies with the conversation is still being read: it waits, and is not lost. */

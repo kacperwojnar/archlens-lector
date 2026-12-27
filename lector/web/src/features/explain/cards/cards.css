@@ -122,5 +122,5 @@ html:not([data-look="kolaz"]) .wo-at b{clip-path:none;border-radius:7px}
 .wo-top{padding:6px 8px 6px 12px;min-height:54px}.wo-top .seg{flex:0 1 auto}.wo-place{margin:0 4px!important;font-size:15px}
 .wo-foot{padding:6px 14px 10px}
 .wo-next{flex-wrap:nowrap;overflow:auto hidden}.wo-next button{white-space:nowrap}
-.wo-top .q:first-of-type{display:none}
+.wo-top .wo-full{display:none}
 }

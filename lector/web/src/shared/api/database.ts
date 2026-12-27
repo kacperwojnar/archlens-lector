@@ -4,7 +4,7 @@ import type { TreeFile, Trees } from './types'
    has a limit and a tree may grow beyond it. The names are those of the old page. */
 interface Doc { exists: boolean; id: string; data(): Record<string, unknown> }
 export interface Database {
-  doc(path: string): { get(): Promise<Doc>; set(data: object): Promise<unknown> }
+  doc(path: string): { get(): Promise<Doc>; set(data: object): Promise<unknown>; delete(): Promise<unknown> }
   collection(path: string): { get(): Promise<{ docs: Doc[] }> }
 }
 
@@ -25,6 +25,13 @@ export function treesIn(db: Database): Trees {
         if (known.get(key) === text) continue
         await db.doc(`trees/${id}/nodes/${name}`).set(node)
         known.set(key, text)
+      }
+      /* a branch that was deleted here goes there too; one that this page has never seen stays */
+      for (const key of [...known.keys()]) {
+        const name = key.slice(id.length + 1)
+        if (!key.startsWith(`${id}/`) || nodes[name]) continue
+        await db.doc(`trees/${id}/nodes/${name}`).delete()
+        known.delete(key)
       }
     },
   }

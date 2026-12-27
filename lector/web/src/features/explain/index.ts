@@ -5,13 +5,14 @@ import type { TurnTools } from '../conversations'
 import { Actions, Answer } from './Answer'
 import { followPanel } from './cards/player'
 import { followSession } from './session'
-import { bySelf, followShots, places } from './shots'
+import { places } from './live'
+import { bySelf, followShots } from './shots'
 
 export { AskBar } from './AskBar'
 export { MarkedWords } from './Marked'
-export { MadeList } from './cards/Made'
-export { Panel } from './cards/Panel'
-export { panel } from './cards/player'
+export { Beside, useOpen } from './Beside'
+export { isOpen } from './cards/player'
+export { MapButton } from './map/ThoughtMap'
 export { Star } from './Star'
 /** What this feature adds to every message. */
 export const EXPLAINS: TurnTools = { Actions, places, Answer }

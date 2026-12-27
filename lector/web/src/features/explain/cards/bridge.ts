@@ -9,6 +9,7 @@ import { langName, short, withoutSecrets } from '../../../shared/words'
 import type { Turn } from '../../conversations'
 import { isTopic } from '../facts'
 import { clip } from '../say'
+import { session } from '../session'
 import { woAsk } from './ask'
 import { now } from './context'
 import { isLesson } from './nodes'
@@ -46,7 +47,7 @@ export const reduceMo = (): boolean => matchMedia('(prefers-reduced-motion: redu
 export const kolaz = (): boolean => look.get() === 'kolaz'
 export const quiet = (run: () => void): void => { try { run() } catch { /* a drawing that fails leaves its place empty */ } }
 /** The two inks of a conversation, so that it is recognised at a glance. */
-export const tkInks = (): string[] => Press.SETS[Press.hash(now.session?.tree.doc.id ?? '') % Press.SETS.length]
+export const tkInks = (): string[] => Press.SETS[Press.hash((now.session ?? session.get())?.tree.doc.id ?? '') % Press.SETS.length]
 export function figEl(name: string, { size = 64, move = false, color }: { size?: number; move?: boolean; color?: string } = {}): HTMLElement {
   const box = el('div', 'fg')
   box.dataset.f = name

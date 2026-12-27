@@ -38,12 +38,15 @@ export type Change = (doc: TreeDoc) => TreeDoc
 
 export const MOST = 16 // places in one conversation
 
-function fresh(chat: Chat, id: string): TreeDoc {
-  const root = `c${Math.random().toString(36).slice(2, 10)}`, title = chat.title || textsNow(COMMON).untitled
-  const node = {
-    id: root, parent: null, title, named: 0, label: '', frag: '', guess: '', explained: 0, kind: 'root', from: -1, at: Date.now(), turn: '', size: 0,
+/** The trunk of a tree in which nothing is explained yet. */
+export function trunk(title: string): TreeDoc['nodes'][string] {
+  return {
+    id: `c${Math.random().toString(36).slice(2, 10)}`, parent: null, title, named: 0, label: '', frag: '', guess: '', explained: 0, kind: 'root', from: -1, at: Date.now(), turn: '', size: 0,
     upto: -1, uptoSize: 0, since: -1, mark: '', lang: '', world: null, slides: [],
   }
+}
+function fresh(chat: Chat, id: string): TreeDoc {
+  const title = chat.title || textsNow(COMMON).untitled, node = trunk(title), root = node.id
   return {
     id, topic: title, lang: settings.get().lang, source: '', mode: 'chat', focus: '', projectId: '', plan: null, rootId: root, tokens: 0, nodeCount: 1,
     dues: [], mastery: [0, 0], chat: { source: chat.source, id: chat.id, project: chat.project ?? '' }, place: '', cast: [], nodes: { [root]: node },
