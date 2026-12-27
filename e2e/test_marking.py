@@ -146,7 +146,7 @@ def test_marked_words_of_a_day(apps, visit):
     page.on("request", lambda r: r.url.endswith("/api/generate") and page.asked.append(r.post_data_json["prompt"]))
     page.locator("#daysB").click()
     expect(page.locator("#dyMain")).to_contain_text("webshop")
-    assert page.evaluate(MARK, ["#dyMain", "webshop"])
+    page.wait_for_function(MARK, arg=["#dyMain", "webshop"])  # the page of a day may be drawn once more just after its words came
     expect(page.locator("#explain")).to_be_visible()
     expect(page.locator("#goDeeper")).to_be_hidden()  # there is no tree here that could grow
     page.keyboard.type("co to za projekt?", delay=20)
