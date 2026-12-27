@@ -118,6 +118,7 @@ declare module 'archlens:shot' {
     ask(r: object): void; type(q: string): void; fix(q: string): void; pick(key: string): void
     open(): void; shut(): void; drop(): void; focus(): void
   }
+  export interface Marker { button: HTMLButtonElement; bar: HTMLElement; take(q: string): string; clear(): void; readonly on: boolean; drop(): void }
   export const Shot: {
     mount(place: Place, page: Page): Api
     start(q?: string): object
@@ -144,6 +145,7 @@ declare module 'archlens:shot' {
     looks: string
     grows(f: HTMLTextAreaElement): HTMLTextAreaElement
     word(lang: string, key: string): string
+    marker(o: { word: (key: string) => string; hosts: () => HTMLElement[]; go: (q: string) => void }): Marker
     MOST: number
     TABS: string[]
   }

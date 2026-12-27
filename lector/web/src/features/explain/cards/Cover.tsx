@@ -1,7 +1,15 @@
 import { Deck } from 'lector:engine'
 import { dw } from 'lector:forms'
+import { br, brNext } from 'lector:texts'
 import { useTexts } from '../../../shared/texts'
 import { short } from '../../../shared/words'
+import { isTopic } from '../facts'
+import type { Session } from '../know'
+import { mapState } from '../map/state'
+import { MAP } from '../map/texts'
+import { askOver } from '../shots'
+import { aimed } from './again'
+import { changeLesson, lesson } from './brief'
 import { termsOf } from './Card'
 import { another, drop, explainCards, jobName, retry, want } from './make'
 import { cardsOf, faceOf, isLesson, making, turnOfNode, wayUp } from './nodes'
@@ -42,13 +50,13 @@ function minis(n: DeckNode, cards: DeckCard[]): Map<string, string> {
 export function Cover({ n, p }: { n: DeckNode; p: Panel }) {
   const t = useTexts(CARDS), st = cardsOf(n), w = n.world!, kick = w.kick || w.title || n.title, gen = making.has(n.id)
   const { cards } = st, mini = minis(n, cards), lesson = isLesson(n), terms = termsOf(n)
-  const [first, second] = explained([kick, w.gist], terms), whom = st.whom || (st.who ? dw(`${st.who}T`) : '')
+  const [first, second] = explained([kick, w.gist], terms), whom = st.whom || (st.who ? dw(`${st.who}T`) : ''), settled = [n.brief?.kind, n.brief?.goal].filter((x) => !!x).map((x) => br(x!)).join(' · ')
   return (
     <>
       <div className="dk-l">
         <p className="wo-kick">{t.inOne}</p>
         <h1 className="kick" style={{ '--n': kick.length } as object}>{first}</h1>
-        {whom && <p className="dk-whom"><span>{whom}</span></p>}
+        {whom && <p className="dk-whom"><span>{whom}</span>{settled && <i>{settled}</i>}{!gen && <button type="button" className="tk-link" title={br('forT')} onClick={() => changeLesson(n)}>{br('forP')}</button>}</p>}
         {w.gist && w.gist !== kick && <p className="wo-gist">{second}</p>}
         {st.words.length > 0 && <dl className="dk-words" aria-label={dw('wordsK')}><p>{dw('wordsK')}</p>{st.words.map((x) => <div key={x.w}><dt>{coded(x.w)}</dt><dd>{coded(x.is)}</dd></div>)}</dl>}
         <div className="dk-foot">
@@ -74,16 +82,23 @@ export function Cover({ n, p }: { n: DeckNode; p: Panel }) {
   )
 }
 
+/** A topic somebody goes on to keeps the kind and the level, and starts from what they know by now. */
+function goOn(s: Session, n: DeckNode, way: Way): void {
+  const st = cardsOf(n), x = st.ways?.[way]
+  if (x) explainCards({ q: x.q, parent: n.id, turn: turnOfNode(s, n), lean: st.lean, way, brief: brNext(n) ?? {} })
+}
+/** What comes after this one: the topic that was opened from it last, or the one it proposes. */
+export function aheadOf(s: Session, n: DeckNode): { t: string; why?: string; go: () => void } | null {
+  const kid = kidsOf(s, n.id).at(-1), on = cardsOf(n).ways?.on
+  return kid ? { t: kid.title, go: () => openNode(kid.id) } : on ? { t: on.q, why: on.why, go: () => goOn(s, n, 'on') } : null
+}
+
 const WAYS: Way[] = ['on', 'deeper', 'side']
 export function End({ n, p, onWish }: { n: DeckNode; p: Panel; onWish: () => void }) {
-  const t = useTexts(CARDS), st = cardsOf(n), w = n.world!, said = st.rule || w.kick
-  const lesson = isLesson(n), kids = kidsOf(p.s, n.id), ways = WAYS.filter((k) => st.ways?.[k]), up = wayUp(p.s, n).at(-1)
+  const t = useTexts(CARDS), map = useTexts(MAP), st = cardsOf(n), w = n.world!, said = st.rule || w.kick
+  const learns = isLesson(n), kids = kidsOf(p.s, n.id), ways = WAYS.filter((k) => st.ways?.[k]), up = wayUp(p.s, n).at(-1)
   const [rule, not] = explained([said, st.not], termsOf(n)), turn = turnOfNode(p.s, n)
-  const on = (q: string, k: Way) => {
-    const old = kids.find((x) => x.label === q && x.world)
-    if (old) openNode(old.id)
-    else explainCards({ q, parent: n.id, turn, lean: st.lean, way: k })
-  }
+  const on = (k: Way) => { const x = st.ways![k]!, old = kids.find((y) => y.label === x.q && y.world); if (old) openNode(old.id); else goOn(p.s, n, k) }
   const links = w.links.map((l) => ({ ...l, title: p.s.tree.doc.nodes[l.to]?.title as string | undefined })).filter((l) => l.title)
   return (
     <>
@@ -97,11 +112,18 @@ export function End({ n, p, onWish }: { n: DeckNode; p: Panel; onWish: () => voi
         </div>
       </div>
       <div className="dk-r">
-        {ways.length > 0 && <><h3>{t.where}</h3><div className="br-ways">{ways.map((k) => { const x = st.ways![k]!; return <button key={k} type="button" className={`br-way w-${k}`} onClick={() => on(x.q, k)}><i>{t[k]}</i><b>{x.q}</b><span>{x.why}</span></button> })}</div></>}
-        {lesson ? (
+        {ways.length > 0 && <><h3>{t.where}</h3><div className="br-ways">{ways.map((k) => { const x = st.ways![k]!; return <button key={k} type="button" className={`br-way w-${k}`} onClick={() => on(k)}><i>{t[k]}</i><b>{x.q}</b><span>{x.why}</span></button> })}</div></>}
+        {learns ? (
           <>
-            {w.next.length > 0 && <><h3>{dw('askNext')}</h3><div className="dk-on">{w.next.slice(0, 3).map((q) => <div key={q}><button type="button" className="dk-q" onClick={() => explainCards({ q, parent: n.id, turn, lean: 'learn' })}>{q}</button></div>)}</div></>}
-            <div className="dk-back">{up?.world && <button type="button" className="btn" onClick={() => openNode(up.id)}>← {short(up.id === p.s.tree.doc.rootId ? t.rootH : up.title, 40)}</button>}<button type="button" className="sm" onClick={closePanel}>{dw('done')}</button></div>
+            {w.next.length > 0 && <><h3>{dw('askNext')}</h3><div className="dk-on">{w.next.slice(0, 3).map((q) => (
+              <div key={q}><button type="button" className="dk-q" onClick={() => askOver(n.id, q)}>{q}</button><button type="button" className="dk-act" title={t.learnT} onClick={() => lesson({ q, parent: n.id, turn })}>{t.learn}</button></div>
+            ))}</div></>}
+            <div className="dk-back">
+              {up?.world && <button type="button" className="btn" onClick={() => openNode(up.id)}>← {short(up.id === p.s.tree.doc.rootId ? t.rootH : up.title, 40)}</button>}
+              <button type="button" className="sm" onClick={() => mapState.set((was) => ({ ...was, on: true }))}>{map.map}</button>
+              <button type="button" className="sm" title={dw('refineT')} onClick={() => { aimed.set('whole'); document.getElementById('woQ')?.focus() }}>{dw('refine')}</button>
+              {!isTopic(p.s.turns) && <button type="button" className="sm" onClick={closePanel}>{t.toTalk}</button>}
+            </div>
           </>
         ) : (
           <>
@@ -109,7 +131,7 @@ export function End({ n, p, onWish }: { n: DeckNode; p: Panel; onWish: () => voi
             <div className="dk-tiles">
               {Deck.offers(st.cards, st.offer).slice(0, 8).map((x) => <button key={x.a} type="button" className="dk-tile" onClick={() => want({ a: x.a, t: x.t })}><Art name={Deck.ANGLES[x.a]} size={46} /><span><b>{dw(x.a)}</b><small>{x.t || dw(`${x.a}_d`)}</small></span></button>)}
               <button type="button" className="dk-tile" onClick={onWish}><Art name={Deck.ANGLES.own} size={46} /><span><b>{dw('wishT')}</b><small>{dw('own_d')}</small></span></button>
-              {!lesson && <button type="button" className="dk-tile" onClick={() => another(n, 'learn')}><Art name="scroll" size={46} /><span><b>{t.learn}</b><small>{t.learnT}</small></span></button>}
+              {!learns && <button type="button" className="dk-tile" onClick={() => another(n, 'learn')}><Art name="scroll" size={46} /><span><b>{t.learn}</b><small>{t.learnT}</small></span></button>}
             </div>
           </>
         )}

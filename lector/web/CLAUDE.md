@@ -34,13 +34,14 @@ know in it is carried along, and what the old page has written meanwhile is kept
 `features/explain/cards` holds what opens beside the conversation: cards and lessons. `make.ts` asks for them, `write.ts` puts what the model is writing into them,
 `nodes.ts` reads and keeps them, `player.ts` says which card somebody stands at, `Panel.tsx` and its neighbours only show. The rules of a card, most of its forms and
 the questions to the model are in `lector/deck`, and both pages use them from there (`lector:engine`, `lector:forms`, `lector:texts` in `build/shared-files.ts`).
-What those files take of the page is given by `bridge.ts`. They move into this folder when the old page goes. Imagined worlds, lists of each thing, slides with a
-voice, maps, the choice before a lesson and corrections of a card are still on the old page, so `openOld` leads there.
+What those files take of the page is given by `bridge.ts`. They move into this folder when the old page goes. `again.ts` puts one card, all of it or the rest right after a remark, `versions.ts` keeps what stood there before, and
+`brief.ts` is the choice and the plan before a lesson. Which of these a typed line means is guessed by `lector/deck/mend.js`. Imagined worlds, lists of each thing,
+slides with a voice and maps are still on the old page, so `openOld` leads there.
 
 `features/explain/map` is the map of thoughts: `thoughts.ts` turns the tree and the short answers into what `mind.js` draws, `change.ts` marks, moves and deletes
 branches (with undo), `ask.ts` holds the questions that start there, `notes.ts` the export. It lies over the conversation, which stays on the page under it.
 Whatever changes a tree does it with a `Change` given to `saveTree`, because the old page may have written the same file meanwhile. Not here yet: the questions of a
-wide overview as slips, "refresh" after a correction, slides from a thought, and taking the drawing of a deleted map off the list in archlens.
+wide overview as slips, slides from a thought, and taking the drawing of a deleted map off the list in archlens.
 
 ## Rules
 

@@ -1,3 +1,4 @@
+import { md } from 'lector:texts'
 import { textsNow } from '../../../shared/texts'
 import { isDeck, isLesson } from '../cards/nodes'
 import { MAP } from './texts'
@@ -17,9 +18,10 @@ export const nameOf = {
     return asked ? t.qWorld : whole ? t.wholeW : n.frag ? t.fragW : t.world
   },
   /** the word on its card on the map */
-  note(n: Any, making: boolean): string {
+  note(n: Any, making: boolean, stale = false): string {
     const t = textsNow(MAP)
     if (making) return t.making
+    if (stale) return md('stale')
     if (n.mark) return n.mark === 'ok' ? t.clear : t.again
     if (isSmall(n)) return ''
     return n.kind === 'map' ? t.mapK : n.lesson ? t.slides : isLesson(n) ? t.lesK : ''

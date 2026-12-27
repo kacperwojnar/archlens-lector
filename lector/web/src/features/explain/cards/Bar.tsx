@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { Deck } from 'lector:engine'
 import { dw } from 'lector:forms'
+import { br, BRKEYS } from 'lector:texts'
 import { useKeys } from '../../../shared/keys'
 import { choose, useSettings } from '../../../shared/settings/settings'
 import { useTexts } from '../../../shared/texts'
 import { short } from '../../../shared/words'
+import { turnRest } from './again'
 import { another, jobName, want } from './make'
 import { cardsOf, depthOf, faceOf, isLesson, jobsOf, making } from './nodes'
 import { goToCard, setDepth, viewOf } from './player'
@@ -12,21 +15,33 @@ import { CARDS } from './texts'
 import type { CardStop, DeckNode, Depth } from './types'
 
 interface Item { title: string; about: string; run: () => void; on?: boolean }
-/** A list of choices under its button. */
+interface Spot { wo: HTMLElement; style: { top: number; left: number; maxHeight: number } }
+/** A list of choices under its button. It lies in the panel and not in the bar, which on a phone scrolls sideways and would cut it. */
 function Choices({ id, look, label, items, children }: { id: string; look: string; label: string; items: Item[]; children: ReactNode }) {
-  const [open, setOpen] = useState(false), box = useRef<HTMLSpanElement>(null)
+  const [open, setOpen] = useState<Spot | null>(null), button = useRef<HTMLButtonElement>(null), list = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!open) return
-    const outside = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false) }
+    const outside = (e: PointerEvent) => { if (![button, list].some((x) => x.current?.contains(e.target as Node))) setOpen(null) }
     document.addEventListener('pointerdown', outside)
     return () => document.removeEventListener('pointerdown', outside)
   }, [open])
-  useKeys((e) => { if (e.key !== 'Escape') return false; setOpen(false); return true }, open)
+  useKeys((e) => { if (e.key !== 'Escape') return false; setOpen(null); return true }, !!open)
+  const toggle = () => {
+    const b = button.current, wo = b?.closest<HTMLElement>('#wo')
+    if (!b || !wo || open) { setOpen(null); return }
+    const r = b.getBoundingClientRect(), w = wo.getBoundingClientRect(), wide = Math.min(400, w.width - 20)
+    setOpen({ wo, style: { top: r.bottom - w.top + 6, left: Math.max(10, Math.min(w.width - wide - 10, r.left - w.left)), maxHeight: w.bottom - r.bottom - 24 } })
+  }
+  const menu = open && (
+    <div className="menu" id="dkMenu" ref={list} style={open.style}>
+      {items.map((x) => <button key={x.title} type="button" className={x.on ? 'on' : undefined} onClick={() => { setOpen(null); x.run() }}><b>{x.title}</b><span>{x.about}</span></button>)}
+    </div>
+  )
   return (
-    <span className="dk-choice" ref={box}>
-      <button type="button" id={id} className={look} title={label} aria-label={label} aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(!open)}>{children}</button>
-      {open && <div className="menu" id="dkMenu">{items.map((x) => <button key={x.title} type="button" className={x.on ? 'on' : undefined} onClick={() => { setOpen(false); x.run() }}><b>{x.title}</b><span>{x.about}</span></button>)}</div>}
-    </span>
+    <>
+      <button type="button" id={id} ref={button} className={look} title={label} aria-label={label} aria-haspopup="true" aria-expanded={!!open} onClick={toggle}>{children}</button>
+      {menu && createPortal(menu, open.wo)}
+    </>
   )
 }
 const WAYS = ['real', 'learn', 'show', 'easy', 'see', 'facts', 'recall', 'deep'] as const
@@ -68,9 +83,10 @@ export function Bar({ n, s, onWish }: { n: DeckNode; s: CardStop; onWish: () => 
       {(['slides', 'page'] as const).map((v) => <button key={v} type="button" title={`${dw(v)}: ${dw(`${v}T`)}`} aria-label={dw(v)} aria-pressed={v === view} onClick={() => choose('view', v)}><svg viewBox="0 0 19 15" aria-hidden="true">{SHAPES[v]}</svg></button>)}
     </div>
   )
+  const turn = !making.has(n.id) && s.k !== 'cover' && (lesson || !bar) && <Choices id="dkTurn" look="dk-turn" label={br('turnT')} items={BRKEYS.map((k) => ({ title: br(k), about: br(`${k}D`), run: () => turnRest(k) }))}>{br('turn')} ▾</Choices>
   return (
     <div className="dk-bar" id="dkBar">
-      {bar ? <><Ways n={n} />{lesson ? <i /> : <>{depth}<Angles n={n} s={s} onWish={onWish} /></>}{see}</> : <>{!lesson && depth}<i /></>}
+      {bar ? <><Ways n={n} />{lesson ? <>{turn}<i /></> : <>{depth}<Angles n={n} s={s} onWish={onWish} /></>}{see}</> : <>{!lesson && depth}{turn}<i /></>}
       <button type="button" id="dkTune" className="tk-link dk-tune" title={dw('barT')} aria-expanded={!!bar} onClick={() => choose('bar', !bar)}>{dw('tune')} {bar ? '▴' : '▾'}</button>
     </div>
   )

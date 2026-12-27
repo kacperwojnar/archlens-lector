@@ -4,6 +4,7 @@ import { short } from '../../../shared/words'
 import { allNodes, changed, dropNode, isDeck, making, nodeOf } from '../cards/nodes'
 import { closePanel, openNode } from '../cards/player'
 import type { DeckNode } from '../cards/types'
+import { isStale } from '../cards/versions'
 import type { Session } from '../know'
 import { putBack, takeAway } from '../live'
 import { session, works } from '../session'
@@ -15,7 +16,8 @@ import { isTold, smallOf, type Any, type Grown, type Small } from './thoughts'
 /* What can be done with a branch: a mark, a place on the map, taking it away. */
 
 export const grownOf = (s: Session, here = ''): Grown =>
-  ({ topic: s.tree.doc.topic, goal: s.tree.doc.goal ?? '', rootId: s.tree.doc.rootId, nodes: allNodes(s), places: s.tree.places, making, here })
+  ({ topic: s.tree.doc.topic, goal: s.tree.doc.goal ?? '', rootId: s.tree.doc.rootId, nodes: allNodes(s), places: s.tree.places, making, here,
+    stale: new Set(allNodes(s).filter((n) => isStale(s, n)).map((n) => n.id)) })
 export const smallIn = (s: Session): Small[] => smallOf(grownOf(s))
 export const branchOf = (s: Session, id: string): Any | undefined => nodeOf(s, id) ?? smallIn(s).find((n) => n.id === id)
 export const toldCount = (s: Session): number => allNodes(s).filter(isTold).length + smallIn(s).length

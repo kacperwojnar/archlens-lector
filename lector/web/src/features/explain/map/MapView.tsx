@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { md } from 'lector:texts'
 import { Mind, type MindMap } from '../../../shared/engines'
 import { useKeys } from '../../../shared/keys'
 import { useLook } from '../../../shared/settings/look'
@@ -6,8 +7,10 @@ import { settings, useSettings } from '../../../shared/settings/settings'
 import { useStore } from '../../../shared/store'
 import { textsNow } from '../../../shared/texts'
 import { hush, say } from '../../../shared/voice'
+import { refresh } from '../cards/again'
 import { cardsOf, isDeck, news } from '../cards/nodes'
 import { goToCard, here, openNode } from '../cards/player'
+import { isStale } from '../cards/versions'
 import type { Session } from '../know'
 import { places } from '../live'
 import { askHere, setInks } from './here'
@@ -31,6 +34,7 @@ function tools(s: Session, id: string) {
   const marks: [Mark, string][] = isTold(n) ? [['ok', t.clear], ['back', t.again]] : []
   return [
     ...(!isSmall(n) && n.lesson ? [] : [{ label: `+ ${t.askHere}`, run: () => { if (isSmall(n)) showAnswer(s, n, true); else askHere(n.id) } }]),
+    ...(!isSmall(n) && isDeck(n) && isStale(s, n) ? [{ label: `↻ ${md('fresh')}`, run: () => refresh(s, n) }] : []),
     ...marks.map(([mark, label]) => ({ label, on: n.mark === mark, run: () => setMark(s, branchOf(s, id) ?? n, mark) })),
   ]
 }

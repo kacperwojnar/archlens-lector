@@ -1,4 +1,4 @@
-import { brAsk, brRoad, mdSaid } from 'lector:texts'
+import { brAgain, brAsk, brRoad, mdSaid, mdTold } from 'lector:texts'
 import { Deck } from 'lector:engine'
 import { Shot } from '../../../shared/engines'
 import { settings } from '../../../shared/settings/settings'
@@ -72,7 +72,7 @@ ${o.short ? `\nThey have just read this short answer and now want the whole matt
     + (asked.length ? `\nThey have asked these before and read a short answer to each. Do not tell it again:\n${withoutSecrets(asked.slice(-10).join('\n'))}\n` : '')
     + (o.joins ? `\nThe person has put two of these explanations next to each other and wants to see what connects them: [${o.joins.map((id) => past.findIndex((x) => x.id === id) + 1).join('] and [')}]. `
       + 'Show the one mechanism, cause or idea that the two really share, or the exact point where one leads to the other. If they are joined only loosely, say so plainly and show where they part.\n' : '')
-    + brAsk(o) + mdSaid(t, node, o)
+    + brAsk(o) + (!o.refine ? mdSaid : o.brow ? brAgain : mdTold)(t, node, o)
   return { lang: langName(lang), msg: o.turn ? answerOf(o.turn) : '', more: false, known, talk, ask }
 }
 

@@ -1,6 +1,7 @@
 import { Deck, type Stop } from 'lector:engine'
 import { brKnow } from 'lector:texts'
 import { choose, settings } from '../../../shared/settings/settings'
+import { keep, kept } from '../../../shared/settings/storage'
 import { createStore } from '../../../shared/store'
 import { textsNow } from '../../../shared/texts'
 import { note } from '../../../shared/ui/toast'
@@ -49,7 +50,7 @@ export function openNode(id: string): void {
   hideTerm()
   closeMap()
   speakOf(s, n)
-  const list = stopsOf(n), back = kept()[`${s.tree.doc.id}|${id}`], i = back ? Math.max(0, Deck.find(list as Stop[], back)) : 0
+  const list = stopsOf(n), i = backTo(n, list, !!here())
   panel.set((was) => ({ s, id, i, spot: spotAt(list, i), move: '', full: was?.full ?? false }))
 }
 export const closePanel = (): void => { hideTerm(); closeMap(); panel.set(null) }
@@ -63,11 +64,17 @@ export function goTo(i: number, move?: Move): void {
   hideTerm()
   const spot = spotAt(list, i)
   panel.set({ ...p, i, spot, move: move ?? (i < p.i ? 'left' : 'right') })
-  if (spot) stood(p.s, n, spot)
+  if (spot) stood(n, spot)
 }
 export function goToCard(id: string): void {
   const n = nodeNow(), i = n ? stopsOf(n).findIndex((s) => s.id === id) : -1
   if (i >= 0) goTo(i)
+}
+
+/** What somebody stands at has another name now. */
+export function standAt(ids: string[], id: string): void {
+  const p = here()
+  if (p?.spot && ids.includes(p.spot.id)) panel.set({ ...p, spot: { ...p.spot, id } })
 }
 
 /* cards that came in before the one on the screen do not move anybody */
@@ -89,9 +96,19 @@ export function followPanel(): () => void {
 }
 
 /* ---- the place where somebody stopped, in this browser ---- */
-const spots = createStore<Record<string, Spot>>({})
-const kept = () => spots.get()
-const stood = (s: Session, n: DeckNode, spot: Spot) => spots.set((was) => ({ ...was, [`${s.tree.doc.id}|${n.id}`]: spot }))
+type Spots = Record<string, [string | number, number]>
+const spots = (): Spots => { const x = kept<Spots | null>('spots', {}); return x && typeof x === 'object' && !Array.isArray(x) ? x : {} }
+function stood(n: DeckNode, spot: Spot): void {
+  const all = spots()
+  if (all[n.id]?.[0] === spot.id) return
+  const list = Object.entries({ ...all, [n.id]: [spot.id, Date.now()] as [string, number] })
+  keep('spots', Object.fromEntries(list.length > 240 ? list.sort((a, b) => b[1][1] - a[1][1]).slice(0, 160) : list))
+}
+/** Who has read it to the end and opens it another day starts at its beginning. */
+function backTo(n: DeckNode, list: CardStop[], inside: boolean): number {
+  const id = spots()[n.id]?.[0], i = id == null || making.has(n.id) ? 0 : list.findIndex((s) => s.id === id && !s.j)
+  return i <= 0 || (i === list.length - 1 && !inside) ? 0 : i
+}
 
 /* ---- the depth ---- */
 /** The same card, said more simply or more exactly. It was written together with the first one, so it is there at once.

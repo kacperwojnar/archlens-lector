@@ -98,10 +98,8 @@ html[data-look="kolaz"] #woQ:focus{outline:0;border-bottom-width:3px}
 .talk:has(>.wo.full)>.tk-main{display:none}
 .wo.full{border-left:0}
 .wo.full .wo-loc{display:block}
-.dk-choice{display:contents}
-#dkMenu{left:14px;right:auto;top:calc(100% + 4px);max-height:min(60vh,520px)}
+#dkMenu{right:auto}
 #dkMenu .on{background:var(--tint)}
-.dk-bar{position:relative}
 .dk-map{position:relative;min-height:300px}
 .dk-map .ev-in{position:relative}
 .dk-map svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;color:var(--ink)}
@@ -116,7 +114,7 @@ html:not([data-look="kolaz"]) .wo-at b{clip-path:none;border-radius:7px}
 @media(max-width:900px){
 .app:has(.talk.wopen)>.mob{display:none}
 .wo-ask{flex-wrap:wrap;justify-content:flex-end}
-.wo-ask textarea{flex:1 1 100%}
+.wo-ask textarea{flex:1 1 100%;order:-1}.wo-mark{margin-right:6px}
 .talk.wopen{grid-template-columns:minmax(0,1fr)}
 .wo{position:absolute;inset:0;z-index:9;border-left:0}
 .wo-top{padding:6px 8px 6px 12px;min-height:54px}.wo-top .seg{flex:0 1 auto}.wo-place{margin:0 4px!important;font-size:15px}

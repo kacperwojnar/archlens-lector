@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { ClaudePage, ConversationPage } from '../features/conversations'
 import { DaysPage } from '../features/days'
-import { AskBar, Beside, EXPLAINS, followTalk, MapButton, MarkedWords, Star, useOpen } from '../features/explain'
+import { AskBar, BeforeLesson, Beside, EXPLAINS, followTalk, MapButton, MarkedWords, Star, useOpen } from '../features/explain'
 import { connected, useHost } from '../shared/api'
 import { go, place, usePlace, type Place } from '../shared/navigation'
 import { useSettings } from '../shared/settings/settings'
@@ -43,6 +43,7 @@ export function App() {
       </header>
       <main key={at?.v} data-view={at?.v}>{at && <Page at={at} />}</main>
       <MarkedWords view={at?.v} />
+      <BeforeLesson />
       <ExportWindow />
       <Toast />
     </div>

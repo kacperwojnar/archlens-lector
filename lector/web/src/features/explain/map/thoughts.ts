@@ -24,6 +24,8 @@ export interface Grown {
   places: ShotPlace[]
   /** those that are being written */
   making: Set<string>
+  /** what it has grown from was put right since */
+  stale?: Set<string>
   /** the explanation that is open */
   here: string
 }
@@ -94,7 +96,7 @@ export function thoughtsOf(g: Grown, only: boolean): { nodes: Thought[]; links: 
     return {
       id: n.id, when: top ? 0 : n.at, parent: top ? null : up(n), title: top ? w?.title || nameOfTalk(g.topic) : n.title, kick,
       fig: top && !w ? Press.fig(short(topic, 120)) : figureOf(n),
-      note: nameOf.note(n, g.making.has(n.id)), mark: String(n.mark ?? ''), gen: g.making.has(n.id), via: w?.links?.find((l) => l.to === n.parent)?.how ?? '', dim: only && !top && n.mark !== 'back',
+      note: nameOf.note(n, g.making.has(n.id), g.stale?.has(n.id) && !top), mark: String(n.mark ?? ''), gen: g.making.has(n.id), via: w?.links?.find((l) => l.to === n.parent)?.how ?? '', dim: only && !top && n.mark !== 'back',
       stops: isSmall(n) ? [] : stopsIn(n), xy: xy ? { x: xy[0], y: xy[1] } : null, near: isSmall(n) ? null : (n.near as Point | undefined) ?? null,
     }
   }

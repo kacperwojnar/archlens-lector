@@ -7,7 +7,7 @@ import { answerOf, type Turn } from '../../conversations'
 import type { Session } from '../know'
 import { saveTree, type Change, type TreeDoc } from '../tree'
 import { blockOf, worldOf } from './blocks'
-import type { Block, CardStop, Deck as Cards, DeckCard, DeckNode, Depth, Job } from './types'
+import type { Block, CardStop, Deck as Cards, DeckCard, DeckNode, Depth, Job, World } from './types'
 
 /* The explanations of a conversation that this page has opened or made. They change while they are written, so whoever shows one
    looks at `news`, which counts every change. */
@@ -43,13 +43,16 @@ export function stageOf(s: Loose): Cards {
   }
 }
 
+/** What was saved is read with the same care as what a model writes. */
+export const openWorld = (w: World | null): World | null => (w?.stage ? worldOf({ ...w, stage: stageOf(w.stage) }) : w)
+
 const opened = new WeakMap<Session, Map<string, DeckNode>>()
 const mine = (s: Session) => opened.get(s) ?? opened.set(s, new Map()).get(s)!
 export function nodeOf(s: Session, id: string | null): DeckNode | undefined {
   if (!id) return undefined
   const was = mine(s).get(id), raw = s.tree.doc.nodes[id] as DeckNode | undefined
   if (was || !raw) return was
-  const world = raw.world && (raw.world.stage ? worldOf({ ...raw.world, stage: stageOf(raw.world.stage) }) : raw.world), n = { ...raw, world }
+  const n = { ...raw, world: openWorld(raw.world) }
   if (isDeck(n)) mine(s).set(id, n)
   return n
 }
@@ -92,11 +95,9 @@ export function cardText(n: DeckNode, at: CardStop | undefined): string {
 }
 
 /* ---- keeping them ---- */
-const plain = (n: DeckNode): DeckNode => {
-  if (!isDeck(n)) return n
-  const cards = cardsOf(n).cards.filter((c) => !c.grows).map((c) => ({ ...c, grows: undefined, inking: undefined, nopic: undefined }))
-  return { ...n, world: { ...n.world, stage: { ...n.world.stage, cards } } }
-}
+export const plainWorld = (w: World | null): World | null => w?.stage
+  ? { ...w, stage: { ...w.stage, cards: w.stage.cards.filter((c) => !c.grows).map((c) => ({ ...c, grows: undefined, inking: undefined, nopic: undefined })) } } : w
+const plain = (n: DeckNode): DeckNode => (isDeck(n) ? { ...n, world: plainWorld(n.world) } : n)
 /** Puts explanations into the tree: the node, its line in the list of all, and what it is about. */
 const putNodes = (list: DeckNode[]): Change => (doc: TreeDoc) => {
   const row = (n: DeckNode) => [n.id, n.parent, short(n.title, 60), n.kind, typeof n.mark === 'string' ? n.mark : '', n.at || 0, n.world ? 1 : 0] as NonNullable<TreeDoc['shape']>[number]

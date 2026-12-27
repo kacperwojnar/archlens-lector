@@ -82,6 +82,28 @@ declare module 'lector:texts' {
   export function mdSaid(t: object, node: object, o: object): string
   export function mdEnd(o: object, part: string): string
   export function mdPart(o: object): string
+  /** what is typed under an explanation: a question, or a remark that puts one place or all of it right */
+  export type Aimed = 'ask' | 'piece' | 'whole'
+  export function md(key: string, ...a: string[]): string
+  export function mdGuess(q: string, spot: unknown, side: 'wo' | 'sl'): Aimed
+  export function mdTold(t: object, node: object, o: object): string
+  /** what somebody settles before a lesson, and its plan */
+  export interface Point { t: string; main?: boolean }
+  export interface Brief { who?: import('lector:engine').Depth; goal?: string; kind?: string; len?: string; own?: string; plan?: Point[] }
+  export type Turn = 'harder' | 'easier' | 'code' | 'less' | 'prac'
+  export const BR: { who: string[]; goal: string[]; kind: string[]; len: string[] }
+  export const BRKEYS: Turn[]
+  export function br(key: string): string
+  export function brLen(length: string): string
+  export function brClean(b: object | null | undefined): Brief | null
+  export function brPlan(list: unknown): Point[]
+  export function brPlanAsk(t: object, o: object): string
+  export function brRestAsk(t: object, node: object, o: object, k: Turn, kept: object[], rest: object[]): string
+  export function brStepOf(depth: string, k: Turn): import('lector:engine').Depth
+  export function brAgain(t: object, node: object, o: object): string
+  export function brOf(node: object): Brief | null
+  export function brNext(node: object): Brief | null
+  export function brFields(): Record<string, { who?: string; by?: number; read?: string[] }>
   export function dgMark(box: HTMLElement): void
   export function dgMapOf(list: unknown): object[]
   export function dgSrcOf(list: unknown): object[]

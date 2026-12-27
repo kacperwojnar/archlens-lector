@@ -1,7 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type PointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { Deck } from 'lector:engine'
 import { dw } from 'lector:forms'
-import { Press, Shot } from '../../../shared/engines'
+import { Press } from '../../../shared/engines'
 import { useKeys } from '../../../shared/keys'
 import { look } from '../../../shared/settings/look'
 import { useSettings } from '../../../shared/settings/settings'
@@ -11,23 +11,19 @@ import { COMMON } from '../../../shared/texts/common'
 import { IconButton } from '../../../shared/ui/controls'
 import { Menu } from '../../../shared/ui/Menu'
 import { short } from '../../../shared/words'
-import { Answer } from '../Answer'
-import { places } from '../live'
-import { remove, toldCount } from '../map/change'
-import { Marks } from '../map/Marks'
-import { mapState } from '../map/state'
+import { remove } from '../map/change'
 import { MAP } from '../map/texts'
-import { answerKey, askOver, explain, overCards } from '../shots'
-import { EXPLAIN } from '../texts'
+import { answerKey, askOver } from '../shots'
+import { br } from 'lector:texts'
 import { Bar, deepen } from './Bar'
 import { kolaz, tkInks } from './bridge'
-import { Layer, nameOf, Slide } from './Card'
-import { Cover, End, Wait } from './Cover'
-import { want } from './make'
+import { Layer, Slide } from './Card'
+import { aheadOf, Cover, End, Wait } from './Cover'
+import { Foot } from './Foot'
 import { depthOf, isDeck, isLesson, making, news, nodeOf, stopsOf, turnOfNode, wayUp } from './nodes'
 import { drawNear } from './pens'
 import { Art } from './Pictures'
-import { closePanel, early, goTo, kidsOf, openNode, panel, setFull, viewOf, type Panel as Open } from './player'
+import { closePanel, early, goTo, openNode, panel, setFull, viewOf, type Panel as Open } from './player'
 import { lightUp } from './quote'
 import { hideTerm, term } from './term'
 import { coded } from './Text'
@@ -63,77 +59,19 @@ function Waiting({ p }: { p: Open }) {
     : <div className="wo-sc wait"><Art name="lens" size={300} moves /><p>{it?.eye || t.making}</p></div>
 }
 
-/** Whether it is clear now, and where it stands among the others: asked when somebody has come to the end. */
-function Clear({ p, n }: { p: Open; n: DeckNode }) {
-  const t = useTexts(MAP)
-  return (
-    <>
-      <span className="markq">{t.isClear}</span><Marks s={p.s} n={n} />
-      {toldCount(p.s) > 1 && <button type="button" className="more" onClick={() => mapState.set((was) => ({ ...was, on: true }))}>{t.onMap}</button>}
-    </>
-  )
-}
-
 function Head({ p, n }: { p: Open; n: DeckNode | undefined }) {
   const t = useTexts(CARDS), map = useTexts(MAP), common = useTexts(COMMON), root = p.s.tree.doc.rootId, up = n ? wayUp(p.s, n).filter((x) => x.world) : []
+  const next = n && isDeck(n) && !making.has(n.id) ? aheadOf(p.s, n) : null
   return (
     <div className="wo-top">
-      <p className={up.length ? 'wo-place way' : 'wo-place'} id="woPlace">
+      <p className={up.length || next ? 'wo-place way' : 'wo-place'} id="woPlace">
         {up.map((x) => <span key={x.id} style={{ display: 'contents' }}><button type="button" className="wo-up" onClick={() => openNode(x.id)}>{x.id === root ? t.rootH : x.title}</button><i>›</i></span>)}
         <span>{!n?.world ? t.making : n.id === root ? t.rootH : n.title}</span>
+        {next && <><i>›</i><button type="button" className="wo-up wo-ahead" title={next.why || next.t} onClick={next.go}><i>{br('nextK')} </i>{short(next.t, 44)}</button></>}
       </p>
       {n && n.id !== root && !making.has(n.id) && <Menu label={map.more} items={[{ title: map.del, about: map.delD, run: () => remove(p.s, n), danger: true }]} />}
       <IconButton icon="full" className="wo-full" label={t.full} onClick={() => setFull(!p.full)} />
       <IconButton icon="close" label={common.close} onClick={closePanel} />
-    </div>
-  )
-}
-
-function Foot({ p, n, list, wish, setWish }: { p: Open; n: DeckNode; list: CardStop[]; wish: boolean; setWish: (on: boolean) => void }) {
-  const shot = useTexts(EXPLAIN), t = useTexts(CARDS), field = useRef<HTMLTextAreaElement>(null), s = list[p.i] as CardStop | undefined,
-    kids = kidsOf(p.s, n.id), { next } = n.world!
-  useStore(places)
-  const over = overCards(p.id)
-  useEffect(() => { if (field.current) Shot.grows(field.current) }, [])
-  useEffect(() => { if (wish) field.current?.focus() }, [wish])
-  useKeys((e) => { if (e.key.toLowerCase() !== 'q') return false; field.current?.focus(); return true })
-  const send = (e: FormEvent) => {
-    e.preventDefault()
-    const f = field.current, q = f?.value.trim() ?? ''
-    if (!f || !q) return
-    f.value = ''
-    if (wish) { setWish(false); want({ a: 'own', wish: q }) } else askOver(n.id, q)
-  }
-  const concretes = () => {
-    const f = field.current, q = f?.value.trim()
-    if (f) f.value = ''
-    explain({ q, node: n.id, want: 'real' })
-  }
-  const plain = s?.k === 'cover' || s?.k === 'end', clear = !making.has(n.id) && (s?.k === 'end' || !!n.mark), holder = wish ? dw('wish') : t.askHereQ
-  return (
-    <div className="wo-foot">
-      {over && <div className="wo-near" id="woNear"><Answer key={over.id} id={over.id} /></div>}
-      <div className="wo-ctl">
-        <IconButton icon="up" className="wo-back" label={t.prev} onClick={() => goTo(p.i - 1)} />
-        <div className="wo-seg" id="woSeg">
-          {list.map((x, i) => <button key={`${x.id}|${x.j}`} type="button" className={`${i < p.i ? 'past' : i === p.i ? 'on' : ''}${x.j ? ' sub' : ''}`} aria-label={`${i + 1}: ${nameOf(n, x)}`} title={nameOf(n, x)} aria-current={i === p.i ? 'step' : undefined} onClick={() => goTo(i)} />)}
-          {making.has(n.id) && <i />}
-        </div>
-        <span className="wo-count" id="woCount">{t.count(p.i + 1, list.length)}</span>
-        <IconButton icon="down" className="wo-on" label={t.next} onClick={() => goTo(p.i + 1)} />
-      </div>
-      {plain && (clear || next.length > 0 || kids.length > 0) && (
-        <div className="wo-next" id="woNext">
-          {clear && <Clear p={p} n={n} />}
-          {!isLesson(n) && next.filter((q) => !kids.some((x) => x.label === q)).map((q) => <button key={q} type="button" className="ask" onClick={() => askOver(n.id, q)}>{q}</button>)}
-          {kids.map((x) => <button key={x.id} type="button" className="kid" onClick={() => openNode(x.id)}>{short(x.title, 60)}</button>)}
-        </div>
-      )}
-      <form className="wo-ask" id="woAsk" onSubmit={send}>
-        <textarea id="woQ" ref={field} rows={1} placeholder={holder} aria-label={holder} onKeyDown={(e) => { if (e.key === 'Escape') setWish(false) }} />
-        {!wish && <button type="button" className="sm hard" id="woReal" title={shot.realAbout} onClick={concretes}>{shot.real}</button>}
-        <button className="btn" id="woQgo">{wish ? dw('wishGo') : t.askMore}</button>
-      </form>
     </div>
   )
 }

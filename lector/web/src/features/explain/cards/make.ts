@@ -1,4 +1,4 @@
-import { brKnow, brTake, dkLessonMore, dkLessonPrompt, dkMorePrompt, dkPrompt, mdEnd, mdPart } from 'lector:texts'
+import { brKnow, brOf, brTake, dkLessonMore, dkLessonPrompt, dkMorePrompt, dkPrompt, md, mdEnd, mdPart } from 'lector:texts'
 import { dw } from 'lector:forms'
 import { Deck } from 'lector:engine'
 import { Shot } from '../../../shared/engines'
@@ -12,10 +12,11 @@ import type { Session } from '../know'
 import { askModel, keepNote } from '../model'
 import { keepWhile, session } from '../session'
 import { CODE, graspAsk, type TreeView } from './ask'
-import { addNode, allNodes, cardsOf, changed, depthOf, dropNode, isDeck, isLesson, jobsOf, keepNodes, making, newId, nodeOf, setJobs, sizeOf, turnOfNode } from './nodes'
-import { early, goToCard, here, nodeNow, openNode, panel, speakOf } from './player'
+import { addNode, allNodes, cardsOf, changed, depthOf, dropNode, faceOf, isDeck, isLesson, jobsOf, keepNodes, making, newId, nodeOf, setJobs, sizeOf, turnOfNode } from './nodes'
+import { early, goToCard, here, nodeNow, openNode, panel, speakOf, standAt } from './player'
 import { CARDS } from './texts'
 import type { DeckNode, Job, Want } from './types'
+import { keepVersion, snap } from './versions'
 import { grown, nameMade, takeCards, takeChapters, takeLesson, type Writing } from './write'
 
 const at = new WeakMap<DeckNode, Session>()
@@ -24,11 +25,18 @@ keepWhile((s) => [...working].some((n) => at.get(n) === s))
 /* what the code says about it; more cards of the same explanation use it again */
 const facts = new Map<string, Promise<string>>()
 
-const viewOfTree = (s: Session): TreeView => ({ ...s.tree.doc, nodes: Object.fromEntries(allNodes(s).map((n) => [n.id, n])) })
-const typed = (s: Session, o: Want) => [...new Set([isTopic(s.turns) ? answerOf(s.turns[0]).slice(0, 600) : '', o.q ?? ''].filter(Boolean))].join('\n')
+export const viewOfTree = (s: Session): TreeView => ({ ...s.tree.doc, nodes: Object.fromEntries(allNodes(s).map((n) => [n.id, n])) })
+export const typed = (s: Session, o: Want): string => [...new Set([isTopic(s.turns) ? answerOf(s.turns[0]).slice(0, 600) : '', o.q ?? '', o.refine ?? ''].filter(Boolean))].join('\n')
 /* may this answer look things up itself, and what is said to it about that */
-const looks = (s: Session, o: Want, any = false) => !!projectOf(s.chat) && (any || !!typed(s, o))
-const factsOf = (s: Session, o: Want) => factsForCards({ chat: s.chat, turns: s.turns, turn: o.turn, q: o.q ?? '', frag: o.frag ?? '', whole: false })
+export const looks = (s: Session, o: Want, any = false): boolean => !!projectOf(s.chat) && (any || !!typed(s, o))
+export const factsOf = (s: Session, o: Want): Promise<string> => factsForCards({ chat: s.chat, turns: s.turns, turn: o.turn, q: o.q ?? '', frag: o.frag ?? '', whole: false })
+
+/** While something is written into it, its conversation stays open here. */
+export async function during(s: Session, n: DeckNode, run: () => Promise<void>): Promise<void> {
+  at.set(n, s)
+  working.add(n)
+  try { await run() } finally { working.delete(n) }
+}
 
 /** One that is there already for the same thing, in the same way. */
 function same(s: Session, o: Want, frag: string): DeckNode | undefined {
@@ -62,10 +70,12 @@ export function explainCards(o: Want): void {
   const frag = (o.frag ?? '').slice(0, 1500), t = viewOfTree(s)
   o = { ...o, frag, tell: 'show', lean: o.lean ?? '' }
   if (!o.whole && !o.q && !o.turn) o.turn = s.turns.findLast((x) => x.role === 'assistant') ?? s.turns.at(-1)
-  const old = same(s, o, frag)
+  const old = o.node ? undefined : same(s, o, frag)
   if (old) { openNode(old.id); return }
   brTake(t, o)
-  const n = blank(s, o, frag)
+  const n = o.node ?? blank(s, o, frag)
+  /* the one that is there stays behind the new one, and comes back when that fails */
+  if (o.node) { o.old = snap(n); o.back = { ...n }; n.world = null; n.slides = [] }
   if (o.brief) n.brief = o.brief
   n.lean = o.lean
   n.lang = settings.get().lang
@@ -113,6 +123,12 @@ async function write(s: Session, n: DeckNode, o: Want, prompt: string, found: Pr
   working.delete(n)
   making.delete(n.id)
   const ok = isDeck(n) && (cardsOf(n).came.length > 0 || cardsOf(n).cards.length > 0), p = here(), open = p?.id === n.id && p.s === s
+  if (!ok && o.old?.world) {
+    Object.assign(n, o.back)
+    changed()
+    note(t.failed + (failed ? `: ${failed}` : ''))
+    return
+  }
   if (!ok) {
     n.world = null
     if (n.id !== s.tree.doc.rootId) dropNode(s, n.id)
@@ -125,6 +141,12 @@ async function write(s: Session, n: DeckNode, o: Want, prompt: string, found: Pr
   nameMade(w)
   const st = cardsOf(n)
   if (st.field) brKnow(st.field, { who: st.who, by: !!n.brief?.who, read: n.world?.title || n.title })
+  if (o.refine && o.old?.world) {
+    keepVersion(n, o.old, o.refine)
+    n.redone = Date.now()
+    facts.delete(n.id)
+    if (open) note(md('done'))
+  }
   keepNodes(s, n)
   changed()
   if (!open) note(t.readyS + n.title, { label: t.opens, run: () => { if (session.get() === s) openNode(n.id) } })
@@ -132,16 +154,16 @@ async function write(s: Session, n: DeckNode, o: Want, prompt: string, found: Pr
 
 /* ---- more on request: an angle, another way to say one card, a depth ---- */
 /** What was asked for when this one was made. */
-const origin = (s: Session, n: DeckNode): Want => ({
+export const origin = (s: Session, n: DeckNode): Want => ({
   whole: n.id === s.tree.doc.rootId || !!n.all, q: n.kind === 'question' ? n.label : '', frag: n.frag, turn: turnOfNode(s, n), parent: n.parent ?? undefined, tell: 'show', lean: n.world?.stage?.lean ?? '',
-  ...(n.brief ? { brief: n.brief } : {}),
+  brief: brOf(n) ?? undefined, ...(n.joins ? { joins: n.joins } : {}),
 })
 export function another(n: DeckNode, lean: string): void {
   const s = session.get()
   if (!s) return
   if (making.has(n.id)) { note(textsNow(CARDS).waitOther); return }
-  const who = n.brief?.who ?? n.world?.stage?.who
-  explainCards({ ...origin(s, n), lean, ...(who ? { brief: { ...n.brief, who } } : {}) })
+  const b = brOf(n), who = b?.who ?? n.world?.stage?.who
+  explainCards({ ...origin(s, n), lean, ...(who ? { brief: { ...b, who } } : {}) })
 }
 
 export const jobName = (j: Job): string => j.wish || dw(j.a ?? j.how ?? 'another')
@@ -153,7 +175,7 @@ export function want(j: Omit<Job, 'id'>): void {
   const there = !j.re && !j.level && j.a !== 'own' ? cardsOf(n).cards.find((c) => c.a === j.a && !c.re) : undefined
   if (there) { goToCard(there.id); return }
   if (jobs.filter((x) => !x.err).length >= 3) { note(textsNow(CARDS).waitOther); return }
-  const job: Job = { ...j, id: newId('j') }
+  const job: Job = { ...j, id: newId('j'), ...(j.how === 'mend' ? { snap: snap(n) } : {}) }
   setJobs(n, [...jobs, job])
   void run(s, n, job)
   if (!job.level) goToCard(job.id)
@@ -169,6 +191,25 @@ export function retry(n: DeckNode, j: Job): void {
   j.err = ''
   changed()
   void run(s, n, j)
+}
+
+/** The new one was written beside the old one, so that it can be read while it grows; now it takes its place. What was told together may
+ *  have become several, one after another. */
+function takePlace(n: DeckNode, j: Job, w: Writing): void {
+  grown(w)
+  const st = cardsOf(n), old = st.cards.find((c) => c.id === j.re), now = st.cards.find((c) => c.id === j.first)
+  if (!old || !now || !j.snap) return
+  const more = [...(w.o.chapters ?? []).map((x) => x.c), ...(w.o.made ?? [])].filter((c) => c !== now && st.cards.includes(c)), was = [j.id, now.id]
+  keepVersion(n, j.snap, j.wish ?? '', faceOf(n, old).h)
+  for (const c of [now, ...more]) Object.assign(c, { re: old.re || '', a: old.a, own: old.own || '' })
+  Object.assign(now, { id: old.id, story: old.story })
+  st.cards = st.cards.filter((c) => c !== now && !more.includes(c)).map((c) => (c === old ? now : c))
+  let at = st.cards.indexOf(now) + 1
+  while (more.length && st.cards.at(at)?.re === old.id && at < st.cards.length) at++
+  st.cards.splice(at, 0, ...more)
+  j.first = old.id
+  standAt(was, old.id)
+  note(md('done'))
 }
 
 async function run(s: Session, n: DeckNode, j: Job): Promise<void> {
@@ -205,6 +246,7 @@ async function run(s: Session, n: DeckNode, j: Job): Promise<void> {
     grown(w)
     working.delete(n)
   }
+  if (j.how === 'mend') takePlace(n, j, w)
   done()
   keepNodes(s, n)
   const p = here()

@@ -12,6 +12,8 @@ import type { Turn } from '../conversations'
 import { askQuick, bubble, closeBubble, openBubble, type Bubble, type Spot } from './quick'
 import { askInside, explain } from './shots'
 import { turnOf } from './Star'
+import { lesson } from './cards/brief'
+import { CARDS } from './cards/texts'
 import { EXPLAIN } from './texts'
 
 const HOLD = 350 // "e" and "s" are keys of the bubble only when nothing is written after them
@@ -72,7 +74,8 @@ const leaves = (close: () => void) => (e: KeyboardEvent) => { if (e.key === 'Esc
 
 /** At words of a conversation. */
 function Pop({ mark, close }: { mark: Mark; close: () => void }) {
-  const t = useTexts(EXPLAIN), common = useTexts(COMMON), { lang } = useSettings(), box = useRef<HTMLDivElement>(null), field = useRef<HTMLInputElement>(null)
+  const t = useTexts(EXPLAIN), cards = useTexts(CARDS), common = useTexts(COMMON), { lang } = useSettings()
+  const box = useRef<HTMLDivElement>(null), field = useRef<HTMLInputElement>(null)
   const { turn, frag, points, near } = mark, end = () => { unmark(); close() }
   useLayoutEffect(() => stand(box.current, mark.at, matchMedia('(pointer: coarse)').matches ? 26 : 10))
   const go = () => { end(); if (near) askInside(near, t.means(short(frag, 300))); else explain({ turn, frag, points }) }
@@ -89,6 +92,7 @@ function Pop({ mark, close }: { mark: Mark; close: () => void }) {
   return (
     <div className="tk-pop" id="tkPop" ref={box} onMouseDown={(e) => { if (e.target !== field.current) e.preventDefault() }}>
       <button type="button" className="btn" id="tkPopGo" onClick={go}>{t.explain}</button>
+      <button type="button" className="sm" id="tkPopLearn" title={cards.learnT} onClick={() => { end(); lesson({ turn, frag }) }}>{cards.learn}</button>
       <button type="button" className="sm" id="tkPopKeep" title={t.keepAbout} onClick={keep}>{Shot.word(lang, 'keep')}</button>
       <span id="tkPopCopy"><IconButton icon="copy" label={common.copy} onClick={() => void copyText(frag)} /></span>
       <form id="tkPopAsk" onSubmit={ask}>

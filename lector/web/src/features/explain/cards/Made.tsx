@@ -3,7 +3,7 @@ import { useTexts } from '../../../shared/texts'
 import { short } from '../../../shared/words'
 import type { Turn } from '../../conversations'
 import { session, whenRead } from '../session'
-import { explainCards } from './make'
+import { lesson } from './brief'
 import { allNodes, isDeck, isLesson, making, news } from './nodes'
 import { openNode, panel } from './player'
 import { CARDS } from './texts'
@@ -24,7 +24,7 @@ export function Stamps({ turn }: { turn: Turn }) {
   const t = useTexts(CARDS), kind = useKind(), open = useStore(panel), mine = useMade().filter((n) => n.turn === turn.id && n.kind !== 'question')
   return (
     <>
-      <button type="button" className="sm tk-learn" title={t.learnT} onClick={() => whenRead(() => explainCards({ turn, lean: 'learn' }))}>{t.learn}</button>
+      <button type="button" className="sm tk-learn" title={t.learnT} onClick={() => whenRead(() => lesson({ turn }))}>{t.learn}</button>
       {mine.map((n) => <button key={n.id} type="button" className={`tk-stamp${making.has(n.id) ? ' gen' : ''}${open?.id === n.id ? ' on' : ''}`} title={n.frag ? `„${short(n.frag, 160)}”` : undefined} data-node={n.id} onClick={() => openNode(n.id)}><b>{short(n.title, 60)}</b><i>{kind(n)}</i></button>)}
     </>
   )
