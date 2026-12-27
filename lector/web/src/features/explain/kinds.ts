@@ -8,7 +8,7 @@ export const namesAKind = (q: string): boolean => words(q).some((w) => KIND.test
 
 interface Who { n: string; s?: string }
 interface Wire { m: string; via?: string; by?: Who[] }
-/** One of them, as lector/every.py found it. */
+/** One of them, as lector/projects/every.py found it. */
 export interface Item { n: string; s?: string; path?: string; line?: number; ep?: string[]; from?: Wire[]; to?: Wire[] }
 
 const who = (w: Wire) => (w.by?.length ? w.by.map((b) => b.n + (b.s ? ` in ${b.s}` : '')).join(', ') : 'nobody in this code')

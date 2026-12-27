@@ -1,4 +1,4 @@
-/* What lector/live.py and lector/chats.py give. */
+/* What lector/conversations/live.py and lector/conversations/chats.py give. */
 export type State = 'working' | 'writing' | 'asks' | 'done' | ''
 
 export interface Chat {

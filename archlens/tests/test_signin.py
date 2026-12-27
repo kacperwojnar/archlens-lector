@@ -7,7 +7,7 @@ import time
 
 import pytest
 
-from archlens import signin
+from archlens.shared import signin
 
 WINDOW = os.name == "nt"  # there Cursor signs in in a console window of its own, and the person reads in it what the program says
 PROGRAM = '''
@@ -103,6 +103,8 @@ def test_a_failure_says_what_the_program_said_and_a_later_sign_in_is_noticed(cur
         failed = until("failed")
         assert "Something went wrong" in failed["detail"] and "agent login" in failed["detail"]
     mark.write_text("")  # the person signed in in a terminal
+    if WINDOW:  # while the window waits, the sign-in asks the program by itself, and until it has asked again the page gets the answer from before
+        until("done")
     assert signin.sign_in_state()["providers"]["cursor"]["available"]
 
 
@@ -145,7 +147,7 @@ def test_the_window_on_windows_stays_open_after_an_error():
 
 
 def test_a_failure_says_what_happened_and_whether_to_try_again():
-    from archlens.signin import cause
+    from archlens.shared.signin import cause
 
     limit, crowded, away = "Usage limit reached. Try again in a while.", "The model has too much to do right now. Try again in a minute.", "The model could not be reached. Check the internet connection."
     for said, told, again in (

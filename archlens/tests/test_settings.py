@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from archlens import shared
+from archlens.shared import settings
 from archlens.server import App
 
 WEB = Path(__file__).resolve().parents[1] / "archlens" / "web"
@@ -19,31 +19,31 @@ def file(monkeypatch, tmp_path):
 
 
 def test_only_what_was_chosen_is_kept(file):
-    assert shared.load() == {}
-    assert shared.save({"lang": "pl", "volume": 11}) == {"lang": "pl"}
-    assert shared.save({"look": "grafit"}) == {"lang": "pl", "look": "grafit"} == json.loads(file.read_text(encoding="utf-8"))
+    assert settings.load() == {}
+    assert settings.save({"lang": "pl", "volume": 11}) == {"lang": "pl"}
+    assert settings.save({"look": "grafit"}) == {"lang": "pl", "look": "grafit"} == json.loads(file.read_text(encoding="utf-8"))
 
 
 def test_a_wrong_setting_changes_nothing(file):
-    shared.save({"quality": "best"})
+    settings.save({"quality": "best"})
     for wrong in ({"quality": "cheapest"}, {}, {"key": "value"}, None, ["lang"], {"lang": ["pl"]}):
         with pytest.raises(ValueError):
-            shared.save(wrong)
-    assert shared.load() == {"quality": "best"}
+            settings.save(wrong)
+    assert settings.load() == {"quality": "best"}
 
 
 def test_how_somebody_likes_things_explained_holds_in_both_apps(file):
-    assert shared.save({"wish": "  Przykłady\nw Pythonie. ", "memo": "places", "toolsOff": ["quad", "../x", 7]}) == {"wish": "Przykłady w Pythonie.", "memo": "places", "toolsOff": ["quad"]}
-    assert shared.save({"wish": "", "toolsOff": []}) == {"wish": "", "memo": "places", "toolsOff": []}
-    assert len(shared.save({"wish": "a" * 5000})["wish"]) == shared.WISH
+    assert settings.save({"wish": "  Przykłady\nw Pythonie. ", "memo": "places", "toolsOff": ["quad", "../x", 7]}) == {"wish": "Przykłady w Pythonie.", "memo": "places", "toolsOff": ["quad"]}
+    assert settings.save({"wish": "", "toolsOff": []}) == {"wish": "", "memo": "places", "toolsOff": []}
+    assert len(settings.save({"wish": "a" * 5000})["wish"]) == settings.WISH
 
 
 def test_a_broken_file_is_no_choice(file):
     file.parent.mkdir()
     file.write_text('{"lang": "pl"', encoding="utf-8")
-    assert shared.load() == {}
+    assert settings.load() == {}
     file.write_text('{"lang": "klingon", "plan": "cursor"}', encoding="utf-8")
-    assert shared.load() == {"plan": "cursor"}
+    assert settings.load() == {"plan": "cursor"}
 
 
 def test_the_map_reads_and_writes_them(file, repo):

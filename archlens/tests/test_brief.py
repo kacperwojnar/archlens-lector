@@ -1,6 +1,6 @@
 """What a model is told about a whole project when somebody asks how it works, without picking a place."""
-from archlens import brief as made
-from archlens.brief import brief
+from archlens.shared import brief as made
+from archlens.shared.brief import brief
 
 from .conftest import run_git, write
 

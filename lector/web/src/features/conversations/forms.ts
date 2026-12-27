@@ -1,4 +1,4 @@
-/* The other forms of a word: "zwroty" finds "zwrot" and "zwrocie", "kolejka" finds "kolejek". The same rules as in lector/find.py. */
+/* The other forms of a word: "zwroty" finds "zwrot" and "zwrocie", "kolejka" finds "kolejek". The same rules as in lector/conversations/find.py. */
 const TAILS = 'owie iami ami ach iem ego emu ymi imi ych ich ies ing ow om em ie ej ym im ia iu io es ed y i a e u o s'.split(' ')
 const SOFT: [string, string][] = [['nci', 'n(?:t|c)'], ['dzie', 'd'], ['cie', '(?:t|c)'], ['rze', 'r'], ['ce', '(?:k|c|ek)']]
 const known = new Map<string, RegExp | null>()

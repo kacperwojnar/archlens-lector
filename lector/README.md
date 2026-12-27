@@ -149,7 +149,7 @@ takes in what the [add-on for your browser](#all-conversations-from-claude) brin
   and keeps what it had read from it before.
 - Claude Code deletes transcripts after 30 days (its setting `cleanupPeriodDays`). Such a conversation is still listed, with
   the questions you asked, which Claude Code keeps in `history.jsonl`.
-- `python lector/chats.py` prints how many conversations each source gives and what could not be read. It prints no text
+- `python lector/conversations` prints how many conversations each source gives and what could not be read. It prints no text
   of any of them.
 - The whole conversation is there, also what you sent while the agent was working. Scroll up to go back to its beginning.
 - Conversations from claude.ai and Claude Code sessions in the cloud (claude.ai/code) are on Claude's servers, not on your
@@ -388,8 +388,8 @@ rule for reasons of their own.
 - When the conversation goes on after you visualised it, **Draw what came next** adds only the new part, again on a click.
 
 The changed code is a short git diff of the files the agent edited in that message, at most 12 files and about 14,000 characters. It
-goes to the model that explains, with the conversation. Files that usually hold secrets (`.env`, keys, anything with *secret*,
-*credential* or *password* in its name) and files outside the repository are left out.
+goes to the model that explains, with the conversation. Files that usually hold secrets (`.env`, `.npmrc`, keys, settings with
+*secret*, *credential*, *password* or *token* in their name, and code such as `secrets.py`) and files outside the repository are left out.
 
 ### The code on the map
 

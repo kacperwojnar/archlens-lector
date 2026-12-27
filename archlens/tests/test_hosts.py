@@ -5,7 +5,7 @@ from http.server import BaseHTTPRequestHandler
 import pytest
 
 from archlens import server
-from archlens.hosts import Server
+from archlens.shared.hosts import Server
 
 
 def test_the_start_does_not_ask_the_network_for_a_name(monkeypatch):

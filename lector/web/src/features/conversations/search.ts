@@ -7,7 +7,7 @@ import { cleanText } from './turns'
 import { keyOf, type Chat, type Turn } from './types'
 
 /* The field above the list. Titles answer at once, what was said in a conversation a moment later: the server keeps the words of
-   all of them (lector/find.py). */
+   all of them (lector/conversations/find.py). */
 export interface Hit { n: number; count: number; before: string; match: string; after: string }
 export interface Asked { text: string; source: string; project: string; since: string }
 export const NO_FILTER: Asked = { text: '', source: '', project: '', since: '' }

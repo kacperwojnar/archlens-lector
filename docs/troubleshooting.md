@@ -51,7 +51,7 @@ It names no conversation, only sources and numbers.
 First see what is found where. This prints numbers and names of places, no titles:
 
 ```powershell
-python lector/chats.py
+python lector/conversations
 ```
 
 | what is missing | why, and what to do |

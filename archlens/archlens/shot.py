@@ -8,15 +8,10 @@ web. The page shows each of these looks.
 from __future__ import annotations
 
 import contextlib
-import json
 import os
-import shutil
-import subprocess
-import tempfile
-import threading
 
-from . import seek, usage
-from .artist import MODELS
+from . import usage
+from .shared import models, seek
 
 MOST = 90_000  # characters of a question; the page keeps far below it
 PATIENCE = float(os.environ.get("ARCHLENS_SHOT_SECONDS") or 120)
@@ -30,7 +25,7 @@ def answer(provider: str, tier: str, prompt: str, send, web: bool = False, eyes:
     if len(prompt) > MOST:
         raise ValueError("the question is too long")
     if provider == "claude" and usage.claude_status().get("signedIn"):
-        text, spent = _written(tier, prompt, send, web, eyes, url)
+        text, spent = written(tier, prompt, send, web, eyes, url)
     elif eyes:
         said: list[str] = []
 
@@ -48,76 +43,11 @@ def answer(provider: str, tier: str, prompt: str, send, web: bool = False, eyes:
     return text
 
 
-def _written(tier: str, prompt: str, send, web: bool = False, eyes: seek.Look | None = None, url: str = "") -> tuple[str, dict]:
-    cli = usage.find_claude()
-    if not cli:
-        raise usage.UsageError("Claude Code is not installed. Use Sign in to Claude.")
-    work = tempfile.mkdtemp(prefix="archlens-shot-")
-    args = ["-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages", *(seek.options(url, work, web) if eyes else [*usage.web_tools(web), "--disallowedTools", "mcp__*"]),
-            "--permission-mode", "dontAsk", "--model", MODELS.get(tier) or MODELS["standard"], *usage.lean(tools=bool(eyes))]
-    try:
-        proc = subprocess.Popen(usage.agent_argv(cli, args), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=work, env=seek.around_proxy(dict(os.environ)) if eyes else None,
-                                text=True, encoding="utf-8", errors="replace")
-    except OSError as exc:
-        shutil.rmtree(work, ignore_errors=True)
-        raise usage.UsageError("Could not start Claude Code: " + str(exc)) from exc
-    errors: list[str] = []
-    ear = threading.Thread(target=lambda: errors.append(proc.stderr.read()), daemon=True)
-    ear.start()
-
-    def feed() -> None:
-        try:
-            proc.stdin.write(prompt)
-            proc.stdin.close()
-        except OSError:
-            pass
-
-    threading.Thread(target=feed, daemon=True).start()
-    late = threading.Event()
-    clock = threading.Timer(PATIENCE * (2 if web or eyes else 1), lambda: (late.set(), proc.kill()))
-    clock.start()
-    text, whole, failed, spent = "", "", "", {"inputTokens": 0, "outputTokens": 0}
-    try:
-        for line in proc.stdout:
-            try:
-                event = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            if not isinstance(event, dict):
-                continue
-            if event.get("type") == "stream_event":
-                delta = (event.get("event") or {}).get("delta") or {}
-                if isinstance(delta.get("text"), str) and delta["text"]:
-                    text += delta["text"]
-                    send({"text": delta["text"]})
-            elif (web or eyes) and event.get("type") == "assistant":
-                for kind, query in [("look", query) for query in usage.searches(event)] + [("see", what) for what in seek.looks_in(event)]:  # what it says before it looks is no part of the answer
-                    text = ""
-                    send({kind: query})
-            elif event.get("type") == "result":
-                if event.get("is_error"):
-                    failed = str(event.get("result") or event.get("error") or "Claude returned an error.")
-                elif isinstance(event.get("result"), str):
-                    whole = event["result"]
-                raw = event.get("usage") if isinstance(event.get("usage"), dict) else {}
-                spent = {"inputTokens": int(raw.get("input_tokens") or 0), "outputTokens": int(raw.get("output_tokens") or 0)}
-        code = proc.wait(timeout=30)
-        ear.join(timeout=2)
-    finally:
-        clock.cancel()
-        if proc.poll() is None:
-            proc.kill()
-        shutil.rmtree(work, ignore_errors=True)
-    said = "".join(errors).strip()
-    if code and not text and usage.refused(said):  # an older Claude Code that does not know one of the options
-        return _written(tier, prompt, send, web, eyes, url)
-    if late.is_set() and not whole:  # what stands there breaks off in the middle and must not look finished
-        raise usage.UsageError("The answer took too long and was cut off. Ask again.")
-    if whole and not text:
-        send({"text": whole})
-    if failed or not (text or whole):
-        raise usage.UsageError(failed or said or "Claude returned an empty answer.")
-    return text or whole, spent
+def written(tier: str, prompt: str, send, web: bool = False, eyes: seek.Look | None = None, url: str = "") -> tuple[str, dict]:
+    """The answer of Claude Code, sent while it is written."""
+    return models.claude(prompt, usage.MODELS.get(tier) or usage.MODELS["standard"], "archlens", lambda piece: send({"text": piece}), web=web,
+                         looked=lambda kind, what, _: send({"look" if kind == "search" else "see": what}), tools=(lambda work: seek.options(url, work, web)) if eyes else None,
+                         limits=models.Limits(whole=PATIENCE * (2 if web or eyes else 1), late="The answer took too long and was cut off. Ask again."))
 
 
 def run(item: dict, send, root: str = "", base: str = "") -> None:

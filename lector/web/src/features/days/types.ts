@@ -1,6 +1,6 @@
 import type { Spent } from '../../shared/api/usage'
 
-/* What lector/days.py gives, and the map of a day as it lies in ~/.lector/days. */
+/* What lector/days gives, and the map of a day as it lies in ~/.lector/days. */
 export interface DayRow { day: string; talks: number; asked: number; from: string; to: string; projects: string[]; title?: string; gist?: string; made?: boolean }
 
 export interface Talk {

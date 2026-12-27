@@ -65,7 +65,7 @@ export const reading = createStore(0)
 /** The message that is to be shown as soon as it is here. */
 export const target = createStore<{ key: string; id: string } | null>(null)
 
-/* ---- the stream (lector/live.py) ---- */
+/* ---- the stream (lector/conversations/live.py) ---- */
 let local: Local | null = null
 let source: EventSource | null = null
 let streamKey: string | null = null
