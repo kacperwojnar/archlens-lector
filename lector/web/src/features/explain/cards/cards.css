@@ -110,7 +110,13 @@ html[data-look="kolaz"] #woQ:focus{outline:0;border-bottom-width:3px}
 .dk-map svg text{font:500 13px var(--tr);fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
 .dk-map g.dim{opacity:.18}
 .dk-map .ev-s.on{background:var(--ink);color:var(--wp)}
+html:not([data-look="kolaz"]) :is(.sh-cases button,.sh-code,.sh-tip,.dk-map .ev-s){border-radius:10px}
+html:not([data-look="kolaz"]) :is(.sh-cases button:not(.on),.dk-map .ev-s:not(.on)){border-color:var(--line)}
+html:not([data-look="kolaz"]) .wo-at b{clip-path:none;border-radius:7px}
 @media(max-width:900px){
+.app:has(.talk.wopen)>.mob{display:none}
+.wo-ask{flex-wrap:wrap;justify-content:flex-end}
+.wo-ask textarea{flex:1 1 100%}
 .talk.wopen{grid-template-columns:minmax(0,1fr)}
 .wo{position:absolute;inset:0;z-index:9;border-left:0}
 .wo-top{padding:6px 8px 6px 12px;min-height:54px}.wo-top .seg{flex:0 1 auto}.wo-place{margin:0 4px!important;font-size:15px}
