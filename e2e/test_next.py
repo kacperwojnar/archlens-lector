@@ -227,6 +227,27 @@ def test_a_map_is_finished_while_somebody_looks_elsewhere(days):
     expect(page.locator(".dy-call")).to_be_visible()
 
 
+def test_an_answer_that_comes_late_does_not_bring_a_deleted_map_back(days):
+    page = days()
+    page.locator(".dy-day").nth(1).click()
+    page.get_by_role("button", name="Ułóż mapę dnia").click()
+    expect(page.locator(".dy-mind .mi-root")).to_be_visible()
+    expect(page.locator(".dy-day").nth(1)).to_contain_text("Zwrot tylko raz")
+    held = []
+    page.route("**/api/day?*", lambda route: held.append((route, route.fetch())) if not held else route.continue_())
+    page.keyboard.press("p")
+    page.keyboard.press("d")  # the page of the days asks for this day again, and the answer is on its way
+    while not held:
+        page.wait_for_timeout(50)
+    page.locator(".dy-head").get_by_role("button", name="Więcej").click()
+    page.locator(".dy-head .menu button").filter(has_text="Usuń mapę").click()
+    expect(page.locator("#toast")).to_contain_text("Mapa usunięta")
+    route, answer = held[0]
+    route.fulfill(response=answer)
+    page.wait_for_timeout(500)
+    expect(page.locator(".dy-call")).to_be_visible()
+
+
 def test_the_model_gets_the_day_once_and_a_failure_is_said(days):
     page = days()
     page.locator(".dy-day").last.click()

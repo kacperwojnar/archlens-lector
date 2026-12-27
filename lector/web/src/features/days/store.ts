@@ -32,12 +32,15 @@ async function get<T>(path: string): Promise<T> {
 }
 
 let run = 0
+let writes = 0 // counts up when a map begins to be written, and when it is
 let timer: ReturnType<typeof setTimeout> | undefined
 
 async function open(): Promise<void> {
-  const on = days.get().on
+  const on = days.get().on, before = writes
   const got = await get<DayView>(`api/day?on=${on}`).catch(() => null)
   if (!got || days.get().on !== on) return
+  /* it was asked for before a map was written or deleted: this answer would bring the old one back */
+  if (writes !== before) return open()
   /* a card that was moved a moment ago is newer than the file */
   const map = moved?.day === on ? moved.map : got.map && cleaned(got.map)
   patch({ day: { ...got, map } })
@@ -71,7 +74,9 @@ export const showFace = (face: DaysState['face']): void => patch({ face })
 
 /* ---- keeping a map ---- */
 async function save(day: string, map: DayMap | null): Promise<void> {
+  writes++
   try { await (await connected()).local?.post('api/day', { day, map }) } catch (e) { note(textsNow(DAYS).notSaved(why(e))) }
+  writes++
 }
 
 let moved: { day: string; map: DayMap; timer: ReturnType<typeof setTimeout> } | null = null
