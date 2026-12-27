@@ -1,3 +1,5 @@
 # cmd.exe reads batch files by position and wants CRLF; the rest is stored as it is
+# built from lector/web/src; the same bytes everywhere
+lector/web/dist/index.html -text linguist-generated=true
 *.cmd text eol=crlf
 *.command text eol=lf

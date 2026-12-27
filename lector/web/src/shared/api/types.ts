@@ -1,0 +1,88 @@
+import type { Provider } from '../settings/settings'
+
+/* What the page can do with the place it runs in. There are two places, the server of this computer (server.ts) and claude.ai
+   (claude.ts). The rest of the page knows only this interface, so a feature asks a question or saves a file the same way in both. */
+export type Kind = 'ask' | 'shot' | 'clear' | 'each' | 'draw' | 'whole' | 'best'
+export type Tier = 'quick' | 'standard' | 'clear' | 'best'
+
+/** What the program does before its first word. */
+export interface Wait { on: string; turn?: number; q?: string }
+
+export interface AskOptions {
+  /** what is asked for; it decides the model */
+  kind: Kind
+  /** where the conversation comes from that it is about; it decides whose plan */
+  src?: string
+  signal?: AbortSignal
+  web?: boolean
+  look?: { source: string; id: string }
+  /** all that was written so far, each time some more has come */
+  onText?: (text: string) => void
+  onWait?: (wait: Wait) => void
+}
+
+export interface Usage {
+  inputTokens: number
+  outputTokens: number
+  cost?: number
+  model?: string
+  provider?: string
+  stop?: string
+  /** the files of the project that it opened */
+  read?: string[]
+  /** it broke off, but there is something to read */
+  error?: string
+}
+
+export interface Answer {
+  text: string
+  usage: Usage | null
+  by: Provider
+  /** the best model was asked for and another one answered */
+  otherModel?: boolean
+}
+
+export interface ProviderState { available: boolean; signedIn?: boolean; installed?: boolean; reason?: string; via?: string; label?: string }
+export interface Config {
+  ok: true
+  providers?: Partial<Record<Provider, ProviderState>>
+  models?: { standard?: string; best?: string; quick?: string }
+  login?: unknown
+}
+
+/** What only the server of this computer has: conversations, days, trees. */
+export interface Local {
+  get<T>(path: string): Promise<T>
+  post<T>(path: string, body: unknown): Promise<T>
+  /** what goes on, as it happens; the caller closes it */
+  events(path: string): EventSource
+  /** a file, and how much of it is there, from 0 to 100 */
+  upload(path: string, file: File, told: (percent: number) => void): Promise<void>
+}
+
+/** Claude's voice; without it the browser reads. */
+export interface Tts {
+  speak(lines: { text: string; id: string; language: string; rate: number; voice?: string }[]): Promise<unknown>
+  stop(): void
+}
+
+/** A tree as one object, with its nodes in it. */
+export interface TreeFile { id: string; nodes: Record<string, object>; [more: string]: unknown }
+/** The trees in the database of the artifact. With a server they are files, reached through `local`. */
+export interface Trees {
+  load(id: string): Promise<TreeFile | undefined>
+  save(tree: TreeFile): Promise<void>
+}
+
+export interface Host {
+  mode: 'server' | 'claude' | 'none'
+  config: Config | null
+  local: Local | null
+  tts: Tts | null
+  trees: Trees | null
+  /** whether this plan can answer now */
+  ready(provider: Provider): boolean
+  ask(prompt: string, o: AskOptions): Promise<Answer>
+  /** null where nothing can be saved */
+  saveFile: ((name: string, text: string) => Promise<void>) | null
+}

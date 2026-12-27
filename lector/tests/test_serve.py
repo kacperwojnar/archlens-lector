@@ -774,6 +774,12 @@ def test_another_program_on_the_port_is_not_taken_for_lector(tmp_path):
         server.server_close()
 
 
+def test_the_new_page_is_one_file_that_needs_no_node():
+    page = serve.NEXT.read_text(encoding="utf-8")
+    assert '<div id="root"></div>' in page and 'data-look="kolaz"' in page and 'id="claude-artifacts-manifest"' in page
+    assert not [tag for tag in ('<script type="module" src=', '<script src=', '<link rel="modulepreload"', '<link rel="stylesheet" crossorigin', "/src/main.tsx") if tag in page]
+
+
 @pytest.mark.parametrize("path, size, code, why", [("/look/x", 200_001, 400, "invalid JSON"), ("/api/login", 4001, 413, "request too large"), ("/api/packs/take", 4001, 400, "which pack?"), ("/api/settings", 4001, 400, "too large"),
                                                    ("/api/day", 1_000_001, 413, "too large"), ("/api/generate", 2_000_001, 413, "prompt too large"), ("/api/login", "x", 400, "invalid JSON")])
 def test_a_request_with_too_much_in_it_is_refused_and_its_rest_is_no_request(server, path, size, code, why):

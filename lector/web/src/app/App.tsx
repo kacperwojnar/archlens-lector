@@ -1,0 +1,50 @@
+import { useEffect } from 'react'
+import { ClaudePage, ConversationPage } from '../features/conversations'
+import { DaysPage } from '../features/days'
+import { AskBar, EXPLAINS, followTalk, MarkedWords, Star } from '../features/explain'
+import { connected, useHost } from '../shared/api'
+import { go, place, usePlace, type Place } from '../shared/navigation'
+import { useSettings } from '../shared/settings/settings'
+import { useStore } from '../shared/store'
+import { useTexts } from '../shared/texts'
+import { COMMON } from '../shared/texts/common'
+import { ExportWindow } from '../shared/ui/ExportWindow'
+import { Icon } from '../shared/ui/Icon'
+import { Toast } from '../shared/ui/Toast'
+import { drawer, isSlim } from './keys'
+import { ExplainLater, LaterPage } from './LaterPage'
+import { Rail } from './Rail'
+import { SettingsPage } from './SettingsPage'
+
+function Page({ at }: { at: Place }) {
+  const here = useHost()
+  if (at.v === 'sets') return <SettingsPage />
+  if (at.v === 'chats') return <ConversationPage tools={<ExplainLater />} turnTools={EXPLAINS} over={<Star />} footer={<AskBar />} />
+  if (at.v === 'full') return <ClaudePage />
+  if (at.v === 'days' && here?.local) return <DaysPage day={at.d ?? ''} />
+  return here ? <LaterPage view={at.v} /> : null
+}
+
+export function App() {
+  const at = usePlace(), { lang } = useSettings(), t = useTexts(COMMON), open = useStore(drawer), slim = isSlim(at?.v)
+
+  useEffect(() => { document.documentElement.lang = lang }, [lang])
+  useEffect(() => { void connected().then(() => { if (!place.get()) go({ v: 'chats' }, true) }) }, [])
+
+  useEffect(followTalk, [])
+
+  return (
+    <div className={`app${slim ? ' slim' : ''}${open ? ' drawer' : ''}`} onPointerDown={(e) => { if (open && !(e.target as Element).closest('#side,#menuB')) drawer.set(false) }}>
+      <Rail at={at?.v} slim={slim} drawer={open} setDrawer={drawer.set} />
+      <header className="mob">
+        <button type="button" className="q" id="menuB" title={t.menu} aria-label={t.menu} onClick={() => drawer.set(!open)}><Icon name="menu" /></button>
+        <span className="sd-logo"><i /><span>Lector</span></span>
+        <button type="button" className="q" title={`${t.fresh} (N)`} aria-label={t.fresh} onClick={() => go({ v: 'new' })}><Icon name="plus" /></button>
+      </header>
+      <main key={at?.v} data-view={at?.v}>{at && <Page at={at} />}</main>
+      <MarkedWords view={at?.v} />
+      <ExportWindow />
+      <Toast />
+    </div>
+  )
+}

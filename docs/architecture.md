@@ -283,6 +283,7 @@ One folder for each feature, with its tests. `days`, `projects` and `explain` do
 | `deck/slides.js` | slides with a voice from anything |
 | `day/day.js`, `day.css` | the days and the map of one day |
 | the rest of `index.html` | conversations, lessons, projects, trees, settings, voice |
+| `web/` | the same page written anew in React, under `/next`: so far the frame, the main settings, the conversations with their short answers, and the days |
 
 ## Decisions and their price
 

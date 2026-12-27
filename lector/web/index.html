@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" data-look="kolaz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
+<title>Lector</title>
+<meta name="claude:search" content="Narrated lesson player: type any topic and Claude builds slides with a simple diagram, short bullets, an optional C# snippet and narration read aloud, advancing on their own. Each part of the diagram and its bullet light up while the narrator explains it. Send a chat thread here with /tolearn, paste code, or drop source files to get a lesson that walks through it. Select any phrase or click a diagram label to grow a deeper branch; questions about the whole topic grow new branches too, and a drawn topic tree lets you return to any branch, and a park view shows every topic as a small tree. Ask a question about any selected fragment, too. While the narrator speaks, the diagram zooms to the part being explained, the exact words light up, and a small live picture changes with each sentence. It also asks you to guess before a lesson, checks recall with short questions and AI feedback, asks you to explain each branch in your own words, and schedules spaced reviews. Ask by voice or text. Printed like a collage: cream paper, engraved figures that move and flat inks, a new pair on every slide. A plain black look for AR glasses, live captions, a metro-line progress bar and token costs. Like an automatic lecture, a narrated slideshow or an audiobook with pictures.">
+<meta name="theme-color" content="#f7f4ed">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23f7f4ed%27/%3E%3Ccircle cx=%2714%27 cy=%2714%27 r=%2711%27 fill=%27%23f0913a%27/%3E%3Cpath d=%27M28.5 20.5L20.7 20.4L21.4 28.2L16.6 22.0L11.0 27.4L12.8 19.8L5.1 18.8L12.2 15.5L8.2 8.8L15.2 12.3L17.9 5.0L19.5 12.6L26.9 10.2L22.0 16.3Z%27 fill=%27%231a1917%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=JetBrains+Mono:wght@400;600&family=Gloock&family=Schibsted+Grotesk:wght@400;500;700;800&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Spline+Sans+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script>
+// Collage is the look of the page; another one is used only when it was chosen in the Look list
+try {
+  var look = JSON.parse(localStorage.getItem('lector.v1.look') || '""');
+  if (look === 'porcelana' || look === 'grafit' || look === 'tusze') document.documentElement.dataset.look = look;
+  else if (look === 'current' && localStorage.getItem('lector.v1.lookPicked')) delete document.documentElement.dataset.look;
+} catch (e) {}
+</script>
+</head>
+<body>
+<div id="root"></div>
+<script type="module" src="./src/main.tsx"></script>
+</body>
+</html>
