@@ -1,10 +1,14 @@
 import { connected } from '../../shared/api'
 import { createStore } from '../../shared/store'
-import type { Chat } from './types'
+import { answerOf } from './turns'
+import type { Chat, Turn } from './types'
 
 /* What was explained in a conversation lies in a tree. The list needs only its head: how many explanations there are, and what
    they said the conversation is for, where it stands and what waits for the person. */
-export interface Head { id: string; chat?: unknown; goal?: string; now?: string; todo?: string; seen?: number; shape?: unknown[][]; nodeCount?: number }
+export interface Head {
+  id: string; chat?: unknown; goal?: string; now?: string; todo?: string; seen?: number; shape?: unknown[][]; nodeCount?: number
+  note?: { key?: string; wrong: string[]; missing: string[] }
+}
 export const heads = createStore<Map<string, Head>>(new Map())
 
 export const treeIdOf = (c: { source: string; id: string }): string => `chat-${c.source}-${c.id.replace(/[^\w-]/g, '_').slice(0, 90)}`
@@ -21,6 +25,15 @@ export function gistOf(h: Head | undefined, c: Chat): { todo: boolean; text: str
   if (!h || (!h.now && !h.todo) || ((c.turns ?? 0) > 0 && (h.seen ?? -1) >= 0 && c.turns! - 1 > h.seen!)) return null
   return h.todo ? { todo: true, text: h.todo } : { todo: false, text: h.now ?? '' }
 }
+
+/** Says how far the conversation had come when something was understood of it. */
+export function noteKeyOf(turns: Turn[]): string {
+  const last = turns.at(-1)
+  return last && turns.some((t) => t.role === 'assistant') ? `${last.n}:${answerOf(last).length}` : ''
+}
+
+/** What was just written into a tree, without asking the server for all of them. */
+export const putHead = (h: Head): void => heads.set((was) => new Map(was).set(h.id, h))
 
 export async function readHeads(): Promise<void> {
   const { local } = await connected()

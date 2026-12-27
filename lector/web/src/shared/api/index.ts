@@ -3,7 +3,7 @@ import { claudeHost, emptyHost, runtime } from './claude'
 import { serverHost } from './server'
 import type { Config, Host } from './types'
 
-export type { Answer, AskOptions, Host, Local, Usage } from './types'
+export type { Answer, AskOptions, Host, Local, TreeFile, Usage } from './types'
 export { NAMES } from './server'
 export { providerFor } from './choice'
 

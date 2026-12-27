@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { placesOf, rangesIn, seek } from './search'
-import { target } from './store'
+import { reading, target } from './store'
 import { useStore } from '../../shared/store'
 import type { State, Turn } from './types'
 
@@ -60,6 +60,8 @@ export function useTurnScroll(key: string, turns: Turn[], state: State) {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- whether it is out of sight is known only from the page
     else if (state !== 'working') setFresh(true)
   }, [turns, state])
+
+  useEffect(() => reading.subscribe(() => { stick.current = false }), [])
 
   /* to one message */
   useEffect(() => {

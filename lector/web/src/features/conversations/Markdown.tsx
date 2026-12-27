@@ -1,4 +1,4 @@
-import { createElement, Fragment, memo, useMemo, type ReactNode } from 'react'
+import { createElement, Fragment, isValidElement, memo, useMemo, type ReactNode } from 'react'
 
 /* The text of an agent as elements. It is read here piece by piece and given to React as text, so nothing in it is ever run
    as markup, and an address is a link only when it begins with http. */
@@ -128,6 +128,9 @@ class Blocks {
   }
 }
 
+/** Something of another feature that stands under the words it is about. */
+export interface Slot { id: string; frag: string; node: ReactNode }
+
 interface Block { tag: string; props?: Record<string, unknown>; kids: ReactNode[] }
 const draw = (blocks: Block[]): ReactNode[] => blocks.map((b, i) => createElement(b.tag, { key: i, ...b.props }, ...b.kids))
 
@@ -138,11 +141,36 @@ function item(lines: string[], deep: number): ReactNode[] {
   return [box && (box[1] === ' ' ? '☐ ' : '☑ '), ...first, ...draw(blocks)].map((x, i) => <Fragment key={i}>{x}</Fragment>)
 }
 
-export const markdown = (text: string): ReactNode[] => draw(new Blocks(text.replace(/\r/g, '').replace(/\t/g, '    ').split('\n'), 0).read())
+const NONE: Slot[] = []
+const blocksOf = (text: string): Block[] => new Blocks(text.replace(/\r/g, '').replace(/\t/g, '    ').split('\n'), 0).read()
+export const markdown = (text: string): ReactNode[] => draw(blocksOf(text))
 export const markdownLine = inline
 
+const wordsIn = (x: ReactNode): string =>
+  (typeof x === 'string' || typeof x === 'number' ? String(x) : Array.isArray(x) ? x.map(wordsIn).join('') : isValidElement<{ children?: ReactNode }>(x) ? wordsIn(x.props.children) : '')
+const flat = (s: string) => s.replace(/\s+/g, '')
+
+/** Under the paragraph, or the item of a list, that holds the words; else at the end. */
+function withSlots(blocks: Block[], slots: Slot[]): ReactNode[] {
+  const under = new Map<number, ReactNode[]>(), items = new Map<number, Map<number, ReactNode[]>>()
+  const put = <K,>(m: Map<K, ReactNode[]>, k: K, node: ReactNode) => m.set(k, [...(m.get(k) ?? []), node])
+  const texts = blocks.map((b) => flat(wordsIn(b.kids)))
+  for (const s of slots) {
+    const want = flat(s.frag), tail = want.slice(-44), head = want.slice(0, 44)
+    const whole = texts.findIndex((t) => t.includes(want)), at = whole >= 0 ? whole : texts.findLastIndex((t) => t.includes(tail) || t.includes(head))
+    const list = blocks[at]?.tag === 'ul' || blocks[at]?.tag === 'ol', li = list ? blocks[at].kids.findIndex((x) => flat(wordsIn(x)).includes(tail)) : -1
+    if (li < 0) { put(under, at < 0 ? blocks.length - 1 : at, <Fragment key={s.id}>{s.node}</Fragment>); continue }
+    if (!items.has(at)) items.set(at, new Map())
+    put(items.get(at)!, li, <li key={s.id} className="nr-li">{s.node}</li>)
+  }
+  return blocks.map((b, i) => {
+    const mine = items.get(i), kids = mine ? b.kids.flatMap((x, k) => [x, ...(mine.get(k) ?? [])]) : b.kids
+    return <Fragment key={i}>{createElement(b.tag, b.props, ...kids)}{under.get(i)}</Fragment>
+  })
+}
+
 /** Blocks that did not change stay as they are, so a reply that is being written does not flicker. */
-export const Markdown = memo(function Markdown({ text, className = 'tk-md' }: { text: string; className?: string }) {
-  const drawn = useMemo(() => markdown(text), [text])
-  return <div className={className}>{drawn}</div>
+export const Markdown = memo(function Markdown({ text, className = 'tk-md', slots }: { text: string; className?: string; slots?: Slot[] }) {
+  const blocks = useMemo(() => blocksOf(text), [text])
+  return <div className={className} data-ans={slots ? '1' : undefined}>{withSlots(blocks, slots ?? NONE)}</div>
 })

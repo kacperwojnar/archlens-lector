@@ -7,7 +7,7 @@ switches, the old page, `lector/deck` and `lector/day` stay as they are.
 
     npm ci            once
     npm run check     types, linter, quick tests, and the build (a few seconds)
-    python -m pytest -q e2e/test_next.py e2e/test_next_talks.py -n auto     in the main folder, in a real browser
+    python -m pytest -q e2e/test_next*.py -n auto     in the main folder, in a real browser
 
 Commit `dist/index.html` together with the sources: a clone has to run without Node, and CI builds it again and compares.
 
@@ -26,6 +26,10 @@ work that goes on while the page is closed, the `.tsx` files only show.
 `features/conversations` shows one conversation and the list of all. Others open one with `openConversation({ source, id, at })`; what they can do with the
 open one is handed to `ConversationPage` by `src/app` (`tools`), because this feature knows none of them. `store.ts` there holds the stream from the server
 and decides which conversation is open.
+
+`features/explain` holds the short answers: under a message, at marked words, from the line below. `shot.js` draws one and leads it. `shots.ts` says where it
+stands and what it is asked, `know.ts` what the model is told, `quick.ts` the bubble. `tree.ts` writes the same tree as the old page: whatever this page does not
+know in it is carried along, and what the old page has written meanwhile is kept. Cards, slides and maps are still on the old page, so `openOld` leads there.
 
 ## Rules
 

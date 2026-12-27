@@ -9,7 +9,8 @@ const writes = (t: EventTarget | null) => t instanceof HTMLElement && ['INPUT', 
 /** base: what the keys do when nobody in front has used them. */
 export function listenToKeys(base: Heard): () => void {
   const down = (e: KeyboardEvent) => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return
+    /* AltGr writes a letter; Windows calls it Ctrl and Alt */
+    if ((e.ctrlKey || e.metaKey || e.altKey) && !e.getModifierState('AltGraph')) return
     if (writes(e.target) && e.key !== 'Escape') return
     for (const one of [{ heard: base }, ...front].reverse()) if (one.heard(e)) { e.preventDefault(); return }
     if (writes(e.target)) (e.target as HTMLElement).blur()

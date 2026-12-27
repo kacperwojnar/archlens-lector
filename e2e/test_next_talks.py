@@ -248,12 +248,12 @@ def test_pasted_conversations_and_what_was_explained_are_there(apps, visit):
     assert page.evaluate("JSON.parse(localStorage.getItem('lector.v1.pasted')).length") == 1
 
 
-def test_an_explanation_is_a_click_away_on_the_old_page(apps, visit):
+def test_lessons_and_the_map_are_a_click_away_on_the_old_page(apps, visit):
     page = visit(apps.lector + "/next", storage=PL)
     rows(page).filter(has_text="How does the order").click()
     expect(page.locator("#tkTitle")).to_contain_text("How does the order")
-    page.get_by_role("button", name="Wytłumacz").click()
-    expect(page.locator("#tkAsk")).to_be_visible()
+    page.get_by_role("button", name="Lekcje i mapa").click()
+    expect(page.locator("#tkMapB")).to_be_visible()  # only the old page has it
     expect(page.locator("#tkTitle")).to_contain_text("How does the order")
     page.go_back()
     expect(page.locator("#root")).to_have_count(1)

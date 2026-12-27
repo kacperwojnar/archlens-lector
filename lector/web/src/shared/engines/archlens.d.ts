@@ -4,6 +4,7 @@ declare module 'archlens:press' {
     INK: Record<string, string>
     SETS: [string, string][]
     has(name: string): boolean
+    fig(words: string, o?: { strict?: boolean }): string
     hash(s: string): number
     named(words: string): string
     pick(words: string, not: null, seed: number): string
@@ -55,3 +56,64 @@ declare module 'archlens:mind' {
     }): MindMap
   }
 }
+declare module 'archlens:aim' {
+  export const Aim: {
+    norm(s: string): string
+    read(q: string): { want: string; plain?: boolean; size: string; form?: string; as?: string; always?: boolean }
+  }
+}
+declare module 'archlens:kit' { export const Kit: { NAMES: string[] } }
+declare module 'archlens:real' { export const Real: { lookup(o: { asked: string; lang: string }): string } }
+declare module 'archlens:shot' {
+  export interface Card { key: string; want?: string; q?: string; h: string; say?: string; got?: string; tool?: { tool: string } | null; mark?: string; xy?: number[]; at?: number
+    [more: string]: unknown }
+  /** One place that was asked about, and its answers. It is plain, it is kept with the tree, and shot.js changes it in place. */
+  export interface Place {
+    id: string; turn: string; frag: string; q: string; at: number; now: string; shut: boolean; cards: Card[]
+    node?: string; whole?: boolean; ask?: boolean; size?: number; end?: number; points?: number; mark?: string; xy?: number[]
+    [more: string]: unknown
+  }
+  export interface Request { want?: string; q?: string; of?: string; key?: string; bare?: boolean; card?: Card; as?: string }
+  export interface Note { goal?: string; now?: string; todo?: string; wrong: string[]; missing: string[]; key?: string }
+  export interface RunOptions {
+    kind?: string; signal: AbortSignal; web?: boolean; asked?: string; look?: boolean
+    onText?: (text: string) => void; onWait?: (said: string) => void; onSee?: (what: string) => void; onLook?: (words: string) => void; onRead?: (files?: string[]) => void
+  }
+  export interface Page {
+    lang: string; more: object; off: string[]; how: unknown; draws: boolean; web: boolean; wish: unknown; memo: unknown; adapt: boolean
+    always(q: string): (() => void) | null
+    fig(name: string, size: number): HTMLElement | null
+    art(name: string, size: number, i: number): HTMLElement
+    copy(text: string): void
+    help(): HTMLElement | null
+    material(r: Request): Promise<object>
+    noted(note: Note, key: string): void
+    save(): void
+    run(prompt: string, o: RunOptions): Promise<string>
+    /** not there when this page has nothing bigger */
+    wide?: (r: Request) => void
+    remove(): void
+    close(): void
+  }
+  export interface Api {
+    root: HTMLElement; readonly busy: boolean; readonly card: Card | undefined
+    ask(r: object): void; type(q: string): void; fix(q: string): void; pick(key: string): void
+    open(): void; shut(): void; drop(): void; focus(): void
+  }
+  export const Shot: {
+    mount(place: Place, page: Page): Api
+    start(q?: string): object
+    tidy(kept: unknown, more: object): Place | null
+    few(cards: Card[], now: string, most: number): Card[]
+    ever(wish: unknown, q: string): string
+    keyOf(want: string, q: string): string
+    keyAt(tab: string, of: string): string
+    subjectOf(key: string): string
+    noteOf(x: unknown): Note | null
+    grows(f: HTMLTextAreaElement): HTMLTextAreaElement
+    word(lang: string, key: string): string
+    MOST: number
+    TABS: string[]
+  }
+}
+declare module 'archlens:shot.css' {}

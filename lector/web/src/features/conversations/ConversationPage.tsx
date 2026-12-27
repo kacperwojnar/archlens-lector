@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useNow } from '../../shared/clock'
 import { settings, useSettings } from '../../shared/settings/settings'
 import { useStore } from '../../shared/store'
@@ -9,22 +9,32 @@ import { short } from '../../shared/words'
 import { Empty } from './Empty'
 import { FileDrop } from './FileDrop'
 import { LiveNow } from './LiveNow'
+import { markdownLine } from './Markdown'
 import { seek } from './search'
 import { list, talk, type TalkState } from './store'
 import { TALKS } from './texts'
-import { heads, treeIdOf } from './told'
+import { heads, noteKeyOf, treeIdOf } from './told'
 import { TurnView } from './TurnView'
 import { askedOf } from './turns'
+import { NO_TOOLS, TurnToolsContext, type TurnTools } from './turnTools'
 import { keyOf, type Chat } from './types'
 import { useTurnScroll } from './useTurnScroll'
 import { agentOf, ago, whereOf } from './where'
 
+function Cell({ name, text, go }: { name: string; text: string; go: boolean }) {
+  const [all, setAll] = useState(false), look = [go && 'go', all && 'all'].filter(Boolean).join(' ')
+  return <div className={look || undefined}><b>{name}</b><p title={text} onClick={() => { if (!String(getSelection())) setAll(!all) }}>{markdownLine(text)}</p></div>
+}
+
 /** What it is all for, where it stands, and what the person has to do. Known from what was explained; nobody is asked for it here. */
 function Strip({ s }: { s: TalkState }) {
   const t = useTexts(TALKS), head = useStore(heads).get(s.chat ? treeIdOf(s.chat) : ''), asks = s.chat?.state === 'asks' && !s.gone
-  const cells = [[t.goal, head?.goal], [t.nowAt, head?.now], [t.yourMove, asks ? askedOf(s.turns) || t.agentAsks : head?.todo]].filter((x): x is string[] => !!x[1])
+  /* what was understood is said only as long as nothing new was written */
+  const note = head?.note?.key === noteKeyOf(s.turns) ? head.note : null
+  const cells = [[t.goal, head?.goal], [t.nowAt, head?.now], [t.yourMove, asks ? askedOf(s.turns) || t.agentAsks : head?.todo]]
+    .concat(note ? [[t.noteWrong, note.wrong.join(' ')], [t.noteMiss, note.missing.join(' ')]] : []).filter((x): x is string[] => !!x[1])
   if (!cells.length || !s.turns.length) return null
-  return <div className="tk-strip" id="tkStrip">{cells.map(([name, text]) => <div key={name} className={name === t.yourMove ? 'go' : undefined}><b>{name}</b><p title={text}>{text}</p></div>)}</div>
+  return <div className="tk-strip" id="tkStrip">{cells.map(([name, text]) => <Cell key={name} name={name} text={text} go={name === t.yourMove} />)}</div>
 }
 
 function Head({ s, tools }: { s: TalkState; tools: ReactNode }) {
@@ -51,7 +61,7 @@ function Behind({ chat }: { chat: Chat }) {
   return <p className="tk-behind">{t.behind(when)} {chat.link && <a className="tk-link" href={chat.link} target="_blank" rel="noopener">{t.behindB}</a>}</p>
 }
 
-function Turns({ s, chat }: { s: TalkState; chat: Chat }) {
+function Turns({ s, chat, over }: { s: TalkState; chat: Chat; over: ReactNode }) {
   const t = useTexts(TALKS), common = useTexts(COMMON)
   const { box, ...v } = useTurnScroll(keyOf(chat), s.turns, chat.state ?? ''), busy = chat.state === 'working' || chat.state === 'writing', last = s.turns.at(-1), who = agentOf(chat)
   const step = (by: number) => seek.set((was) => was && { ...was, step: was.step + by })
@@ -73,6 +83,7 @@ function Turns({ s, chat }: { s: TalkState; chat: Chat }) {
             <Behind chat={chat} />
           </div>
           {!s.gone && <LiveNow chat={chat} turns={s.turns} />}
+          {over}
         </div>
       </div>
       {v.fresh && <button type="button" className="tk-pill" id="tkNew" onClick={v.toNew}>{t.newer}</button>}
@@ -80,8 +91,19 @@ function Turns({ s, chat }: { s: TalkState; chat: Chat }) {
   )
 }
 
-/** The open conversation, as it goes on. tools: what other features can do with it. */
-export function ConversationPage({ tools }: { tools?: ReactNode }) {
+interface Props {
+  /** what other features can do with all of it, beside its name */
+  tools?: ReactNode
+  /** and with one message */
+  turnTools?: TurnTools
+  /** laid over the messages */
+  over?: ReactNode
+  /** under them */
+  footer?: ReactNode
+}
+
+/** The open conversation, as it goes on. */
+export function ConversationPage({ tools, turnTools = NO_TOOLS, over, footer }: Props) {
   const s = useStore(talk)
   useSettings()
   return (
@@ -89,8 +111,9 @@ export function ConversationPage({ tools }: { tools?: ReactNode }) {
       <section className="tk-main">
         <Head s={s} tools={tools} />
         {s.chat && s.turns.length
-          ? <Turns key={keyOf(s.chat)} s={s} chat={s.chat} />
+          ? <TurnToolsContext value={turnTools}><Turns key={keyOf(s.chat)} s={s} chat={s.chat} over={over} /></TurnToolsContext>
           : <div className="tk-scroll"><div className="tk-col"><div id="tkTurns"><Empty s={s} /></div></div></div>}
+        {s.turns.length > 0 && footer}
       </section>
     </FileDrop>
   )

@@ -28,6 +28,8 @@ export interface Usage {
   model?: string
   provider?: string
   stop?: string
+  /** the files of the project that it opened */
+  read?: string[]
   /** it broke off, but there is something to read */
   error?: string
 }
@@ -64,11 +66,20 @@ export interface Tts {
   stop(): void
 }
 
+/** A tree as one object, with its nodes in it. */
+export interface TreeFile { id: string; nodes: Record<string, object>; [more: string]: unknown }
+/** The trees in the database of the artifact. With a server they are files, reached through `local`. */
+export interface Trees {
+  load(id: string): Promise<TreeFile | undefined>
+  save(tree: TreeFile): Promise<void>
+}
+
 export interface Host {
   mode: 'server' | 'claude' | 'none'
   config: Config | null
   local: Local | null
   tts: Tts | null
+  trees: Trees | null
   /** whether this plan can answer now */
   ready(provider: Provider): boolean
   ask(prompt: string, o: AskOptions): Promise<Answer>

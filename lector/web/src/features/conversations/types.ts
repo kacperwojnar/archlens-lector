@@ -23,6 +23,8 @@ export interface Chat {
   /** claude.ai has newer messages; these go up to then */
   behind?: string
   kind?: string
+  /** the project that a pasted text or a typed topic belongs to */
+  about?: string
 }
 
 /** A step of the agent (n: the tool, d: what it touched), or something it said on the way (t). */

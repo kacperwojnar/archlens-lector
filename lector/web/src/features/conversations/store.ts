@@ -59,6 +59,9 @@ export function openConversation(it: { source: string; id: string; at?: string }
   open(it.source, it.id)
 }
 
+/** Counts up each time somebody begins to read something among the messages: new ones then come without moving the page. */
+export const reading = createStore(0)
+
 /** The message that is to be shown as soon as it is here. */
 export const target = createStore<{ key: string; id: string } | null>(null)
 

@@ -36,6 +36,7 @@ export function sharedFiles(): Plugin {
     resolveId(id) {
       if (!id.startsWith('archlens:')) return null
       const name = id.slice('archlens:'.length)
+      if (name === 'shot.css') return resolve(WEB, name)
       if (!SHARED[name]) throw new Error(`${id}: not one of the shared files, see build/shared-files.ts`)
       return resolve(WEB, `${name}.js`)
     },
