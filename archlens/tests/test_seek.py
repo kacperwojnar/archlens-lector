@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from archlens import seek
+from archlens.shared import seek
 
 from .conftest import run_git, write
 from .test_shot import WEB, ask  # noqa: F401  the server with the invented model
@@ -50,6 +50,37 @@ def test_nothing_private_and_nothing_outside_the_project_is_read(shop, path):
     look = seek.Look(str(shop))
     said = look.call("read_file", {"path": path})
     assert "not-for-anybody" not in said and "somebody else" not in said and "root:" not in said and "pass" not in said.replace("passwd", "") and not look.seen
+
+
+CLOSED = [".env", ".env.local", "web/.envrc", "deploy/prod.env", ".npmrc", "web/.npmrc", ".netrc", "_netrc", ".pypirc", ".pgpass", ".git-credentials", ".aws/credentials", ".aws/config", ".ssh/config", ".kube/config",
+          ".docker/config.json", "id_rsa", "keys/id_ed25519", "deploy/server.pem", "tls.key", "a.pfx", "a.p12", "vault.kdbx", "app.keystore", "app.jks",
+          "config/secrets.json", "auth_tokens.json", "token.txt", "client_secret.json", "db-password.yml", "Credentials.xml", "aws_credentials", "passwords", "secrets.tfvars", "passwords.csv", "secrets.yaml.bak",
+          "secrets.py", "config/secrets.py", "local_secrets.py", "secrets.prod.ts", "arduino_secrets.h", "aws-credentials.js", "secret.rb", "passwords.md"]
+OPEN = ["README.md", "api/orders.py", "package.json", "tsconfig.json", "appsettings.json", "config/settings.yml", "environment.ts", "src/env.py", "keyboard.ts", "monkey.py", "keys.py", "aws/config.py", "id_generator.py",
+        "PasswordHasher.cs", "password_reset.py", "auth/password.ts", "token_service.py", "tokens.css", "Token.java", "tokenizer.py", "Tokenizer.g4", "SecretSanta.cs", "secret_santa.py", "get_secrets.go", "Credential.cs",
+        "CredentialStore.kt", "ResetPassword.cshtml", "docs/password-reset.md", "secrets/reader.py", "tokens/index.ts"]
+
+
+@pytest.mark.parametrize("path", CLOSED)
+def test_a_file_that_keeps_secrets_stays_closed(shop, path):
+    write(shop, path, "not-for-anybody\n")
+    look = seek.Look(str(shop))
+    assert path not in look.files
+    assert "not-for-anybody" not in look.call("read_file", {"path": path}) + look.call("search_code", {"pattern": "not-for-"}).replace("'not-for-'", "")
+
+
+@pytest.mark.parametrize("path", OPEN)
+def test_an_ordinary_file_stays_readable(shop, path):
+    write(shop, path, "ordinary = 1\n")
+    assert "ordinary = 1" in seek.Look(str(shop)).call("read_file", {"path": path})
+
+
+def test_a_link_with_a_harmless_name_does_not_open_a_private_file(shop):
+    try:
+        os.symlink(shop / ".env", shop / "api/plain.py")
+    except OSError:
+        pytest.skip("no links on this computer")
+    assert "not-for-anybody" not in seek.Look(str(shop)).call("read_file", {"path": "api/plain.py"})
 
 
 def test_a_link_out_of_the_project_is_not_followed(shop, tmp_path):

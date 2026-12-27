@@ -14,12 +14,13 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import serve
-import signin
+from explain import answers, packs, routes
+from projects import maps
+from archlens.shared import signin
 
 
 def use_claude(monkeypatch, program):
-    for module in (serve, signin):
-        monkeypatch.setattr(module, "find_claude", lambda: program)
+    monkeypatch.setattr(signin, "find_claude", lambda: program)
 
 
 @pytest.fixture
@@ -28,7 +29,7 @@ def server(tmp_path, monkeypatch):
     monkeypatch.setenv("LECTOR_CURSOR_AGENT", str(fake))
     monkeypatch.setenv("FAKE_ARGV", str(tmp_path / "argv.json"))
     monkeypatch.setenv("LECTOR_USAGE", str(tmp_path / "usage.json"))
-    monkeypatch.setattr(serve, "USAGE_PATH", tmp_path / "usage.json")
+    monkeypatch.setattr(answers, "USAGE_PATH", tmp_path / "usage.json")
     use_claude(monkeypatch, None)
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.setitem(signin._cursor_now, "model", signin.CURSOR_MODEL)
@@ -90,7 +91,7 @@ def test_a_page_that_points_its_name_here_reads_nothing(server):
 
 def test_a_page_that_points_its_name_here_starts_nothing(server, monkeypatch):
     begun = []
-    for module, name in ((serve, "run_cursor"), (serve, "start_login"), (serve.packs, "take"), (serve.packs, "put_back"), (serve.maps, "install")):
+    for module, name in ((answers, "run_cursor"), (routes, "start_login"), (packs, "take"), (packs, "put_back"), (maps, "install")):
         monkeypatch.setattr(module, name, lambda *_, name=name: begun.append(name))
     for path in ("/api/generate", "/api/login", "/api/packs/take", "/api/packs/back", "/api/map/setup", "/map/x/mcp", "/nothing"):
         assert ask_as(server, "somewhere.example:7331", "POST", path, HELLO, Origin="http://somewhere.example:7331")[0] == 403, path
@@ -139,7 +140,7 @@ def test_a_refused_body_is_not_read_as_the_next_request(server):
 def test_another_page_starts_nothing(server, monkeypatch):
     """It may send a POST here without reading the answer: no sign-in may begin and nobody's plan may be spent."""
     begun = []
-    for module, name in ((serve, "run_cursor"), (serve, "run_claude"), (serve, "start_login"), (serve.packs, "take"), (serve.packs, "put_back"), (serve.maps, "install"), (serve.shared, "save"),
+    for module, name in ((answers, "run_cursor"), (answers, "run_claude"), (routes, "start_login"), (packs, "take"), (packs, "put_back"), (maps, "install"), (serve.settings, "save"),
                          (serve.exports, "take")):
         monkeypatch.setattr(module, name, lambda *_, name=name: begun.append(name))
     here = f"127.0.0.1:{server.server_address[1]}"
@@ -263,12 +264,12 @@ def test_claude_cli_generate_uses_the_signed_in_plan(server, tmp_path, monkeypat
     assert usage["outputTokens"] == 3
     assert usage["cost"] == 0
     argv = json.loads((tmp_path / "argv.json").read_text(encoding="utf-8"))
-    assert argv[argv.index("--model") + 1] == serve.CLAUDE_QUICK
+    assert argv[argv.index("--model") + 1] == answers.CLAUDE_QUICK
     assert argv[argv.index("--tools") + 1] == ""
     # the working model asks for the best model, without long thinking first
     status, body = post(server, "/api/generate", {"prompt": "Show it", "provider": "claude", "tier": "clear"})
     argv = json.loads((tmp_path / "argv.json").read_text(encoding="utf-8"))
-    assert status == 200 and argv[argv.index("--model") + 1] == serve.CLAUDE_BEST and argv[argv.index("--effort") + 1] == "low"
+    assert status == 200 and argv[argv.index("--model") + 1] == answers.CLAUDE_BEST and argv[argv.index("--effort") + 1] == "low"
 
 
 def test_chats_show_prompts_and_hide_tool_results(server, tmp_path, monkeypatch):
@@ -439,10 +440,10 @@ def test_claude_chats_skip_copies_and_keep_each_session(server, tmp_path, monkey
 
 
 def test_a_long_title_ends_at_a_word():
-    import chats
+    from conversations.turns import display_title
 
-    assert chats._display_title("Napraw koszyk") == "Napraw koszyk"
-    title = chats._display_title("Klienci mają móc anulować zamówienie, dopóki nie zostało wysłane. Dodaj to i zadbaj o zwrot pieniędzy.")
+    assert display_title("Napraw koszyk") == "Napraw koszyk"
+    title = display_title("Klienci mają móc anulować zamówienie, dopóki nie zostało wysłane. Dodaj to i zadbaj o zwrot pieniędzy.")
     assert title == "Klienci mają móc anulować zamówienie, dopóki nie zostało wysłane. Dodaj to i zadbaj o…"
 
 
@@ -598,7 +599,7 @@ def test_agent_sessions_and_claude_web_chats_are_listed(server, tmp_path, monkey
 
 
 def test_claude_titles_survive_a_missing_browser_blob(tmp_path):
-    import chats
+    from conversations.sources import claude_web
 
     leveldb = tmp_path / "https_claude.ai_0.indexeddb.leveldb"
     leveldb.mkdir()
@@ -606,8 +607,8 @@ def test_claude_titles_survive_a_missing_browser_blob(tmp_path):
         '{"uuid":"11111111-1111-4111-8111-111111111111","name":"Scope vs transient","updated_at":"2026-12-22T10:00:00Z"}',
         encoding="utf-8",
     )
-    cache = chats._scan_claude_files(leveldb, tmp_path / "https_claude.ai_0.indexeddb.blob")
-    rows = chats._claude_list_rows(cache)
+    cache = claude_web._scan_claude_files(leveldb, tmp_path / "https_claude.ai_0.indexeddb.blob")
+    rows = claude_web._claude_list_rows(cache)
     assert rows[0]["name"] == "Scope vs transient"
     assert rows[0]["uuid"] == "11111111-1111-4111-8111-111111111111"
 
@@ -771,3 +772,26 @@ def test_another_program_on_the_port_is_not_taken_for_lector(tmp_path):
     finally:
         server.shutdown()
         server.server_close()
+
+
+@pytest.mark.parametrize("path, size, code, why", [("/look/x", 200_001, 400, "invalid JSON"), ("/api/login", 4001, 413, "request too large"), ("/api/packs/take", 4001, 400, "which pack?"), ("/api/settings", 4001, 400, "too large"),
+                                                   ("/api/day", 1_000_001, 413, "too large"), ("/api/generate", 2_000_001, 413, "prompt too large"), ("/api/login", "x", 400, "invalid JSON")])
+def test_a_request_with_too_much_in_it_is_refused_and_its_rest_is_no_request(server, path, size, code, why):
+    here = b"127.0.0.1:%d" % server.server_address[1]
+    inner = b"GET /api/config HTTP/1.1\r\nHost: " + here + b"\r\n\r\n"
+    body = b" " * (size - len(inner)) + inner if isinstance(size, int) else inner
+    with socket.create_connection(server.server_address, timeout=20) as con:
+        con.sendall(b"POST " + path.encode() + b" HTTP/1.1\r\nHost: " + here + b"\r\nContent-Length: " + str(size).encode() + b"\r\n\r\n" + body)
+        got = b""
+        try:
+            while piece := con.recv(65536):
+                got += piece
+        except ConnectionResetError:
+            pass
+    assert got.count(b"HTTP/1.1 ") == 1 and got.split(b" ")[1] == str(code).encode() and json.loads(got.split(b"\r\n\r\n")[1]) == {"error": why}
+
+
+def test_every_address_belongs_to_one_feature():
+    with pytest.raises(ValueError, match="/api/chats"):
+        serve.gathered({"/api/chats": print}, {"/api/chats": print})
+    assert {"/api/chats", "/api/days", "/api/projects", "/api/trees", "/map/"} <= set(serve.ROUTES["GET"]) and {"/api/generate", "/look/", "/api/claude/sync"} <= set(serve.ROUTES["POST"])

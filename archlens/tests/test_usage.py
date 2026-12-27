@@ -2,7 +2,8 @@
 import json
 from pathlib import Path
 
-from archlens import signin, usage
+from archlens import usage
+from archlens.shared import signin
 
 
 def test_cursor_answer_uses_the_pinned_model(tmp_path, monkeypatch):
@@ -13,7 +14,7 @@ def test_cursor_answer_uses_the_pinned_model(tmp_path, monkeypatch):
     monkeypatch.setattr(usage, "USAGE_PATH", tmp_path / "usage.json")
     signin.clear_status()
 
-    status = usage.cursor_status()
+    status = signin.cursor_status()
     assert status["available"] is True
     assert status["model"] == "grok-4.7[context=256k,effort=low,fast=false]"
 
@@ -47,7 +48,6 @@ def test_claude_without_a_key_does_not_call_cursor(tmp_path, monkeypatch):
     monkeypatch.setenv("ARCHLENS_USAGE", str(tmp_path / "usage.json"))
     monkeypatch.setattr(usage, "USAGE_PATH", tmp_path / "usage.json")
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-    monkeypatch.setattr(usage, "find_claude", lambda: None)
     monkeypatch.setattr(signin, "find_claude", lambda: None)
     signin.clear_status()
     try:

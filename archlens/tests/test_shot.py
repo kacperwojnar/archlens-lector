@@ -8,7 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from archlens import shot, signin, usage
+from archlens import shot, usage
+from archlens.shared import signin
 from archlens.server import App, make_handler
 
 from .test_artist import open_url

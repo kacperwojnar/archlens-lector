@@ -105,7 +105,7 @@ list is there while you type. A drawing may show anything, but each node and arr
 
 ```mermaid
 flowchart LR
-    files[("files of the agents")] --> chats["chats.py<br/>15 readers, one list"]
+    files[("files of the agents")] --> chats["conversations/<br/>15 sources, one list"]
     addon["addon/<br/>in your browser"] --> cloud["cloud.py · kept.py"]
     zip["Claude's Export data"] --> exports["exports.py"] --> kept2[("claude-chats.db")]
     cloud --> kept2
@@ -115,12 +115,12 @@ flowchart LR
     live --> page["index.html"]
     days --> page
     chats --> known["known.py · around.py · every.py · maps.py<br/>the project behind a conversation"] --> page
-    page -- "a question with its material" --> gen["serve.py<br/>/api/generate"]
+    page -- "a question with its material" --> gen["explain/<br/>/api/generate"]
     gen --> page
     page -- "what was explained" --> trees["trees.py"]
 ```
 
-1. **Reading conversations.** `chats.py` has one reader for each place where a program keeps its conversations. The same conversation found in two
+1. **Reading conversations.** `conversations/sources/` has one file for each place where a program keeps its conversations, and `chats.py` puts them together. The same conversation found in two
    places becomes one entry; the place with the text wins over the place with only the title. Databases of a running program are read from a temporary copy or read-only, and nothing is written
    back.
 2. **Following them.** The page opens one stream of server-sent events. `live.py` looks at the files about every 0.4 seconds and sends the list,
@@ -140,7 +140,8 @@ everything that reads this computer is missing.
 
 ## How a question reaches a model
 
-Both apps ask in the same way. `signin.py` finds the programs and the account.
+Both apps ask in the same way, through one file: `shared/models.py` starts Claude Code and Cursor and calls the API. Whoever asks says only what differs: the answer whole or piece by piece, how long it
+may take or be silent, which tools it has, and how much it thinks. `shared/signin.py` finds the programs and the account.
 
 ```mermaid
 flowchart TB
@@ -156,8 +157,8 @@ flowchart TB
     api --> lines
 ```
 
-- **Claude Code is started bare**: without your hooks, plugins, skills and MCP servers, with `--permission-mode dontAsk`, with little silent thinking, and without keeping the
-  session. An older Claude Code that does not know one of these options is asked again without it.
+- **Claude Code is started bare**: without your hooks, plugins, skills and MCP servers, with `--permission-mode dontAsk`, with little silent thinking (a drawing on the map and the best model get
+  more), and without keeping the session. An effort set in `CLAUDE_CODE_EFFORT_LEVEL` does not count here. An older Claude Code that does not know one of these options is asked again without it.
 - **Looking into the code** (`seek.py`): `search_code`, `read_file`, `list_files`, `search_conversation`, `read_message`. At most 18 looks for one
   question, 14,000 characters for each, 150,000 together. They only read, stay inside the project, and pass over private files and files that git ignores. A
   token opens them for this one question and is then forgotten.
@@ -178,16 +179,17 @@ The models are listed in [Configuration](configuration.md#accounts-and-models).
 | Lector's database on claude.ai | archlens → Lector | the exact atlas and a card about the change, written by `/explain-changes` |
 | `start.py` | both | starts and updates them together |
 
-Each app also works alone. Lector without archlens has no map. archlens without Lector keeps the pack and copies it, so that you can paste it.
+archlens also works without Lector. Lector needs the folder `archlens` beside it for the modules both share, and nothing installed; without the parsers of archlens it only has no map. archlens without Lector keeps the pack and copies it, so that you can paste it.
 
 ## What both apps share
 
-The source is always in `archlens/archlens`. `python lector/sync_press.py` copies it into Lector, and `lector/tests/test_press.py` fails while the two differ.
+The source is always in `archlens/archlens`. Lector's server imports the modules in `shared/`; `lector/beside.py` finds them. The page is one file, so `python lector/sync_press.py`
+copies the shared parts into it, and `lector/tests/test_press.py` fails while the two differ.
 
-| kind | files | where the copy is |
+| kind | files | how Lector gets them |
 | --- | --- | --- |
-| server | `signin.py`, `shared.py`, `hosts.py`, `version.py`, `brief.py`, `seek.py` | `lector/` under the same names |
-| page | `press.js`, `prints.js`, `mind.js`, `stage.js`, `fresh.js`, `aim.js`, `kit.js`, `plate.js`, `real.js`, `shot.js`, `shot.css` | inside `lector/index.html`, each between two marks |
+| server | `shared/`: `signin.py`, `models.py`, `settings.py`, `hosts.py`, `version.py`, `brief.py`, `seek.py` | imports them: `from archlens.shared import …` |
+| page | `web/`: `press.js`, `prints.js`, `mind.js`, `stage.js`, `fresh.js`, `aim.js`, `kit.js`, `plate.js`, `real.js`, `shot.js`, `shot.css` | copies inside `lector/index.html`, each between two marks |
 
 The same script puts Lector's own parts into the page: `lector/deck/*`, `lector/day/*` and DOMPurify from `lector/vendor`. So **never edit those blocks in `index.html`**;
 the next run of the script overwrites them.
@@ -217,9 +219,10 @@ the next run of the script overwrites them.
 | `review.py`, `explain.py`, `describe.py` | the review pack, the short brief, the description for a pull request |
 | `agent_tools.py`, `mcp_server.py` | the tools for agents, over HTTP and over stdio |
 | `artist.py` | the agent that draws |
-| `shot.py`, `usage.py` | one short answer; Claude or Cursor, and what it used |
-| `seek.py`, `brief.py` | what a model may look up; a whole project in a few pages |
-| `signin.py`, `shared.py`, `hosts.py`, `version.py` | accounts, common settings, who may ask, versions and updates |
+| `shot.py`, `usage.py` | one short answer; which model archlens asks, and what it used |
+| `shared/models.py` | the way to a model: Claude Code, Cursor or the API, with limits and one more try |
+| `shared/seek.py`, `shared/brief.py` | what a model may look up; a whole project in a few pages |
+| `shared/signin.py`, `settings.py`, `hosts.py`, `version.py` | accounts, common settings, who may ask, versions and updates |
 | `projects.py`, `open_lector.py` | the list of projects; starting Lector when it is closed |
 | `lector.py` | the atlas and the lesson for Lector |
 | `server.py`, `export.py` | the local server; one HTML file |
@@ -243,17 +246,30 @@ the next run of the script overwrites them.
 
 ### Lector, the server (`lector/`)
 
+One folder for each feature, with its tests. `days`, `projects` and `explain` do not import each other; they use `conversations` and the shared modules, and `conversations` only the shared ones
+(`lector/tests/test_imports.py`).
+
 | file | what it is for |
 | --- | --- |
-| `serve.py` | the local server, and the way to Claude or Cursor |
-| `chats.py`, `cursor_state.py` | reading conversations; how newer versions of Cursor keep them |
+| `serve.py` | the start of the server; it gathers the addresses of the features and hands over what two of them need of each other |
+| `*/routes.py` | which address of a feature calls which function |
+| `conversations/` | |
+| `chats.py` | the list of conversations, one of them, and where it worked: the sources put together |
+| `sources/` | one file for each place where a program keeps conversations, all of the same form |
+| `turns.py`, `reading.py` | what was said, as the page shows it; files and databases of other programs, read without disturbing them |
+| `cursor_state.py` | how newer versions of Cursor keep a conversation |
 | `live.py` | the stream of what is being said |
-| `find.py`, `days.py` | the search in every word; the days and their maps |
-| `cloud.py`, `addon/` | conversations from Claude's servers, brought by the add-on |
+| `find.py` | the search in every word |
+| `cloud.py`, and `lector/addon/` | conversations from Claude's servers, brought by the add-on |
 | `kept.py`, `exports.py` | claude.ai conversations kept whole; the file of *Export data* |
+| `days/days.py` | the days and their maps |
+| `projects/` | |
 | `known.py`, `around.py`, `every.py` | the project behind a conversation, the names in a message, all things of a kind |
-| `maps.py`, `packs.py` | the map beside a conversation; what the map sends |
-| `trees.py` | what was explained, one file for each tree |
+| `maps.py` | the map beside a conversation |
+| `explain/` | |
+| `answers.py` | what Lector asks a model for, with which model, and what it used |
+| `trees.py`, `packs.py` | what was explained, one file for each tree; what the map sends |
+| `beside.py` | finds archlens, whose shared modules Lector imports |
 | `sync_press.py` | puts the shared parts and Lector's own parts into the page |
 
 ### Lector, the page (`lector/index.html`, and the parts it is made of)
@@ -274,7 +290,8 @@ the next run of the script overwrites them.
 | --- | --- | --- |
 | tree-sitter, not a compiler | works on any checkout at once, also on one that does not build | calls through dynamic dispatch or into frameworks stay external |
 | no build step, no framework | a clone runs; the page can be one file and an artifact | long files, and copies that a script has to keep equal |
-| Lector's server needs only Python | it starts everywhere, also without archlens | its own reading of protobuf and SQLite stores |
+| Lector's server needs only Python | it starts everywhere, with nothing installed | its own reading of protobuf and SQLite stores |
+| Lector imports the shared modules from archlens | one file of each instead of two that have to be kept equal | Lector does not run without the folder `archlens` beside it |
 | the program you are signed in to, not an API key | your plan pays, and no key is kept here | an answer waits for a program to start; options change with its version |
 | conversations are read from files, not through an interface | nothing to install into the agent, and nothing can be sent to it by mistake | a new version of Cursor or Claude can change its files, and a reader has to follow |
 | every drawn line is checked | a drawing cannot claim what the code does not say | an agent needs a round of corrections more |

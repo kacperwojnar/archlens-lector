@@ -64,13 +64,15 @@ python evals/run.py d5 d6 --chat
 
 ## The shared files
 
-Lector is one page and one small server that also has to work on its own. So it carries **copies** of what both apps use. The original is always the file in `archlens`, or in `lector/deck` and `lector/day`:
+What both servers use is in `archlens/archlens/shared`. Both import it from there, so a change needs no copying. These modules use the standard library only, and no other part of archlens;
+`archlens/tests/test_shared.py` checks it.
+
+Lector's page is one file. So it carries **copies** of what both pages use. The original is always the file in `archlens`, or in `lector/deck` and `lector/day`:
 
 | original | copy |
 | --- | --- |
 | `archlens/archlens/web/`: `press.js`, `prints.js`, `plate.js`, `mind.js`, `stage.js`, `fresh.js`, `aim.js`, `kit.js`, `real.js`, `shot.js`, `shot.css` | inside `lector/index.html`, between markers |
 | `lector/deck/*`, `lector/day/*` | inside `lector/index.html`, between markers |
-| `archlens/archlens/`: `signin.py`, `shared.py`, `hosts.py`, `version.py`, `brief.py`, `seek.py` | files of the same name in `lector/` |
 
 Change the original, then copy:
 
@@ -115,9 +117,19 @@ quick tests and tried in the browser.
 
 See [Adding to it](collage.md#adding-to-it) in the page about the look.
 
+### A feature of Lector
+
+Lector's server has a folder for each feature: `conversations`, `days`, `projects`, `explain`, each with its tests beside it. `days`, `projects` and `explain` do not import each other; they use `conversations` and
+`archlens.shared`, and `conversations` uses only the shared modules. `lector/tests/test_imports.py` holds this. What two features need goes one step down, not across, or `serve.py` hands it over.
+
+An address is a line in `GET` or `POST` of the feature's `routes.py`: the address and a function that gets the request as `page`. An address that ends with `/` stands for everything under it. Read what a `POST` carries only with
+`page.read_json(most)`; it refuses a larger one. Then add the address to [Interfaces](api.md#http-lector).
+
 ### A source of conversations
 
-Add a reader to `lector/chats.py` and an entry in `GROUPS`. The order is the order of precedence: a conversation found twice is shown once. A reader only reads, skips what it cannot understand and reports it, so that one broken file hides nothing else. Write an
+Each source is one file in `lector/conversations/sources/`, and all of them end with a `SOURCE` of the same form: `listed()` for the list, `read(id)` for one conversation, and when it is known, where it
+worked and which files change. Write such a file and add it to `GROUPS` in `lector/conversations/chats.py` (and to `CURSOR` there when it holds words of Cursor). The order is the order of precedence: a conversation found
+twice is shown once. `turns.py` makes the turns and `reading.py` opens files and databases. A reader only reads, skips what it cannot understand and reports it, so that one broken file hides nothing else. Write an
 invented example into the tests, never a real conversation.
 
 ### A file for the page of archlens
@@ -132,7 +144,7 @@ Every text is there in English and Polish: in `web/words.js` for archlens, in th
 
 - **Say only what is proven.** The map shows what the code says; everything else is marked as a guess or left out.
 - **Plain words.** Short sentences in the pages, the messages and the documentation.
-- **Lector needs nothing but Python.** `lector/*.py` uses the standard library only.
+- **Lector needs nothing but Python.** Its server and `archlens/archlens/shared` use the standard library only.
 - **Reading must not disturb.** No locks in git, no writing into the files of other programs.
 - **Nothing private.** The repository is public. `archlens/tests/test_nothing_private.py` fails when a key, an address of a person or a home folder of somebody gets into a file. Use `example.com` and names such as `C:\Users\me`.
 - **A commit says what is now true**, in a sentence, with the reason below it.
