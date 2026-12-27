@@ -1,5 +1,5 @@
 """The page that is being written anew in lector/web, under /next: the frame around it, and the days. What test_days.py asks of the
-old page is asked of the new one here; until the conversations are there too, they open on the old page."""
+old page is asked of the new one here. The conversations are in test_next_talks.py."""
 import json
 import os
 import re
@@ -102,6 +102,8 @@ def test_on_claude_ai_there_is_no_server_and_the_page_says_so(apps, visit, chrom
     page.on("pageerror", lambda err: errors.append(str(err)))
     page.route(lambda url: not url.startswith(apps.lector + "/next"), lambda route: route.fulfill(status=404, body=""))
     page.goto(apps.lector + "/next")
+    expect(page.locator("main")).to_contain_text("Rozmowy na żywo działają na Twoim komputerze")
+    page.keyboard.press(",")
     expect(page.locator("#setsView")).to_contain_text("Strona działa na Twoim planie Claude.")
     expect(page.locator("#daysB")).to_have_count(0)
     page.keyboard.press("d")
@@ -126,7 +128,6 @@ def test_every_day_says_what_was_worked_on_and_a_conversation_opens(days):
     expect(page.locator("#tkTurns")).to_contain_text("five million rows")
     page.go_back()
     expect(page.locator(".dy-talk")).to_contain_text("Compare SQLite and InfluxDB")
-    expect(page.locator("#root")).to_have_count(1)
 
 
 def test_the_key_works_before_the_server_has_answered(apps, visit):
@@ -169,7 +170,7 @@ def test_a_thought_leads_to_the_message_it_comes_from(days):
     page.locator(".dy-mind .mi-card").filter(has_text="Klucz zapisany przed wysłaniem").click()
     quote = see.locator(".dy-q q").inner_text()
     see.locator(".dy-q").click()
-    expect(page.locator("#tkTurns")).to_contain_text(quote[:20])
+    expect(page.locator("#tkTurns .dy-here")).to_contain_text(quote[:20])
 
 
 def test_the_map_is_there_again_and_can_be_kept_as_notes_or_deleted(days):

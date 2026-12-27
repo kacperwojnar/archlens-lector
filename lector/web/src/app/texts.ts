@@ -3,7 +3,7 @@ import { texts } from '../shared/texts'
 export const APP = texts(
   {
     later: 'Tej części nowa strona jeszcze nie ma. Działa bez zmian w obecnej wersji Lectora.',
-    listLater: 'Lista rozmów jest na razie w obecnej wersji.',
+    explain: 'Wytłumacz', explainLater: 'Wyjaśnienia, slajdy i mapa tej rozmowy są na razie w obecnej wersji',
     noServer: 'Dni liczy serwer Lectora. Uruchom u siebie „python lector/serve.py” i otwórz adres, który wypisze.',
     lookAndLang: 'Wygląd i język', lang: 'Język', langAbout: 'Jeden dla przycisków, wyjaśnień i głosu.',
     look: 'Wygląd', lookAbout: 'Collage to główny wygląd. Czarne tło jest dla okularów AR.',
@@ -15,11 +15,12 @@ export const APP = texts(
     accounts: 'Konta', on: 'połączony', off: 'niepołączony', byClaude: 'Strona działa na Twoim planie Claude.', noModel: 'Tej strony nie otworzono w Claude, więc nie ma modelu.',
     talks: 'Skąd brać rozmowy', talksAbout: 'Lector tylko czyta. Rozmowy zostają na Twoim komputerze.',
     voice: 'Głos', voiceAbout: 'Czyta na głos, gdy przechodzisz mapę. Klawisz M.',
+    follow: 'Podążaj za mną', followAbout: 'Lector otwiera rozmowę, w której właśnie piszesz do agenta.',
     rest: 'Reszta ustawień', restAbout: 'Łączenie kont, sposób tłumaczenia, narrator i wersja są na razie w obecnej wersji.',
   },
   {
     later: 'The new page does not have this part yet. It works as before in the current version of Lector.',
-    listLater: 'The list of conversations is in the current version for now.',
+    explain: 'Explain', explainLater: 'Explanations, slides and the map of this conversation are in the current version for now',
     noServer: 'The days are counted by the Lector server. Run “python lector/serve.py” on your computer and open the address it prints.',
     lookAndLang: 'Look and language', lang: 'Language', langAbout: 'One for buttons, explanations and the voice.',
     look: 'Look', lookAbout: 'Collage is the main look. The black background is for AR glasses.',
@@ -31,6 +32,7 @@ export const APP = texts(
     accounts: 'Accounts', on: 'connected', off: 'not connected', byClaude: 'This page runs on your Claude plan.', noModel: 'This page was not opened in Claude, so there is no model.',
     talks: 'Where conversations come from', talksAbout: 'Lector only reads. The conversations stay on your computer.',
     voice: 'Voice', voiceAbout: 'Reads aloud when you walk through a map. The key M.',
+    follow: 'Follow me', followAbout: 'Lector opens the conversation in which you are writing to an agent now.',
     rest: 'The other settings', restAbout: 'Connecting accounts, the way of explaining, the narrator and the version are in the current version for now.',
   },
 )

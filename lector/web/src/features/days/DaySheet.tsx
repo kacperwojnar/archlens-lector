@@ -4,7 +4,7 @@ import { COMMON } from '../../shared/texts/common'
 import { Button, IconButton } from '../../shared/ui/controls'
 import { note } from '../../shared/ui/toast'
 import { bare, clock, short } from '../../shared/words'
-import { openTalk } from './openTalk'
+import { openConversation } from '../conversations'
 import { DAYS, kindOf } from './texts'
 import { sameTalk, type DayMap, type DayThought, type DayView, type Ref as Message } from './types'
 
@@ -16,7 +16,7 @@ function Quote({ it, map, view }: { it: Message; map: DayMap; view: DayView | nu
   const gone = view?.talks.some((x) => sameTalk(x, it) && x.gone)
   const about = [it.role === 'user' ? common.you : agent, clock(it.at), talk?.title && short(talk.title, 60), talk?.project]
   return (
-    <button type="button" className="dy-q" onClick={() => (gone ? note(t.goneTalk) : openTalk({ source: it.source, id: it.chat }))}>
+    <button type="button" className="dy-q" onClick={() => (gone ? note(t.goneTalk) : openConversation({ source: it.source, id: it.chat, at: it.id }))}>
       <q>{bare(it.q)}</q><span>{about.filter(Boolean).join(' · ')}</span>
     </button>
   )

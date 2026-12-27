@@ -55,7 +55,7 @@ export function DayMapView({ map, s }: { map: DayMap; s: DaysState }) {
   useKeys((e) => {
     if ((e.key === ' ' || e.key === 'Enter') && e.target instanceof HTMLButtonElement) return false
     if (e.key === 'Escape' && see) { seeThought(''); return true }
-    return mind.current?.key(e) ?? false
+    return e.key !== '/' && (mind.current?.key(e) ?? false) // that key looks for a conversation, everywhere
   })
 
   return (

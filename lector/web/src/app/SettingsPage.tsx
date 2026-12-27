@@ -60,6 +60,7 @@ export function SettingsPage() {
               <span>Cursor <Switch label="Cursor" on={now.cursor} onChange={(v) => choose('cursor', v)} /></span>
             </div>
           </Row>
+          <Row title={t.follow} about={t.followAbout}><Switch label={t.follow} on={now.follow} onChange={(v) => choose('follow', v)} /></Row>
           <Row title={t.rest} about={t.restAbout}><Button onClick={() => openOld({ v: 'sets' })}>{common.openOld}</Button></Row>
         </section>
       )}

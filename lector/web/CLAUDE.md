@@ -7,7 +7,7 @@ switches, the old page, `lector/deck` and `lector/day` stay as they are.
 
     npm ci            once
     npm run check     types, linter, quick tests, and the build (a few seconds)
-    python -m pytest -q e2e/test_next.py -n auto     in the main folder, in a real browser
+    python -m pytest -q e2e/test_next.py e2e/test_next_talks.py -n auto     in the main folder, in a real browser
 
 Commit `dist/index.html` together with the sources: a clone has to run without Node, and CI builds it again and compares.
 
@@ -22,6 +22,10 @@ Commit `dist/index.html` together with the sources: a clone has to run without N
 
 `features/days` is the example to follow: `read.ts`, `prompt.ts`, `notes.ts` and `thoughts.ts` are plain functions, `store.ts` holds the state and the
 work that goes on while the page is closed, the `.tsx` files only show.
+
+`features/conversations` shows one conversation and the list of all. Others open one with `openConversation({ source, id, at })`; what they can do with the
+open one is handed to `ConversationPage` by `src/app` (`tools`), because this feature knows none of them. `store.ts` there holds the stream from the server
+and decides which conversation is open.
 
 ## Rules
 

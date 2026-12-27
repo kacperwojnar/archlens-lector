@@ -13,6 +13,7 @@ export interface Settings {
   claude: boolean
   cursor: boolean
   sound: boolean
+  follow: boolean
   rate: number
   voice: Record<Lang, string>
   [later: string]: unknown

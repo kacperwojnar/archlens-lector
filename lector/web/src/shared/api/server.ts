@@ -24,6 +24,16 @@ export const local: Local = {
     if (!res.ok) throw await told(res)
     return (await res.json()) as T
   },
+  events: (path) => new EventSource(path),
+  /* fetch does not say how far it is */
+  upload: (path, file, tell) => new Promise((done, failed) => {
+    const r = new XMLHttpRequest()
+    r.open('POST', path)
+    r.upload.onprogress = (e) => { if (e.lengthComputable) tell(Math.round((e.loaded / e.total) * 100)) }
+    r.onload = () => { if (r.status === 200) done(); else void told(new Response(r.responseText, { status: r.status || 500 })).then(failed) }
+    r.onerror = () => failed(new AskError('Failed to fetch'))
+    r.send(file)
+  }),
 }
 
 export function serverHost(config: Config): Host {

@@ -52,6 +52,10 @@ export interface Config {
 export interface Local {
   get<T>(path: string): Promise<T>
   post<T>(path: string, body: unknown): Promise<T>
+  /** what goes on, as it happens; the caller closes it */
+  events(path: string): EventSource
+  /** a file, and how much of it is there, from 0 to 100 */
+  upload(path: string, file: File, told: (percent: number) => void): Promise<void>
 }
 
 /** Claude's voice; without it the browser reads. */

@@ -15,7 +15,8 @@ button:disabled { opacity: .45; cursor: default; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
-.app { display: grid; grid-template: minmax(0, 1fr) / 64px minmax(0, 1fr); height: 100vh; height: 100dvh; }
+.app { display: grid; grid-template: minmax(0, 1fr) / 288px minmax(0, 1fr); height: 100vh; height: 100dvh; }
+.app.slim { grid-template-columns: 64px minmax(0, 1fr); }
 main { display: flex; flex-direction: column; padding: 22px 28px 14px; min-height: 0; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 
 .i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
@@ -42,37 +43,48 @@ main { display: flex; flex-direction: column; padding: 22px 28px 14px; min-heigh
 .menu button:is(:hover, :focus-visible) { background: var(--tint); outline-offset: -3px; }
 .menu .red b { color: var(--red); }
 
-/* the rail: narrow, and wide as a drawer */
-.side { display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 0; padding: 12px 0; border-right: 1.5px solid var(--edge); background: var(--bg); }
-.sd-logo { display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 0; font: 400 28px/1.1 var(--td); height: 42px; }
+/* the rail: wide with the conversations, narrow beside a day, a drawer on a phone */
+.side { display: flex; flex-direction: column; min-height: 0; border-right: 1.5px solid var(--edge); background: var(--bg); }
+.sd-top { display: flex; align-items: center; gap: 10px; padding: 16px 16px 0 24px; }
+.sd-top .sd-logo { flex: 1; }
+.sd-top #newB { display: grid; place-items: center; width: 42px; height: 42px; border: 0; border-radius: 50%; background: none; padding: 0; flex: none; }
+.sd-top #newB:hover { background: var(--tint); }
+.sd-top #newB[aria-current=page] { background: var(--ink); color: var(--bg); }
+.sd-top #newB span { display: none; }
+.sd-logo { display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 0; font: 400 28px/1.1 var(--td); height: 42px; text-align: left; }
 .sd-logo i { width: 24px; height: 24px; background: currentColor; clip-path: var(--ts); flex: none; }
-.sd-later { padding: 14px 24px; flex: 1; }
-.sd-later p { font: italic 400 16px/1.4 var(--tc); color: var(--mute); margin: 0; }
+.sd-find { display: flex; gap: 4px; align-items: center; padding: 8px 16px 6px 24px; }
+#chatQ { flex: 1; height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--field); font-size: 15px; }
 .sd-nav { display: grid; padding: 8px 12px 12px; border-top: 1.5px solid var(--edge); }
 .sd-nav button { display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 12px; border: 0; border-radius: 4px; background: none; font-weight: 500; font-size: 15px; text-align: left; position: relative; }
-.sd-nav button:hover { background: var(--tint); }
-.sd-nav button[aria-current=page] { background: var(--tint); font-weight: 700; }
+.sd-nav button:hover, .sd-nav button[aria-current=page] { background: var(--tint); }
+.sd-nav button[aria-current=page] { font-weight: 700; }
 .sd-nav span { flex: 1; }
 .sd-nav em { font-style: normal; font-size: 14px; color: var(--red); }
+.sd-nav #talkB { display: none; }
+.star { display: inline-block; width: 14px; height: 14px; background: currentColor; clip-path: var(--ts); flex: none; }
+select { height: 42px; border-radius: 10px; border: 1px solid var(--line); background: var(--field); padding: 0 10px; font-size: 15px; max-width: 100%; }
 .mob { display: none; }
 @media (min-width: 901px) {
-  .app:not(.drawer) .sd-nav { display: contents; }
-  .app:not(.drawer) .sd-later, .app:not(.drawer) .side span { display: none; }
-  .app:not(.drawer) .side button { flex: none; width: 42px; height: 42px; display: grid; place-items: center; padding: 0; border-radius: 50%; }
-  .app:not(.drawer) #newB { margin-bottom: auto; }
-  .app:not(.drawer) .side button[aria-current=page] { background: var(--ink); color: var(--bg); }
-  .app:not(.drawer) .sd-nav em { position: absolute; top: 2px; right: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--red); font-size: 0; }
+  .slim:not(.drawer) .side { align-items: center; gap: 6px; padding: 12px 0; }
+  .slim:not(.drawer) .side > :is(.sd-top, .sd-nav) { display: contents; }
+  .slim:not(.drawer) .side > :is(.sd-find, .tk-filters, .tk-list), .slim:not(.drawer) .side button span { display: none; }
+  .slim:not(.drawer) .side button { flex: none; width: 42px; height: 42px; display: grid; place-items: center; padding: 0; border-radius: 50%; }
+  .slim:not(.drawer) #talkB { order: 1; }
+  .slim:not(.drawer) #newB { order: 2; margin-bottom: auto; }
+  .slim:not(.drawer) .sd-nav button:not(#talkB) { order: 3; }
+  .slim:not(.drawer) .side button[aria-current=page] { background: var(--ink); color: var(--bg); }
+  .slim:not(.drawer) .sd-nav em { position: absolute; top: 2px; right: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--red); font-size: 0; }
+  .slim.drawer .side { position: fixed; inset: 0 auto 0 0; width: 300px; z-index: 40; box-shadow: 0 0 0 100vw #0005; }
+  .slim.drawer main { grid-column: 2; }
 }
-.drawer .side { position: fixed; inset: 0 auto 0 0; width: min(300px, 88vw); z-index: 40; align-items: stretch; box-shadow: 0 0 0 100vw #0005; }
-.drawer .sd-top { padding-left: 24px; }
-.drawer main { grid-column: 2; }
 @media (max-width: 900px) {
-  .app { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
+  .app, .app.slim { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
   .mob { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 10px; border-bottom: 1.5px solid var(--edge); }
   .mob .sd-logo { font-size: 23px; gap: 8px; }
   .mob .sd-logo i { width: 19px; height: 19px; }
-  .app:not(.drawer) .side { display: none; }
-  .drawer main { grid-column: 1; }
+  .side { position: fixed; inset: 0 auto 0 0; width: min(320px, 88vw); z-index: 40; translate: -102% 0; visibility: hidden; transition: translate .2s, visibility .2s; }
+  .drawer .side { translate: 0 0; visibility: visible; box-shadow: 0 0 0 100vw #0006; }
 }
 
 /* a page */

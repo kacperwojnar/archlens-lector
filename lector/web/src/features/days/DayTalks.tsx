@@ -2,8 +2,8 @@ import { useTexts } from '../../shared/texts'
 import { COMMON } from '../../shared/texts/common'
 import { note } from '../../shared/ui/toast'
 import { bare, fold } from '../../shared/words'
+import { openConversation } from '../conversations'
 import { spanOf } from './notes'
-import { openTalk } from './openTalk'
 import { DAYS } from './texts'
 import type { DayView, Talk } from './types'
 
@@ -15,7 +15,7 @@ function Row({ talk }: { talk: Talk }) {
   const more = files.length > FILES ? ` +${files.length - FILES}` : ''
   const facts = [talk.gone ? t.gone : where, talk.bare ? common.titleOnly : t.asked(talk.asked ?? 0), files.length ? `${t.files}: ${files.slice(0, FILES).join(', ')}${more}` : '']
   return (
-    <button type="button" className="dy-talk" onClick={() => (talk.gone ? note(t.goneTalk) : openTalk(talk))}>
+    <button type="button" className="dy-talk" onClick={() => (talk.gone ? note(t.goneTalk) : openConversation(talk))}>
       <i>{spanOf(talk)}</i>
       <span>
         <b>{title || common.untitled}</b>
