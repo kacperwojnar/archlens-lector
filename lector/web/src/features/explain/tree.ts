@@ -12,8 +12,8 @@ import { putHead, treeIdOf, type Chat } from '../conversations'
 import { EXPLAIN } from './texts'
 
 /* What was explained in a conversation is a tree: one file for each in ~/.lector/trees, and a copy of the newest ones in this browser.
-   This page writes only the short answers and what was understood. All the rest (cards, worlds, slides, answers over a card) belongs
-   to the old page, so it is carried along untouched. */
+   This page writes the short answers, the cards it has made and what was understood. All the rest (worlds, slides, maps) belongs to the
+   old page, so it is carried along untouched. */
 type Row = [string, string | null, string, string, string, number, number]
 export interface TreeDoc extends Spent {
   id: string
@@ -51,11 +51,16 @@ function fresh(chat: Chat, id: string): TreeDoc {
 }
 
 const isPlace = (x: unknown): x is ShotPlace => !!x && typeof x === 'object' && Array.isArray((x as ShotPlace).cards)
-/** The places this page shows: under a message, and not over a card. */
+/* how a place was when it was read: one that nobody has touched is written back to the letter */
+const asRead = new WeakMap<ShotPlace, { raw: ShotPlace; text: string }>()
+/** The short answers under the messages and over the cards. */
 function opened(doc: TreeDoc): ShotPlace[] {
-  return (doc.shots ?? []).filter((x) => isPlace(x) && !x.node).flatMap((x) => {
+  return (doc.shots ?? []).filter((x) => isPlace(x) && (!x.node || !!doc.nodes[x.node])).flatMap((x) => {
     const d = Shot.tidy(x, {})
-    return d?.turn ? [{ ...d, node: '', whole: x.whole === true, ask: x.ask === true, size: Number(x.size) || 0, end: Number(x.end) || 0, shut: true }] : []
+    if (!d?.turn) return []
+    const place: ShotPlace = { ...d, node: typeof x.node === 'string' ? x.node : '', whole: x.whole === true, ask: x.ask === true, size: Number(x.size) || 0, end: Number(x.end) || 0, shut: true }
+    asRead.set(place, { raw: x, text: JSON.stringify(place) })
+    return [place]
   })
 }
 
@@ -63,6 +68,8 @@ function opened(doc: TreeDoc): ShotPlace[] {
 export function written(tree: Tree): TreeDoc {
   const { doc } = tree, before = new Map((doc.shots ?? []).filter(isPlace).map((x) => [x.id, x])), live = new Map(tree.places.map((d) => [d.id, d]))
   const said = tree.places.filter((d) => d.cards.length).map((d): ShotPlace => {
+    const first = asRead.get(d)
+    if (first?.text === JSON.stringify(d)) return first.raw
     const was = before.get(d.id)
     /* a card may hold a tool that only the old page can draw; it is not lost because this page has read the card */
     const cards = Shot.few(d.cards, d.now, Shot.MOST).map((c) => {

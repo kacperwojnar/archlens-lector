@@ -3,6 +3,8 @@ import { connected } from '../../shared/api'
 import { short, withoutSecrets } from '../../shared/words'
 import { answerOf, noteKeyOf, type Chat, type Turn } from '../conversations'
 import { codeAbout, isTopic, projectOf, wholeProject } from './facts'
+import { cardText, nodeOf } from './cards/nodes'
+import { stopNow } from './cards/player'
 import { readerLine } from './reader'
 import { tell, tellAround, tellWhole } from './say'
 import type { Tree } from './tree'
@@ -46,8 +48,8 @@ export async function material(s: Session, d: ShotPlace, r: Request, facts: Fact
   return { ...m, about, ...(m.talk ? { note: note ?? null, grasp: key && note?.key !== key ? key : '' } : {}) }
 }
 
-async function gathered({ chat, turns, tree }: Session, d: ShotPlace, r: Request, facts: Facts): Promise<{ talk: string; about: string; [more: string]: unknown }> {
-  const turn = turns.find((t) => t.id === d.turn), q = r.q || r.of || d.q, look = !!(await connected()).local && !!projectOf(chat)
+async function gathered(s: Session, d: ShotPlace, r: Request, facts: Facts): Promise<{ talk: string; about: string; [more: string]: unknown }> {
+  const { chat, turns, tree } = s, turn = turns.find((t) => t.id === d.turn), q = r.q || r.of || d.q, look = !!(await connected()).local && !!projectOf(chat)
   if (isTopic(turns)) {
     const typed = answerOf(turn ?? turns[0]), said = r.q ? '' : ` They typed: ${withoutSecrets(typed).slice(0, 1500)}`
     if (!projectOf(chat)) {
@@ -64,6 +66,14 @@ async function gathered({ chat, turns, tree }: Session, d: ShotPlace, r: Request
   ])
   const message = turn ? tell(turn, d.frag ? 3600 : 5600) : ''
   const around = () => (goal && !note ? `What they are after, as noted earlier: ${goal}\n\n` : '') + tellAround(turns, turn, q, (x) => Aim.norm(x))
+  const node = nodeOf(s, d.node ?? '')
+  if (node) {
+    const behind = turn ? `\n\nThe message that the explanation is about:\n${tell(turn, 3000)}` : ''
+    return {
+      look, facts: found, project, talk: withoutSecrets(title + around() + behind), here: withoutSecrets(cardText(node, stopNow(node.id)) || message),
+      about: 'They are reading an explanation that was made for them, and asked this about the card that is open. <looking_at> is that card, and a short word in the question points at it.',
+    }
+  }
   const about = whole ? WHOLE : r.q && isLoose(d, turn, turns) ? 'They typed the question. It may be about any part of the conversation; <looking_at> is only the last message.' : ''
   return {
     look, facts: found, project, about, marked: !!d.frag, points: d.points ?? 0,

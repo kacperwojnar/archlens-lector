@@ -8,6 +8,11 @@ declare module 'archlens:press' {
     hash(s: string): number
     named(words: string): string
     pick(words: string, not: null, seed: number): string
+    ICON: Record<string, string>
+    PLACE: Record<string, string>
+    NAMES: string[]
+    ART: Record<string, string[]>
+    tile(ink: string): string
     figure(name: string, x: number, y: number, size: number, how: { color: string; line: string; res: number; frames?: number; dur?: number }): string
   }
 }
@@ -91,7 +96,8 @@ declare module 'archlens:shot' {
     save(): void
     run(prompt: string, o: RunOptions): Promise<string>
     /** not there when this page has nothing bigger */
-    wide?: (r: Request) => void
+    wide?: (r: Request & { learn?: boolean }) => void
+    learn?: (r: Request) => void
     remove(): void
     close(): void
   }
@@ -110,6 +116,20 @@ declare module 'archlens:shot' {
     keyAt(tab: string, of: string): string
     subjectOf(key: string): string
     noteOf(x: unknown): Note | null
+    rich(box: HTMLElement, text: string): HTMLElement
+    read(text: string, more: object): { svg?: string; h: string }
+    drawing(o: { lang: string; of: string; about: string }): string
+    svgOf(text: string): string
+    picture(box: HTMLElement, svg: string, label?: string): boolean | number
+    said(c: Card | undefined): string
+    subject(...asked: (string | undefined)[]): string
+    /** takes the note off the beginning of what is being written; null when there is none */
+    noteCut(text: string): { note?: Note; text: string } | null
+    noteAsk(lang: string, was: boolean): string
+    noteTold(note: Note): string
+    whole(where: string): string
+    GRASP: string
+    looks: string
     grows(f: HTMLTextAreaElement): HTMLTextAreaElement
     word(lang: string, key: string): string
     MOST: number

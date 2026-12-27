@@ -29,7 +29,13 @@ and decides which conversation is open.
 
 `features/explain` holds the short answers: under a message, at marked words, from the line below. `shot.js` draws one and leads it. `shots.ts` says where it
 stands and what it is asked, `know.ts` what the model is told, `quick.ts` the bubble. `tree.ts` writes the same tree as the old page: whatever this page does not
-know in it is carried along, and what the old page has written meanwhile is kept. Cards, slides and maps are still on the old page, so `openOld` leads there.
+know in it is carried along, and what the old page has written meanwhile is kept. `session.ts` holds the open conversation with its tree.
+
+`features/explain/cards` holds what opens beside the conversation: cards and lessons. `make.ts` asks for them, `write.ts` puts what the model is writing into them,
+`nodes.ts` reads and keeps them, `player.ts` says which card somebody stands at, `Panel.tsx` and its neighbours only show. The rules of a card, most of its forms and
+the questions to the model are in `lector/deck`, and both pages use them from there (`lector:engine`, `lector:forms`, `lector:texts` in `build/shared-files.ts`).
+What those files take of the page is given by `bridge.ts`. They move into this folder when the old page goes. Imagined worlds, lists of each thing, slides with a
+voice, maps, the choice before a lesson and corrections of a card are still on the old page, so `openOld` leads there.
 
 ## Rules
 

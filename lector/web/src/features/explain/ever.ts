@@ -30,3 +30,10 @@ export function wantsReal(q: string): boolean {
   const a = Aim.read(q), small = a.size !== 'wide' && !a.as
   return small && (a.want === 'real' || (settings.get().tell === 'real' && !a.want && !a.always))
 }
+
+/** Which cards a big question opens: a lesson, unless somebody has chosen cards or asks for them. */
+export function cardsFor(q: string, a: { want: string; plain?: boolean; as?: string }, learns?: boolean): { lean: string; plain?: boolean } {
+  const learn = learns ?? (settings.get().wide !== 'cards' && !/slajd|prezentacj|\bkart(y|ach|ami)?\b|slides?\b|\bcards\b/i.test(q))
+  const lean = learns ? 'learn' : a.want === 'remind' ? 'recall' : a.plain && !learn ? 'easy' : a.want === 'numbers' ? 'facts' : a.want === 'show' ? 'see' : learn ? 'learn' : ''
+  return { lean, plain: a.plain }
+}

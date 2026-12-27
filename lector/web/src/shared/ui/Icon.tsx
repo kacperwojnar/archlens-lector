@@ -11,6 +11,7 @@ const PATHS = {
   more: 'M6 12h.01M12 12h.01M18 12h.01',
   chat: 'M4 5h16v11H11l-4 3.5V16H4z',
   menu: 'M4 7h16M4 12h16M4 17h16',
+  full: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
   play: 'M8 5l11 7-11 7z',
 }
 export type IconName = keyof typeof PATHS

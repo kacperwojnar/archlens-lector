@@ -100,14 +100,16 @@ interface Props {
   over?: ReactNode
   /** under them */
   footer?: ReactNode
+  /** beside them; the messages then take the narrow side */
+  beside?: ReactNode
 }
 
 /** The open conversation, as it goes on. */
-export function ConversationPage({ tools, turnTools = NO_TOOLS, over, footer }: Props) {
+export function ConversationPage({ tools, turnTools = NO_TOOLS, over, footer, beside }: Props) {
   const s = useStore(talk)
   useSettings()
   return (
-    <FileDrop className="talk" id="chatView">
+    <FileDrop className={beside ? 'talk wopen' : 'talk'} id="chatView">
       <section className="tk-main">
         <Head s={s} tools={tools} />
         {s.chat && s.turns.length
@@ -115,6 +117,7 @@ export function ConversationPage({ tools, turnTools = NO_TOOLS, over, footer }: 
           : <div className="tk-scroll"><div className="tk-col"><div id="tkTurns"><Empty s={s} /></div></div></div>}
         {s.turns.length > 0 && footer}
       </section>
+      {beside}
     </FileDrop>
   )
 }

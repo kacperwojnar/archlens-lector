@@ -94,7 +94,7 @@ runs Lector needs no Node: the built page, `lector/web/dist/index.html`, is in t
 | check and build | `npm run check`: types, linter, tests, and the page in one file |
 
 CI builds the page again and fails when it differs from the one in the repository. The rules and the layout are in [`lector/web/CLAUDE.md`](../lector/web/CLAUDE.md);
-the browser tests are in `e2e/test_next.py`, `e2e/test_next_talks.py` and `e2e/test_next_explain.py`.
+the browser tests are in `e2e/test_next.py`, `e2e/test_next_talks.py`, `e2e/test_next_explain.py` and `e2e/test_next_cards.py`.
 
 ## Adding something
 
