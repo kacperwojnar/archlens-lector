@@ -253,7 +253,7 @@ def test_lessons_and_the_map_are_a_click_away_on_the_old_page(apps, visit):
     rows(page).filter(has_text="How does the order").click()
     expect(page.locator("#tkTitle")).to_contain_text("How does the order")
     page.get_by_role("button", name="Lekcje i mapa").click()
-    expect(page.locator("#tkMapB")).to_be_visible()  # only the old page has it
+    expect(page.locator("#tkWay")).to_be_visible()  # only the old page has it
     expect(page.locator("#tkTitle")).to_contain_text("How does the order")
     page.go_back()
     expect(page.locator("#root")).to_have_count(1)
