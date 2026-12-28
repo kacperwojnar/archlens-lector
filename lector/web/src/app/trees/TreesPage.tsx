@@ -8,14 +8,14 @@ import { createStore, useStore } from '../../shared/store'
 import { useLook } from '../../shared/settings/look'
 import { useTexts } from '../../shared/texts'
 import { COMMON } from '../../shared/texts/common'
-import { allTrees } from '../../shared/trees'
+import { allTrees, treeNews } from '../../shared/trees'
 import { Button, Choice } from '../../shared/ui/controls'
 import { Mic } from '../../shared/ui/Mic'
 import { hush, say } from '../../shared/voice'
 import { dateOf, nearDay } from '../../shared/words'
 import { ago, agentOf, list, openConversation, pastedChats, treeIdOf, type Chat } from '../../features/conversations'
 import { openInTalk } from '../../features/explain'
-import { onKept, openLesson, openSample } from '../../features/lessons'
+import { openLesson, openSample } from '../../features/lessons'
 import { savedProjects, type SavedProject } from '../../features/projects'
 import { Poster, type Card } from './Poster'
 import { dueOf, hits, lay, mapOf, marked, rowOf, shelvesOf, sortOf, untold, wordsOf, type Names, type Row, type Spot } from './rows'
@@ -30,7 +30,9 @@ async function read(): Promise<void> {
   const [rows, projects] = await Promise.all([allTrees().catch(() => []), savedProjects().catch(() => [])])
   patch({ rows: rows.map(rowOf), projects })
 }
-onKept(() => { if (trees.get().rows) void read() })
+/* something may still be written down when somebody comes here */
+let soon: ReturnType<typeof setTimeout> | undefined
+treeNews.subscribe(() => { clearTimeout(soon); if (trees.get().rows) soon = setTimeout(() => void read(), 120) })
 
 const dayOf = (at: string): string => {
   const d = new Date(at)

@@ -1,6 +1,7 @@
 import { connected } from './api'
 import type { TreeFile } from './api/types'
 import { kept, keep, keyOf } from './settings/storage'
+import { createStore } from './store'
 
 /* Everything that was explained lies in trees. With a server each is a file in ~/.lector/trees, and this browser holds a copy of the newest; on claude.ai they are in the
    database of the artifact. `talks` are the trees of conversations, `trees` the lessons that stand alone. */
@@ -21,6 +22,16 @@ export async function newest<T extends object = Doc>(id: string): Promise<T | un
   return (far && (!near || age(far) > age(near)) ? far : near) as T | undefined
 }
 
+/** Somebody has deleted it meanwhile, in another browser. */
+export async function isGone(id: string): Promise<boolean> {
+  const { local } = await connected()
+  return !!local && (await local.get<{ tree: Doc | null }>(`api/tree?id=${encodeURIComponent(id)}`).then((r) => !r.tree, () => false))
+}
+
+/** Counts what has been written or deleted here: whoever shows a list of trees reads it again. */
+export const treeNews = createStore(0)
+const tell = () => treeNews.set((n) => n + 1)
+
 /* the oldest go first when the browser has no room */
 function keepHere(shelf: Shelf, doc: Doc): void {
   const all = [doc, ...list(shelf).filter((t) => t.id !== doc.id)].slice(0, MOST[shelf])
@@ -31,15 +42,16 @@ function keepHere(shelf: Shelf, doc: Doc): void {
 }
 export async function writeTree(shelf: Shelf, doc: Doc): Promise<void> {
   const { local, trees } = await connected()
-  if (trees) { await trees.save(doc); return }
+  if (trees) { await trees.save(doc); tell(); return }
   keepHere(shelf, doc)
-  await local?.post('api/tree', { id: doc.id, tree: doc })
+  try { await local?.post('api/tree', { id: doc.id, tree: doc }) } finally { tell() }
 }
 export async function dropTree(id: string): Promise<void> {
   const { local, trees } = await connected()
-  if (trees) { await trees.remove(id); return }
+  if (trees) { await trees.remove(id); tell(); return }
   for (const shelf of ['talks', 'trees'] as const) keep(shelf, list(shelf).filter((t) => t.id !== id))
   await local?.post('api/tree', { id, tree: null })
+  tell()
 }
 
 /* The server keeps what was deleted, so that a copy in another browser does not come back. What only this browser holds goes there once */

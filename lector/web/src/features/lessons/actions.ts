@@ -9,7 +9,7 @@ import { dropTree } from '../../shared/trees'
 import { note } from '../../shared/ui/toast'
 import { short } from '../../shared/words'
 import type { Lesson, LessonNode } from '../../shared/lesson/types'
-import { lessonOf, loadLesson, saveLesson, told, written } from './keep'
+import { lessonOf, loadLesson, saveLesson, written } from './keep'
 import { askAI } from './model'
 import { goOnFrom, openNode, overtake, stand } from './player'
 import { changed, growing, open, play, room } from './state'
@@ -62,7 +62,6 @@ export async function removeLesson(id: string, title = ''): Promise<void> {
     if (sent && inbox) doc = await inbox.remove(sent)
   } catch (e) { note(words.notRemoved(why(e))); return }
   if (now?.id === id) { overtake(); changed({ lesson: null, playing: false }); if (place.get()?.v === 'slides') go({ v: 'trees' }, true) }
-  told()
   const back = () => { if (sent && doc) void inbox?.put(sent, doc); saveLesson(t); note(textsNow(COMMON).restored) }
   note(words.removed(short(t?.topic ?? title, 50)), t ? { run: back } : undefined)
 }

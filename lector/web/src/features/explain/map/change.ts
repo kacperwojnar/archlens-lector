@@ -28,7 +28,7 @@ export const toldCount = (s: Session): number => allNodes(s).filter(isTold).leng
 export const backCount = (s: Session): number => [...allNodes(s), ...smallIn(s)].filter((n) => n.mark === 'back').length
 
 interface Patch { mark?: string; xy?: number[]; near?: undefined }
-function amend(s: Session, patches: Map<string, Patch>): void {
+function amend(s: Session, patches: Map<string, Patch>, quiet = false): void {
   const small = new Map(smallIn(s).map((n) => [n.id, n])), nodes = new Map<string, Patch>()
   for (const [id, patch] of patches) {
     const it = small.get(id), n = nodeOf(s, id)
@@ -40,7 +40,7 @@ function amend(s: Session, patches: Map<string, Patch>): void {
     shape: doc.shape?.map((r) => { const mark = nodes.get(r[0])?.mark; return typeof mark === 'string' ? [r[0], r[1], r[2], r[3], mark, r[5], r[6]] : r }),
   })
   /* while something is being written it is kept together with that */
-  if (making.size) { s.tree.doc = change(s.tree.doc); s.tree.waits.push(change) } else saveTree(s.tree, change)
+  if (making.size) { s.tree.doc = change(s.tree.doc); s.tree.waits.push(change) } else saveTree(s.tree, change, quiet)
   changed()
 }
 
@@ -50,9 +50,9 @@ export function setMark(s: Session, n: Any, mark: Mark): void {
   amend(s, new Map([[n.id, { mark: n.mark === mark ? '' : mark }]]))
   if (!backCount(s)) mapState.set((was) => ({ ...was, back: false }))
 }
-/** Every thought keeps the place where it was put. */
-export function place(s: Session, at: Record<string, { x: number; y: number }>): void {
-  if (Object.keys(at).length) amend(s, new Map(Object.entries(at).map(([id, p]) => [id, { xy: [p.x, p.y], near: undefined }])))
+/** Every thought keeps the place where it was put. self: the map has put it there. */
+export function place(s: Session, at: Record<string, { x: number; y: number }>, self = false): void {
+  if (Object.keys(at).length) amend(s, new Map(Object.entries(at).map(([id, p]) => [id, { xy: [p.x, p.y], near: undefined }])), self)
 }
 
 /* ---- taking away, and back ---- */

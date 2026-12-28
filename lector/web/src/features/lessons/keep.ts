@@ -83,18 +83,13 @@ export function docOf(t: Lesson) {
 }
 
 let line: Promise<void> = Promise.resolve()
-const heard = new Set<() => void>()
-/** Whoever shows a list of lessons hears when one was written. */
-export const onKept = (f: () => void): (() => void) => { heard.add(f); return () => heard.delete(f) }
 export function saveLesson(t: Lesson | null): void {
   if (!t || t.sample) return
   line = line.then(async () => {
     try { await writeTree('trees', JSON.parse(JSON.stringify(docOf(t))) as ReturnType<typeof docOf>) } catch (e) { note(textsNow(LESSONS).notSaved(why(e))) }
-    heard.forEach((f) => f())
   })
 }
 export const written = (): Promise<void> => line
-export const told = (): void => heard.forEach((f) => f())
 
 /** null when it is gone, or when it is the tree of a conversation. */
 export async function loadLesson(id: string): Promise<Lesson | null> {

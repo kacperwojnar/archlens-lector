@@ -3,7 +3,7 @@ import type { Spent } from '../../shared/api/usage'
 import { Shot, type Note, type ShotPlace } from '../../shared/engines'
 import { settings } from '../../shared/settings/settings'
 import { textsNow } from '../../shared/texts'
-import { age, newest, writeTree } from '../../shared/trees'
+import { age, isGone, newest, writeTree } from '../../shared/trees'
 import { COMMON } from '../../shared/texts/common'
 import { why } from '../../shared/texts/errors'
 import { note } from '../../shared/ui/toast'
@@ -33,8 +33,9 @@ export interface TreeDoc extends Spent {
   updatedAt?: string
   [more: string]: unknown
 }
-/** places: the answers of this page, alive. gone: those that the person took away. waits: what has changed since it was written last. */
-export interface Tree { doc: TreeDoc; places: ShotPlace[]; gone: Set<string>; waits: Change[]; queued: boolean }
+/** places: the answers of this page, alive. gone: those that the person took away. waits: what has changed since it was written last.
+ *  quiet: nobody has done anything, only the page has something to write down. */
+export interface Tree { doc: TreeDoc; places: ShotPlace[]; gone: Set<string>; waits: Change[]; queued: boolean; quiet?: boolean }
 export type Change = (doc: TreeDoc) => TreeDoc
 
 export const MOST = 16 // places in one conversation
@@ -109,15 +110,18 @@ export async function loadTree(chat: Chat): Promise<Tree> {
 
 let line: Promise<void> = Promise.resolve()
 /** Writes one after another, so that an older state never lands over a newer one. When the old page, or another tab, has written
- *  meanwhile, what has changed here is put onto that, and nothing of theirs is lost. */
-export function saveTree(tree: Tree, change?: Change): void {
+ *  meanwhile, what has changed here is put onto that, and nothing of theirs is lost.
+ *  quiet: the page itself writes something down, which must not bring back what was deleted elsewhere. */
+export function saveTree(tree: Tree, change?: Change, quiet = false): void {
   if (change) { tree.doc = change(tree.doc); tree.waits.push(change) }
+  tree.quiet = quiet && (tree.quiet || !tree.queued)
   if (tree.queued) return
   tree.queued = true
   line = line.then(async () => {
     try {
       const { trees } = await connected(), theirs = trees ? undefined : await newest<TreeDoc>(tree.doc.id)
       tree.queued = false
+      if (tree.quiet && !trees && (await isGone(tree.doc.id))) return
       const waits = tree.waits.splice(0)
       if (theirs?.nodes && theirs.rootId && age(theirs) > age(tree.doc)) tree.doc = waits.reduce((doc, one) => one(doc), theirs)
       const doc = JSON.parse(JSON.stringify(tree.doc = written(tree))) as TreeDoc
