@@ -221,7 +221,12 @@ def visit(chromium, request):
     """Opens an address in a clean browser. A test fails when a page it opened had an error of its own."""
     if "apps" in request.fixturenames:  # what the last test chose lies in the file that both apps share; the next one starts without it
         (request.getfixturevalue("apps").home / ".archlens" / "settings.json").unlink(missing_ok=True)
-        shutil.rmtree(request.getfixturevalue("apps").home / "trees", ignore_errors=True)
+        kept = request.getfixturevalue("apps").home / "trees"
+        for _ in range(20):  # the last test may have closed its page while the server was still writing: what lands after the cleaning goes too
+            shutil.rmtree(kept, ignore_errors=True)
+            time.sleep(0.05)
+            if not kept.exists():
+                break
         for pack in (request.getfixturevalue("apps").home / ".archlens").glob("outbox/*.json"):  # handed over by archlens: the next open page of Lector would begin that lesson by itself
             pack.unlink(missing_ok=True)
     contexts, errors = [], []

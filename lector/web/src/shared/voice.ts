@@ -43,6 +43,35 @@ export async function say(text: string): Promise<boolean> {
   return (await byBrowser(text, lang, rate, voice[lang])) && mine === turn
 }
 
+/* which line Claude's voice has come to; it takes one listener for good */
+let heardBy: (id: string) => void = () => {}
+let listens: unknown = null
+
+/** Whether there is a voice for this language at all. */
+export const hasVoice = (lang: Lang): boolean => !!host.get()?.tts || voicesFor(lang).length > 0
+
+/** Several lines, one after another; heard says which of them is being read. true when all of it was read. */
+export async function readLines(lines: string[], lang: Lang, heard: (i: number) => void): Promise<boolean> {
+  const { sound, rate, voice } = settings.get(), tts = host.get()?.tts, mine = ++turn, now = (i: number) => { if (mine === turn) heard(i) }
+  if (!sound || !hasVoice(lang)) return false
+  if (tts && Date.now() >= coolUntil) {
+    if (listens !== tts) { listens = tts; tts.onLine?.(({ id }) => heardBy(id)) }
+    heardBy = (id) => { if (/^w\d+$/.test(id)) now(Number(id.slice(1))) }
+    try {
+      await tts.speak(lines.map((text, i) => ({ text, id: `w${i}`, language: lang, rate, ...(voice[lang] ? { voice: voice[lang] } : {}) })))
+      return mine === turn
+    } catch (e) {
+      if ((e as { code?: string } | null)?.code !== 'rate_limited' || mine !== turn) return false
+      coolUntil = Date.now() + COOL
+    }
+  }
+  for (const [i, text] of lines.entries()) {
+    now(i)
+    if (!(await byBrowser(text, lang, rate, voice[lang])) || mine !== turn) return false
+  }
+  return true
+}
+
 export function hush(): void {
   turn++
   try { host.get()?.tts?.stop() } catch { /* nothing was being read */ }

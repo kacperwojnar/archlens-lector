@@ -4,12 +4,13 @@ import { createStore } from '../shared/store'
 import { textsNow } from '../shared/texts'
 import { COMMON } from '../shared/texts/common'
 import { note } from '../shared/ui/toast'
+import { isOpen } from '../features/explain'
 import { openDays } from './open'
 
 /** Whether the rail lies over the page as a drawer. */
 export const drawer = createStore(false)
-/** A day needs the room, so the rail is narrow beside it. */
-export const isSlim = (view: string | undefined): boolean => view === 'days'
+/** A day needs the room, and so does an explanation beside its conversation: the rail is narrow then. */
+export const isSlim = (view: string | undefined): boolean => view === 'days' || (view === 'chats' && isOpen())
 
 /** The keys that work everywhere, when nobody in front has used them. */
 export function placeKey(e: KeyboardEvent): boolean {

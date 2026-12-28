@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { LessonSettings } from '../features/explain'
 import { useHost } from '../shared/api'
 import { shareLook } from '../shared/api/common-settings'
 import { openOld } from '../shared/navigation'
@@ -7,11 +7,8 @@ import { choose, useSettings } from '../shared/settings/settings'
 import { useTexts } from '../shared/texts'
 import { COMMON } from '../shared/texts/common'
 import { Button, Choice, Switch } from '../shared/ui/controls'
+import { Row } from '../shared/ui/Row'
 import { APP } from './texts'
-
-function Row({ title, about, wide, children }: { title: string; about: string; wide?: boolean; children?: ReactNode }) {
-  return <div className={wide ? 'st-row tall' : 'st-row'}><div><h3>{title}</h3><p>{about}</p></div>{children}</div>
-}
 
 function LookRow() {
   const t = useTexts(APP), now = useLook()
@@ -51,6 +48,7 @@ export function SettingsPage() {
         </Row>
         <Row title={t.accounts} about={accounts} />
       </section>
+      <LessonSettings />
       {here?.local && (
         <section className="st-sec">
           <h2>{common.talks}</h2>

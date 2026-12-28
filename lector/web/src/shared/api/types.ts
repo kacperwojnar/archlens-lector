@@ -64,6 +64,8 @@ export interface Local {
 export interface Tts {
   speak(lines: { text: string; id: string; language: string; rate: number; voice?: string }[]): Promise<unknown>
   stop(): void
+  /** says which line is being read now */
+  onLine?(heard: (x: { id: string }) => void): unknown
 }
 
 /** A tree as one object, with its nodes in it. */

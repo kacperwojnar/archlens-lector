@@ -142,6 +142,8 @@ def test_marked_words_of_a_conversation_and_of_a_short_answer(apps, visit, wide,
 
 def test_marked_words_of_a_day(apps, visit):
     page = visit(apps.lector + "/", 1440, 900, storage=cfg())
+    # the tests of the days leave their maps with the server, and here the plain list of what was said is read
+    page.evaluate("""async () => { for (const d of (await (await fetch('api/days')).json()).days) await fetch('api/day', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({day: d.day, map: null})}) }""")
     page.asked = []
     page.on("request", lambda r: r.url.endswith("/api/generate") and page.asked.append(r.post_data_json["prompt"]))
     page.locator("#daysB").click()

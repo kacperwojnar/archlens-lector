@@ -28,6 +28,49 @@ export function asModule(name: string, code: string): string {
   return `${from.join('')}${code}\n${gives ? `export { ${gives} };` : ''}`
 }
 
+/* ---- the cards of the old page ----
+   Their rules, their forms and the words that the model is asked with are in lector/deck, and both pages have to use the very same ones
+   until the old page is gone. Those files take what they need of the page by name; here src/features/explain/cards/bridge.ts gives it. */
+const DECK = resolve(dirname(fileURLToPath(import.meta.url)), '../../deck'), BRIDGE = resolve(dirname(fileURLToPath(import.meta.url)), '../src/features/explain/cards/bridge.ts')
+interface Part { files: string[]; gives: string[]; shared: string[]; bridge?: string[]; parts?: Record<string, string[]> }
+export const PARTS: Record<string, Part> = {
+  engine: { files: ['engine'], gives: ['Deck'], shared: ['Plate'] },
+  forms: {
+    files: ['forms'], gives: ['DeckForms', 'dw'], shared: ['Plate', 'Press', 'Stage'], parts: { engine: ['Deck'] },
+    bridge: ['cfg', 'el', 'tt', 'codeIn', 'btn', 'reduceMo', 'figEl', 'quiet', 'kolaz', 'tkInks', 'wo', 'shTip'],
+  },
+  texts: {
+    files: ['prompt', 'brief', 'dig', 'mend'], shared: ['Plate', 'Shot', 'Aim'], parts: { engine: ['Deck'], forms: ['dw'] },
+    gives: ['dkPrompt', 'dkLessonPrompt', 'dkLessonMore', 'dkMorePrompt', 'brTake', 'brAsk', 'brRoad', 'brWhom', 'brWay', 'brKnow', 'mdSaid', 'mdEnd', 'mdPart', 'dgMark', 'dgMapOf', 'dgSrcOf',
+      'md', 'mdGuess', 'mdTold', 'BR', 'BRKEYS', 'br', 'brLen', 'brClean', 'brPlan', 'brPlanAsk', 'brRestAsk', 'brStepOf', 'brAgain', 'brOf', 'brNext', 'brFields'],
+    bridge: ['cfg', 'el', 'woAsk', 'tkTopic', 'dkPlan', 'tkSafe', 'dkOf', 'dkAt', 'dkLearns', 'WOFIG', 'short', 'tkClip', 'woSaid', 'woDeck', 'langName', 'setCfg', 'tk', 'asksAll', 'evWords', 'EVCODE', 'slTold'],
+  },
+}
+const take = (names: string[], from: string) => (names.length ? `import { ${names.join(', ')} } from '${from}';` : '')
+export function deckModule(name: string, read: (file: string) => string): string {
+  const { files, gives, shared, bridge = [], parts = {} } = PARTS[name]
+  const from = [...shared.map((x) => take([x], `archlens:${x.toLowerCase()}`)), ...Object.entries(parts).map(([p, names]) => take(names, `lector:${p}`)), take(bridge, BRIDGE)]
+  return `${from.join('')}${files.map(read).join('\n')}\nexport { ${gives.join(', ')} };`
+}
+export function deckFiles(): Plugin {
+  const id = (name: string) => resolve(DECK, `${PARTS[name].files[0]}.js`), names = new Map(Object.keys(PARTS).map((name) => [id(name), name]))
+  return {
+    name: 'lector-deck-files',
+    enforce: 'pre',
+    resolveId(want) {
+      if (!want.startsWith('lector:')) return null
+      const name = want.slice('lector:'.length)
+      if (name === 'deck.css') return resolve(DECK, name)
+      if (!PARTS[name]) throw new Error(`${want}: not one of the files of the cards, see build/shared-files.ts`)
+      return id(name)
+    },
+    load(file) {
+      const name = names.get(file.split('?')[0])
+      return name ? { code: deckModule(name, (x) => readFileSync(resolve(DECK, `${x}.js`), 'utf8')), moduleSideEffects: true, map: null } : null
+    },
+  }
+}
+
 export function sharedFiles(): Plugin {
   const files = new Map(Object.keys(SHARED).map((name) => [resolve(WEB, `${name}.js`), name]))
   return {

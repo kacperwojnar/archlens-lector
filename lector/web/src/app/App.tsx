@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { ClaudePage, ConversationPage } from '../features/conversations'
 import { DaysPage } from '../features/days'
-import { AskBar, EXPLAINS, followTalk, MarkedWords, Star } from '../features/explain'
+import { AskBar, BeforeLesson, Beside, EXPLAINS, followTalk, MapButton, MarkedWords, Star, useOpen } from '../features/explain'
 import { connected, useHost } from '../shared/api'
 import { go, place, usePlace, type Place } from '../shared/navigation'
 import { useSettings } from '../shared/settings/settings'
@@ -17,16 +17,16 @@ import { Rail } from './Rail'
 import { SettingsPage } from './SettingsPage'
 
 function Page({ at }: { at: Place }) {
-  const here = useHost()
+  const here = useHost(), beside = useOpen()
   if (at.v === 'sets') return <SettingsPage />
-  if (at.v === 'chats') return <ConversationPage tools={<ExplainLater />} turnTools={EXPLAINS} over={<Star />} footer={<AskBar />} />
+  if (at.v === 'chats') return <ConversationPage tools={<><MapButton /><ExplainLater /></>} turnTools={EXPLAINS} over={<Star />} footer={<AskBar />} beside={beside && <Beside />} />
   if (at.v === 'full') return <ClaudePage />
   if (at.v === 'days' && here?.local) return <DaysPage day={at.d ?? ''} />
   return here ? <LaterPage view={at.v} /> : null
 }
 
 export function App() {
-  const at = usePlace(), { lang } = useSettings(), t = useTexts(COMMON), open = useStore(drawer), slim = isSlim(at?.v)
+  const at = usePlace(), { lang } = useSettings(), t = useTexts(COMMON), open = useStore(drawer), told = useOpen(), slim = isSlim(at?.v) && (at?.v === 'days' || told)
 
   useEffect(() => { document.documentElement.lang = lang }, [lang])
   useEffect(() => { void connected().then(() => { if (!place.get()) go({ v: 'chats' }, true) }) }, [])
@@ -43,6 +43,7 @@ export function App() {
       </header>
       <main key={at?.v} data-view={at?.v}>{at && <Page at={at} />}</main>
       <MarkedWords view={at?.v} />
+      <BeforeLesson />
       <ExportWindow />
       <Toast />
     </div>

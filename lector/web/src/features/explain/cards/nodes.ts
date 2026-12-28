@@ -1,0 +1,110 @@
+import { Deck } from 'lector:engine'
+import { Stage } from '../../../shared/engines'
+import { settings } from '../../../shared/settings/settings'
+import { createStore } from '../../../shared/store'
+import { short } from '../../../shared/words'
+import { answerOf, type Turn } from '../../conversations'
+import type { Session } from '../know'
+import { saveTree, type Change, type TreeDoc } from '../tree'
+import { blockOf, worldOf } from './blocks'
+import type { Block, CardStop, Deck as Cards, DeckCard, DeckNode, Depth, Job, World } from './types'
+
+/* The explanations of a conversation that this page has opened or made. They change while they are written, so whoever shows one
+   looks at `news`, which counts every change. */
+export const news = createStore(0)
+export const changed = (): void => news.set((n) => n + 1)
+export const making = new Set<string>()
+const jobs = new Map<string, Job[]>()
+export const jobsOf = (n: DeckNode): Job[] => jobs.get(n.id) ?? []
+export const setJobs = (n: DeckNode, list: Job[]): void => { jobs.set(n.id, list); changed() }
+
+export const newId = (letter: string): string => letter + Math.random().toString(36).slice(2, 10)
+export const isDeck = (n: DeckNode | null | undefined): n is DeckNode & { world: { stage: Cards } } => !!n?.world?.stage
+export const cardsOf = (n: DeckNode): Cards => n.world!.stage!
+export const isLesson = (n: DeckNode): boolean => (n.world?.stage?.lean ?? n.lean) === 'learn'
+
+type Loose = Record<string, unknown>
+const text = (x: unknown, n: number) => (typeof x === 'string' ? x.trim().slice(0, n) : '')
+/* a run on one stage and a page of forms, as they were kept before there were cards, open as cards too */
+function savedCards(s: Loose): DeckCard[] {
+  const older = [...(Array.isArray(s.blocks) ? (s.blocks as object[]) : []), ...(Array.isArray(s.parts) && s.parts.length && Array.isArray(s.steps) && s.steps.length ? [{ ...s, a: 'how', block: 'run', h: runName(s) }] : [])]
+  return (Array.isArray(s.cards) ? (s.cards as object[]) : older).slice(0, 60).map((c, i) => Deck.card(c, blockOf, 'mid', `c${i + 1}`)).filter((c): c is DeckCard => !!c)
+}
+/** A run that brought no headline is called after its cases. */
+export function runName(x: Loose): string {
+  const names = (Array.isArray(x.cases) ? (x.cases as Loose[]) : []).map((c) => text(c?.l, 80)).filter(Boolean)
+  return names.join(' · ').replace(/^\p{Ll}/u, (c) => c.toUpperCase()) || 'A → B'
+}
+export function stageOf(s: Loose): Cards {
+  const cards = savedCards(s)
+  return {
+    ...s, lean: text(s.lean, 12), cards, base: cards[0]?.base ?? '', offer: Deck.offerOf(s.offer), came: Stage.cameOf(s.came), words: Stage.wordsOf(s.words), rule: text(s.rule, 200), not: text(s.not, 260),
+    made: Array.isArray(s.made) ? s.made.map(String).slice(0, 6) : [],
+  }
+}
+
+/** What was saved is read with the same care as what a model writes. */
+export const openWorld = (w: World | null): World | null => (w?.stage ? worldOf({ ...w, stage: stageOf(w.stage) }) : w)
+
+const opened = new WeakMap<Session, Map<string, DeckNode>>()
+const mine = (s: Session) => opened.get(s) ?? opened.set(s, new Map()).get(s)!
+export function nodeOf(s: Session, id: string | null): DeckNode | undefined {
+  if (!id) return undefined
+  const was = mine(s).get(id), raw = s.tree.doc.nodes[id] as DeckNode | undefined
+  if (was || !raw) return was
+  const n = { ...raw, world: openWorld(raw.world) }
+  if (isDeck(n)) mine(s).set(id, n)
+  return n
+}
+export const addNode = (s: Session, n: DeckNode): void => { mine(s).set(n.id, n); changed() }
+export const dropNode = (s: Session, id: string): void => { mine(s).delete(id); changed() }
+export const allNodes = (s: Session): DeckNode[] => [...new Set([...Object.keys(s.tree.doc.nodes), ...mine(s).keys()])].flatMap((id) => nodeOf(s, id) ?? [])
+export const turnOfNode = (s: Session, n: DeckNode): Turn | undefined => (n.turn ? s.turns.find((t) => t.id === n.turn) : undefined)
+/** What it has grown from, the first one first. */
+export function wayUp(s: Session, n: DeckNode): DeckNode[] {
+  const up: DeckNode[] = []
+  for (let p = nodeOf(s, n.parent); p && up.length < 12; p = nodeOf(s, p.parent)) up.unshift(p)
+  return up
+}
+
+/* ---- the depth ---- */
+const WAYS: Record<string, Depth> = { easy: 'easy', deep: 'deep' }
+/** Where somebody has moved it, otherwise the one it was written for. */
+export function depthOf(n: DeckNode | null): Depth {
+  const st = n?.world?.stage, { depth, tell } = settings.get(), own = st?.at ?? st?.who
+  return own ?? (Deck.DEPTHS.includes(depth as Depth) ? (depth as Depth) : WAYS[String(tell)] ?? 'mid')
+}
+export const faceOf = (n: DeckNode, c: DeckCard) => Deck.at(c, depthOf(n))
+export const stopsOf = (n: DeckNode): CardStop[] => {
+  if (!isDeck(n)) return []
+  const st = cardsOf(n)
+  return Deck.stops({ cards: st.cards, depth: depthOf(n), jobs: jobsOf(n), frames: (b: Block) => Stage.frames(b, b.steps),
+    end: !making.has(n.id) && (st.cards.length > 0 || !!st.rule) })
+}
+/** What stands on its stages and maps: it joins explanations that nobody has joined yet. */
+export const thingsIn = (n: DeckNode): string[] => cardsOf(n).cards.map((c) => c.lv[c.base]?.b).flatMap((b) => {
+  const names = b?.block === 'run' || b?.block === 'map' ? (b.parts as { n: string }[]) : b?.block === 'terms' || b?.block === 'list' ? (b.items as { n: string }[]).slice(0, 12) : []
+  return names.map((x) => x.n)
+})
+/** The open card in words, and what the other ones are about: for a question about it. */
+export function cardText(n: DeckNode, at: CardStop | undefined): string {
+  if (!isDeck(n)) return ''
+  const { cards, came, rule } = cardsOf(n), data = (x: unknown) => (x ? ` ${JSON.stringify(x, (k, v: unknown) => (k === 'fp' || k === 'raw' ? undefined : v)).slice(0, 2600)}` : ''), f = at?.c && faceOf(n, at.c)
+  const said = f ? `${f.h}\n${f.say}${data(f.b)}` : `${n.world.kick} ${n.world.gist}${data(came.length ? { ledger: came } : null)}${rule ? ` ${rule}` : ''}`
+  return said + (cards.length > 1 ? `\n\nThe explanation has these cards: ${cards.map((x, i) => `${i + 1}. ${faceOf(n, x).h}`).join(' ').slice(0, 1200)}` : '')
+}
+
+/* ---- keeping them ---- */
+export const plainWorld = (w: World | null): World | null => w?.stage
+  ? { ...w, stage: { ...w.stage, cards: w.stage.cards.filter((c) => !c.grows).map((c) => ({ ...c, grows: undefined, inking: undefined, nopic: undefined })) } } : w
+const plain = (n: DeckNode): DeckNode => (isDeck(n) ? { ...n, world: plainWorld(n.world) } : n)
+/** Puts explanations into the tree: the node, its line in the list of all, and what it is about. */
+const putNodes = (list: DeckNode[]): Change => (doc: TreeDoc) => {
+  const row = (n: DeckNode) => [n.id, n.parent, short(n.title, 60), n.kind, typeof n.mark === 'string' ? n.mark : '', n.at || 0, n.world ? 1 : 0] as NonNullable<TreeDoc['shape']>[number]
+  const rows = new Map(Object.values(doc.nodes).map((n) => [n.id, doc.shape?.find((r) => r[0] === n.id) ?? row(n as DeckNode)])), nodes = { ...doc.nodes }
+  for (const n of list) { nodes[n.id] = plain(n); rows.set(n.id, row(n)) }
+  const things = [...new Set([...(doc.things ?? []), ...list.filter(isDeck).flatMap(thingsIn)])].slice(0, 40)
+  return { ...doc, nodes, nodeCount: Object.keys(nodes).length, shape: [...rows.values(), ...(doc.shape?.filter((r) => r[3] === 'shot') ?? [])], things, kick: doc.kick || short(list[0]?.world?.kick ?? '', 200) }
+}
+export const keepNodes = (s: Session, ...list: DeckNode[]): void => saveTree(s.tree, putNodes(list))
+export const sizeOf = (t: Turn | undefined): number => (t ? answerOf(t).length : 0)

@@ -10,11 +10,11 @@ export function clip(s: string, n: number): string {
 const PERSON = 'PERSON', SUMMARY = 'SUMMARY the agent wrote of everything before', STOPPED = '\n[the person stopped the agent here]'
 
 /** One message, with the steps that led to an answer. */
-export function tell(t: Turn, n: number): string {
-  if (t.role === 'user') return `#${t.n + 1} ${t.kind === 'summary' ? SUMMARY : PERSON}:\n${clip(cleanText(t.text), n)}`
+export function tell(t: Turn, n: number, mark = ''): string {
+  if (t.role === 'user') return `#${t.n + 1} ${t.kind === 'summary' ? SUMMARY : PERSON}${mark}:\n${clip(cleanText(t.text), n)}`
   const { way, answer } = splitTurn(t, false), steps = way.filter((p) => p.n).map((p) => p.n + (p.d ? ` ${short(p.d, 90)}` : ''))
   const notes = n > 900 ? way.filter((p) => p.t).map((p) => short(p.t!.trim(), 260)) : []
-  return `#${t.n + 1} AGENT:\n${steps.length ? `[steps taken, ${steps.length}: ${clip(steps.slice(-60).join('; '), Math.min(2600, n))}]\n` : ''}`
+  return `#${t.n + 1} AGENT${mark}:\n${steps.length ? `[steps taken, ${steps.length}: ${clip(steps.slice(-60).join('; '), Math.min(2600, n))}]\n` : ''}`
     + `${notes.length ? `[notes on the way: ${clip(notes.slice(-8).join(' / '), 1400)}]\n` : ''}${clip(answer || '(no words, only steps)', n)}${t.stopped ? STOPPED : ''}`
 }
 
@@ -75,4 +75,24 @@ export function tellAround(turns: Turn[], turn: Turn | undefined, q: string, nor
   let left = 13000 - [...got].reduce((n, [i, m]) => n + Math.min(m, text[i].length), 0)
   for (let i = turns.length - 1; i >= 0 && left > 0; i--) if (i !== at && !got.has(i)) { add(i, 380); left -= Math.min(380, text[i].length) }
   return [...got].sort((a, b) => a[0] - b[0]).map(([i, n]) => tell(turns[i], n)).join('\n\n')
+}
+
+/** The conversation around one message for a longer explanation: the message whole, its neighbours well, the rest as far as there is room. */
+export function tellFor(turns: Turn[], turn: Turn | undefined): string {
+  if (!turn && turns.length > 10) return tellWhole(turns, 34000)
+  const ix = turn ? turns.indexOf(turn) : -1, at = ix < 0 ? turns.length : ix, first = turns.findIndex((t) => t.role === 'user' && t.kind !== 'summary'), out: string[] = []
+  let left = 15000, skipped = 0, summed = false
+  for (let i = Math.min(turns.length, at + 5) - 1; i > at; i--) out.unshift(tell(turns[i], 600, ' (later)'))
+  if (ix >= 0) out.unshift(tell(turns[ix], 22000, ' (THE MESSAGE TO EXPLAIN)'))
+  for (let i = at - 1; i >= 0; i--) {
+    const t = turns[i], mine = t.role === 'user', near = at - i <= (ix < 0 ? 6 : 4), sum = t.kind === 'summary'
+    const room = near ? (mine ? 3000 : 4600) : i === first ? 2400 : sum && !summed ? 6000 : mine ? 420 : 340, text = tell(t, room)
+    if (sum) summed = true
+    if (!near && i !== first && left - text.length < 0) { skipped++; continue }
+    if (skipped && i === first) { out.unshift(`[${skipped} messages in between left out]`); skipped = 0 }
+    if (!near) left -= text.length
+    out.unshift(text)
+  }
+  if (skipped) out.unshift(`[${skipped} earlier messages left out]`)
+  return withoutSecrets(out.join('\n\n'))
 }

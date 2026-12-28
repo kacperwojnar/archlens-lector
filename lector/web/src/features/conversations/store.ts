@@ -64,6 +64,8 @@ export const reading = createStore(0)
 
 /** The message that is to be shown as soon as it is here. */
 export const target = createStore<{ key: string; id: string } | null>(null)
+/** Goes to one message of the open conversation. */
+export const showTurn = (id: string): void => { const { chat } = talk.get(); if (chat) target.set({ key: keyOf(chat), id }) }
 
 /* ---- the stream (lector/conversations/live.py) ---- */
 let local: Local | null = null

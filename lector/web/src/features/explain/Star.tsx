@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useKeys } from '../../shared/keys'
 import { useTexts } from '../../shared/texts'
 import { talk } from '../conversations'
-import { explain, letGo } from './shots'
+import { letGo } from './live'
+import { explain } from './shots'
 import { EXPLAIN } from './texts'
 
 const MIN = 24 // a shorter paragraph says nothing that could be explained

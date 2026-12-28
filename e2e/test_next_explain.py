@@ -150,18 +150,15 @@ def test_a_question_below_goes_on_in_the_answer_on_the_screen(apps, visit):
     expect(it).to_have_count(1)
 
 
-def test_a_big_question_is_answered_here_and_the_rest_is_offered(apps, visit):
+def test_a_big_question_opens_a_lesson_that_begins_where_the_answer_has_left_them(apps, visit):
     page = talk(apps, visit)
     it = explain(page)
-    expect(it.locator("h3")).to_have_text(POINT)
+    expect(it.locator(".sx-pic svg")).to_be_visible()
+    asked = told(page)
     page.locator("#tkQ").fill("wytłumacz dokładnie, od podstaw, jak działa kolejka")
     page.locator("#tkQ").press("Enter")
-    expect(page.locator("#toast")).to_contain_text("Szersze wyjaśnienia")
-    expect(it.locator("h3")).to_be_visible()
-    page.locator("#toast button").click()
-    page.wait_for_url(re.compile(r":\d+/$"))
-    expect(page.locator("#tkTitle")).to_contain_text("Dlaczego zwrot")
-    expect(page.locator("#tkTurns .sx-fold")).to_contain_text("Bramka pamięta numer")  # the answer has come along
+    expect(page.locator("#woStage .dk-toc li").first).to_be_visible()
+    assert asked[0]["prompt"].startswith("LESSON") and POINT in asked[0]["prompt"] and "jak działa kolejka" in asked[0]["prompt"]
 
 
 def test_the_whole_conversation_in_short_says_where_it_stands(apps, visit):

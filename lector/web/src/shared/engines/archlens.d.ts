@@ -8,6 +8,11 @@ declare module 'archlens:press' {
     hash(s: string): number
     named(words: string): string
     pick(words: string, not: null, seed: number): string
+    ICON: Record<string, string>
+    PLACE: Record<string, string>
+    NAMES: string[]
+    ART: Record<string, string[]>
+    tile(ink: string): string
     figure(name: string, x: number, y: number, size: number, how: { color: string; line: string; res: number; frames?: number; dur?: number }): string
   }
 }
@@ -24,6 +29,13 @@ declare module 'archlens:mind' {
     hub?: boolean
     ghost?: boolean
     dim?: boolean
+    mark?: string
+    /** it is being written */
+    gen?: boolean
+    /** the word on the thread to its parent */
+    via?: string
+    /** where the slip stood from which it has grown */
+    near?: Point | null
     when?: number
     words?: string
     xy?: Point | null
@@ -31,7 +43,8 @@ declare module 'archlens:mind' {
     /** the question of a dashed slip */
     q?: string
   }
-  export interface Thread { a: string; b: string; how: string }
+  export interface Thread { a: string; b: string; how: string; same?: boolean }
+  export interface Tool { label: string; run: () => void; on?: boolean }
   export interface MindMap {
     set(data: { nodes: Thought[]; links: Thread[]; on: string }): void
     select(id: string): void
@@ -43,12 +56,16 @@ declare module 'archlens:mind' {
     destroy(): void
   }
   export const Mind: {
+    shared(nodes: Thought[], things: (n: Thought) => string[], told: Thread[], most: number): Thread[]
     own(nodes: Thought[], pick: (n: Thought) => (string | undefined)[]): Thought[]
     mount(host: HTMLElement, o: {
       lang: () => string
       whole?: boolean
-      open: (id: string) => void
-      grow?: (slip: Thought) => void
+      inks?: () => string[]
+      open: (id: string, stop: number | null) => void
+      grow?: (slip: Thought, at: Point) => void
+      tools?: (n: Thought) => Tool[]
+      connect?: (a: string, b: string) => void
       placed?: (at: Record<string, Point>) => void
       moved?: (at: Record<string, Point>) => void
       speak?: (text: string, alive: () => boolean) => Promise<boolean>
@@ -91,7 +108,8 @@ declare module 'archlens:shot' {
     save(): void
     run(prompt: string, o: RunOptions): Promise<string>
     /** not there when this page has nothing bigger */
-    wide?: (r: Request) => void
+    wide?: (r: Request & { learn?: boolean }) => void
+    learn?: (r: Request) => void
     remove(): void
     close(): void
   }
@@ -100,6 +118,7 @@ declare module 'archlens:shot' {
     ask(r: object): void; type(q: string): void; fix(q: string): void; pick(key: string): void
     open(): void; shut(): void; drop(): void; focus(): void
   }
+  export interface Marker { button: HTMLButtonElement; bar: HTMLElement; take(q: string): string; clear(): void; readonly on: boolean; drop(): void }
   export const Shot: {
     mount(place: Place, page: Page): Api
     start(q?: string): object
@@ -110,8 +129,23 @@ declare module 'archlens:shot' {
     keyAt(tab: string, of: string): string
     subjectOf(key: string): string
     noteOf(x: unknown): Note | null
+    rich(box: HTMLElement, text: string): HTMLElement
+    read(text: string, more: object): { svg?: string; h: string }
+    drawing(o: { lang: string; of: string; about: string }): string
+    svgOf(text: string): string
+    picture(box: HTMLElement, svg: string, label?: string): boolean | number
+    said(c: Card | undefined): string
+    subject(...asked: (string | undefined)[]): string
+    /** takes the note off the beginning of what is being written; null when there is none */
+    noteCut(text: string): { note?: Note; text: string } | null
+    noteAsk(lang: string, was: boolean): string
+    noteTold(note: Note): string
+    whole(where: string): string
+    GRASP: string
+    looks: string
     grows(f: HTMLTextAreaElement): HTMLTextAreaElement
     word(lang: string, key: string): string
+    marker(o: { word: (key: string) => string; hosts: () => HTMLElement[]; go: (q: string) => void }): Marker
     MOST: number
     TABS: string[]
   }
