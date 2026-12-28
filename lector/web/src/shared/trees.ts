@@ -22,12 +22,6 @@ export async function newest<T extends object = Doc>(id: string): Promise<T | un
   return (far && (!near || age(far) > age(near)) ? far : near) as T | undefined
 }
 
-/** Somebody has deleted it meanwhile, in another browser. */
-export async function isGone(id: string): Promise<boolean> {
-  const { local } = await connected()
-  return !!local && (await local.get<{ tree: Doc | null }>(`api/tree?id=${encodeURIComponent(id)}`).then((r) => !r.tree, () => false))
-}
-
 /** Counts what has been written or deleted here: whoever shows a list of trees reads it again. */
 export const treeNews = createStore(0)
 const tell = () => treeNews.set((n) => n + 1)

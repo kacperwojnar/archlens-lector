@@ -39,8 +39,9 @@ function amend(s: Session, patches: Map<string, Patch>, quiet = false): void {
     ...doc, nodes: Object.fromEntries(Object.entries(doc.nodes).map(([id, n]) => [id, nodes.has(id) ? { ...n, ...nodes.get(id) } : n])),
     shape: doc.shape?.map((r) => { const mark = nodes.get(r[0])?.mark; return typeof mark === 'string' ? [r[0], r[1], r[2], r[3], mark, r[5], r[6]] : r }),
   })
-  /* while something is being written it is kept together with that */
-  if (making.size) { s.tree.doc = change(s.tree.doc); s.tree.waits.push(change) } else saveTree(s.tree, change, quiet)
+  /* while something is being written it is kept together with that. What nobody has done waits for the next change: written by itself, it could bring back
+     a tree that was deleted in another browser */
+  if (making.size || quiet) { s.tree.doc = change(s.tree.doc); s.tree.waits.push(change) } else saveTree(s.tree, change)
   changed()
 }
 
