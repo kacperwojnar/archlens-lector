@@ -1,0 +1,39 @@
+/* The gallery of drawings. */
+#patBox{display:grid;gap:16px}
+.atcard{border:1px solid #232a35;border-radius:12px;padding:12px;display:grid;gap:8px;background:#0b0e13;min-width:0}
+.atcard h3{margin:0;font-size:14px;color:var(--mute);font-weight:800;letter-spacing:.02em}
+.atitem{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:14px;align-items:center;border-bottom:1px solid #161b24;padding:6px 0;min-width:0}
+.atitem>span{min-width:0;overflow-wrap:anywhere}
+.atitem>:not(:first-child){grid-column:2}
+.atitem button{min-width:88px;justify-content:center;text-align:center}
+.atcard>.more{justify-self:start}
+@media(max-width:560px){
+  .atitem{grid-template-columns:minmax(0,1fr)}
+  .atitem>:not(:first-child){grid-column:1;justify-self:start;margin-top:6px}
+}
+.atitem small,.atmute{color:var(--mute)}
+.atitem .kind{color:var(--amber);font-size:12px;font-weight:800;margin-right:6px;text-transform:uppercase}
+#patBox{grid-template-columns:repeat(auto-fill,minmax(320px,1fr));align-items:stretch}
+.picbox{aspect-ratio:2/1;border:1px solid #232a35;border-radius:10px;background:#000;contain:paint}
+#patBox>.atcard{grid-template-rows:auto 1fr auto;align-content:stretch}
+.patuses{align-self:start;display:grid;min-width:0}
+.patuse{color:#c9d1db;font-size:15px}
+#patView{flex:none}
+html[data-look] .atcard,html[data-look] .picbox{background:var(--field);border-color:var(--line);color:var(--ink)}
+html[data-look] .picbox{background:var(--bg)}
+html[data-look] .patuse{color:var(--ink)}
+html[data-look] .atitem{border-color:var(--line)}
+html[data-look="porcelana"] .atcard{border-color:transparent;box-shadow:0 1px 2px rgba(23,28,38,.07),0 3px 8px rgba(23,28,38,.05)}
+html[data-look="tusze"] .atcard h3{color:#1f27a8;font-weight:800}
+html[data-look="kolaz"] :is(#atBox,#patBox){gap:clamp(22px,3vw,44px)}
+html[data-look="kolaz"] .atcard{background:none;border:0;border-top:1.5px solid #1a1917;border-radius:0;padding:14px 0 0}
+html[data-look="kolaz"] .atcard h3{font:400 22px/1.15 var(--serif);color:#1a1917;letter-spacing:0;text-transform:lowercase}
+html[data-look="kolaz"] .atcard h3::first-letter{text-transform:uppercase}
+html[data-look="kolaz"] :is(.atsum,.patuse,#exAns){font:400 17px/1.5 var(--cas);color:#1a1917}
+html[data-look="kolaz"] :is(.atitem,.atlist.scroll){border-color:var(--line)}
+html[data-look="kolaz"] .atitem .kind{font:italic 400 15px var(--cas);text-transform:none;color:var(--mute)}
+html[data-look="kolaz"] #patBox{grid-template-columns:repeat(auto-fill,minmax(min(100%,370px),1fr))}
+html[data-look="kolaz"] #patBox>.atcard{border-top:0;padding:0;grid-template-rows:auto auto auto;align-content:start}
+html[data-look="kolaz"] .picbox{border:0;border-radius:0;background:none;aspect-ratio:512/268;contain:none}
+html[data-look="kolaz"] .btnrow{display:flex;gap:8px;flex-wrap:wrap}
+html[data-look="kolaz"] .btnrow :is(.btn,.sm){height:36px;font-size:14px;padding:0 14px}

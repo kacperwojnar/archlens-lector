@@ -10,6 +10,7 @@ import { note } from '../../shared/ui/toast'
 import { short } from '../../shared/words'
 import { putHead, treeIdOf, type Chat } from '../conversations'
 import { EXPLAIN } from './texts'
+import { moreTools } from './tools'
 
 /* What was explained in a conversation is a tree: one file for each in ~/.lector/trees, and a copy of the newest ones in this browser.
    This page writes the short answers, the cards it has made and what was understood. All the rest (worlds, slides, maps) belongs to the
@@ -59,7 +60,7 @@ const asRead = new WeakMap<ShotPlace, { raw: ShotPlace; text: string }>()
 /** The short answers under the messages and over the cards. */
 function opened(doc: TreeDoc): ShotPlace[] {
   return (doc.shots ?? []).filter((x) => isPlace(x) && (!x.node || !!doc.nodes[x.node])).flatMap((x) => {
-    const d = Shot.tidy(x, {})
+    const d = Shot.tidy(x, moreTools())
     if (!d?.turn) return []
     const place: ShotPlace = { ...d, node: typeof x.node === 'string' ? x.node : '', whole: x.whole === true, ask: x.ask === true, size: Number(x.size) || 0, end: Number(x.end) || 0, shut: true }
     asRead.set(place, { raw: x, text: JSON.stringify(place) })

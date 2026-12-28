@@ -16,10 +16,11 @@ import { Toast } from '../shared/ui/Toast'
 import { drawer, isSlim } from './keys'
 import { ExplainLater, LaterPage } from './LaterPage'
 import { AskProject } from './new/AskProject'
+import { GalleryPage } from './gallery/GalleryPage'
 import { NewPage } from './new/NewPage'
 import { Rail } from './Rail'
 import { TreesPage } from './trees/TreesPage'
-import { SettingsPage } from './SettingsPage'
+import { SettingsPage } from './settings/SettingsPage'
 
 function Page({ at }: { at: Place }) {
   const here = useHost(), beside = useOpen()
@@ -28,7 +29,7 @@ function Page({ at }: { at: Place }) {
   if (at.v === 'atlas') return here ? <ProjectsPage id={at.d ?? ''} /> : null
   if (at.v === 'slides') return <LessonPage id={at.d ?? ''} />
   if (at.v === 'review') return <ReviewPage />
-  if (at.v === 'patterns') return null
+  if (at.v === 'patterns') return <GalleryPage />
   if (at.v === 'trees') return <TreesPage />
   if (at.v === 'new') return <NewPage />
   if (at.v === 'full') return <ClaudePage />

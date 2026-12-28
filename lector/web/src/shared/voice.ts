@@ -45,6 +45,15 @@ export async function say(text: string): Promise<boolean> {
   return (await byBrowser(text, lang, rate, voice[lang])) && mine === turn
 }
 
+/** How the narrator sounds, also when the voice is switched off. */
+export async function sample(text: string): Promise<void> {
+  const was = settings.get()
+  settings.set({ ...was, sound: true })
+  const said = say(text)
+  settings.set({ ...settings.get(), sound: was.sound })
+  await said
+}
+
 /* which line Claude's voice has come to; it takes one listener for good */
 let heardBy: (id: string) => void = () => {}
 let listens: unknown = null

@@ -67,12 +67,14 @@ declare module 'lector:engine' {
 declare module 'lector:forms' {
   import type { Block } from 'lector:engine'
   /** A form that is drawn into a section, which then can do some things itself. */
-  export interface Drawn extends HTMLElement { go?: (j: number, move?: boolean) => void; pick?: (j: number) => void; say?: (j: number, value: unknown) => void; value?: () => unknown; again?: () => void; fs?: import('archlens:stage').Frame[] }
+  export interface Drawn extends HTMLElement { go?: (j: number, move?: boolean) => void; pick?: (j: number) => void; say?: (j: number,
+    value: unknown) => void; value?: () => unknown; again?: () => void; fs?: import('archlens:stage').Frame[] }
   export const DeckForms: { DRAW: Record<string, ((box: Drawn, b: Block) => void) | undefined>; WIDE: Set<string>; LOOK: Record<string, number> }
   export function dw(key: string, ...a: unknown[]): string
 }
 declare module 'lector:texts' {
   export function dkPrompt(t: object, node: object, o: object): string
+  export function dkForms(): string
   export function dkLessonPrompt(t: object, node: object, o: object): string
   export function dkLessonMore(t: object, node: object, o: object, job: object): string
   export function dkMorePrompt(t: object, node: object, o: object, job: object): string
@@ -145,6 +147,8 @@ declare module 'lector:ways' {
   export function woFlipV<T>(v: T, cast: Actor[]): T
   export function castOf(x: unknown): Actor[]
 }
+/** which forms of the cards a short answer may take, and for what */
+declare module 'lector:near' { export const NRMORE: Record<string, string[]> }
 /** what a pasted text is; out of the old page too */
 declare module 'lector:new' {
   export type Kind = '' | 'talk' | 'code' | 'diff' | 'reply' | 'topic'
@@ -209,8 +213,12 @@ declare module 'lector:slides' {
 declare module 'lector:live' {
   /** what a model wrote, made safe to draw; null when nothing can be drawn */
   export function liveOf(v: unknown): Record<string, unknown> | null
-  export function plate(v: object, o: { inks: string[]; bleed?: boolean; lang?: string; own?: [string, string][]; res?: number; salt?: number }): string
-  export const Plates: { draw(v: object, o: { how?: string; inks: string[]; still: boolean; res: number }): { k: { A: string; B: string }; svg: string } }
+  export function plate(v: object, o: { inks?: string[]; bleed?: boolean; lang?: string; own?: [string, string][]; res?: number; salt?: number }): string
+  /** ready scenes by name, and the forms that a picture can take, each with an example */
+  export const PRESETS: Record<string, object>, PRESET_NAMES: string[], FORMS: [string, Record<string, unknown>][]
+  export function presetTitle(name: string): string
+  export const Plates: { KINDS: string[]; styles: number; draw(v: object,
+    o: { how?: string; inks: string[]; still: boolean; res: number }): { k: { A: string; B: string }; svg: string } }
   export function engraving(words: string, o: { inks?: string[]; block?: boolean; w?: number; h?: number; size?: number; res?: number; still?: boolean }): string
   export const ICON_NAMES: Set<string>, ICONS: string, VCSS: string, PCSS: string, PLATECSS: string, LOADER: string, PURE: object
   export function plateRes(box: HTMLElement): number

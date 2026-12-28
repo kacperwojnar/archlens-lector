@@ -22,6 +22,7 @@ const LIVE: [string, string][] = [
   ['const plateOf=new WeakMap(),PLATECSS=', 'const plateInks='],
   ['function flatLive(v){', 'function metro(){'],
   ['const LOOKS={', 'function applyLook('],
+  ['const FORMS=[', '/* a step of a change names a ready scene'], // the gallery
   ['const PURE={', 'const liveOf='], // what of a drawing by a model is let through
   ['const VCSS=', 'function drawSvg('],
   ['const PCSS=', '/* the page borrows the inks'],
@@ -78,7 +79,7 @@ const NEW: Part[] = [
 const list = (...names: string[]) => names.join(', ')
 export const MODULES: Record<string, FromPage> = {
   live: {
-    parts: LIVE, gives: ['liveOf', 'PRESETS', 'PRESET_NAMES', 'plate', 'plateRes', 'flatLive', 'skinRoot', 'countUp', 'ICON_NAMES', 'ICONS', 'PURE', 'VCSS', 'PCSS', 'PLATECSS', 'LOADER', 'Plates', 'engraving'],
+    parts: LIVE, gives: ['liveOf', 'PRESETS', 'PRESET_NAMES', 'presetTitle', 'FORMS', 'plate', 'plateRes', 'flatLive', 'skinRoot', 'countUp', 'ICON_NAMES', 'ICONS', 'PURE', 'VCSS', 'PCSS', 'PLATECSS', 'LOADER', 'Plates', 'engraving'],
     before: "import { Press } from 'archlens:press'; import 'archlens:prints'; const $ = () => null, L = null; let cntA = 0;\n"
       + "const reduceMo = () => matchMedia('(prefers-reduced-motion: reduce)').matches;\n",
   },
@@ -87,6 +88,7 @@ export const MODULES: Record<string, FromPage> = {
     before: "import { Press } from 'archlens:press'; import 'archlens:prints'; import { Plate } from 'archlens:plate'; import { mdCount, dkPrompt, dkLessonPrompt } from 'lector:texts';\n"
       + `import { ${list('cfg', 'get', 'put', 'tt', 'tk', 'tkTopic', 'tkLone', 'tkSafe', 'woAsk', 'langName', 'WOFIG')} } from '${BRIDGE}';\n`,
   },
+  near: { parts: [['const NRMORE = {', '\n']], gives: ['NRMORE'], before: '' },
   new: { parts: NEW, gives: ['nwKind', 'tkParse', 'NWEX', 'NWPROJ', 'NWNOT'], before: '' },
   slides: {
     parts: SLIDES,

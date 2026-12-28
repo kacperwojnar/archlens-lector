@@ -103,7 +103,7 @@ export function zoomTo(box: HTMLElement, part: number): void {
 export function drawLive(box: HTMLElement, v: Record<string, unknown>, o: { inks: string[]; lang: string; again: number }): void {
   const root = rootOf(box), svg = typeof v.svg === 'string' ? v.svg : ''
   if (print() && !svg) {
-    put(root, plate(v, { inks: o.inks, lang: o.lang, res: plateRes(box), ...(o.again ? { salt: o.again } : {}) }))
+    put(root, plate(v, { ...(o.inks.length ? { inks: o.inks } : {}), lang: o.lang, res: plateRes(box), ...(o.again ? { salt: o.again } : {}) }))
     countUp(root)
     return
   }

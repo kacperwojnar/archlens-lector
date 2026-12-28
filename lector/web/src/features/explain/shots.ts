@@ -22,6 +22,7 @@ import { keepWhile, session, whenRead } from './session'
 import { makeSlides, namesSlides, takesSlides } from './slides'
 import { EXPLAIN } from './texts'
 import { asksAll } from './kinds'
+import { moreTools } from './tools'
 import { usual, wantsEach } from './ways/usual'
 import { explainAs } from './ways/write'
 import { MOST, saveTree, type Tree } from './tree'
@@ -57,7 +58,7 @@ function wide(x: Live, r: Request & { learn?: boolean }): void {
 function pageOf(x: Live): Page {
   const { s, d } = x, off = (): string[] => { const list = settings.get().toolsOff; return Array.isArray(list) ? list.map(String) : [] }
   return {
-    lang: settings.get().lang, more: {},
+    lang: settings.get().lang, more: moreTools(),
     get off() { return off() },
     get how() { return settings.get().answer },
     get draws() { return settings.get().draw !== false },
