@@ -3,6 +3,7 @@ import { dw } from 'lector:forms'
 import { useSettings } from '../../../shared/settings/settings'
 import { CardActs, CardHead, Missing, RunWords, Soon, termsOf, useRun } from './Card'
 import { Cover, End, Wait } from './Cover'
+import { SourceLine } from './Topics'
 import { Form } from './Form'
 import { faceOf, stopsOf } from './nodes'
 import { BigPicture, Drawing, picData } from './Pictures'
@@ -21,6 +22,7 @@ function Section({ n, c, on }: { n: DeckNode; c: DeckCard; on: boolean }) {
           {f ? <RunWords n={n} c={c} f={f} value={value} /> : <><h2 style={{ '--n': x.h.length } as object}>{explained([x.h], terms)}</h2><BigPicture data={data} waits={!!c.inking} />{x.rich ? <Rich text={x.say} /> : x.say && <Paragraphs text={x.say} terms={terms} />}</>}
           <Missing n={n} c={c} />
           <Drawing c={c} />
+          <SourceLine n={n} c={c} />
         </div>
         {c.at && <p className="wo-loc">{c.at}</p>}
         <CardActs n={n} c={c} />

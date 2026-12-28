@@ -1,4 +1,5 @@
 import { Deck } from 'lector:engine'
+import { dgKept } from 'lector:texts'
 import { Stage } from '../../../shared/engines'
 import { settings } from '../../../shared/settings/settings'
 import { createStore } from '../../../shared/store'
@@ -39,6 +40,7 @@ export function stageOf(s: Loose): Cards {
   const cards = savedCards(s)
   return {
     ...s, lean: text(s.lean, 12), cards, base: cards[0]?.base ?? '', offer: Deck.offerOf(s.offer), came: Stage.cameOf(s.came), words: Stage.wordsOf(s.words), rule: text(s.rule, 200), not: text(s.not, 260),
+    map: undefined, src: undefined, seen: undefined, mem: undefined, ...dgKept(s),
     made: Array.isArray(s.made) ? s.made.map(String).slice(0, 6) : [],
   }
 }

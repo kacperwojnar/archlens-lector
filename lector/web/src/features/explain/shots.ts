@@ -11,6 +11,7 @@ import { answerOf, reading, type Turn } from '../conversations'
 import { explainCards } from './cards/make'
 import { changed, nodeOf, turnOfNode } from './cards/nodes'
 import { here } from './cards/player'
+import { digs } from './cards/dig'
 import { always, cardsFor, isBrief, leanNow, wantsReal } from './ever'
 import { isTopic } from './facts'
 import { isLoose, material, stands, type Session } from './know'
@@ -135,6 +136,7 @@ export function explain(o: Ask): void {
   const s = session.get()
   if (!s) { whenRead(() => explain(o)); return }
   const { tell } = settings.get()
+  if (digs(s, o)) { explainCards({ q: o.q, lean: 'learn', brief: { kind: 'tour' } }); return }
   if (!o.want && (o.q ? wantsReal(o.q) : tell === 'real')) o = { ...o, want: 'real' }
   if (o.q && !o.want) { const undo = always(o.q); if (undo) say(textsNow(EXPLAIN).ever, { run: undo }) }
   if (!o.want && !o.self && !o.node && inCards(o)) return

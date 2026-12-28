@@ -1,4 +1,4 @@
-import { brWay, brWhom, dgMapOf, dgSrcOf } from 'lector:texts'
+import { brWay, brWhom, dgTail } from 'lector:texts'
 import { Deck } from 'lector:engine'
 import { dw } from 'lector:forms'
 import { Stage } from '../../../shared/engines'
@@ -172,7 +172,7 @@ function tail(w: Writing, e: Loose): void {
   if (q) st.cards.push(q)
   st.words = Stage.wordsOf(e.words)
   ending(w, e)
-  if (Array.isArray(e.map)) Object.assign(st, { map: dgMapOf(e.map), src: dgSrcOf(e.src) })
+  dgTail(n, e, o)
   const title = text(e.title, 70)
   if (title) { (n.world as World).title = title; named(w) }
 }

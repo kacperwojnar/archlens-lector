@@ -104,9 +104,11 @@ function stood(n: DeckNode, spot: Spot): void {
   const list = Object.entries({ ...all, [n.id]: [spot.id, Date.now()] as [string, number] })
   keep('spots', Object.fromEntries(list.length > 240 ? list.sort((a, b) => b[1][1] - a[1][1]).slice(0, 160) : list))
 }
+/** The card at which somebody was in it last. */
+export const stoodAt = (id: string): string | number | undefined => (spots()[id] as [string | number, number] | undefined)?.[0]
 /** Who has read it to the end and opens it another day starts at its beginning. */
 function backTo(n: DeckNode, list: CardStop[], inside: boolean): number {
-  const id = spots()[n.id]?.[0], i = id == null || making.has(n.id) ? 0 : list.findIndex((s) => s.id === id && !s.j)
+  const id = stoodAt(n.id), i = id == null || making.has(n.id) ? 0 : list.findIndex((s) => s.id === id && !s.j)
   return i <= 0 || (i === list.length - 1 && !inside) ? 0 : i
 }
 

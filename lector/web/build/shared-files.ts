@@ -41,9 +41,10 @@ export const PARTS: Record<string, Part> = {
   },
   texts: {
     files: ['prompt', 'brief', 'dig', 'mend'], shared: ['Plate', 'Shot', 'Aim'], parts: { engine: ['Deck'], forms: ['dw'] },
-    gives: ['dkPrompt', 'dkLessonPrompt', 'dkLessonMore', 'dkMorePrompt', 'brTake', 'brAsk', 'brRoad', 'brWhom', 'brWay', 'brKnow', 'mdSaid', 'mdEnd', 'mdPart', 'dgMark', 'dgMapOf', 'dgSrcOf',
-      'md', 'mdGuess', 'mdTold', 'BR', 'BRKEYS', 'br', 'brLen', 'brClean', 'brPlan', 'brPlanAsk', 'brRestAsk', 'brStepOf', 'brAgain', 'brOf', 'brNext', 'brFields'],
-    bridge: ['cfg', 'el', 'woAsk', 'tkTopic', 'dkPlan', 'tkSafe', 'dkOf', 'dkAt', 'dkLearns', 'WOFIG', 'short', 'tkClip', 'woSaid', 'woDeck', 'langName', 'setCfg', 'tk', 'asksAll', 'evWords', 'EVCODE', 'slTold'],
+    gives: ['dkPrompt', 'dkLessonPrompt', 'dkLessonMore', 'dkMorePrompt', 'brTake', 'brAsk', 'brRoad', 'brWhom', 'brWay', 'brKnow', 'mdSaid', 'mdEnd', 'mdPart', 'dgMark',
+      'md', 'mdGuess', 'mdTold', 'BR', 'BRKEYS', 'br', 'brLen', 'brClean', 'brPlan', 'brPlanAsk', 'brRestAsk', 'brStepOf', 'brAgain', 'brOf', 'brNext', 'brFields',
+      'dg', 'dgWide', 'dgOn', 'dgIs', 'dgKept', 'dgTail', 'dgSure', 'dgDate', 'dgSame'],
+    bridge: ['cfg', 'el', 'woAsk', 'tkTopic', 'dkPlan', 'tkSafe', 'dkOf', 'dkAt', 'dkLearns', 'WOFIG', 'short', 'tkClip', 'woSaid', 'woDeck', 'langName', 'setCfg', 'tk', 'asksAll', 'evWords', 'EVCODE', 'slTold', 'canLook'],
   },
 }
 const take = (names: string[], from: string) => (names.length ? `import { ${names.join(', ')} } from '${from}';` : '')

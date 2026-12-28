@@ -105,7 +105,19 @@ declare module 'lector:texts' {
   export function brNext(node: object): Brief | null
   export function brFields(): Record<string, { who?: string; by?: number; read?: string[] }>
   export function dgMark(box: HTMLElement): void
-  export function dgMapOf(list: unknown): object[]
-  export function dgSrcOf(list: unknown): object[]
+  /** a show of what matters most in a whole field, and the topics that lie further */
+  export interface Topic { g: 'must' | 'may'; q: string; gain: string; why: string; min: number; know: string; mine: string }
+  /** a page that was looked up; u is an http address, and c counts the chapters that rest on it */
+  export interface Source { t: string; u: string; d: string; c: number[] }
+  export interface Kept { map?: Topic[]; src?: Source[]; seen?: string; mem?: string }
+  export function dg(key: string, ...a: unknown[]): string
+  export function dgWide(q: string): boolean
+  export function dgOn(o: object): boolean
+  export function dgIs(node: object): boolean
+  export function dgKept(stage: object): Kept
+  export function dgTail(node: object, end: object, o: object): void
+  export function dgSure(stage: object): string
+  export function dgDate(day: string): string
+  export function dgSame(topic: string): string
 }
 declare module 'lector:deck.css' {}

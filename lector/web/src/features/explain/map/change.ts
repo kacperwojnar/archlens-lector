@@ -1,6 +1,7 @@
 import { textsNow } from '../../../shared/texts'
 import { note } from '../../../shared/ui/toast'
 import { short } from '../../../shared/words'
+import { topicsOf, waiting } from '../cards/dig'
 import { allNodes, changed, dropNode, isDeck, making, nodeOf } from '../cards/nodes'
 import { closePanel, openNode } from '../cards/player'
 import type { DeckNode } from '../cards/types'
@@ -17,6 +18,7 @@ import { isTold, smallOf, type Any, type Grown, type Small } from './thoughts'
 
 export const grownOf = (s: Session, here = ''): Grown =>
   ({ topic: s.tree.doc.topic, goal: s.tree.doc.goal ?? '', rootId: s.tree.doc.rootId, nodes: allNodes(s), places: s.tree.places, making, here,
+    topics: new Map(allNodes(s).filter((n) => topicsOf(n).length).map((n) => [n.id, waiting(s, n).map((x) => x.q)])),
     stale: new Set(allNodes(s).filter((n) => isStale(s, n)).map((n) => n.id)) })
 export const smallIn = (s: Session): Small[] => smallOf(grownOf(s))
 export const branchOf = (s: Session, id: string): Any | undefined => nodeOf(s, id) ?? smallIn(s).find((n) => n.id === id)

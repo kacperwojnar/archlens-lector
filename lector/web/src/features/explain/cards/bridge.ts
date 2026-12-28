@@ -6,9 +6,10 @@ import { choose, settings } from '../../../shared/settings/settings'
 import { textsNow } from '../../../shared/texts'
 import { drawFigure } from '../../../shared/ui/figure'
 import { langName, short, withoutSecrets } from '../../../shared/words'
-import type { Turn } from '../../conversations'
+import { list, type Chat, type Turn } from '../../conversations'
 import { isTopic } from '../facts'
 import { asksAll, KIND as EVCODE, words as evWords } from '../kinds'
+import { canSearch } from '../model'
 import { clip } from '../say'
 import { session } from '../session'
 import { woAsk } from './ask'
@@ -62,7 +63,13 @@ export function figEl(name: string, { size = 64, move = false, color }: { size?:
 export const shTip = (at: Element, name: string, text: string, ask?: string): void => showTerm(at.getBoundingClientRect(), name, text, ask)
 export const wo = { get t() { return { lang: settings.get().lang } } }
 
-export const tk = { get turns(): Turn[] { return now.session?.turns ?? [] }, get chat() { return now.session?.chat }, get tree() { return now.session?.tree.doc } }
+/** Whether the model may search the web in this conversation. */
+export const canLook = (): boolean => !!now.session && canSearch(now.session)
+export const tk = {
+  /* what somebody has been working on: a topic that helps there is worth more to them */
+  get chats(): Chat[] { return list.get().chats },
+  get src(): string { return now.session?.chat.source ?? '' },
+  get turns(): Turn[] { return now.session?.turns ?? [] }, get chat() { return now.session?.chat }, get tree() { return now.session?.tree.doc } }
 export const tkTopic = (): boolean => isTopic(tk.turns)
 export const tkSafe = (text: unknown): string => withoutSecrets(String(text ?? ''))
 export const tkClip = clip

@@ -7,6 +7,7 @@ import { useTexts } from '../../../shared/texts'
 import { short } from '../../../shared/words'
 import { kolaz } from './bridge'
 import { sentences } from './blocks'
+import { SourceLine } from './Topics'
 import { Form } from './Form'
 import { jobName, want } from './make'
 import { cardsOf, depthOf, faceOf, isLesson, jobsOf, making, stopsOf } from './nodes'
@@ -147,6 +148,7 @@ function Read({ n, c, move }: { n: DeckNode; c: DeckCard; move: string }) {
           <Rich text={x.say} />
           {!c.rich && <Missing n={n} c={c} />}
           <Drawing c={c} />
+          <SourceLine n={n} c={c} />
           {c.grows && <p className="dk-soon">{dw('making')}…</p>}
         </div>
         <div className="dk-foot">

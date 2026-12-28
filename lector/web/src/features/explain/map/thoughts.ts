@@ -26,6 +26,8 @@ export interface Grown {
   making: Set<string>
   /** what it has grown from was put right since */
   stale?: Set<string>
+  /** the topics of a show of a whole field that nobody has opened yet */
+  topics?: Map<string, string[]>
   /** the explanation that is open */
   here: string
 }
@@ -119,8 +121,13 @@ export function thoughtsOf(g: Grown, only: boolean): { nodes: Thought[]; links: 
 
 /** Open questions: most of them where the person stands now, one at the others. */
 function questions(g: Grown, root: DeckNode, told: Any[]): Thought[] {
-  const asked = new Set(g.nodes.map((n) => n.label)), at = [root, ...told].filter((n): n is DeckNode => !isSmall(n) && !!n.world && !g.making.has(n.id))
-  return at.sort((a, b) => Number(b.id === g.here) - Number(a.id === g.here) || b.at - a.at)
-    .flatMap((n) => (n.world!.next ?? []).filter((q) => !asked.has(q)).slice(0, n.id === g.here ? 2 : 1).map((q): Thought => ({ id: `?${n.id}${q}`, parent: n.id, title: q, ghost: true, q }))).slice(0, 6)
+  const asked = new Set(g.nodes.map((n) => n.label))
+  const all = [root, ...told].filter((n): n is DeckNode => !isSmall(n) && !!n.world && !g.making.has(n.id))
+  const slip = (n: DeckNode, q: string): Thought => ({ id: `?${n.id}${q}`, parent: n.id, title: q, ghost: true, q })
+  const far = all.filter((n) => g.topics?.has(n.id)).slice(-6)
+    .flatMap((n) => g.topics!.get(n.id)!.filter((q) => !asked.has(q)).slice(0, n.id === g.here ? 6 : 3).map((q) => slip(n, q)))
+  const near = all.filter((n) => !g.topics?.has(n.id)).sort((a, b) => Number(b.id === g.here) - Number(a.id === g.here) || b.at - a.at)
+    .flatMap((n) => (n.world!.next ?? []).filter((q) => !asked.has(q)).slice(0, n.id === g.here ? 2 : 1).map((q) => slip(n, q))).slice(0, 6)
+  return [...far, ...near]
 }
 

@@ -1,4 +1,4 @@
-import { brKnow, brOf, brTake, dkLessonMore, dkLessonPrompt, dkMorePrompt, dkPrompt, md, mdEnd, mdPart } from 'lector:texts'
+import { brKnow, brOf, brTake, dgOn, dkLessonMore, dkLessonPrompt, dkMorePrompt, dkPrompt, md, mdEnd, mdPart } from 'lector:texts'
 import { dw } from 'lector:forms'
 import { Deck } from 'lector:engine'
 import { Shot } from '../../../shared/engines'
@@ -9,7 +9,7 @@ import { short } from '../../../shared/words'
 import { answerOf } from '../../conversations'
 import { factsForCards, isTopic, projectOf } from '../facts'
 import type { Session } from '../know'
-import { askModel, keepNote } from '../model'
+import { askModel, canSearch, keepNote } from '../model'
 import { keepWhile, session } from '../session'
 import { CODE, graspAsk, type TreeView } from './ask'
 import { addNode, allNodes, cardsOf, changed, depthOf, dropNode, faceOf, isDeck, isLesson, jobsOf, keepNodes, making, newId, nodeOf, setJobs, sizeOf, turnOfNode } from './nodes'
@@ -111,11 +111,11 @@ async function write(s: Session, n: DeckNode, o: Want, prompt: string, found: Pr
   }
   let failed = ''
   try {
-    const code = await found, full = prompt.split(CODE).join(code) + (looks(s, o) ? `\n${Shot.looks}` : '')
+    const code = await found, full = prompt.split(CODE).join(code) + (looks(s, o) && !dgOn(o) ? `\n${Shot.looks}` : '')
     w.source = `${prompt.split(CODE)[0].split('<<<CONVERSATION').slice(1).join('')}${code}\n${o.q ?? ''}`
     const text = await askModel(s, full, {
-      kind: o.whole || o.tree || o.joins ? 'whole' : 'clear', signal: stop.signal, asked: typed(s, o), look: looks(s, o), onText: (x) => take(x),
-      onSee: (q) => tell({ eye: t.codeLook(q) }), onLook: (q) => tell({ eye: t.webLook(q) }),
+      kind: o.whole || o.tree || o.joins ? 'whole' : 'clear', signal: stop.signal, ...(dgOn(o) ? { web: canSearch(s) } : { asked: typed(s, o), look: looks(s, o) }), onText: (x) => take(x),
+      onSee: (q) => tell({ eye: t.codeLook(q) }), onLook: (q) => { o.looked = (o.looked ?? 0) + 1; tell({ eye: t.webLook(q) }) },
     })
     take(`${text}\n`, true)
   } catch (e) { failed = e instanceof Error ? e.message : t.failed }

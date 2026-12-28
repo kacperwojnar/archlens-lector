@@ -1,6 +1,7 @@
 import { textsNow } from '../../../shared/texts'
 import { note } from '../../../shared/ui/toast'
 import { answerOf, showTurn } from '../../conversations'
+import { dig, topicsOf } from '../cards/dig'
 import { explainCards } from '../cards/make'
 import { allNodes, isDeck, turnOfNode } from '../cards/nodes'
 import { closePanel, openNode } from '../cards/player'
@@ -30,6 +31,8 @@ export function askFromMap(s: Session, q: string): void {
 
 /** An open question is followed: what comes of it grows where its slip stood. */
 export function follow(s: Session, n: DeckNode, q: string, near: { x: number; y: number }): void {
+  const far = topicsOf(n).find((x) => x.q === q)
+  if (far) { dig(s, n, far); return }
   explainCards({ q, parent: n.id, turn: turnOfNode(s, n), near, lean: leanNow() })
 }
 

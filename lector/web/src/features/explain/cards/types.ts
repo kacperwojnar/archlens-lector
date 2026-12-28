@@ -1,6 +1,6 @@
 import type { Block, DeckCard, Depth, Offer, Stop } from 'lector:engine'
 import type { Frame, Term } from '../../../shared/engines'
-import type { Brief } from 'lector:texts'
+import type { Brief, Source, Topic } from 'lector:texts'
 import type { Turn } from '../../conversations'
 
 /* An explanation made of cards, as it lies in the tree: a node whose world has a stage. The names are those of the old page. */
@@ -22,6 +22,8 @@ export interface Deck {
   at?: Depth
   field?: string
   whom?: string
+  /** of a show of a whole field: the topics that lie further, its sources, and when it was looked up, or up to when it is remembered */
+  map?: Topic[]; src?: Source[]; seen?: string; mem?: string
   ways?: Partial<Record<Way, { q: string; why: string }>>
   [more: string]: unknown
 }
@@ -51,6 +53,8 @@ export interface Want {
   node?: DeckNode; refine?: string; brow?: boolean; stood?: string; old?: Version; back?: Partial<DeckNode>
   /** the choice before a lesson is not asked for */
   now?: boolean
+  /** how often the web was searched for it: only what was really looked up counts as looked up */
+  looked?: number
   /** which of its proposed ways led here */
   way?: string
   past?: string[]; made?: DeckCard[]; grows?: DeckCard | null; grewKey?: string;
