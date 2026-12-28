@@ -171,5 +171,11 @@ export function followReading(): () => void {
       if (n && (isPlace(n) || (isMap(n) && n.world && !n.id.includes('*')))) tellStory()
     } else if (reading.get() && placeNow() !== at) void read()
   }
-  return panel.subscribe(heard)
+  let { sound } = settings.get()
+  const ends = [panel.subscribe(heard), settings.subscribe(() => {
+    const was = sound
+    ;({ sound } = settings.get())
+    if (was !== sound && reading.get()) void read()
+  })]
+  return () => ends.forEach((end) => end())
 }

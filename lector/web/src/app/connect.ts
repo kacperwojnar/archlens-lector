@@ -4,6 +4,7 @@ import { followLessons } from '../features/lessons'
 import { followDictation } from '../shared/dictation'
 import { answerFor, origins } from '../shared/lesson/ports'
 import { go } from '../shared/navigation'
+import { followBridge } from './arch/bridge'
 import { followInbox } from './new/inbox'
 import { followSignIn } from './settings/sign'
 import { followVersion } from './settings/version'
@@ -13,6 +14,7 @@ export function connect(): void {
   followLessons()
   void followDictation()
   void followInbox()
+  void followBridge()
   void followSignIn()
   void followVersion()
   answerFor(origins, {

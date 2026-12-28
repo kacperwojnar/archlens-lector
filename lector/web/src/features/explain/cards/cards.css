@@ -125,3 +125,8 @@ html:not([data-look="kolaz"]) .wo-at b{clip-path:none;border-radius:7px}
 .wo-top .wo-full{display:none}
 }
 html:not([data-look="kolaz"]) .bk.live{background:var(--field);border:1px solid var(--line);border-radius:12px}
+/* the thread from the words to the page */
+.wo-thread{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5;overflow:visible}
+.wo-thread path{fill:none;stroke:var(--ink);stroke-width:2.6;stroke-dasharray:.1 7;stroke-linecap:round}
+.talk:has(>.wo.full)>.wo-thread{display:none}
+@media(max-width:900px){.wo-thread{display:none}}

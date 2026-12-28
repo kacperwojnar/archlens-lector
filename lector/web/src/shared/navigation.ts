@@ -36,27 +36,3 @@ window.addEventListener('popstate', (e) => {
   const next = readPlace(e.state)
   if (next) place.set(next)
 })
-
-/* ---- until every part is here, the old page shows the others ----
-   It opens at the place that lies in the history when it is loaded. So a step of its own is made for it: this page is opened
-   once more with the place in its address, puts it into the history and hands over. The way back leads here again. */
-export interface OldPlace { v: View; s?: string; c?: string; d?: string }
-
-export function openOld(at: OldPlace): void {
-  location.assign(`${location.pathname}?old=${encodeURIComponent(JSON.stringify(at))}`)
-}
-
-/** true when this page was opened only to hand over. */
-export function handedOver(): boolean {
-  const text = new URLSearchParams(location.search).get('old')
-  if (!text) return false
-  let at: Record<string, unknown>
-  try { at = JSON.parse(text) as Record<string, unknown> } catch { return false }
-  if (!at || !VIEWS.includes(at.v as View)) return false
-  const s = (k: string) => (typeof at[k] === 'string' ? (at[k] as string) : '')
-  /* p: '~' keeps this conversation open although another one is newer */
-  const lector = at.v === 'chats' ? { v: 'chats', s: s('s'), c: s('c'), w: '', p: '~' } : { v: at.v === 'full' ? 'sets' : at.v, d: s('d') }
-  history.replaceState({ lector, was: '' }, '', './')
-  location.reload()
-  return true
-}

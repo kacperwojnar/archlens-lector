@@ -2,10 +2,12 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { dw } from 'lector:forms'
 import { md, mdGuess, type Aimed } from 'lector:texts'
 import { Shot } from '../../../shared/engines'
+import { speakInto } from '../../../shared/dictation'
 import { useKeys } from '../../../shared/keys'
 import { useSettings } from '../../../shared/settings/settings'
 import { useStore } from '../../../shared/store'
 import { textsNow, useTexts } from '../../../shared/texts'
+import { Mic } from '../../../shared/ui/Mic'
 import { short } from '../../../shared/words'
 import { Answer } from '../Answer'
 import { places } from '../live'
@@ -76,6 +78,7 @@ export function Foot({ p, n, list, wish, setWish }: { p: Open; n: DeckNode; list
   useKeys((e) => {
     if (e.key === 'Escape' && marker.current?.on) { marker.current.clear(); return true }
     if (e.key === ' ' && !(e.target as Element).closest('button,a,summary')) { toggleReading(); return true }
+    if (e.key.toLowerCase() === 'v') { if (field.current) speakInto(field.current); return true }
     if (e.key.toLowerCase() !== 'q') return false
     field.current?.focus()
     return true
@@ -121,6 +124,7 @@ export function Foot({ p, n, list, wish, setWish }: { p: Open; n: DeckNode; list
       <form className="wo-ask" id="woAsk" onSubmit={send}>
         <span className="wo-mark" ref={button} />
         <textarea id="woQ" ref={field} rows={1} placeholder={holder} aria-label={holder} onInput={(e) => setTyped(e.currentTarget.value.trim())} onKeyDown={(e) => { if (e.key === 'Escape') setWish(false) }} />
+        <Mic field={field} />
         {!wish && now === 'ask' && <button type="button" className="sm hard" id="woReal" title={shot.realAbout} onClick={concretes}>{shot.real}</button>}
         <button className="btn" id="woQgo">{wish ? dw('wishGo') : now === 'ask' ? t.askMore : md('go')}</button>
       </form>

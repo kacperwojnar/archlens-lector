@@ -19,6 +19,8 @@ declare module 'archlens:press' {
     /** prints a drawing in place */
     diagram(svg: SVGElement, how: { A: string; B: string; G?: string; seed?: number; frames: number }): void
     tile(ink: string): string
+    ink(drawn: HTMLCanvasElement, colour: string, how: { scale: number; holes: number }): HTMLCanvasElement
+    star(g: CanvasRenderingContext2D, x: number, y: number, r: number): void
     figure(name: string, x: number, y: number, size: number, how: { color: string; line: string; res: number; frames?: number; dur?: number }): string
   }
 }

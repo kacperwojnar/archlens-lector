@@ -37,6 +37,7 @@ export interface Board {
   close(told: boolean): void
   go(i: number, told: boolean): void
   reveal?(): void
+  setLang?(lang: string): unknown
   open: unknown
   state: { step: number; drawings: Drawing[] }
 }
@@ -45,5 +46,4 @@ export interface Archlens {
   load(scope: Record<string, string>): Promise<unknown>
   look(name?: string): unknown
   select(id: string): unknown
-  setLang?(lang: string): unknown
 }

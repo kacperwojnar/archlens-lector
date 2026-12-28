@@ -1,9 +1,8 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { providerFor, NAMES, useHost } from '../../shared/api'
 import { useNow } from '../../shared/clock'
-import { openBubble } from '../../shared/bubble/quick'
+import { useMarkedWords } from '../../shared/bubble/marked'
 import { Quick } from '../../shared/bubble/Quick'
-import { closeBubble, bubble } from '../../shared/bubble/quick'
 import { useKeys } from '../../shared/keys'
 import { choose, settings, useSettings } from '../../shared/settings/settings'
 import { useStore } from '../../shared/store'
@@ -137,24 +136,6 @@ function useLessonKeys(p: Play, voice: React.RefObject<HTMLInputElement | null>)
     return true
   })
 }
-/** Marked words on a slide get the same bubble as everywhere. */
-function useMarking(t: Lesson | null, s: Slide | undefined): void {
-  useEffect(() => {
-    if (!t || !s) return
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const look = () => {
-      if (document.getElementById('explain')?.contains(document.activeElement)) return
-      const m = getSelection(), at = m && !m.isCollapsed && m.rangeCount ? m.getRangeAt(0) : null,
-        e = at && (at.startContainer instanceof Element ? at.startContainer : at.startContainer.parentElement)
-      if (at && String(m).trim() && e?.closest('.slide,#cap')) { hold(); openBubble(at.getBoundingClientRect(), String(m), atSlide(t,
-        s)) } else if (!bubble.get()?.held) closeBubble()
-    }
-    const heard = () => { clearTimeout(timer); timer = setTimeout(look, 180) }
-    document.addEventListener('selectionchange', heard)
-    return () => { clearTimeout(timer); document.removeEventListener('selectionchange', heard); closeBubble() }
-  }, [t, s])
-}
-
 /** A lesson: slides with a voice, their branches, and what was asked on the way. */
 export function LessonPage({ id }: { id: string }) {
   const p = useStore(play), on = useStore(full), asks = useStore(asked), voice = useRef<HTMLInputElement>(null), t = p.lesson, n = t?.nodes[t.at],
@@ -163,7 +144,7 @@ export function LessonPage({ id }: { id: string }) {
   useEffect(() => () => { hold(); setFull(false) }, [])
   useFull(on)
   useLessonKeys(p, voice)
-  useMarking(p.map ? null : t, s)
+  useMarkedWords('.slide,#cap', () => { if (p.map || !t || !s) return null; hold(); return atSlide(t, s) })
   if (!t || !n) return null
   const crumbs = <Crumbs t={t} />, body = p.map ? <LessonMap t={t} tick={p.tick} />
     : p.message && !s ? <Message t={t} title={p.message.title} points={[]} about={p.message.about} waits={growing.has(n)} under={null} crumbs={crumbs} />

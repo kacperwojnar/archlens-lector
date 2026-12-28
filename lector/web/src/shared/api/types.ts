@@ -103,6 +103,21 @@ export interface Dictation {
   onState(heard: (x: { state: string; reason?: string }) => void): unknown
 }
 
+/** Lector installed as an app of claude.ai on a computer; in a browser only the way to install it is there. */
+export interface Desktop {
+  fs?: {
+    exists(path: string): Promise<boolean>
+    readdir(path: string): Promise<{ name: string; isFile: boolean }[]>
+    readFile(path: string, as: 'utf8'): Promise<string>
+    mkdir(path: string, o: { recursive: boolean }): Promise<unknown>
+    rename(from: string, to: string): Promise<unknown>
+  }
+  app?: { dock: { setIcon(url: string): unknown } }
+  window?: { show(): unknown }
+  permissions: { state(name: string): Promise<string>; request(names: string[]): Promise<Record<string, string>>; manage(): Promise<unknown> }
+  install?: { state(): Promise<string>; request(): Promise<string>; open?(): Promise<unknown> }
+}
+
 /** The maps of projects in the database of the artifact; a server keeps none, so they are in the browser. */
 export interface ProjectMaps {
   list(): Promise<object[]>
@@ -119,6 +134,7 @@ export interface Host {
   projects: ProjectMaps | null
   inbox: Inbox | null
   dictation: Dictation | null
+  desktop: Desktop | null
   /** whether this plan can answer now */
   ready(provider: Provider): boolean
   ask(prompt: string, o: AskOptions): Promise<Answer>

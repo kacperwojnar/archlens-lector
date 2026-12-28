@@ -1,5 +1,6 @@
 import { useEffect, useRef, type FormEvent } from 'react'
 import { Shot } from '../../../shared/engines'
+import { speakInto } from '../../../shared/dictation'
 import { useKeys } from '../../../shared/keys'
 import { choose, useSettings } from '../../../shared/settings/settings'
 import { useStore } from '../../../shared/store'
@@ -8,13 +9,16 @@ import { COMMON } from '../../../shared/texts/common'
 import { Choice, IconButton } from '../../../shared/ui/controls'
 import { showNotes } from '../../../shared/ui/export'
 import { Icon } from '../../../shared/ui/Icon'
+import { Mic } from '../../../shared/ui/Mic'
 import { Menu } from '../../../shared/ui/Menu'
 import { fileName, short } from '../../../shared/words'
 import { answerOf } from '../../conversations'
 import { news } from '../cards/nodes'
-import { closePanel, here } from '../cards/player'
+import { closePanel, here, openNode } from '../cards/player'
 import type { Session } from '../know'
 import { places } from '../live'
+import { explain } from '../shots'
+import { EXPLAIN } from '../texts'
 import { session, whenRead } from '../session'
 import { askFromMap } from './ask'
 import { backCount, branchOf, toldCount, wipe } from './change'
@@ -23,6 +27,7 @@ import { MapView } from './MapView'
 import { treeNotes } from './notes'
 import { closeMap, mapState } from './state'
 import { MAP } from './texts'
+import { isSmall } from './thoughts'
 import './map.css'
 
 const openMap = () => whenRead(() => mapState.set((was) => ({ ...was, on: true })))
@@ -39,10 +44,24 @@ export function MapButton() {
 }
 
 function Ask({ s, from }: { s: Session; from: string }) {
-  const t = useTexts(MAP), field = useRef<HTMLTextAreaElement>(null), n = from ? branchOf(s, from) : undefined, turn = from && !n ? s.turns.find((x) => x.id === from) : undefined
+  const t = useTexts(MAP), shot = useTexts(EXPLAIN), field = useRef<HTMLTextAreaElement>(null), n = from ? branchOf(s, from) : undefined,
+    turn = from && !n ? s.turns.find((x) => x.id === from) : undefined
   useEffect(() => { if (field.current) Shot.grows(field.current) }, [])
-  useKeys((e) => { if (e.key.toLowerCase() !== 'q') return false; field.current?.focus(); return true })
+  useKeys((e) => {
+    const key = e.key.toLowerCase(), f = field.current
+    if (!f || (key !== 'q' && key !== 'v')) return false
+    if (key === 'q') f.focus()
+    else speakInto(f)
+    return true
+  })
   const at = n ? (n.id === s.tree.doc.rootId ? t.whole : n.title) : turn ? answerOf(turn).replace(/[#*`>|]/g, '').replace(/\s+/g, ' ').trim() : '', holder = at ? t.askFrom(short(at, 50)) : t.askAll
+  /* the answer stands at the explanation it was asked about, or under the conversation */
+  const concretes = () => {
+    const q = field.current?.value.trim() ?? '', node = n && !isSmall(n) && n.world ? n.id : ''
+    if (node) openNode(node)
+    else closePanel()
+    explain({ q, want: 'real', ...(node ? { node } : { turn }) })
+  }
   const send = (e: FormEvent) => {
     e.preventDefault()
     const q = field.current?.value.trim()
@@ -58,6 +77,8 @@ function Ask({ s, from }: { s: Session; from: string }) {
       )}
       <form className="wo-ask" id="woAsk" onSubmit={send}>
         <textarea id="woQ" ref={field} rows={1} placeholder={holder} aria-label={holder} />
+        <Mic field={field} />
+        <button type="button" className="sm hard" id="woReal" title={shot.realAbout} onClick={concretes}>{shot.real}</button>
         <button className="btn" id="woQgo">{t.ask}</button>
       </form>
     </div>
@@ -88,7 +109,8 @@ export function ThoughtMap({ s }: { s: Session }) {
         <div className="tr-top">
           <p>{map ? t.mapP : t.trunk}</p>
           <Choice label={t.show} now={map ? 'map' : 'list'} options={[['map', t.map], ['list', t.list]]} onChoose={(v) => choose('tree', v)} />
-          {waits > 0 && <Choice label={t.show} now={back ? 'back' : 'all'} options={[['all', t.all], ['back', t.back(waits)]]} onChoose={(v) => mapState.set((was) => ({ ...was, back: v === 'back' }))} />}
+          {waits > 0 && <Choice label={t.show} now={back ? 'back' : 'all'} options={[['all', t.all], ['back', t.back(waits)]]} onChoose={(v) => mapState.set((was) => ({ ...was,
+            back: v === 'back' }))} />}
           {told > 0 && <button type="button" className="sm" title={t.notesD} onClick={() => showNotes(treeNotes(s), fileName(s.tree.doc.topic, 'rozmowa'))}>{t.notes}</button>}
         </div>
         {map && told > 0 ? <MapView key={s.tree.doc.id} s={s} back={back} /> : <ListView s={s} back={back} />}

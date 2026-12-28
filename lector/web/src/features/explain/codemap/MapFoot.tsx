@@ -1,11 +1,12 @@
 import { useEffect, useRef, type FormEvent } from 'react'
 import { md } from 'lector:texts'
 import { Shot } from '../../../shared/engines'
+import { speakInto } from '../../../shared/dictation'
 import { useKeys } from '../../../shared/keys'
 import { useTexts } from '../../../shared/texts'
 import { Mic } from '../../../shared/ui/Mic'
 import { short } from '../../../shared/words'
-import { stopReading } from '../cards/aloud'
+import { stopReading, toggleReading } from '../cards/aloud'
 import { Clear } from '../cards/Clear'
 import { Controls } from '../cards/Controls'
 import { making, nodeOf, turnOfNode } from '../cards/nodes'
@@ -28,7 +29,14 @@ export function MapFoot({ p, n, list }: { p: Panel; n: DeckNode; list: CardStop[
   useStore(places)
   const over = overCards(homeOn(s, n))
   useEffect(() => { if (field.current) Shot.grows(field.current) }, [])
-  useKeys((e) => { if (e.key.toLowerCase() !== 'q') return false; field.current?.focus(); return true })
+  useKeys((e) => {
+    const key = e.key.toLowerCase()
+    if (key === ' ' && list.length && !(e.target as Element).closest('button,a')) { toggleReading(); return true }
+    if (key === 'v') { if (field.current) speakInto(field.current); return true }
+    if (key !== 'q') return false
+    field.current?.focus()
+    return true
+  })
   const ask = (q: string) => { stopReading(); drawOnMap({ q, parent: homeOn(s, n), start: n.d ? lookOf(n).lens ?? n.id : '', turn: turnOfNode(s, n) }) }
   const send = (e: FormEvent) => {
     e.preventDefault()

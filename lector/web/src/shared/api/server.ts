@@ -76,7 +76,7 @@ export function serverHost(config: Config): Host {
   }
 
   return {
-    mode: 'server', local, tts: null, trees: null, projects: null, inbox: null, dictation: null, ready, ask,
+    mode: 'server', local, tts: null, trees: null, projects: null, inbox: null, dictation: null, desktop: null, ready, ask,
     get config() { return now },
     async saveFile(name, text) {
       const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown' })), a = document.createElement('a')

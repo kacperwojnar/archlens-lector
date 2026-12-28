@@ -85,14 +85,14 @@ def test_the_choices_are_the_same_on_both_pages(apps, visit):
     expect(page.locator("#setsB")).to_have_attribute("aria-label", "Settings")
 
 
-def test_a_part_that_is_not_here_yet_opens_on_the_old_page(days):
+def test_every_place_is_on_the_new_page(days):
+    """None of them leads to the old page any more."""
     page = days()
-    page.keyboard.press("p")
-    page.locator("main").get_by_role("button", name="Otwórz w obecnej wersji").click()
-    expect(page.locator("#treesView")).to_be_visible()
-    page.go_back()
-    expect(page.get_by_role("heading", level=1)).to_have_text("Drzewa")
-    expect(page.locator("#root")).to_have_count(1)
+    for key, there in [("p", "#treesView"), (",", "#setsView"), ("d", "#daysView"), ("n", "#newView")]:
+        page.keyboard.press(key)
+        expect(page.locator(there)).to_be_visible()
+        expect(page.locator("#root")).to_have_count(1)
+        expect(page.locator("main")).not_to_contain_text("w obecnej wersji")
 
 
 def test_on_claude_ai_there_is_no_server_and_the_page_says_so(apps, visit, chromium):
@@ -108,9 +108,8 @@ def test_on_claude_ai_there_is_no_server_and_the_page_says_so(apps, visit, chrom
     expect(page.locator("#daysB")).to_have_count(0)
     page.keyboard.press("d")
     page.locator("#treesB").click()
-    expect(page.locator("main")).to_contain_text("nie ma")
-    expect(page.locator("main button")).to_have_text(["Otwórz foldery"])  # and none that leads to the old page, which is not there
-    page.locator("main button").click()
+    expect(page.locator("#treesView")).to_be_visible()
+    page.locator("#treesView").get_by_text("Dodaj folder").click()
     expect(page.locator(".pj-drop")).to_be_visible()
     context.close()
     assert not errors

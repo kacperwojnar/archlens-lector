@@ -15,6 +15,7 @@ import { WayNow } from '../../features/explain'
 import { pick, useAbout, type About } from './about'
 import { askTopic, begin, MOST, readFiles, type Way } from './go'
 import { inbox, remove, start, type Waiting } from './inbox'
+import { newText } from '../../shared/newText'
 import { NEW } from './texts'
 import './new.css'
 
@@ -48,8 +49,11 @@ function Item({ x }: { x: Waiting }) {
 
 /** Whatever is pasted is recognised, and a topic can be typed. */
 export function NewPage() {
-  const t = useTexts(NEW), { lang } = useSettings(), here = useHost(), waits = useStore(inbox), form = useRef<HTMLFormElement>(null), field = useRef<HTMLTextAreaElement>(null), way = useRef<Way>('')
-  const [text, setText] = useState(''), [over, setOver] = useState(false), kind = nwKind(text), long = text.length > MOST, project = useAbout(text), topic = kind === 'topic', plain = topic || kind === 'reply'
+  const t = useTexts(NEW), { lang } = useSettings(), here = useHost(), waits = useStore(inbox), form = useRef<HTMLFormElement>(null), field = useRef<HTMLTextAreaElement>(null),
+    way = useRef<Way>('')
+  const [text, setText] = useState(newText.get), [over, setOver] = useState(false), kind = nwKind(text), long = text.length > MOST, project = useAbout(text),
+    topic = kind === 'topic', plain = topic || kind === 'reply'
+  useEffect(() => newText.set(''), [])
   useEffect(() => { if (!matchMedia('(pointer:coarse)').matches) field.current?.focus() }, [])
   const send = (e: FormEvent) => {
     e.preventDefault()

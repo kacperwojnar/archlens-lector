@@ -77,6 +77,7 @@ function Pop({ mark, close }: { mark: Mark; close: () => void }) {
 export function MarkedWords({ view }: { view: string | undefined }) {
   const [mark, setMark] = useState<Mark | null>(null), it = useStore(bubble)
   useEffect(() => {
+    if (view !== 'chats' && view !== 'days') return // a slide and a file listen for themselves
     let timer: ReturnType<typeof setTimeout> | undefined
     const look = () => {
       /* somebody writes in the bubble: the words are not marked any more, and it stays */

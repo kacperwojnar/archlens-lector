@@ -35,6 +35,8 @@ import { MapFoot } from '../codemap/MapFoot'
 import { stand } from '../codemap/show'
 import { CODEMAP } from '../codemap/texts'
 import { toMap, toWay } from '../codemap/turn'
+import { LooseFoot } from './LooseFoot'
+import { Thread } from './Thread'
 import { CARDS } from './texts'
 import { Page } from './Page'
 import { Each } from '../ways/Each'
@@ -171,6 +173,7 @@ export function Panel() {
             {s.k === 'cover' ? <Cover n={deck} p={p} /> : s.k === 'end' ? <End n={deck} p={p} onWish={() => setWish(true)} /> : <Wait n={deck} j={s.job!} />}
           </Layer>
   return (
+    <>
     <section className={p.full ? 'wo full' : 'wo'} id="wo" style={inks()}>
       <Head p={p} n={n} />
       {deck && s && <Bar n={deck} s={s} onWish={() => setWish(true)} />}
@@ -179,7 +182,10 @@ export function Panel() {
         onPointerCancel={() => { finger.current = null }}>{stage}</div>}
       <CodeMap p={p} n={code} />
       {code ? <MapFoot key={code.id} p={p} n={code} list={list} /> : n && s && <Foot key={homeOf(p.id)} p={p} n={n} list={list} wish={wish} setWish={setWish} />}
+      {!code && n && !s && !p.fail && !making.has(n.id) && <LooseFoot p={p} n={n} />}
       <TermBox onAsk={(q) => askOver(homeOf(p.id), q)} />
     </section>
+    <Thread on={!!turn && !!quote} at={`${p.id}|${p.i}`} />
+    </>
   )
 }

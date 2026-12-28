@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { go } from '../../shared/navigation'
 import { useSettings } from '../../shared/settings/settings'
 import { useStore } from '../../shared/store'
@@ -24,17 +24,19 @@ function DropZone() {
     <div className={over ? 'pj-drop over' : 'pj-drop'} onDragOver={(e) => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)}
       onDrop={(e) => { e.preventDefault(); setOver(false); void dropped(e.dataTransfer).then(add) }}>
       <b>{t.drop}</b><span>{t.dropAbout}</span><Button look="btn" onClick={() => field.current?.click()}>{t.choose}</Button>
-      <input ref={(e) => { field.current = e; e?.setAttribute('webkitdirectory', '') }} type="file" multiple hidden onChange={(e) => { if (e.target.files) void add(picked(e.target.files)); e.target.value = '' }} />
+      <input ref={(e) => { field.current = e; e?.setAttribute('webkitdirectory',
+        '') }} type="file" multiple hidden onChange={(e) => { if (e.target.files) void add(picked(e.target.files)); e.target.value = '' }} />
     </div>
   )
 }
 
-function List() {
+function List({ beside }: { beside: ReactNode }) {
   const t = useTexts(PROJECTS), { list, got } = useStore(projects)
   return (
     <>
       <h1 className="pg-h">{t.folders}</h1>
       <DropZone />
+      {beside}
       {!got && <p className="pg-none">{t.looking}</p>}
       {list.length > 0 && <Card title={t.yours}><div className="pj-list">{list.map((x) => (
         <div className="pj-item" key={x.id}><span><b>{x.atlas?.title || x.name}</b> <small>{t.files(x.fileCount || 0)}</small></span><span className="pj-acts"><Button onClick={() => go({ v: 'atlas', d: x.id })}>{t.open}</Button><Button onClick={() => void remove(x)}>{t.remove}</Button></span></div>
@@ -61,7 +63,8 @@ function Overview({ p }: { p: Project }) {
     <>
       <div className="treehead">
         <b>{atlas?.title || name}</b><span>{t.size(paths.length, lines.toLocaleString(lang))}{source === 'archlens' && ` · ${t.exact}`}</span>
-        <Button onClick={() => go({ v: 'atlas' })}>{t.others}</Button><Button onClick={() => showNotes(atlasNotes(name, atlas), fileName(`${name}-map`, 'project-map'))}>{t.notes}</Button>
+        <Button onClick={() => go({ v: 'atlas' })}>{t.others}</Button><Button onClick={() => showNotes(atlasNotes(name, atlas), fileName(`${name}-map`,
+          'project-map'))}>{t.notes}</Button>
         {atlas && written == null && p.files && source !== 'archlens' && <Button onClick={() => void makeMap(p)}>{t.rebuild}</Button>}
       </div>
       {(written != null || !atlas) && <p className="pj-mute" role="status">{written == null ? t.none : written ? t.written(written) : t.making}</p>}
@@ -85,9 +88,9 @@ function Overview({ p }: { p: Project }) {
 }
 
 /** The folders that somebody has added by hand, and the map of one of them. */
-export function ProjectsPage({ id }: { id: string }) {
+export function ProjectsPage({ id, beside }: { id: string; /** what else can be opened here */ beside?: ReactNode }) {
   const t = useTexts(PROJECTS), { open, file, got } = useStore(projects), mine = open?.saved.id === id ? open : null
   useEffect(() => { void show(id) }, [id])
   if (mine && file) return <FileView p={mine} at={file} />
-  return <section className="page pj" id="atlasView">{mine ? <Overview p={mine} /> : <>{id && got && <p className="pg-none">{t.gone}</p>}<List /></>}</section>
+  return <section className="page pj" id="atlasView">{mine ? <Overview p={mine} /> : <>{id && got && <p className="pg-none">{t.gone}</p>}<List beside={beside} /></>}</section>
 }

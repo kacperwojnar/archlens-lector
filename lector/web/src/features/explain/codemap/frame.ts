@@ -39,5 +39,5 @@ export async function loaded(e: HTMLIFrameElement): Promise<void> {
 }
 export const mapPage = (): Promise<Archlens | null> => ready ?? Promise.resolve(null)
 export function dropFrame(): void { ready = null; scope = ''; frame.set(null) }
-/** The look has been changed while the map is open. */
-export async function dress(): Promise<void> { lend(); (await mapPage())?.look(look.get()) }
+/** The look or the language has been changed while the map is open. */
+export async function dress(): Promise<void> { lend(); const it = await mapPage(); it?.look(look.get()); it?.board.setLang?.(settings.get().lang) }
