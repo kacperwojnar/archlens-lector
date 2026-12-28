@@ -8,7 +8,7 @@ import { why } from '../../shared/texts/errors'
 import { dropTree } from '../../shared/trees'
 import { note } from '../../shared/ui/toast'
 import { short } from '../../shared/words'
-import type { LessonNode } from '../../shared/lesson/types'
+import type { Lesson, LessonNode } from '../../shared/lesson/types'
 import { lessonOf, loadLesson, saveLesson, told, written } from './keep'
 import { askAI } from './model'
 import { goOnFrom, openNode, overtake, stand } from './player'
@@ -27,10 +27,13 @@ export async function openLesson(id: string, node = ''): Promise<boolean> {
   if (!t) { note(textsNow(LESSONS).cannotOpen); return false }
   stand(t)
   go({ v: 'slides', d: id })
-  const at = kept<{ id?: string; slide?: number; line?: number } | null>('place', null)
   if (node && t.nodes[node]) openNode(node)
-  else if (at?.id === id && at.slide && t.slides[at.slide]) goOnFrom(at.slide, at.line ?? 0)
+  else goOn(t)
   return true
+}
+function goOn(t: Lesson): void {
+  const at = kept<{ id?: string; slide?: number; line?: number } | null>('place', null)
+  if (at?.id === t.id && at.slide && t.slides[at.slide]) goOnFrom(at.slide, at.line ?? 0)
 }
 /** What a lesson looks like, without a model. */
 export function openSample(): void {
@@ -46,7 +49,7 @@ export async function returnTo(id: string): Promise<void> {
   if (id === 'sample') { openSample(); return }
   const t = id ? ((wanted = id), await loadLesson(id)) : null
   if (place.get()?.v !== 'slides' || place.get()?.d !== id || open()?.id === id) return
-  if (t) stand(t); else go({ v: 'chats' }, true)
+  if (t) { stand(t); goOn(t) } else go({ v: 'chats' }, true)
 }
 export const close = (): void => { if (play.get().map) changed({ map: false }); else go(room) }
 

@@ -4,6 +4,7 @@ import 'lector:deck.css'
 import './explain.css'
 import type { TurnTools } from '../conversations'
 import { Actions, Answer } from './Answer'
+import { TopicStamps } from './cards/Made'
 import { followReading } from './cards/aloud'
 import { followPanel } from './cards/player'
 import { followCodeMap } from './codemap/follow'
@@ -33,7 +34,7 @@ export { backTo, gatherAgain, makeSlides, messageOf } from './slides'
 export { Star } from './Star'
 export { WhereNow } from './WhereNow'
 /** What this feature adds to every message. */
-export const EXPLAINS: TurnTools = { Actions, places, Answer, Live: WatchOnMap }
+export const EXPLAINS: TurnTools = { Actions, places, Answer, Live: WatchOnMap, Topic: TopicStamps }
 /** Listens to the open conversation as long as the page is open. */
 export function followTalk(): () => void {
   const ends = [followShots(), followPanel(), followReading(), followSession(bySelf), followCodeMap(), followSteps()]

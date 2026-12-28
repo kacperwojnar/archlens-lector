@@ -173,21 +173,3 @@ def test_the_old_page_opens_what_the_new_one_has_made_and_the_model_was_asked_th
     old.get_by_role("button", name="Przygotuj slajdy jeszcze raz").click()
     old.wait_for_timeout(1500)
     assert asked == new.asked  # to the letter
-
-
-LESSON = "Czym jest idempotencja?"
-
-
-def lesson(apps, visit, wide=1440, high=900, **cfg):
-    """A lesson about a topic, which stands alone."""
-    page = visit(apps.lector + "/next", wide, high, storage={"lector.v1.cfg": json.dumps({**CFG, "before": False, **cfg})})
-    page.asked = []
-    page.on("request", lambda r: r.url.endswith("/api/generate") and page.asked.append(r.post_data_json["prompt"]))
-    page.keyboard.press("n")
-    page.locator("#nwIn").fill(LESSON)
-    page.locator("#nwSlides").click()
-    expect(page.locator("#st")).to_contain_text("Slajd", timeout=15000)
-    expect(page.locator("#line i")).to_have_count(0, timeout=15000)
-    if page.locator("#play[aria-label='Pauza']").count():
-        page.locator("#play").click()
-    return page

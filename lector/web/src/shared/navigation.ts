@@ -23,32 +23,39 @@ export const usePlace = (): Place | null => useStore(place)
 /* the old page reads the history too, and expects every word of a conversation */
 const written = (p: Place) => (p.v === 'chats' ? { v: p.v, s: p.s ?? '', c: p.c ?? '', w: p.w ?? '', p: p.p ?? '' } : p)
 
+/* what was open has been closed, and the browser is on its way one step back; steps that are taken meanwhile are written when it has arrived */
+let back: (() => void)[] | null = null, pops = false
+/** The history is being walked right now: whoever hears of the new place makes no step of it. */
+export const isWalking = (): boolean => pops
+
 /** self: Lector opened it by itself, so it is no step of its own. */
 export function go(next: Place, self = false): void {
   const was = place.get()
   if (key(was) === key(next) && was?.p === next.p && was?.w === next.w) return
   const same = key(was) === key(next)
-  try {
-    if (was && !self && !same) history.pushState({ lector: written(next), was: key(was) }, '')
-    else history.replaceState({ lector: written(next), was: (history.state as { was?: string } | null)?.was ?? '' }, '')
-  } catch { /* inside another page there may be no history */ }
+  const write = () => {
+    try {
+      if (was && !self && !same) history.pushState({ lector: written(next), was: key(was) }, '')
+      else history.replaceState({ lector: written(next), was: (history.state as { was?: string } | null)?.was ?? '' }, '')
+    } catch { /* inside another page there may be no history */ }
+  }
+  if (back) back.push(write)
+  else write()
   place.set(next)
 }
-
-let shut = false, pops = false
-/** The history is being walked right now: whoever hears of the new place makes no step of it. */
-export const isWalking = (): boolean => pops
 /** What was open beside the conversation has been closed by its own button: that is one step back, and no step of its own. */
 export function leaveStep(): void {
   const was = place.get()
-  if (!was?.w) return
+  if (!was?.w || back) return
   const { w, ...next } = was
-  if (w && (history.state as { was?: string } | null)?.was === key(next)) { shut = true; place.set(next); history.back() } else go(next, true)
+  if (w && (history.state as { was?: string } | null)?.was === key(next)) { back = []; place.set(next); history.back() } else go(next, true)
 }
 window.addEventListener('popstate', (e) => {
-  const next = readPlace(e.state), own = shut && !!next && key(next) === key(place.get())
-  shut = false
+  const next = readPlace(e.state), own = back
+  back = null
   pops = true
   setTimeout(() => { pops = false })
-  if (next && !own) place.set(next)
+  if (own) own.forEach((write) => write())
+  else if (next) place.set(next)
 })
+window.addEventListener('hashchange', () => { const v = HASH[location.hash]; if (v) go({ v }) })

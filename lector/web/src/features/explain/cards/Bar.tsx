@@ -17,7 +17,8 @@ import type { CardStop, DeckNode, Depth } from './types'
 interface Item { title: string; about: string; run: () => void; on?: boolean }
 interface Spot { wo: HTMLElement; style: { top: number; left: number; maxHeight: number } }
 /** A list of choices under its button. It lies in the panel and not in the bar, which on a phone scrolls sideways and would cut it. */
-function Choices({ id, look, label, items, children }: { id: string; look: string; label: string; items: Item[]; children: ReactNode }) {
+function Choices({ id, look, label, items, children,
+  plain }: { id: string; look: string; label: string; items: Item[]; children: ReactNode; /** what stands on it is its name */ plain?: boolean }) {
   const [open, setOpen] = useState<Spot | null>(null), button = useRef<HTMLButtonElement>(null), list = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!open) return
@@ -39,7 +40,7 @@ function Choices({ id, look, label, items, children }: { id: string; look: strin
   )
   return (
     <>
-      <button type="button" id={id} ref={button} className={look} title={label} aria-label={label} aria-haspopup="true" aria-expanded={!!open} onClick={toggle}>{children}</button>
+      <button type="button" id={id} ref={button} className={look} title={label} aria-label={plain ? undefined : label} aria-haspopup="true" aria-expanded={!!open} onClick={toggle}>{children}</button>
       {menu && createPortal(menu, open.wo)}
     </>
   )
@@ -54,17 +55,20 @@ function Ways({ n }: { n: DeckNode }) {
   return <Choices id="dkWay" look="dk-way" label={`${dw('way')}: ${dw('wayT')}`} items={items}><b>{name(lean)}</b></Choices>
 }
 function Angles({ n, s, onWish }: { n: DeckNode; s: CardStop; onWish: () => void }) {
-  const st = cardsOf(n), jobs = jobsOf(n), gen = making.has(n.id), own = s.c && (s.c.re ? st.cards.find((c) => c.id === s.c!.re) ?? s.c : s.c), now = own?.a ?? s.job?.a ?? '', offers = Deck.offers(st.cards, st.offer)
+  const st = cardsOf(n), jobs = jobsOf(n), gen = making.has(n.id), own = s.c && (s.c.re ? st.cards.find((c) => c.id === s.c!.re) ?? s.c : s.c), now = own?.a ?? s.job?.a ?? '',
+    offers = Deck.offers(st.cards, st.offer)
   const free = offers.filter((x) => !jobs.some((j) => j.a === x.a && !j.re)).filter((x, i) => x.t || i < 2).slice(0, 3)
   return (
     <div className="dk-rail" role="group" aria-label={dw('angles')}>
       {[...new Set(st.cards.filter((c) => !c.re).map((c) => c.a))].map((a) => {
         const first = st.cards.find((c) => c.a === a && !c.re)!
-        return <button key={a} type="button" className="dk-a" title={faceOf(n, first).h} aria-pressed={a === now} onClick={() => goToCard(first.id)}>{a === 'own' ? short(first.own || dw('own'), 26) : dw(a)}</button>
+        return <button key={a} type="button" className="dk-a" title={faceOf(n,
+          first).h} aria-pressed={a === now} onClick={() => goToCard(first.id)}>{a === 'own' ? short(first.own || dw('own'), 26) : dw(a)}</button>
       })}
       {jobs.filter((j) => !j.re && !j.level && !j.got).map((j) => <button key={j.id} type="button" className="dk-a busy" aria-pressed={s.id === j.id} onClick={() => goToCard(j.id)}>{jobName(j)}</button>)}
       {!gen && free.map((x) => <button key={x.a} type="button" className="dk-a add" title={x.t || dw(`${x.a}_d`)} onClick={() => want({ a: x.a, t: x.t })}>+ {dw(x.a)}</button>)}
-      <Choices id="dkMore" look="dk-a add" label={dw('moreT')} items={[...offers.map((x) => ({ title: dw(x.a), about: x.t || dw(`${x.a}_d`), run: () => want({ a: x.a, t: x.t }) })), { title: dw('wishT'), about: dw('own_d'), run: onWish }]}>{gen ? '+' : dw('more')}</Choices>
+      <Choices id="dkMore" look="dk-a add" label={dw('moreT')} items={[...offers.map((x) => ({ title: dw(x.a), about: x.t || dw(`${x.a}_d`), run: () => want({ a: x.a,
+        t: x.t }) })), { title: dw('wishT'), about: dw('own_d'), run: onWish }]}>{gen ? '+' : dw('more')}</Choices>
     </div>
   )
 }
@@ -83,11 +87,13 @@ export function Bar({ n, s, onWish }: { n: DeckNode; s: CardStop; onWish: () => 
       {(['slides', 'page'] as const).map((v) => <button key={v} type="button" title={`${dw(v)}: ${dw(`${v}T`)}`} aria-label={dw(v)} aria-pressed={v === view} onClick={() => choose('view', v)}><svg viewBox="0 0 19 15" aria-hidden="true">{SHAPES[v]}</svg></button>)}
     </div>
   )
-  const turn = !making.has(n.id) && s.k !== 'cover' && (lesson || !bar) && <Choices id="dkTurn" look="dk-turn" label={br('turnT')} items={BRKEYS.map((k) => ({ title: br(k), about: br(`${k}D`), run: () => turnRest(k) }))}>{br('turn')} ▾</Choices>
+  const turn = !making.has(n.id) && s.k !== 'cover' && (lesson || !bar) && <Choices plain id="dkTurn" look="dk-turn" label={br('turnT')} items={BRKEYS.map((k) => ({ title: br(k),
+    about: br(`${k}D`), run: () => turnRest(k) }))}>{br('turn')} ▾</Choices>
   return (
     <div className="dk-bar" id="dkBar">
       {bar ? <><Ways n={n} />{lesson ? <>{turn}<i /></> : <>{depth}<Angles n={n} s={s} onWish={onWish} /></>}{see}</> : <>{!lesson && depth}{turn}<i /></>}
-      <button type="button" id="dkTune" className="tk-link dk-tune" title={dw('barT')} aria-expanded={!!bar} onClick={() => choose('bar', !bar)}>{dw('tune')} {bar ? '▴' : '▾'}</button>
+      <button type="button" id="dkTune" className="tk-link dk-tune" title={dw('barT')} aria-expanded={!!bar} onClick={() => choose('bar',
+        !bar)}>{dw('tune')} {bar ? '▴' : '▾'}</button>
     </div>
   )
 }

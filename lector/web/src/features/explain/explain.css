@@ -33,6 +33,7 @@ html:not([data-look="kolaz"]) .sx :is(.kt-sets,.kt-win,.kt-two){overflow:hidden}
 #tkPopGo{display:inline-flex;gap:9px;align-items:center}
 #tkPopCopy{display:contents}
 :is(#fq,#tkPopQ){height:42px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink);font-size:16px}
+#explain.wide>:not(#exAns){display:none}
 #explain{position:fixed;z-index:30;display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--field);border:1.5px solid var(--line);color:var(--ink);padding:8px;max-width:min(580px,94vw)}
 #goDeeper{max-width:250px;overflow:hidden;text-overflow:ellipsis;display:inline-block}
 #exAns{flex:1 1 100%;margin:4px 6px 2px;font-size:18px;line-height:1.45;max-height:40vh;overflow:auto;color:var(--ink)}

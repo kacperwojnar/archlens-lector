@@ -208,6 +208,8 @@ def test_cards_made_on_one_page_open_on_the_other(apps, visit):
     page.locator("#tkList .tk-row").filter(has_text="Dlaczego zwrot").first.click()
     page.locator("#tkTreeB").click()
     page.locator("#woTree").get_by_text(WISH).first.click()
+    expect(page.locator("#woCount")).to_have_text("6 z 7")  # the card that came last is where it was left
+    page.locator("#woStage").press("Home")
     expect(page.locator("#woStage .dk-toc li")).to_have_count(3)
 
 

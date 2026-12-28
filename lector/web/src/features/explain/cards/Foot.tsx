@@ -21,7 +21,7 @@ import { stopReading, toggleReading } from './aloud'
 import { Clear } from './Clear'
 import { Controls } from './Controls'
 import { want } from './make'
-import { homeOf, isDeck, isEach, isLesson, isPlace, jobsOf, making } from './nodes'
+import { homeOf, isDeck, isEach, isPlace, jobsOf, making } from './nodes'
 import { kidsOf, openNode, type Panel as Open } from './player'
 import { CARDS } from './texts'
 import { hasPlace } from '../ways/piece'
@@ -114,7 +114,7 @@ export function Foot({ p, n, list, wish, setWish }: { p: Open; n: DeckNode; list
           {clear && <Clear p={p} n={n} />}
           {isPlace(n) && !making.has(n.id) && simpler(p.s).filter(([, q]) => !kids.some((x) => x.label === q)).map(([name,
             q]) => <button key={q} type="button" className="ask" onClick={() => askOver(home, q)}>{name}</button>)}
-          {!isLesson(n) && next.filter((q) => !kids.some((x) => x.label === q)).map((q) => <button key={q} type="button" className="ask" onClick={() => askOver(home,
+          {next.filter((q) => !kids.some((x) => x.label === q)).map((q) => <button key={q} type="button" className="ask" onClick={() => askOver(home,
             q)}>{q}</button>)}
           {kids.map((x) => <button key={x.id} type="button" className="kid" onClick={() => openNode(x.id)}>{short(x.title, 60)}</button>)}
         </>}

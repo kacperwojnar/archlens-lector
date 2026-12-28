@@ -2,7 +2,6 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { providerFor, NAMES, useHost } from '../../shared/api'
 import { useNow } from '../../shared/clock'
 import { useMarkedWords } from '../../shared/bubble/marked'
-import { Quick } from '../../shared/bubble/Quick'
 import { useKeys } from '../../shared/keys'
 import { choose, settings, useSettings } from '../../shared/settings/settings'
 import { useStore } from '../../shared/store'
@@ -159,7 +158,6 @@ export function LessonPage({ id }: { id: string }) {
         <input id="vq" ref={voice} hidden />
       </div>
       {!p.map && <Foot t={t} n={n} s={s} p={p} />}
-      <Quick />
     </>
   )
 }

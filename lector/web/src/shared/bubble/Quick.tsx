@@ -19,10 +19,17 @@ function Window({ it }: { it: Bubble }) {
   useEffect(() => { told.current?.scrollTo({ top: told.current.scrollHeight }) }, [thread, now])
   useEffect(() => {
     if (!it.held) return
-    const outside = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) closeBubble() }
+    /* asking on in the field below does not close what was answered */
+    const outside = (e: PointerEvent) => { const at = e.target as Element; if (!box.current?.contains(at) && !(spot.wide && at.closest('#foot'))) closeBubble() }
     document.addEventListener('pointerdown', outside)
     return () => document.removeEventListener('pointerdown', outside)
-  }, [it.held])
+  }, [it.held, spot.wide])
+  useEffect(() => {
+    /* a phone whose keyboard comes or goes moves the field below, and the answer with it */
+    const again = () => stand(box.current, (spot.wide && document.querySelector('#foot form')?.getBoundingClientRect()) || it.at)
+    addEventListener('resize', again)
+    return () => removeEventListener('resize', again)
+  }, [it.at, spot.wide])
   const more = (q: string) => { spot.more?.run(q, words); end() }
   const ask = () => {
     const f = field.current, q = f?.value.trim() ?? ''
