@@ -7,6 +7,10 @@ export interface Place { id: string; /** words of the message under which it sta
 export interface TurnTools {
   /** buttons under a reply. frag: only these words of it */
   Actions: ComponentType<{ turn: Turn; frag?: string }>
+  /** beside what the agent does right now */
+  Live?: ComponentType
+  /** under what the person has written, when nobody has answered it */
+  Topic?: ComponentType<{ turn: Turn }>
   /** what stands in the message, by the id of the turn */
   places: Store<Record<string, Place[]>>
   /** draws one of them */

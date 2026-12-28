@@ -2,7 +2,9 @@ import { texts } from '../../shared/texts'
 
 export const EXPLAIN = texts(
   {
-    explain: 'Wytłumacz to', whole: 'Rozmowa w skrócie', ask: 'Albo zapytaj o coś z tej rozmowy', askGo: 'Zapytaj', real: 'Konkrety',
+    explain: 'Wytłumacz to', wholeShort: 'Rozmowa w skrócie', whole: 'Zwizualizuj rozmowę', wholeMore: 'Dorysuj ciąg dalszy', wholeBack: 'Wróć do wizualizacji',
+      wayHow: 'Jak tłumaczyć', whereGo: 'Pokaż, gdzie jesteście', whereAgain: 'Odśwież', whereMaking: 'Czytam rozmowę…',
+    whereOld: (n: number) => `Sprzed ${n} wiadomości`, ask: 'Albo zapytaj o coś z tej rozmowy', askGo: 'Zapytaj', real: 'Konkrety',
     realAbout: 'Prawdziwe narzędzia i dane z nazwy, bez podstaw i bez porównań. Bez pytania: o tym, co jest na ekranie',
     deeper: (s: string) => `Głębiej: ${s}`,
     toAgent: 'Skopiuj dla agenta', toAgentAbout: 'Kopiuje pytanie. Wklej je w rozmowie z agentem, a odpowiedź sama pojawi się tutaj',
@@ -13,7 +15,9 @@ export const EXPLAIN = texts(
     atLengthAbout: 'Osobne wyjaśnienie tego pytania', noAnswer: (why: string) => `Nie udało się odpowiedzieć: ${why}`, means: (s: string) => `Co to znaczy: „${s}”?`,
   },
   {
-    explain: 'Explain this', whole: 'Conversation in short', ask: 'Or ask about something in this conversation', askGo: 'Ask', real: 'Specifics',
+    explain: 'Explain this', wholeShort: 'Conversation in short', whole: 'Visualise the conversation', wholeMore: 'Draw what came next', wholeBack: 'Back to the visualisation',
+      wayHow: 'How to explain', whereGo: 'Show where we are', whereAgain: 'Refresh', whereMaking: 'Reading the conversation…',
+    whereOld: (n) => `${n} ${n === 1 ? 'message' : 'messages'} ago`, ask: 'Or ask about something in this conversation', askGo: 'Ask', real: 'Specifics',
     realAbout: 'Real tools and data by name, no basics and no comparisons. Without a question: about what is on the screen',
     deeper: (s) => `Go deeper: ${s}`,
     toAgent: 'Copy for the agent', toAgentAbout: 'Copies the question. Paste it into the conversation with the agent and the reply shows up here',

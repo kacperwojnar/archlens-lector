@@ -226,6 +226,15 @@ def deeper(asked: str) -> str:
     return lines(*({"card": n, "level": depth, "say": f"Warunek i wyjątek numer {n}."} for n in range(1, len(re.findall(r"^\d+\. ", asked.split("Write one line for each of them:")[1].split("The forms,")[0], re.M)) + 1)))
 
 
+PROJECT = {
+    "title": "Sklep ze zwrotami", "summary": "Przyjmuje zamówienia i oddaje pieniądze.",
+    "areas": [{"id": "a1", "name": "Zamówienia", "role": "Przyjmuje i odwołuje zamówienia klientów.", "files": ["src/OrdersController.cs"]}, {"id": "a2", "name": "Bramka", "role": "Oddaje pieniądze dokładnie raz.", "files": ["src/Gate.cs"]}],
+    "flows": [{"from": "a1", "to": "a2", "label": "prośba o zwrot"}],
+    "entries": [{"name": "POST /orders/{id}/cancel", "kind": "http", "file": "src/OrdersController.cs", "line": 5, "what": "Odwołuje zamówienie."}],
+    "terms": [{"term": "zwrot", "meaning": "pieniądze wracają do klienta", "file": "src/Gate.cs"}], "patterns": ["Klucz idempotencji: bramka poznaje powtórkę"],
+}
+
+
 def each(asked: str) -> str:
     """A line for each of the numbers that were asked for, and what belongs to the first and to the whole list."""
     if "The project could not be searched" in asked:  # things that are named only in the conversation, and are no parts of a program
@@ -468,6 +477,10 @@ def main() -> None:
     elif "SHOT\nSomebody works with a coding agent" in asked:
         wish = next((t for sign, t in SHOTS.items() if sign and f"want {sign}" in asked), "")
         text = AGAIN if "Write ONLY the line of the tool again" in asked else wish or (typed(asked) if "\nTHE QUESTION\n" in asked and "<already_shown>\n" in asked else SHOTS[""])
+    elif "You map a codebase for a software engineer" in asked:
+        text = json.dumps(PROJECT, ensure_ascii=False)
+    elif "asks where something happens in this codebase" in asked:
+        text = json.dumps({"answer": "Zwrot wychodzi z bramki.", "places": [{"file": "src/Gate.cs", "line": 3, "why": "tu powstaje przelew"}, {"file": "nie/ma.cs", "line": 1, "why": "wymyślone"}]}, ensure_ascii=False)
     elif "<<<DAY" in asked:
         text = day(asked)
     elif "has lost the thread" in asked:

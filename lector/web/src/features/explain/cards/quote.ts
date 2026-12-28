@@ -31,6 +31,11 @@ export function lightUp(turnId: string | undefined, quote: string, move: boolean
   const r = range.getBoundingClientRect(), b = room.getBoundingClientRect()
   if (move && (r.top < b.top + 30 || r.bottom > b.bottom - 60)) room.scrollBy({ top: r.top - b.top - b.height * 0.34, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
 }
+/** The message that something is about comes to the top, unless words of it are lit up already. */
+export function showMessage(turnId: string): void {
+  const message = messageOf(turnId), room = document.getElementById('tkScroll')
+  if (message && room && !('highlights' in CSS && CSS.highlights.has('woq'))) room.scrollTo({ top: Math.max(0, message.offsetTop - 12) })
+}
 /** On a phone the message lies under the cards, so its words come up where they were asked for. */
 export function showWords(turnId: string, quote: string, by: Element): void {
   if (innerWidth <= 900) showTerm(by.getBoundingClientRect(), '', `„${quote}”`)

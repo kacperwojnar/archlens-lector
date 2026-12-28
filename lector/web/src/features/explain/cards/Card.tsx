@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { Deck } from 'lector:engine'
 import { DeckForms, dw, type Drawn } from 'lector:forms'
 import { Press, Stage, type Frame, type Term } from '../../../shared/engines'
-import { settings, useSettings } from '../../../shared/settings/settings'
+import { choose, settings, useSettings } from '../../../shared/settings/settings'
 import { textsNow, useTexts } from '../../../shared/texts'
 import { short } from '../../../shared/words'
 import { kolaz } from './bridge'
@@ -35,14 +35,17 @@ export const termsOf = (n: DeckNode): Term[] => [...cardsOf(n).words, ...(storyO
 export function CardHead({ n, c }: { n: DeckNode; c: DeckCard }) {
   const { cards } = cardsOf(n)
   if (c.story) return <p className="dk-k dk-part">{dw('storyK')}</p>
-  if (c.rich && !c.re) { const list = cards.filter((x) => x.rich && !x.re && !x.story); return <p className="dk-k dk-part">{dw('part', list.indexOf(c) + 1, making.has(n.id) ? 0 : list.length)}</p> }
+  if (c.rich && !c.re) { const list = cards.filter((x) => x.rich && !x.re && !x.story); return <p className="dk-k dk-part">{dw('part', list.indexOf(c) + 1,
+    making.has(n.id) ? 0 : list.length)}</p> }
   const a = c.re ? cards.find((x) => x.id === c.re)?.a ?? c.a : c.a
-  return <p className="dk-k"><Art name={Deck.ANGLES[a]} size={34} /><span>{c.own ? short(c.own, 60) : dw(a)}</span>{c.re && <i>{dw(c.a === a ? 'another' : c.a).toLowerCase()}</i>}</p>
+  return <p className="dk-k"><Art name={Deck.ANGLES[a]} size={34} /><span>{c.own ? short(c.own,
+    60) : dw(a)}</span>{c.re && <i>{dw(c.a === a ? 'another' : c.a).toLowerCase()}</i>}</p>
 }
 /** What can be done with this very card; the answer comes in right behind it. */
 export function CardActs({ n, c }: { n: DeckNode; c: DeckCard }) {
   if (c.story || c.grows) return <div className="dk-acts" />
-  const act = (how: string, a?: string) => <button key={how} type="button" className="dk-act" title={dw(`${how}T`)} onClick={() => want({ re: c.id, how, ...(a ? { a } : {}) })}>{dw(how)}</button>
+  const act = (how: string, a?: string) => <button key={how} type="button" className="dk-act" title={dw(`${how}T`)} onClick={() => want({ re: c.id, how,
+    ...(a ? { a } : {}) })}>{dw(how)}</button>
   return <div className="dk-acts">{isLesson(n) && act('simple')}{act('another')}{act('ex', 'example')}{act('draw', 'picture')}{act('whyQ', 'why')}</div>
 }
 /** This depth is not written yet: said on the card, and shown as soon as it comes. */
@@ -108,13 +111,15 @@ function Sides({ n, s, move }: { n: DeckNode; s: CardStop; move: string }) {
   const c = s.c!, x = faceOf(n, c), { b } = x, soon = !b && c.grows, f = s.f, terms = termsOf(n), list = stopsOf(n), run = b?.block === 'run' && f
   const { drawn, value } = useRun(run ? s.j : -1, (j) => { const i = list.findIndex((q) => q.id === c.id && q.j === j); if (i >= 0) goTo(i) })
   const over = isLesson(n) || DeckForms.WIDE.has(b ? b.block : soon || '') || (run && Math.max(...(b.parts as { at: number[] }[]).map((p) => p.at[0])) > 2)
-  const look = [!b && !soon ? 'ds-only' : over ? 'ds-over' : 'ds-side', b && `f-${b.block}`, c.grows && 'grows', Object.keys(Deck.ANGLES).indexOf(c.a) % 2 ? 'gb' : 'ga'].filter(Boolean).join(' ')
+  const look = [!b && !soon ? 'ds-only' : over ? 'ds-over' : 'ds-side', b && `f-${b.block}`, c.grows && 'grows',
+    Object.keys(Deck.ANGLES).indexOf(c.a) % 2 ? 'gb' : 'ga'].filter(Boolean).join(' ')
   return (
     <Layer name={look} move={run && s.j ? '' : move} scrolls={c.id}>
       <div className="dk-l">
         <CardHead n={n} c={c} />
         <div className="dk-t">
-          {run ? <RunWords n={n} c={c} f={f} value={value} /> : <><h2 style={{ '--n': x.h.length } as object}>{explained([x.h], terms)}</h2>{x.say && <Paragraphs text={x.say} terms={terms} />}</>}
+          {run ? <RunWords n={n} c={c} f={f} value={value} /> : <><h2 style={{ '--n': x.h.length } as object}>{explained([x.h],
+            terms)}</h2>{x.say && <Paragraphs text={x.say} terms={terms} />}</>}
           <Missing n={n} c={c} />
         </div>
         <div className="dk-foot">{c.at && <p className="wo-loc">{c.at}</p>}<CardActs n={n} c={c} /></div>
@@ -129,9 +134,9 @@ function Legend({ n }: { n: DeckNode }) {
   const story = storyOf(n), [open, setOpen] = useState(!!settings.get().legend)
   if (!story?.items.length) return null
   return (
-    <details className="dk-legend" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+    <details className="dk-legend" open={open} onToggle={(e) => { const it = e.currentTarget.open; if (it !== open) { setOpen(it); choose('legend', it) } }}>
       <summary title={dw('legendT')}><b>{dw('legend')}</b><span>{story.items.map((x) => x.w).join(' · ')}</span></summary>
-      {story.say && <Rich text={story.say} />}
+      {story.say && <Rich text={story.say} look="dk-tale" />}
       <dl>{story.items.map((x, i) => <div key={i} style={{ display: 'contents' }}><dt>{coded(x.w)}</dt><dd>{coded(x.is)}</dd></div>)}</dl>
     </details>
   )
@@ -156,7 +161,8 @@ function Read({ n, c, move }: { n: DeckNode; c: DeckCard; move: string }) {
         <div className="dk-foot">
           {c.at && <p className="wo-loc">{c.at}</p>}
           <CardActs n={n} c={c} />
-          {!c.grows && next && isLesson(n) && <button type="button" className="btn dk-next" onClick={() => goTo(k + 1)}><b>{dw('nextOne')}</b><span>{coded(nameOf(n, next))}</span></button>}
+          {!c.grows && next && isLesson(n) && <button type="button" className="btn dk-next" onClick={() => goTo(k + 1)}><b>{dw('nextOne')}</b><span>{coded(nameOf(n,
+            next))}</span></button>}
         </div>
       </div>
     </Layer>

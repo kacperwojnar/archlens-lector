@@ -19,8 +19,10 @@ import { isLoose, material, stands, type Session } from './know'
 import { current, drop, forget, lead, leads, live, remove, see, show, type Live } from './live'
 import { askModel, canSearch, keepNote } from './model'
 import { keepWhile, session, whenRead } from './session'
+import { makeSlides, namesSlides, takesSlides } from './slides'
 import { EXPLAIN } from './texts'
 import { asksAll } from './kinds'
+import { moreTools } from './tools'
 import { usual, wantsEach } from './ways/usual'
 import { explainAs } from './ways/write'
 import { MOST, saveTree, type Tree } from './tree'
@@ -56,7 +58,7 @@ function wide(x: Live, r: Request & { learn?: boolean }): void {
 function pageOf(x: Live): Page {
   const { s, d } = x, off = (): string[] => { const list = settings.get().toolsOff; return Array.isArray(list) ? list.map(String) : [] }
   return {
-    lang: settings.get().lang, more: {},
+    lang: settings.get().lang, more: moreTools(),
     get off() { return off() },
     get how() { return settings.get().answer },
     get draws() { return settings.get().draw !== false },
@@ -79,6 +81,8 @@ function pageOf(x: Live): Page {
     },
     run: (prompt, o) => askModel(s, prompt, { ...o, kind: o.kind === 'draw' ? 'draw' : 'shot' }),
     wide: (r) => wide(x, r),
+    each: (r) => { if (namesSlides(r.q ?? '')) makeSlides({ shot: d, card: r.card, q: r.q }); else wide(x, r) },
+    slides: (r) => makeSlides({ shot: d, card: r.card }),
     learn: (r) => wide(x, { ...r, learn: true }),
     remove() { forget(x); saveTree(s.tree) },
     close() {
@@ -140,6 +144,7 @@ function placeFor(s: Session, o: Ask, seen: Live | null): { d: ShotPlace; fresh:
 export function explain(o: Ask): void {
   const s = session.get()
   if (!s) { whenRead(() => explain(o)); return }
+  if (!o.self && takesSlides(o)) return
   const { tell } = settings.get()
   if (digs(s, o)) { explainCards({ q: o.q, lean: 'learn', brief: { kind: 'tour' } }); return }
   if (!o.want && (o.q ? wantsReal(o.q) : tell === 'real')) o = { ...o, want: 'real' }
@@ -201,6 +206,7 @@ export function askInside(id: string, q: string): void {
 export function askOver(id: string, q: string): void {
   const s = session.get(), n = s && nodeOf(s, id), a = Aim.read(q), brief = isBrief()
   if (!s || !n) return
+  if (takesSlides({ q, node: id })) return
   const every = asksAll(q)
   if (brief && !every && a.as !== 'world' && a.size !== 'wide') { explain({ q, node: id }); return }
   const x = live.get(overCards(id)?.id ?? ''), short = brief && x && !x.d.shut ? Shot.said(x.api.card) : ''

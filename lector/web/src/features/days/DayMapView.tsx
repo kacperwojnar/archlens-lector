@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Mind, type MindMap } from '../../shared/engines'
 import { useKeys } from '../../shared/keys'
-import { openOld } from '../../shared/navigation'
+import { askInNew } from '../../shared/newText'
 import { useLook } from '../../shared/settings/look'
 import { settings, useSettings } from '../../shared/settings/settings'
 import { hush, say } from '../../shared/voice'
@@ -29,7 +29,7 @@ export function DayMapView({ map, s }: { map: DayMap; s: DaysState }) {
       if (part) mind.current?.select(id)
     }
     const it = Mind.mount(host.current!, {
-      lang: () => settings.get().lang, whole: true, open, grow: () => openOld({ v: 'new' }),
+      lang: () => settings.get().lang, whole: true, open, grow: (slip) => askInNew(slip.q ?? slip.title),
       placed: (at) => placeCards(at, false), moved: (at) => placeCards(at, true),
       speak: async (text, alive) => (await say(text)) && alive(), hush,
     })

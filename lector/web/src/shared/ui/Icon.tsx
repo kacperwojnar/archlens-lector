@@ -17,13 +17,19 @@ const PATHS = {
   sound: 'M5 10v4h3l4 3.5v-11L8 10zM15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10',
   each: 'M4 6h2M4 12h2M4 18h2M9.5 6H20M9.5 12H20M9.5 18H20',
   model: 'M3.5 8.5h5v7h-5zM15.5 8.5h5v7h-5zM8.5 12h6M12.5 9.5l2.5 2.5-2.5 2.5',
+  small: 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5',
+  back: 'M12 6l-6 6 6 6M6 12h13',
+  map: 'M4 6.5l5-2 6 2 5-2v13l-5 2-6-2-5 2zM9 4.5v13M15 6.5v13',
+  mic: 'M12 4a2.6 2.6 0 0 0-2.6 2.6v5a2.6 2.6 0 0 0 5.2 0v-5A2.6 2.6 0 0 0 12 4zM6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v3',
+  last: 'M18 5.5v13L8.5 12zM5.5 5.5h2v13h-2z',
+  next: 'M6 5.5v13l9.5-6.5zM16.5 5.5h2v13h-2z',
   mute: 'M5 10v4h3l4 3.5v-11L8 10zM15.5 9.5l5 5M20.5 9.5l-5 5',
 }
 export type IconName = keyof typeof PATHS
 
 export function Icon({ name }: { name: IconName }) {
   return (
-    <svg className={name === 'play' || name === 'pause' ? 'i f' : 'i'} viewBox="0 0 24 24" aria-hidden="true">
+    <svg className={['play', 'pause', 'last', 'next'].includes(name) ? 'i f' : 'i'} viewBox="0 0 24 24" aria-hidden="true">
       <path d={PATHS[name]} strokeWidth={name === 'more' ? 2.8 : undefined} />
     </svg>
   )

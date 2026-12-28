@@ -72,10 +72,10 @@ interface Props { turn: Turn; who: string; busy: boolean; seeks: string[] | null
 /** One message. busy: the agent is still at it. seeks: words that are looked for in this very message. here: somebody was led to it. */
 export const TurnView = memo(function TurnView({ turn, who, busy, seeks, here }: Props) {
   useSettings() // the clock is written in the language of the page
-  const mine = turn.role === 'user', { places: all, Answer } = useContext(TurnToolsContext), places = useStore(all)[turn.id] ?? NOWHERE
+  const mine = turn.role === 'user', { places: all, Answer, Topic } = useContext(TurnToolsContext), places = useStore(all)[turn.id] ?? NOWHERE
   return (
-    <article className={`tk-t ${mine ? 'tk-u' : 'tk-a'}${here ? ' dy-here' : ''}`} data-id={turn.id} data-n={turn.n}>
-      {mine ? <Said turn={turn} whole={!!seeks} /> : <Answered turn={turn} who={who} busy={busy} seeks={seeks} places={places} />}
+    <article className={`tk-t ${mine ? 'tk-u' : 'tk-a'}${here ? ' dy-here sl-hit' : ''}`} data-id={turn.id} data-n={turn.n}>
+      {mine ? <><Said turn={turn} whole={!!seeks} />{Topic && <Topic turn={turn} />}</> : <Answered turn={turn} who={who} busy={busy} seeks={seeks} places={places} />}
       {places.filter((p) => mine || !p.frag).map((p) => <Answer key={p.id} id={p.id} />)}
     </article>
   )

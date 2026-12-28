@@ -1,5 +1,7 @@
 import { BR, br, brClean, brKnow, brPlan, brPlanAsk, brWhom, type Brief, type Point } from 'lector:texts'
 import { choose, settings } from '../../../shared/settings/settings'
+import { connected } from '../../../shared/api'
+import { lessons } from '../../../shared/lesson/ports'
 import { createStore } from '../../../shared/store'
 import { note } from '../../../shared/ui/toast'
 import { answerOf } from '../../conversations'
@@ -15,7 +17,8 @@ import type { DeckNode, Want } from './types'
 
 /* Before a lesson somebody can say whom it is for and what for, and settle its plan. All of it can be left alone. */
 export interface Before {
-  s: Session
+  /** null: slides about a topic, which belong to no conversation */
+  s: Session | null
   o: Want
   /** what they have chosen, and what the agent would take where they have not */
   b: Omit<Brief, 'plan'>
@@ -39,12 +42,12 @@ export function closeBefore(): void {
 }
 /** What it is about, in a line. */
 export function topicOf({ s, o }: Pick<Before, 's' | 'o'>): string {
-  return o.q || o.frag || (o.node && (o.node.label || o.node.title)) || (o.turn ? answerOf(o.turn).replace(/[#*`>|]/g, '').trim() : '') || s.chat.title || ''
+  return o.q || o.frag || (o.node && (o.node.label || o.node.title)) || (o.turn ? answerOf(o.turn).replace(/[#*`>|]/g, '').trim() : '') || s?.chat.title || ''
 }
 
 export function openBefore(o: Want): void {
-  const s = session.get(), n = o.node, st = n?.world?.stage
-  if (!s) return
+  const s = o.slides ? null : session.get(), n = o.node, st = n?.world?.stage
+  if (!s && !o.slides) return
   closeBefore()
   const { plan, ...b } = n?.brief ?? {}
   const mine = n ? { ...b, who: st?.at ?? st?.who ?? b.who } : b
@@ -59,7 +62,7 @@ export async function makePlan(): Promise<void> {
   clearTimeout(soon)
   stop?.abort()
   const ac = (stop = new AbortController()), { s } = now
-  const o: Want = { ...(now.o.node ? origin(s, now.o.node) : now.o), brief: brClean(now.b) ?? undefined, depth: now.b.who }
+  const o: Want = { ...(s && now.o.node ? origin(s, now.o.node) : now.o), brief: brClean(now.b) ?? undefined, depth: now.b.who }
   set({ busy: true, failed: false, touched: false, plan: [] })
   let seen = 0
   const take = (text: string) => {
@@ -73,11 +76,14 @@ export async function makePlan(): Promise<void> {
     set({ ...more, plan: [...before.get()!.plan, ...plan].slice(0, 9) })
   }
   try {
-    speakOf(s, null, o.depth)
-    const ask = brPlanAsk(viewOfTree(s), o)
-    speakOf(s, nodeNow() ?? null)
-    const prompt = ask.split(CODE).join(isTopic(s.turns) ? await wholeFor({ chat: s.chat, turns: s.turns, q: o.q ?? '' }) : '')
-    take(`${await askModel(s, prompt, { kind: 'ask', signal: ac.signal, asked: topicOf(now), onText: take })}\n`)
+    if (!s) take(`${(await (await connected()).ask(brPlanAsk({}, o), { kind: 'ask', signal: ac.signal, onText: take })).text}\n`)
+    else {
+      speakOf(s, null, o.depth)
+      const ask = brPlanAsk(viewOfTree(s), o)
+      speakOf(s, nodeNow() ?? null)
+      const prompt = ask.split(CODE).join(isTopic(s.turns) ? await wholeFor({ chat: s.chat, turns: s.turns, q: o.q ?? '' }) : '')
+      take(`${await askModel(s, prompt, { kind: 'ask', signal: ac.signal, asked: topicOf(now), onText: take })}\n`)
+    }
   } catch { /* the lesson can be started without a plan */ }
   if (ac.signal.aborted) return
   stop = null
@@ -104,7 +110,8 @@ export function begin(byPlan: boolean): void {
   if (!now) return
   const { s, o, b, got } = now, brief = brClean({ ...b, plan: byPlan ? now.plan : null }) ?? {}
   closeBefore()
-  if (session.get() !== s) return
+  if (o.slides) { if (b.who && got.field) brKnow(got.field, { who: b.who, by: true }); lessons.topic(o.q ?? '', brief); return }
+  if (!s || session.get() !== s) return
   if (b.who && got.field) brKnow(got.field, { who: b.who, by: true })
   if (o.node) explainCards({ ...origin(s, o.node), node: o.node, refine: br('change'), brief, brow: true, lean: o.node.world?.stage?.lean ?? '' })
   else explainCards({ ...o, lean: 'learn', brief, now: true })
@@ -116,6 +123,10 @@ export function neverAsk(): void {
   begin(false)
 }
 
+/** Slides about a typed topic, which stands alone. */
+export function asksBefore(q: string): void {
+  if (settings.get().before === false) lessons.topic(q); else openBefore({ q, slides: true, topic: true })
+}
 /** A lesson about something. Who has not said yet what they want is asked first. */
 export function lesson(o: Want): void {
   if (settings.get().before !== false && !o.brief && !o.now) openBefore(o)

@@ -67,12 +67,14 @@ declare module 'lector:engine' {
 declare module 'lector:forms' {
   import type { Block } from 'lector:engine'
   /** A form that is drawn into a section, which then can do some things itself. */
-  export interface Drawn extends HTMLElement { go?: (j: number, move?: boolean) => void; pick?: (j: number) => void; say?: (j: number, value: unknown) => void; value?: () => unknown; again?: () => void; fs?: import('archlens:stage').Frame[] }
+  export interface Drawn extends HTMLElement { go?: (j: number, move?: boolean) => void; pick?: (j: number) => void; say?: (j: number,
+    value: unknown) => void; value?: () => unknown; again?: () => void; fs?: import('archlens:stage').Frame[] }
   export const DeckForms: { DRAW: Record<string, ((box: Drawn, b: Block) => void) | undefined>; WIDE: Set<string>; LOOK: Record<string, number> }
   export function dw(key: string, ...a: unknown[]): string
 }
 declare module 'lector:texts' {
   export function dkPrompt(t: object, node: object, o: object): string
+  export function dkForms(): string
   export function dkLessonPrompt(t: object, node: object, o: object): string
   export function dkLessonMore(t: object, node: object, o: object, job: object): string
   export function dkMorePrompt(t: object, node: object, o: object, job: object): string
@@ -100,6 +102,7 @@ declare module 'lector:texts' {
   export type Turn = 'harder' | 'easier' | 'code' | 'less' | 'prac'
   export const BR: { who: string[]; goal: string[]; kind: string[]; len: string[] }
   export const BRKEYS: Turn[]
+  export const BRTURN: Record<Turn, (who: string) => string>
   export function br(key: string): string
   export function brLen(length: string): string
   export function brClean(b: object | null | undefined): Brief | null
@@ -143,15 +146,102 @@ declare module 'lector:ways' {
   export function woKeepPlace(t: object, world: object, o: object): void
   export function woFlipV<T>(v: T, cast: Actor[]): T
   export function castOf(x: unknown): Actor[]
+  /** the small moving pictures that a model may ask for */
+  export const WOPIC: string
+}
+/** what a model is asked for a drawing on the map of the code; out of the old page too */
+declare module 'lector:codemap' {
+  /** a step takes the figure of what it brings in */
+  export function mapFigs(d: object): string[]
+  /** a drawing as it is kept: without what archlens finds in the code again */
+  export function mapKeep(d: object): object
+  export function mapAsk(o: { turn?: { n: number }; q?: string; frag?: string; whole?: boolean; again?: { title: string; level?: string } }): string
+}
+/** which forms of the cards a short answer may take, and for what */
+declare module 'lector:near' { export const NRMORE: Record<string, string[]> }
+/** what a pasted text is; out of the old page too */
+declare module 'lector:new' {
+  export type Kind = '' | 'talk' | 'code' | 'diff' | 'reply' | 'topic'
+  export function nwKind(text: string): Kind
+  export function tkParse(text: string): { id: string; n: number; role: 'user' | 'assistant'; text: string; tools: [] }[]
+  export const NWEX: Record<'pl' | 'en', Record<'talk' | 'code' | 'diff' | 'topic', string>>
+  /** words that mean "this project", and those that only look like it */
+  export const NWPROJ: RegExp, NWNOT: RegExp
+}
+/** what a model is asked for slides and how a slide is read; out of the old page too */
+declare module 'lector:slides' {
+  import type { Bet, Check, Left, Lesson, LessonNode, Material, Plan, Recall, Said, Slide } from '@lesson'
+  type Raw = Record<string, unknown>
+  interface Part { from: number; to: number; size: number; text: string[] }
+  type Source = (source: string, focus: string, n: number | string, lang: string, level: string, skim?: boolean) => string
+  export const SAMPLE_RAW: object
+  export const LV: Record<string, string>, MAXSRC: number, LEN: number, SLWHOLE: number, SLMAKE: RegExp
+  export function gamesOn(): boolean
+  export function lineSlides(source: string): number
+  export function diffSlides(source: string): number
+  export const codeLinePrompt: Source, codePrompt: Source, diffPrompt: Source
+  export function chatPrompt(x: { title: string; material: string; focus: string }, n: number, lang: string, level: string): string
+  /** the questions about the lesson that is open (shared/lesson/open.ts) */
+  export function zoomPrompt(frag: string, s: Slide): string
+  export function fragPrompt(frag: string, q: string, s: Slide): string
+  export function growPrompt(q: string): string
+  export function askPrompt(q: string, s: Slide, how?: string): string
+  export function mdSlidesPrompt(t: Lesson, n: LessonNode, q: string, from: number): string
+  export function brLesson(q: string, n: number, lang: string, brief: object | null): string
+  export function norm(o: unknown): Slide | null
+  export function parse(line: string): Slide | null
+  export function lineJ(line: string): Raw | null
+  /** a slide that points at lines of the material gets exactly those */
+  export function fromRef(s: Slide, source: string): void
+  export function checkChangeSlide(s: Slide, before: Slide | undefined, source: string): void
+  export function isDiff(source: unknown): boolean
+  export function cleanPlan(p: unknown): Plan
+  /** when a question comes back: grade 1 to 4, and the moment of the next time */
+  export function fsrs(card: Recall | null, grade: number, now: number): Recall
+  export function cardDue(s: Slide, n: LessonNode): number
+  export function slSays(turns: object[]): Said[]
+  export function slParts(list: Said[]): Part[]
+  export function slSize(o: Material): number
+  export function slCount(o: Material): number | string
+  export function SLREAD(o: Material, p: Part, i: number, of: number): string
+  export function SLCODE(o: Material, facts: string): string
+  export function SLPLAN(o: Material, notes: string, n: number | string): string
+  export function slWrite(o: Material, t: Lesson, lang: string, n: number | string, notes: string, plan: string, code: string): string
+  export function slNums(v: unknown): number[]
+  export function slLeft(v: unknown): Left[]
+  /** whether a typed question asks for slides, and what it is about without those words */
+  export function nrSlides(q: string): boolean
+  export function slAsks(q: string): boolean
+  export function slSubject(q: string): string
+  export function mdSlideText(s: Slide, i: number): string
+  export function gradePrompt(mode: string, d: { q: string; a?: string; key?: string; junior?: boolean }, answer: string, t: Lesson, lang: string): string
+  export function titlesPrompt(t: Lesson, nodes: LessonNode[]): string
+  export function shortPrompt(t: Lesson, x: { focus: string; material: string }): string
+  export type { Bet, Check }
 }
 /** the small moving pictures, read out of the old page (build/live.ts) */
 declare module 'lector:live' {
   /** what a model wrote, made safe to draw; null when nothing can be drawn */
   export function liveOf(v: unknown): Record<string, unknown> | null
-  export function plate(v: object, o: { inks: string[]; bleed?: boolean; lang?: string; own?: [string, string][]; res?: number }): string
+  export function plate(v: object, o: { inks?: string[]; bleed?: boolean; lang?: string; own?: [string, string][]; res?: number; salt?: number }): string
+  /** ready scenes by name, and the forms that a picture can take, each with an example */
+  export const PRESETS: Record<string, object>, PRESET_NAMES: string[], FORMS: [string, Record<string, unknown>][]
+  export function presetTitle(name: string): string
+  export const Plates: { KINDS: string[]; styles: number; draw(v: object,
+    o: { how?: string; inks: string[]; still: boolean; res: number }): { k: { A: string; B: string }; svg: string } }
+  export function engraving(words: string, o: { inks?: string[]; block?: boolean; w?: number; h?: number; size?: number; res?: number; still?: boolean }): string
+  export const ICON_NAMES: Set<string>, ICONS: string, VCSS: string, PCSS: string, PLATECSS: string, LOADER: string, PURE: object
   export function plateRes(box: HTMLElement): number
   export function flatLive(v: object): string
   export function skinRoot(root: ShadowRoot): void
   export function countUp(root: ShadowRoot): void
 }
 declare module 'lector:deck.css' {}
+/** what a model has drawn goes through this before it is shown (lector/vendor/dompurify) */
+declare module 'lector:purify' {
+  const DOMPurify: {
+    sanitize(svg: string, rules: object): DocumentFragment
+    addHook(name: 'uponSanitizeAttribute', heard: (node: Node, data: { attrName: string; attrValue: string; keepAttr: boolean }) => void): void
+  }
+  export default DOMPurify
+}

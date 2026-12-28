@@ -55,7 +55,7 @@ export function DaysPage({ day }: { day: string }) {
   return (
     <section className={asMap ? 'page days asmap' : 'page days'} id="daysView">
       <DayList rows={s.rows} on={s.on} />
-      <div className="dy-main">
+      <div className="dy-main" id="dyMain">
         <DayHead s={s} map={map} />
         {asMap ? <DayMapView map={map} s={s} /> : <DayTalks view={s.day} />}
       </div>

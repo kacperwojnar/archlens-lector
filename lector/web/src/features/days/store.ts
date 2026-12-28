@@ -25,7 +25,7 @@ export const mapNow = (s: DaysState): DayMap | null => (s.job?.day === s.on ? s.
 
 /* ---- what comes from the server ---- */
 const skipped = () => (['claude', 'cursor'] as const).filter((s) => !settings.get()[s]).join(',')
-async function get<T>(path: string): Promise<T> {
+export async function get<T>(path: string): Promise<T> {
   const { local } = await connected()
   if (!local) throw new Error('no server')
   return local.get<T>(`${path}${path.includes('?') ? '&' : '?'}skip=${skipped()}`)

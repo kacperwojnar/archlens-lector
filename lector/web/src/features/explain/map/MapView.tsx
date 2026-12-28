@@ -48,7 +48,7 @@ export function MapView({ s, back }: { s: Session; back: boolean }) {
     const it = Mind.mount(host.current!, {
       lang: () => settings.get().lang, inks: () => setInks(s), open: (id, stop) => open(s, id, stop),
       grow: (slip, at) => { const n = branchOf(s, slip.parent ?? ''); if (n && !isSmall(n)) follow(s, n, slip.q ?? slip.title, at) },
-      tools: (x) => tools(s, x.id), connect: (a, b) => join(s, a, b), placed: (at) => place(s, at), moved: (at) => place(s, at),
+      tools: (x) => tools(s, x.id), connect: (a, b) => join(s, a, b), placed: (at) => place(s, at, true), moved: (at) => place(s, at),
       speak: async (text, alive) => (settings.get().sound ? (await say(text)) && alive() : false), hush,
     })
     mind.current = it

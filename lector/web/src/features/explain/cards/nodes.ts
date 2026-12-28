@@ -1,5 +1,6 @@
 import { Deck } from 'lector:engine'
 import { dgKept } from 'lector:texts'
+import { mapKeep } from 'lector:codemap'
 import { Stage } from '../../../shared/engines'
 import { settings } from '../../../shared/settings/settings'
 import { createStore } from '../../../shared/store'
@@ -23,7 +24,9 @@ export const setJobs = (n: DeckNode, list: Job[]): void => { jobs.set(n.id, list
 export const newId = (letter: string): string => letter + Math.random().toString(36).slice(2, 10)
 export const isDeck = (n: DeckNode | null | undefined): n is DeckNode & { world: { stage: Cards } } => !!n?.world?.stage
 export const isEach = (n: DeckNode | null | undefined): boolean => !!n?.world?.every
-export const isPlace = (n: DeckNode | null | undefined): boolean => !!n?.world && !isDeck(n) && !isEach(n)
+/** A drawing on the map of the code, or that map itself. */
+export const isMap = (n: DeckNode | null | undefined): boolean => n?.kind === 'map'
+export const isPlace = (n: DeckNode | null | undefined): boolean => !!n?.world && !isMap(n) && !isDeck(n) && !isEach(n)
 /** The way in which it is told, or in which it is being made. */
 export const tellOf = (n: DeckNode): Tell => (n.world ? (isDeck(n) ? 'show' : isEach(n) ? 'all' : 'world') : n.tell ?? 'show')
 export const cardsOf = (n: DeckNode): Cards => n.world!.stage!
@@ -33,7 +36,8 @@ type Loose = Record<string, unknown>
 const text = (x: unknown, n: number) => (typeof x === 'string' ? x.trim().slice(0, n) : '')
 /* a run on one stage and a page of forms, as they were kept before there were cards, open as cards too */
 function savedCards(s: Loose): DeckCard[] {
-  const older = [...(Array.isArray(s.blocks) ? (s.blocks as object[]) : []), ...(Array.isArray(s.parts) && s.parts.length && Array.isArray(s.steps) && s.steps.length ? [{ ...s, a: 'how', block: 'run', h: runName(s) }] : [])]
+  const older = [...(Array.isArray(s.blocks) ? (s.blocks as object[]) : []), ...(Array.isArray(s.parts) && s.parts.length && Array.isArray(s.steps) && s.steps.length ? [{ ...s,
+    a: 'how', block: 'run', h: runName(s) }] : [])]
   return (Array.isArray(s.cards) ? (s.cards as object[]) : older).slice(0, 60).map((c, i) => Deck.card(c, blockOf, 'mid', `c${i + 1}`)).filter((c): c is DeckCard => !!c)
 }
 /** A run that brought no headline is called after its cases. */
@@ -44,7 +48,8 @@ export function runName(x: Loose): string {
 export function stageOf(s: Loose): Cards {
   const cards = savedCards(s)
   return {
-    ...s, lean: text(s.lean, 12), cards, base: cards[0]?.base ?? '', offer: Deck.offerOf(s.offer), came: Stage.cameOf(s.came), words: Stage.wordsOf(s.words), rule: text(s.rule, 200), not: text(s.not, 260),
+    ...s, lean: text(s.lean, 12), cards, base: cards[0]?.base ?? '', offer: Deck.offerOf(s.offer), came: Stage.cameOf(s.came), words: Stage.wordsOf(s.words), rule: text(s.rule,
+      200), not: text(s.not, 260),
     map: undefined, src: undefined, seen: undefined, mem: undefined, ...dgKept(s),
     made: Array.isArray(s.made) ? s.made.map(String).slice(0, 6) : [],
   }
@@ -99,6 +104,7 @@ function placeStops(n: DeckNode): CardStop[] {
 }
 export const stopsOf = (n: DeckNode): CardStop[] => {
   if (isEach(n)) return [{ k: 'cover', id: '0', j: 0 }]
+  if (isMap(n)) return scenesOf(n).map((_, i) => ({ k: 'scene', id: String(i), j: 0 }))
   if (isPlace(n)) return placeStops(n)
   if (!isDeck(n)) return []
   const st = cardsOf(n)
@@ -107,7 +113,8 @@ export const stopsOf = (n: DeckNode): CardStop[] => {
 }
 /** What stands on its stages and maps: it joins explanations that nobody has joined yet. */
 export const thingsIn = (n: DeckNode): string[] => cardsOf(n).cards.map((c) => c.lv[c.base]?.b).flatMap((b) => {
-  const names = b?.block === 'run' || b?.block === 'map' ? (b.parts as { n: string }[]) : b?.block === 'terms' || b?.block === 'list' ? (b.items as { n: string }[]).slice(0, 12) : []
+  const names = b?.block === 'run' || b?.block === 'map' ? (b.parts as { n: string }[]) : b?.block === 'terms' || b?.block === 'list' ? (b.items as { n: string }[]).slice(0,
+    12) : []
   return names.map((x) => x.n)
 })
 /** The open card in words, and what the other ones are about: for a question about it. */
@@ -121,7 +128,8 @@ export function cardText(n: DeckNode, at: CardStop | undefined): string {
     return scene ? `${scene.title}\n${scene.lines.map((l) => l.t).join(' ')}\n${scene.points.join(' ')}` : `${n.world!.kick} ${n.world!.gist} ${n.world!.open ?? ''}`
   }
   if (!isDeck(n)) return ''
-  const { cards, came, rule } = cardsOf(n), data = (x: unknown) => (x ? ` ${JSON.stringify(x, (k, v: unknown) => (k === 'fp' || k === 'raw' ? undefined : v)).slice(0, 2600)}` : ''), f = at?.c && faceOf(n, at.c)
+  const { cards, came, rule } = cardsOf(n),
+    data = (x: unknown) => (x ? ` ${JSON.stringify(x, (k, v: unknown) => (k === 'fp' || k === 'raw' ? undefined : v)).slice(0, 2600)}` : ''), f = at?.c && faceOf(n, at.c)
   const said = f ? `${f.h}\n${f.say}${data(f.b)}` : `${n.world.kick} ${n.world.gist}${data(came.length ? { ledger: came } : null)}${rule ? ` ${rule}` : ''}`
   return said + (cards.length > 1 ? `\n\nThe explanation has these cards: ${cards.map((x, i) => `${i + 1}. ${faceOf(n, x).h}`).join(' ').slice(0, 1200)}` : '')
 }
@@ -130,15 +138,18 @@ export function cardText(n: DeckNode, at: CardStop | undefined): string {
 export const plainWorld = (w: World | null): World | null => w?.stage
   ? { ...w, stage: { ...w.stage, cards: w.stage.cards.filter((c) => !c.grows).map((c) => ({ ...c, grows: undefined, inking: undefined, nopic: undefined })) } } : w
 const plain = (n: DeckNode): DeckNode => ({
-  ...n, world: plainWorld(n.world), ...(n.alts?.show ? { alts: { ...n.alts, show: { ...n.alts.show, world: plainWorld(n.alts.show.world) } } } : {}),
+  ...n, ...(n.d ? { d: mapKeep(n.d) } : {}), world: plainWorld(n.world), ...(n.alts?.show ? { alts: { ...n.alts, show: { ...n.alts.show,
+    world: plainWorld(n.alts.show.world) } } } : {}),
 })
 /** Puts explanations into the tree: the node, its line in the list of all, and what it is about. */
 const putNodes = (list: DeckNode[]): Change => (doc: TreeDoc) => {
-  const row = (n: DeckNode) => [n.id, n.parent, short(n.title, 60), n.kind, typeof n.mark === 'string' ? n.mark : '', n.at || 0, n.world ? 1 : 0] as NonNullable<TreeDoc['shape']>[number]
+  const row = (n: DeckNode) => [n.id, n.parent, short(n.title, 60), n.kind, typeof n.mark === 'string' ? n.mark : '', n.at || 0,
+    n.world || n.d || n.lesson ? 1 : 0] as NonNullable<TreeDoc['shape']>[number]
   const rows = new Map(Object.values(doc.nodes).map((n) => [n.id, doc.shape?.find((r) => r[0] === n.id) ?? row(n as DeckNode)])), nodes = { ...doc.nodes }
   for (const n of list) { nodes[n.id] = plain(n); rows.set(n.id, row(n)) }
   const things = [...new Set([...(doc.things ?? []), ...list.filter(isDeck).flatMap(thingsIn)])].slice(0, 40)
-  return { ...doc, nodes, nodeCount: Object.keys(nodes).length, shape: [...rows.values(), ...(doc.shape?.filter((r) => r[3] === 'shot') ?? [])], things, kick: doc.kick || short(list[0]?.world?.kick ?? '', 200) }
+  return { ...doc, nodes, nodeCount: Object.keys(nodes).length, shape: [...rows.values(), ...(doc.shape?.filter((r) => r[3] === 'shot') ?? [])], things,
+    kick: doc.kick || short(list[0]?.world?.kick ?? '', 200) }
 }
 export const keepNodes = (s: Session, ...list: DeckNode[]): void => saveTree(s.tree, putNodes(list))
 export const sizeOf = (t: Turn | undefined): number => (t ? answerOf(t).length : 0)

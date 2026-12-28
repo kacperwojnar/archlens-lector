@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useHost } from '../../shared/api'
-import { go, openOld } from '../../shared/navigation'
+import { go } from '../../shared/navigation'
 import { useStore } from '../../shared/store'
 import { useTexts } from '../../shared/texts'
 import { COMMON } from '../../shared/texts/common'
@@ -14,7 +14,7 @@ const Said = ({ figure, title, children }: { figure?: string; title?: string; ch
 )
 
 /** In the place of a conversation: why there is none, and what can be done about it. */
-export function Empty({ s }: { s: TalkState }) {
+export function Empty({ s, instead }: { s: TalkState; /** what can still be done without its words */ instead?: ReactNode }) {
   const t = useTexts(TALKS), common = useTexts(COMMON), here = useHost(), { whole, chats, cloud } = useStore(list)
   if (!s.chat) {
     if (!here || (here.local && !whole && !chats.length)) return <Said><p>{t.looking}</p></Said>
@@ -28,8 +28,7 @@ export function Empty({ s }: { s: TalkState }) {
   if (!web) {
     return (
       <Said figure="talk" title={t.bareH}>
-        <p>{t.bareP}</p>
-        <div className="tk-do"><Button look="btn" onClick={() => openOld({ v: 'chats', s: chat.source, c: chat.id })}>{common.openOld}</Button></div>
+        {instead ?? <><p>{t.bareP}</p><div className="tk-do"><Button look="btn" onClick={() => go({ v: 'new' })}>{common.fresh}</Button></div></>}
       </Said>
     )
   }

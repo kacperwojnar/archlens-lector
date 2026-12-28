@@ -98,7 +98,8 @@ export function ConversationList({ onOpen }: { onOpen: () => void }) {
           const h = told.get(treeIdOf(c)), waits = gist === false || a.text ? null : gistOf(h, c)
           return [
             ...(g !== groups[i - 1]?.[0] ? [<div className="tk-group" key={`#${g}`}>{heading[g]}</div>] : []),
-            <ConversationRow key={keyOf(c)} chat={c} on={!!open && keyOf(open) === keyOf(c)} hit={hitIn(f, a, c)} gist={waits?.text ?? ''} todo={!!waits?.todo} told={toldIn(h)} now={now} lang={lang} onOpen={onOpen} />,
+            <ConversationRow key={keyOf(c)} chat={c} on={!!open && keyOf(open) === keyOf(c)} hit={hitIn(f, a,
+              c)} gist={waits?.text ?? ''} todo={!!waits?.todo} told={toldIn(h)} now={now} lang={lang} onOpen={onOpen} />,
           ]
         })}
         {rows.length > most && <Button look="tk-link" onClick={() => setMost(most + MORE)}>{t.more}</Button>}

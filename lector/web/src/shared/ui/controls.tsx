@@ -5,8 +5,9 @@ export function Button({ look = 'sm', title, onClick, children }: { look?: 'btn'
   return <button type="button" className={look} title={title} onClick={onClick}>{children}</button>
 }
 
-export function IconButton({ icon, label, onClick, className = '' }: { icon: IconName; label: string; onClick: () => void; className?: string }) {
-  return <button type="button" className={`q ${className}`.trim()} title={label} aria-label={label} onClick={onClick}><Icon name={icon} /></button>
+export function IconButton({ icon, label, onClick, className = '', id,
+  off }: { icon: IconName; label: string; onClick: () => void; className?: string; id?: string; off?: boolean }) {
+  return <button type="button" id={id} disabled={off} className={`q ${className}`.trim()} title={label} aria-label={label} onClick={onClick}><Icon name={icon} /></button>
 }
 
 /** One of a few. */
@@ -20,6 +21,6 @@ export function Choice<T extends string>({ label, now, options, onChoose }: { la
   )
 }
 
-export function Switch({ label, on, onChange }: { label: string; on: boolean; onChange: (on: boolean) => void }) {
-  return <button type="button" role="switch" className="sw" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} />
+export function Switch({ label, on, onChange, disabled }: { label: string; on: boolean; onChange: (on: boolean) => void; disabled?: boolean }) {
+  return <button type="button" role="switch" className="sw" aria-checked={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)} />
 }

@@ -27,6 +27,8 @@ export function dig(s: Session, n: DeckNode, x: Topic): void {
   if (kid) openNode(kid.id)
   else explainCards({ q: x.q, parent: n.id, turn: turnOfNode(s, n), lean: 'learn', way: 'map', brief: brNext(n) ?? { kind: 'tour' } })
 }
+/** A show of the whole field of a typed topic. */
+export const digInto = (q: string): void => explainCards({ q, lean: 'learn', brief: { kind: 'tour' } })
 export const topicsOf = (n: DeckNode): Topic[] => (isDeck(n) && dgIs(n) ? cardsOf(n).map ?? [] : [])
 /** Those that nobody has opened yet. */
 export const waiting = (s: Session, n: DeckNode): Topic[] => topicsOf(n).filter((x) => knownOf(s, n, x).is === 'wait')

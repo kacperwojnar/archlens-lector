@@ -38,6 +38,7 @@ function read(par: DeckNode): string {
 
 function what(t: TreeView, o: Want, par: DeckNode | null): string {
   const { turns, chat } = now.session!, turn = o.turn
+  if (o.more != null) return 'EXPLAIN only what came after the part that was already explained: the messages marked (NEW). What the person asked for next, what the agent did, what is different now from what was explained before, where it stands. The older messages are there only so that you understand the new ones.'
   if (o.whole && !o.q) return 'EXPLAIN: the whole conversation as one story: what the person wanted, the turns it took, where it stands now.'
   if (!o.q) {
     return o.frag ? `EXPLAIN only these words from message #${turn!.n + 1}, in the light of everything around them:\n<<<WORDS\n${withoutSecrets(clip(o.frag, 3000))}\nWORDS>>>`
@@ -72,7 +73,7 @@ export function woAsk(t: TreeView, node: DeckNode, o: Want) {
 Title: ${withoutSecrets(chat.title || t.topic)}
 Project: ${chat.project || 'unknown'}
 ${t.goal && !t.note ? `What the person is after, as noted earlier: ${t.goal}\n` : ''}
-${tellFor(turns, o.turn)}
+${o.more != null ? tellFor(turns, undefined, o.more) : tellFor(turns, o.turn)}
 CONVERSATION>>>
 ${CODE}`
   const ask = `${grasp}${what(t, o, par)}
@@ -83,7 +84,7 @@ ${o.short ? `\nThey have just read this short answer and now want the whole matt
     + (o.joins ? `\nThe person has put two of these explanations next to each other and wants to see what connects them: [${o.joins.map((id) => past.findIndex((x) => x.id === id) + 1).join('] and [')}]. `
       + 'Show the one mechanism, cause or idea that the two really share, or the exact point where one leads to the other. If they are joined only loosely, say so plainly and show where they part.\n' : '')
     + (o.deep ? deeper(o) : '') + brAsk(o) + (!o.refine ? mdSaid : o.brow ? brAgain : mdTold)(t, node, o)
-  return { lang: langName(lang), msg: o.turn ? answerOf(o.turn) : '', more: false, known, talk, ask }
+  return { lang: langName(lang), msg: o.turn ? answerOf(o.turn) : '', more: o.more != null, known, talk, ask }
 }
 
 /** Asks for what is understood of the conversation first, when that is not known yet. */

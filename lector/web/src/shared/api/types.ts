@@ -54,6 +54,8 @@ export interface Config {
 export interface Local {
   get<T>(path: string): Promise<T>
   post<T>(path: string, body: unknown): Promise<T>
+  /** an answer that comes line by line, each of them JSON */
+  lines<T>(path: string, body: unknown, heard: (line: T) => void, signal: AbortSignal): Promise<void>
   /** what goes on, as it happens; the caller closes it */
   events(path: string): EventSource
   /** a file, and how much of it is there, from 0 to 100 */
@@ -64,6 +66,9 @@ export interface Local {
 export interface Tts {
   speak(lines: { text: string; id: string; language: string; rate: number; voice?: string }[]): Promise<unknown>
   stop(): void
+  pause?(): void
+  resume?(): void
+  setRate?(rate: number): void
   /** says which line is being read now */
   onLine?(heard: (x: { id: string }) => void): unknown
 }
@@ -74,6 +79,50 @@ export interface TreeFile { id: string; nodes: Record<string, object>; [more: st
 export interface Trees {
   load(id: string): Promise<TreeFile | undefined>
   save(tree: TreeFile): Promise<void>
+  /** what is written beside each tree, without its nodes, the newest first */
+  list(): Promise<object[]>
+  remove(id: string): Promise<void>
+}
+
+/** What was sent here from another chat (/tolearn) or from the map of archlens. */
+export interface Inbox {
+  /** tells what lies there, now and whenever that changes; stale: it comes from what this browser remembers */
+  watch(heard: (list: { id: string; [more: string]: unknown }[], stale: boolean) => void): void
+  put(id: string, doc: object): Promise<void>
+  mark(id: string, status: 'new' | 'started'): Promise<void>
+  /** gives back what was removed */
+  remove(id: string): Promise<object | null>
+}
+
+/** Speech that becomes text: of Claude, or of the browser. */
+export interface Dictation {
+  start(): Promise<unknown>
+  stop(): Promise<unknown>
+  onPartial(heard: (x: { text: string }) => void): unknown
+  onFinal(heard: (x: { text: string }) => void): unknown
+  onState(heard: (x: { state: string; reason?: string }) => void): unknown
+}
+
+/** Lector installed as an app of claude.ai on a computer; in a browser only the way to install it is there. */
+export interface Desktop {
+  fs?: {
+    exists(path: string): Promise<boolean>
+    readdir(path: string): Promise<{ name: string; isFile: boolean }[]>
+    readFile(path: string, as: 'utf8'): Promise<string>
+    mkdir(path: string, o: { recursive: boolean }): Promise<unknown>
+    rename(from: string, to: string): Promise<unknown>
+  }
+  app?: { dock: { setIcon(url: string): unknown } }
+  window?: { show(): unknown }
+  permissions: { state(name: string): Promise<string>; request(names: string[]): Promise<Record<string, string>>; manage(): Promise<unknown> }
+  install?: { state(): Promise<string>; request(): Promise<string>; open?(): Promise<unknown> }
+}
+
+/** The maps of projects in the database of the artifact; a server keeps none, so they are in the browser. */
+export interface ProjectMaps {
+  list(): Promise<object[]>
+  save(id: string, doc: object): Promise<void>
+  remove(id: string): Promise<void>
 }
 
 export interface Host {
@@ -82,6 +131,10 @@ export interface Host {
   local: Local | null
   tts: Tts | null
   trees: Trees | null
+  projects: ProjectMaps | null
+  inbox: Inbox | null
+  dictation: Dictation | null
+  desktop: Desktop | null
   /** whether this plan can answer now */
   ready(provider: Provider): boolean
   ask(prompt: string, o: AskOptions): Promise<Answer>

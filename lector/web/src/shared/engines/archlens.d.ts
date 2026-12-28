@@ -12,7 +12,15 @@ declare module 'archlens:press' {
     PLACE: Record<string, string>
     NAMES: string[]
     ART: Record<string, string[]>
+    C: Record<string, string>
+    css: string
+    /** the inks as patterns for a drawing */
+    defs(zoom: number, a: string, b: string): string
+    /** prints a drawing in place */
+    diagram(svg: SVGElement, how: { A: string; B: string; G?: string; seed?: number; frames: number }): void
     tile(ink: string): string
+    ink(drawn: HTMLCanvasElement, colour: string, how: { scale: number; holes: number }): HTMLCanvasElement
+    star(g: CanvasRenderingContext2D, x: number, y: number, r: number): void
     figure(name: string, x: number, y: number, size: number, how: { color: string; line: string; res: number; frames?: number; dur?: number }): string
   }
 }
@@ -48,6 +56,7 @@ declare module 'archlens:mind' {
   export interface MindMap {
     set(data: { nodes: Thought[]; links: Thread[]; on: string }): void
     select(id: string): void
+    focus?(id: string, zoom: number): void
     fit(): Promise<void>
     frame(ids: string[], over: { right?: number; bottom?: number }): Promise<void>
     key(e: KeyboardEvent): boolean
@@ -81,7 +90,12 @@ declare module 'archlens:aim' {
     read(q: string): { want: string; plain?: boolean; size: string; form?: string; as?: string; always?: boolean }
   }
 }
-declare module 'archlens:kit' { export const Kit: { NAMES: string[] } }
+declare module 'archlens:kit' { export const Kit: { NAMES: string[]; title(name: string, lang: string): string } }
+declare module 'archlens:fresh' {
+  /** which version runs, in words, and what the button beside it does */
+  export const Fresh: { state(): string; text(): string; button(): string; act(): void; due(): boolean; readonly trouble: string
+    start(o: { lang: () => string; changed: () => void; tell: (says: string, name: string) => void }): void }
+}
 declare module 'archlens:real' { export const Real: { lookup(o: { asked: string; lang: string }): string } }
 declare module 'archlens:shot' {
   export interface Card { key: string; want?: string; q?: string; h: string; say?: string; got?: string; tool?: { tool: string } | null; mark?: string; xy?: number[]; at?: number
@@ -101,6 +115,9 @@ declare module 'archlens:shot' {
   export interface Page {
     lang: string; more: object; off: string[]; how: unknown; draws: boolean; web: boolean; wish: unknown; memo: unknown; adapt: boolean
     always(q: string): (() => void) | null
+    /** each of several things by itself, and the same as slides with a voice */
+    each?(r: Request): void
+    slides?(r: Request): void
     fig(name: string, size: number): HTMLElement | null
     art(name: string, size: number, i: number): HTMLElement
     copy(text: string): void

@@ -59,6 +59,8 @@ export type CardStop = Stop<Frame, Job>
 export interface Want {
   q?: string; turn?: Turn; frag?: string; whole?: boolean; parent?: string; lean?: string; exact?: boolean; plain?: boolean; short?: string
   tell?: Tell; brief?: DeckNode['brief']; depth?: Depth; job?: Job; whom?: { who?: string; field?: string; whom?: string }
+  /** only what came after this message; what is before it was explained already */
+  more?: number
   /** a question about everything that was explained; two explanations whose connection is asked for; where a slip of the map stood */
   tree?: boolean; joins?: string[]; near?: { x: number; y: number }
   /** this one is written again after a remark (refine), or by another brief (brow); old is what it was, stood the card on the screen */
@@ -67,6 +69,8 @@ export interface Want {
   again?: { place: string }; deep?: boolean; swap?: DeckNode
   /** the choice before a lesson is not asked for */
   now?: boolean
+  /** slides with a voice about a typed topic */
+  slides?: boolean; topic?: boolean
   /** how often the web was searched for it: only what was really looked up counts as looked up */
   looked?: number
   /** which of its proposed ways led here */

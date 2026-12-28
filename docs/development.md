@@ -84,7 +84,8 @@ python lector/sync_press.py
 
 ## The new page of Lector
 
-`lector/web` holds the page of Lector written anew in React and TypeScript. It is shown under `/next`, beside the old one, until it can do all of it. Whoever only
+`lector/web` holds the page of Lector written anew in React and TypeScript. It is shown under `/next`, beside the old one, and can do all of it; the old one goes
+only when the user says so. Whoever only
 runs Lector needs no Node: the built page, `lector/web/dist/index.html`, is in the repository.
 
 | to do | run in `lector/web` (Node 22) |
@@ -94,7 +95,8 @@ runs Lector needs no Node: the built page, `lector/web/dist/index.html`, is in t
 | check and build | `npm run check`: types, linter, tests, and the page in one file |
 
 CI builds the page again and fails when it differs from the one in the repository. The rules and the layout are in [`lector/web/CLAUDE.md`](../lector/web/CLAUDE.md);
-the browser tests are in `e2e/test_next.py`, `e2e/test_next_talks.py`, `e2e/test_next_explain.py` and `e2e/test_next_cards.py`.
+the browser tests are `e2e/test_next*.py`.
+The tests of the old page run on the new one too, word for word: `PYTHONPATH=e2e python -m pytest -q e2e -p next_page -n auto`. `e2e/next_page.py` names the few that cannot, each with its reason.
 
 ## Adding something
 

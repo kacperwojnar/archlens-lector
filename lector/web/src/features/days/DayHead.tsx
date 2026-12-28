@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { openOld } from '../../shared/navigation'
 import { useTexts } from '../../shared/texts'
 import { COMMON } from '../../shared/texts/common'
 import { Button, Choice } from '../../shared/ui/controls'
@@ -9,6 +8,7 @@ import { Icon } from '../../shared/ui/Icon'
 import { Menu } from '../../shared/ui/Menu'
 import { clock, dateOf, fileName, nearDay } from '../../shared/words'
 import { notesOf } from './notes'
+import { daySlides } from './slides'
 import { dropMap, makeMap, showFace, whoReads, type DaysState, type Job } from './store'
 import { DAYS } from './texts'
 import type { DayMap, Talk } from './types'
@@ -60,7 +60,7 @@ export function DayHead({ s, map }: { s: DaysState; map: DayMap | null }) {
             { title: t.drop, about: dateOf(s.on), run: () => void dropMap(), danger: true },
           ]} />
         )}
-        {said.length > 0 && !busy && <Button title={t.slidesAbout} onClick={() => openOld({ v: 'days', d: s.on })}><Icon name="play" />{t.slides}</Button>}
+        {said.length > 0 && !busy && <Button title={t.slidesAbout} onClick={() => void daySlides(s, map)}><Icon name="play" />{t.slides}</Button>}
       </div>
       {map?.gist && <p className="dy-gist">{map.gist}</p>}
       {busy ? <Busy job={busy} /> : <Offer s={s} map={map} said={said} />}

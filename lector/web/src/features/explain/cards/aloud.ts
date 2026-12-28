@@ -7,7 +7,7 @@ import { note } from '../../../shared/ui/toast'
 import { hasVoice, hush, readLines } from '../../../shared/voice'
 import { sentences } from './blocks'
 import { covered, uncover } from '../ways/veil'
-import { faceOf, homeOf, isEach, isPlace, making, stopsOf, tellOf } from './nodes'
+import { faceOf, homeOf, isEach, isMap, isPlace, making, stopsOf, tellOf } from './nodes'
 import { goTo, here, nodeNow, panel } from './player'
 import { CARDS } from './texts'
 import type { CardStop, DeckNode } from './types'
@@ -28,12 +28,13 @@ async function rest(ms: number, my: number): Promise<boolean> {
 /* ---- the sentences on the page ---- */
 /* el: a sentence with an element of its own, in an imagined place; those before it stay lit too */
 interface Line { text: string; range: Range; el?: HTMLElement }
-const sheet = (id: string): Element | null => { const it = document.querySelector('#woStage .wo-sc'); return it?.classList.contains('pg') ? [...it.querySelectorAll<HTMLElement>('.dk-sec')].find((e) => e.dataset.id === id) ?? null : it }
+const sheet = (id: string): Element | null => { const it = document.querySelector('#woStage .wo-sc') ?? document.querySelector('#woTale .wo-sheet'); return it?.classList.contains('pg') ? [...it.querySelectorAll<HTMLElement>('.dk-sec')].find((e) => e.dataset.id === id) ?? null : it }
 const SAID = 'h1,h2,.wo-gist,.dk-say p,.dk-say li,.dk-not>span', NOT = 'pre,.wo-at,.wo-loc,ul,ol,button,.dk-legend'
 function linesOf(root: Element): Line[] {
   const own = [...root.querySelectorAll<HTMLElement>('[data-say]>span')]
   if (own.length) return own.map((el) => { const range = document.createRange(); range.selectNodeContents(el); return { text: (el.textContent ?? '').trim(), range, el } })
-  return [...root.querySelectorAll('.dk-l')].slice(0, 1).flatMap((left) => [...left.querySelectorAll(SAID)]).filter((e) => !e.matches('.wo-at,.wo-loc') && !e.closest('.dk-legend')).flatMap((e) => {
+  return [...root.querySelectorAll('.dk-l')].slice(0,
+    1).flatMap((left) => [...left.querySelectorAll(SAID)]).filter((e) => !e.matches('.wo-at,.wo-loc') && !e.closest('.dk-legend')).flatMap((e) => {
     /* a point of a list is read without the points inside it, which are read after it */
     const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), marks: [Text, number][] = []
     let text = ''
@@ -55,14 +56,15 @@ function linesOf(root: Element): Line[] {
   })
 }
 function light(line: Line | null, rest = ''): void {
-  const all = [...document.querySelectorAll('#woStage [data-say]>span')], k = line?.el ? all.indexOf(line.el) : -1
+  const all = [...document.querySelectorAll('#wo [data-say]>span')], k = line?.el ? all.indexOf(line.el) : -1
   all.forEach((e, i) => { e.className = i < k ? 'done' : i === k ? 'on' : rest })
   if (line?.el) return
   if (!('highlights' in CSS)) return
   if (!line) { CSS.highlights.delete('woread'); return }
   CSS.highlights.set('woread', new Highlight(line.range))
   const room = document.querySelector('#woStage .wo-sc')?.getBoundingClientRect(), r = line.range.getBoundingClientRect()
-  if (room && r.height && (r.top < room.top + 10 || r.bottom > room.bottom - 10)) line.range.startContainer.parentElement?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  if (room && r.height && (r.top < room.top + 10 || r.bottom > room.bottom - 10)) line.range.startContainer.parentElement?.scrollIntoView({ block: 'center',
+    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
 }
 
 /* ---- the player ---- */
@@ -166,8 +168,14 @@ export function followReading(): () => void {
     open = p && n ? `${homeOf(p.id)}|${tellOf(n)}` : ''
     if (open !== was) {
       if (reading.get()) stopReading()
-      if (n && isPlace(n)) tellStory()
+      if (n && (isPlace(n) || (isMap(n) && n.world && !n.id.includes('*')))) tellStory()
     } else if (reading.get() && placeNow() !== at) void read()
   }
-  return panel.subscribe(heard)
+  let { sound } = settings.get()
+  const ends = [panel.subscribe(heard), settings.subscribe(() => {
+    const was = sound
+    ;({ sound } = settings.get())
+    if (was !== sound && reading.get()) void read()
+  })]
+  return () => ends.forEach((end) => end())
 }

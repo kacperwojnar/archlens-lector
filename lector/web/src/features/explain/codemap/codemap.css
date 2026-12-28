@@ -1,0 +1,48 @@
+/* the map of the code beside the conversation; the rules of the old page */
+.tk-live>.tk-map{grid-column:2;justify-self:start;margin-top:12px}
+.wo-turn{display:grid;gap:2px;border:0;background:none;padding:0;text-align:left;color:inherit;cursor:pointer}
+.wo-turn i{font:italic 400 14.5px/1.3 var(--tc);color:var(--mute)}
+.wo-turn b{font:400 clamp(20px,2.1vw,30px)/1.1 var(--tw);text-wrap:balance}
+.wo-turn:hover b{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px}
+.wo-tale.veiled .wo-say span:last-child:not(.on,.done){visibility:hidden}
+.talk.wopen:has(#woMap:not(.off)):not(:has(>.wo.full)){grid-template-columns:minmax(290px,26fr) minmax(0,74fr)}
+.wo-map{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
+.wo-map.off{position:absolute;inset:0;visibility:hidden;pointer-events:none;z-index:-1}
+.wo-frame{flex:1;min-height:0;width:100%;border:0;display:block;background:var(--bg)}
+.wo-tale{flex:none;position:relative;display:grid;grid-template-columns:minmax(150px,24%) minmax(0,1fr);gap:0 20px;align-items:center;height:clamp(172px,25vh,250px);overflow:hidden auto;padding:12px 22px 0;border-top:1.5px solid var(--ink);scrollbar-width:none}
+.wo-tale .wo-sheet{margin:0 0 12px;padding:14px 22px 16px}
+.wo-tale h2{font-size:clamp(21px,1.9vw,30px)}
+.wo-tale .wo-say{font-size:clamp(15.5px,1.2vw,18px);line-height:1.45;margin-top:7px!important}
+.wo-tale .wo-at{float:left;margin:1px 12px 0 0!important}
+.wo-tale .wo-turn i{display:inline}
+.wo-tale .wo-real{margin-top:9px!important;padding-top:8px;font-size:14px}
+.wo-tpic{align-self:center;display:grid;place-items:center;min-width:0;height:150px}
+.wo-tpic .fg{width:140px;height:140px}
+.wo-tpic.has{height:auto;aspect-ratio:2}
+.wo-tale.still .wo-tpic .fg{width:112px;height:112px}
+.wo-tale.still .wo-tpic{height:118px}
+.wo-doing{margin-top:8px!important;font:italic 400 17px/1.4 var(--tc);color:var(--mute);overflow-wrap:anywhere}
+.wo-tale .wo-sheet>.btn{margin-top:12px}
+.wo-spots{display:flex;flex-wrap:wrap;gap:6px 8px;margin-top:10px;max-height:104px;overflow:auto;scrollbar-width:thin}
+.wo-spots button{border:1.4px solid var(--ink);background:none;color:inherit;font:500 13.5px/1.2 var(--tm);padding:5px 9px;overflow-wrap:anywhere;text-align:left}
+.wo-spots button.added{background:#93a955;color:#1a1917}
+.wo-spots button.modified{background:#f3c93f;color:#1a1917}
+.wo-spots button.removed{background:#e8705a;color:#1a1917;text-decoration:line-through}
+.wo-spots button:hover,.wo-spots button:focus-visible{text-decoration:underline;text-underline-offset:3px}
+.wo-out{margin-top:8px!important;font:italic 400 14.5px/1.4 var(--tc);color:var(--mute)}
+.wo-tdo{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:12px}
+.wo-tdo span{font:italic 400 15px/1.3 var(--tc);color:var(--mute)}
+@media(max-width:900px){
+  .talk.wopen:has(#woMap:not(.off)):not(:has(>.wo.full)){grid-template-columns:minmax(0,1fr)}
+  .wo-tale{grid-template-columns:minmax(0,1fr);height:clamp(170px,27vh,250px);padding:8px 16px 0}
+  .wo-tpic{display:none}
+}
+@media(max-height:800px){
+  .wo-tale{height:158px;padding-top:6px}
+  .wo-tale .wo-sheet{padding:9px 18px 11px;margin-bottom:8px}
+  .wo-tale h2{font-size:21px}
+  .wo-tale .wo-say{font-size:15px;margin-top:4px!important}
+  .wo-tale .wo-real{font-size:13px;margin-top:6px!important;padding-top:5px}
+  .wo-tale .wo-tpic .fg{width:112px;height:112px}
+}
+html:not([data-look="kolaz"]) .wo-spots button{border-radius:7px;border-width:1px}
