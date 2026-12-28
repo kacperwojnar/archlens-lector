@@ -36,7 +36,7 @@ interface Part { files: string[]; gives: string[]; shared: string[]; bridge?: st
 export const PARTS: Record<string, Part> = {
   engine: { files: ['engine'], gives: ['Deck'], shared: ['Plate'] },
   forms: {
-    files: ['forms'], gives: ['DeckForms', 'dw'], shared: ['Plate', 'Press', 'Stage'], parts: { engine: ['Deck'] },
+    files: ['forms'], gives: ['DeckForms', 'dw'], shared: ['Plate', 'Press', 'Stage'], parts: { engine: ['Deck'], live: ['plate', 'plateRes', 'flatLive', 'skinRoot', 'countUp'] },
     bridge: ['cfg', 'el', 'tt', 'codeIn', 'btn', 'reduceMo', 'figEl', 'quiet', 'kolaz', 'tkInks', 'wo', 'shTip'],
   },
   texts: {
@@ -59,7 +59,7 @@ export function deckFiles(): Plugin {
     name: 'lector-deck-files',
     enforce: 'pre',
     resolveId(want) {
-      if (!want.startsWith('lector:')) return null
+      if (!want.startsWith('lector:') || want === 'lector:live') return null // that one is in build/live.ts
       const name = want.slice('lector:'.length)
       if (name === 'deck.css') return resolve(DECK, name)
       if (!PARTS[name]) throw new Error(`${want}: not one of the files of the cards, see build/shared-files.ts`)

@@ -120,4 +120,14 @@ declare module 'lector:texts' {
   export function dgDate(day: string): string
   export function dgSame(topic: string): string
 }
+/** the small moving pictures, read out of the old page (build/live.ts) */
+declare module 'lector:live' {
+  /** what a model wrote, made safe to draw; null when nothing can be drawn */
+  export function liveOf(v: unknown): Record<string, unknown> | null
+  export function plate(v: object, o: { inks: string[]; bleed?: boolean; lang?: string; own?: [string, string][]; res?: number }): string
+  export function plateRes(box: HTMLElement): number
+  export function flatLive(v: object): string
+  export function skinRoot(root: ShadowRoot): void
+  export function countUp(root: ShadowRoot): void
+}
 declare module 'lector:deck.css' {}

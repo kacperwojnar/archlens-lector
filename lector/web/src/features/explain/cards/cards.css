@@ -124,3 +124,4 @@ html:not([data-look="kolaz"]) .wo-at b{clip-path:none;border-radius:7px}
 .wo-next{flex-wrap:nowrap;overflow:auto hidden}.wo-next button{white-space:nowrap}
 .wo-top .wo-full{display:none}
 }
+html:not([data-look="kolaz"]) .bk.live{background:var(--field);border:1px solid var(--line);border-radius:12px}

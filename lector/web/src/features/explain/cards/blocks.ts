@@ -1,4 +1,5 @@
 import { Deck } from 'lector:engine'
+import { liveOf } from 'lector:live'
 import { Plate, Stage, type Step } from '../../../shared/engines'
 import type { Block, World } from './types'
 
@@ -64,8 +65,8 @@ const OLDER: Record<string, (b: Loose) => Loose | null> = {
     return it && marks.length ? { at: S(b.at, 160), text: it, marks } : null
   },
   text(b) { const t = S(b.t, 900); return t ? { t } : null },
-  /* a small moving picture: it is kept as it came, and this page shows its words until the moving pictures are here */
-  live(b) { return b.v && typeof b.v === 'object' ? { v: b.v } : null },
+  /* a drawing that a model has written itself is no such picture */
+  live(b) { const v = liveOf(b.v); return v && !v.svg ? { v } : null },
 }
 
 /** One step of a case that runs. */
