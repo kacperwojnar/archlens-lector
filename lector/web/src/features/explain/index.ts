@@ -9,6 +9,7 @@ import { followPanel } from './cards/player'
 import { followCodeMap } from './codemap/follow'
 import { followSession } from './session'
 import { WatchOnMap } from './codemap/Buttons'
+import { followSteps } from './step'
 import { places } from './live'
 import { bySelf, followShots } from './shots'
 
@@ -30,10 +31,11 @@ export { CodeMapButton } from './codemap/Buttons'
 export { SlidesButton } from './SlidesButton'
 export { backTo, gatherAgain, makeSlides, messageOf } from './slides'
 export { Star } from './Star'
+export { WhereNow } from './WhereNow'
 /** What this feature adds to every message. */
 export const EXPLAINS: TurnTools = { Actions, places, Answer, Live: WatchOnMap }
 /** Listens to the open conversation as long as the page is open. */
 export function followTalk(): () => void {
-  const ends = [followShots(), followPanel(), followReading(), followSession(bySelf), followCodeMap()]
+  const ends = [followShots(), followPanel(), followReading(), followSession(bySelf), followCodeMap(), followSteps()]
   return () => ends.forEach((end) => end())
 }

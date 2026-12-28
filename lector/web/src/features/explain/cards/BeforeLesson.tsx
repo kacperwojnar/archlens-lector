@@ -89,7 +89,7 @@ function Box({ now }: { now: Before }) {
       <Plan now={now} />
       <div className="br-f">
         <button type="button" ref={start} className={ready ? 'sm br-now' : 'btn br-now'} title={br('nowT')} onClick={() => begin(false)}>{br('now')}</button>
-        {ready && <button type="button" className="btn br-go" onClick={() => begin(true)}>{br('go')}</button>}
+        {ready && <button type="button" className="btn br-go" onClick={() => begin(true)}>{br(now.o.slides ? 'goS' : 'go')}</button>}
         {!now.o.node && <button type="button" className="tk-link" title={br('neverT')} onClick={neverAsk}>{br('never')}</button>}
       </div>
     </dialog>

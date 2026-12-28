@@ -89,7 +89,10 @@ function hold(): void {
   const came = jobsOf(n).find((j) => j.id === p.spot?.id)?.first
   let i = p.spot ? Deck.find(list as Stop[], came ? { id: came, j: 0 } : p.spot) : 0
   if (i < 0) i = Math.min(p.i, list.length - 1)
-  if (i !== p.i || p.spot?.id !== list[i].id) panel.set({ ...p, i, spot: spotAt(list, i) })
+  if (i === p.i && p.spot?.id === list[i].id) return
+  const spot = spotAt(list, i)
+  panel.set({ ...p, i, spot })
+  if (spot && list[i].k !== 'wait') stood(n, spot)
 }
 /** Listens as long as the page is open. */
 export function followPanel(): () => void {

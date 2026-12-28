@@ -5,6 +5,12 @@ import { settings } from '../../shared/settings/settings'
 import { textsNow } from '../../shared/texts'
 import { short, withoutSecrets } from '../../shared/words'
 import { keyOf, talk, type Turn } from '../conversations'
+import { drawOnMap } from './codemap/draw'
+import { homeOn } from './codemap/look'
+import { cardText, homeOf, isDeck, isEach, isMap, nodeOf, tellOf, turnOfNode } from './cards/nodes'
+import { here, nodeNow, stopNow } from './cards/player'
+import { cardsFor } from './ever'
+import { explainAs } from './ways/write'
 import { tell, tellAround } from './say'
 import { askInside, explain, treeNow } from './shots'
 import { EXPLAIN } from './texts'
@@ -16,11 +22,34 @@ export const atDay = (text: string): Spot => ({
   around: () => withoutSecrets(`A page that says what they worked on, day by day. The part they are reading:\n${text.slice(0, 5000)}`),
 })
 
+/** Words in the explanation that is open beside the conversation, or in a short answer over it. */
+export function atCard(text: string): Spot | null {
+  const p = here(), n = nodeNow(), t = textsNow(EXPLAIN)
+  if (!p || !n) return null
+  const { s } = p, turn = turnOfNode(s, n), title = s.chat.title || s.tree.doc.topic, card = isMap(n) ? '' : cardText(n, stopNow(n.id)).slice(0, 5000)
+  return {
+    key: ['world', n.id, Press.hash(text)].join('|'), where: 'an explanation', lang: settings.get().lang, guarded: true, src: s.chat.source,
+    around: () => withoutSecrets(`An explanation that was made for them: ${title}${n.title && n.title !== title ? ` › ${n.title}` : ''}\nThe place they are reading:\n${text}\n\nThe card that is open: ${card}`
+      + (turn ? `\n\nThe message of the conversation that it is about:\n${tell(turn, 1800)}` : '')),
+    counts: (got, prompt) => saveTree(s.tree, (doc) => ({ ...doc, ...spent({ usage: doc.usage, tokens: doc.tokens }, got, prompt) })),
+    more: {
+      last: t.atLength, about: t.atLengthAbout,
+      run(q, words) {
+        const about = short(words, q ? 140 : 300), ask = q ? `${q} („${about}”)` : t.means(about), way = n.world && !isEach(n) ? tellOf(n) : 'show', parent = homeOn(s, nodeOf(s,
+          homeOf(n.id)) ?? n)
+        if (isMap(n)) drawOnMap({ q: ask, parent, start: n.d ? n.id : '', turn })
+        else explainAs({ q: ask, parent, turn, tell: way, ...(way === 'show' ? { lean: isDeck(n) ? n.world.stage.lean : cardsFor(ask, { want: '' }).lean } : {}) })
+      },
+    },
+  }
+}
+
 /** near: the short answer in which the words stand. text: what is on the screen around them. */
 export function atTalk({ turn, near, text }: { turn: Turn; near: string; text: string }): Spot {
   const { chat, turns } = talk.get(), tree = treeNow(), t = textsNow(EXPLAIN)
   return {
-    key: ['talk', chat && keyOf(chat), turn.id, Press.hash(text)].join('|'), where: 'a conversation with a coding agent', lang: settings.get().lang, guarded: true, src: chat?.source,
+    key: ['talk', chat && keyOf(chat), turn.id, Press.hash(text)].join('|'), where: 'a conversation with a coding agent', lang: settings.get().lang, guarded: true,
+      src: chat?.source,
     around: (q) => withoutSecrets(`Their conversation with a coding agent: ${chat?.title ?? ''}${text ? `\n\nThe explanation on their screen:\n${text.slice(0, 4000)}` : ''}`
       + `\n\nThe message of the conversation that it is about:\n${tell(turn, text ? 1800 : 4200)}\n\nWhat was said around it:\n${tellAround(turns, turn, q, (x) => Aim.norm(x)).slice(0, 6000)}`),
     counts: (got, prompt) => { if (tree) saveTree(tree, (doc) => ({ ...doc, ...spent({ usage: doc.usage, tokens: doc.tokens }, got, prompt) })) },

@@ -40,17 +40,21 @@ function same(s: Session, o: Want, frag: string): DeckNode | undefined {
   return all.find((n) => tellOf(n) === tell && (tell !== 'show' || (n.world?.stage?.lean ?? n.lean ?? '') === lean)) ?? (lean || o.exact ? undefined : all.find((n) => tellOf(n) !== tell))
 }
 function blank(s: Session, o: Want, frag: string): DeckNode {
-  const { rootId } = s.tree.doc, nodes = allNodes(s), { turn } = o, base = { named: 0, guess: '', explained: 0, from: -1, at: Date.now(), upto: -1, uptoSize: 0, since: -1, mark: '', slides: [], world: null }
+  const { rootId } = s.tree.doc, nodes = allNodes(s), { turn } = o, base = { named: 0, guess: '', explained: 0, from: -1, at: Date.now(), upto: -1, uptoSize: 0, since: -1,
+    mark: '', slides: [], world: null }
   const root = nodeOf(s, rootId)
+  if (o.more != null) return { ...base, id: newId('w'), parent: rootId, title: textsNow(CARDS).moreT, label: '', frag: '', kind: 'zoom', turn: turn!.id, size: -1, since: o.more }
   if (o.whole) {
     /* the root is the whole conversation; when it was told in another way already, this one grows beside it */
     if (root && !root.world) return { ...root, slides: [] }
     return { ...base, id: newId('w'), parent: rootId, title: textsNow(CARDS).rootH, label: '', frag: '', kind: 'zoom', all: 1, turn: '', size: -1 }
   }
   /* words of an explained message grow from that message, a question from the place where it was asked */
-  const up = o.parent ?? (frag && turn ? nodes.find((n) => n.turn === turn.id && n.kind === 'zoom' && !n.frag && n.world)?.id : undefined) ?? rootId, plain = turn ? answerOf(turn) : ''
+  const up = o.parent ?? (frag && turn ? nodes.find((n) => n.turn === turn.id && n.kind === 'zoom' && !n.frag && n.world)?.id : undefined) ?? rootId,
+    plain = turn ? answerOf(turn) : ''
   const title = short(o.q || frag || plain.replace(/[#*`>|]/g, '').trim(), 60)
-  return { ...base, id: newId('w'), parent: up, title, label: (o.q || plain).slice(0, 500), frag: frag.slice(0, 300), kind: o.q ? 'question' : 'zoom', turn: turn?.id ?? '', size: sizeOf(turn),
+  return { ...base, id: newId('w'), parent: up, title, label: (o.q || plain).slice(0, 500), frag: frag.slice(0, 300), kind: o.q ? 'question' : 'zoom', turn: turn?.id ?? '',
+    size: sizeOf(turn),
     ...(o.joins ? { joins: o.joins } : {}), ...(o.near ? { near: o.near } : {}) }
 }
 
@@ -58,7 +62,7 @@ function blank(s: Session, o: Want, frag: string): DeckNode {
 export function begin(s: Session, t: TreeView, o: Want): DeckNode | null {
   const frag = (o.frag = (o.frag ?? '').slice(0, 1500)), last = s.turns.at(-1)
   if (!o.whole && !o.q && !o.turn) o.turn = s.turns.findLast((x) => x.role === 'assistant') ?? last
-  const old = o.node || o.swap ? undefined : same(s, o, frag)
+  const old = o.node || o.swap || o.more != null ? undefined : same(s, o, frag)
   if (old) {
     openNode(old.id)
     if (o.tell !== 'all' && tellOf(old) !== 'all' && !making.has(old.id)) turnTo(o.tell!)
@@ -72,7 +76,7 @@ export function begin(s: Session, t: TreeView, o: Want): DeckNode | null {
   n.tell = o.tell
   if (o.tell === 'show') n.lean = o.lean
   n.lang = settings.get().lang
-  if (o.whole) { n.upto = last?.n ?? -1; n.uptoSize = sizeOf(last) }
+  if (o.whole || o.more != null) { n.upto = last?.n ?? -1; n.uptoSize = sizeOf(last) }
   making.add(n.id)
   if (n.of) putDraft(s, n)
   else addNode(s, n)
@@ -80,7 +84,10 @@ export function begin(s: Session, t: TreeView, o: Want): DeckNode | null {
   return n
 }
 /** Up to which message the model has seen the conversation; null when it was asked about an older one. */
-export const seenTo = (s: Session, o: Want): number | null => { const last = s.turns.at(-1)?.n ?? -1; return !o.turn || o.tree || o.turn.n >= last - 4 ? last : null }
+export function seenTo(s: Session, o: Want): number | null {
+  const last = s.turns.at(-1)?.n ?? -1
+  return !o.turn || o.tree || o.more != null || o.turn.n >= last - 4 ? last : null
+}
 
 /** The first line of an answer may say what was understood of the conversation: it is kept, and the rest is given back. */
 export function noted(s: Session, o: Want, text: string): string {

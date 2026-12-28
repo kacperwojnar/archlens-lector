@@ -144,10 +144,11 @@
 .tk-head{padding-block:8px}
 .tk-name{flex:1 1 0;min-width:0}
 .tk-name h1{font-size:19px;-webkit-line-clamp:2}
-.tk-acts>.sm{height:38px;padding:0 13px}
+.tk-acts>*{flex:none}.tk-acts>.sm{height:38px;width:40px;padding:0;justify-content:center}.tk-acts>.sm>span{display:none}
 .tk-strip{flex-wrap:nowrap;overflow:auto hidden;scrollbar-width:none;gap:20px}
 .tk-strip>div{flex:0 0 74%}
 .tk-strip>.go{order:-1}
+.tk-strip:not(:has(>div~div)){flex-wrap:wrap;gap:4px 20px}.tk-strip:not(:has(>div~div))>div{flex:1 1 100%}
 .tk-col{padding-left:22px}
 .tk-said{font-size:25px}
 }

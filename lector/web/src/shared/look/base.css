@@ -84,6 +84,7 @@ select { height: 42px; border-radius: 10px; border: 1px solid var(--line); backg
 }
 @media (max-width: 900px) {
   .app, .app.slim { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
+  .app > main { grid-row: 2; } /* also when the bar above it is hidden */
   .mob { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 10px; border-bottom: 1.5px solid var(--edge); }
   .mob .sd-logo { font-size: 23px; gap: 8px; }
   .mob .sd-logo i { width: 19px; height: 19px; }

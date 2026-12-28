@@ -10,10 +10,10 @@ import type { Session } from '../know'
  *  no project has nothing to list from. */
 export function wantsEach(s: Session, o: Want): boolean {
   if (o.q) return !(isTopic(s.turns) && !projectOf(s.chat)) && asksAll(o.q)
-  if (o.frag || o.whole || o.tree || !o.turn) return false
+  if (o.frag || o.whole || o.tree || o.more != null || !o.turn) return false
   const asked = s.turns.slice(0, Math.max(0, s.turns.indexOf(o.turn))).findLast((x) => x.role === 'user')
   return !!asked && asksAll(asked.text || answerOf(asked))
 }
 /** How something is told when nobody has said how: as it was chosen for everything. */
 export const usual = (s: Session, o: Want): Pick<Want, 'tell' | 'lean'> =>
-  (wantsEach(s, o) ? { tell: 'all' } : settings.get().tell === 'world' ? { tell: 'world' } : { tell: 'show', lean: leanNow() })
+  (wantsEach(s, o) ? { tell: 'all' } : settings.get().tell === 'all' ? { tell: 'all' } : settings.get().tell === 'world' ? { tell: 'world' } : { tell: 'show', lean: leanNow() })

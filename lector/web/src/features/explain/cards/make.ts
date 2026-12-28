@@ -22,10 +22,12 @@ import { grown, nameMade, takeCards, takeChapters, takeLesson, type Writing } fr
 const facts = new Map<string, Promise<string>>()
 
 export const viewOfTree = (s: Session): TreeView => ({ ...s.tree.doc, nodes: Object.fromEntries(allNodes(s).map((n) => [n.id, n])) })
-export const typed = (s: Session, o: Want): string => [...new Set([isTopic(s.turns) ? answerOf(s.turns[0]).slice(0, 600) : '', o.q ?? '', o.refine ?? ''].filter(Boolean))].join('\n')
+export const typed = (s: Session, o: Want): string => [...new Set([isTopic(s.turns) ? answerOf(s.turns[0]).slice(0, 600) : '', o.q ?? '',
+  o.refine ?? ''].filter(Boolean))].join('\n')
 /* may this answer look things up itself, and what is said to it about that */
 export const looks = (s: Session, o: Want, any = false): boolean => !!projectOf(s.chat) && (any || !!typed(s, o))
-export const factsOf = (s: Session, o: Want): Promise<string> => factsForCards({ chat: s.chat, turns: s.turns, turn: o.turn, q: o.q ?? '', frag: o.frag ?? '', whole: false, all: o.tell === 'all' })
+export const factsOf = (s: Session, o: Want): Promise<string> => factsForCards({ chat: s.chat, turns: s.turns, turn: o.turn, q: o.q ?? '', frag: o.frag ?? '', whole: false,
+  all: o.tell === 'all', more: o.more })
 
 /** Explains with cards, or as a lesson, beside the conversation. */
 export function explainCards(o: Want): void {
@@ -58,7 +60,8 @@ async function write(s: Session, n: DeckNode, o: Want, prompt: string, found: Pr
     const code = await found, full = prompt.split(CODE).join(code) + (looks(s, o) && !dgOn(o) ? `\n${Shot.looks}` : '')
     w.source = `${prompt.split(CODE)[0].split('<<<CONVERSATION').slice(1).join('')}${code}\n${o.q ?? ''}`
     const text = await askModel(s, full, {
-      kind: o.deep ? 'best' : o.whole || o.tree || o.joins ? 'whole' : 'clear', signal: stop.signal, ...(dgOn(o) ? { web: canSearch(s) } : { asked: typed(s, o), look: looks(s, o) }), onText: (x) => take(x),
+      kind: o.deep ? 'best' : o.whole || o.tree || o.joins ? 'whole' : 'clear', signal: stop.signal, ...(dgOn(o) ? { web: canSearch(s) } : { asked: typed(s, o), look: looks(s,
+        o) }), onText: (x) => take(x),
       onSee: (q) => tell({ eye: t.codeLook(q) }), onLook: (q) => { o.looked = (o.looked ?? 0) + 1; tell({ eye: t.webLook(q) }) },
     })
     take(`${text}\n`, true)
@@ -77,8 +80,9 @@ async function write(s: Session, n: DeckNode, o: Want, prompt: string, found: Pr
 /* ---- more on request: an angle, another way to say one card, a depth ---- */
 /** What was asked for when this one was made. */
 export const origin = (s: Session, n: DeckNode): Want => ({
-  whole: homeOf(n.id) === s.tree.doc.rootId || !!n.all, q: n.kind === 'question' ? n.label : '', frag: n.frag, turn: turnOfNode(s, n), parent: n.parent ?? undefined, tell: tellOf(n), lean: n.world?.stage?.lean ?? '',
-  brief: brOf(n) ?? undefined, ...(n.joins ? { joins: n.joins } : {}),
+  whole: homeOf(n.id) === s.tree.doc.rootId || !!n.all, q: n.kind === 'question' ? n.label : '', frag: n.frag, turn: turnOfNode(s, n), parent: n.parent ?? undefined,
+    tell: tellOf(n), lean: n.world?.stage?.lean ?? '',
+  brief: brOf(n) ?? undefined, ...(n.joins ? { joins: n.joins } : {}), ...(typeof n.since === 'number' && n.since >= 0 ? { more: n.since } : {}),
 })
 export function another(n: DeckNode, lean: string): void {
   const s = session.get()

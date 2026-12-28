@@ -77,16 +77,18 @@ export function tellAround(turns: Turn[], turn: Turn | undefined, q: string, nor
   return [...got].sort((a, b) => a[0] - b[0]).map(([i, n]) => tell(turns[i], n)).join('\n\n')
 }
 
-/** The conversation around one message for a longer explanation: the message whole, its neighbours well, the rest as far as there is room. */
-export function tellFor(turns: Turn[], turn: Turn | undefined): string {
-  if (!turn && turns.length > 10) return tellWhole(turns, 34000)
+/** The conversation around one message for a longer explanation: the message whole, its neighbours well, the rest as far as there is room.
+ *  since: the first message that nobody has explained yet; what follows it is marked as new. */
+export function tellFor(turns: Turn[], turn: Turn | undefined, since = Infinity): string {
+  if (!turn && since === Infinity && turns.length > 10) return tellWhole(turns, 34000)
   const ix = turn ? turns.indexOf(turn) : -1, at = ix < 0 ? turns.length : ix, first = turns.findIndex((t) => t.role === 'user' && t.kind !== 'summary'), out: string[] = []
   let left = 15000, skipped = 0, summed = false
   for (let i = Math.min(turns.length, at + 5) - 1; i > at; i--) out.unshift(tell(turns[i], 600, ' (later)'))
   if (ix >= 0) out.unshift(tell(turns[ix], 22000, ' (THE MESSAGE TO EXPLAIN)'))
   for (let i = at - 1; i >= 0; i--) {
     const t = turns[i], mine = t.role === 'user', near = at - i <= (ix < 0 ? 6 : 4), sum = t.kind === 'summary'
-    const room = near ? (mine ? 3000 : 4600) : i === first ? 2400 : sum && !summed ? 6000 : mine ? 420 : 340, text = tell(t, room)
+    const room = near ? (mine ? 3000 : 4600) : t.n >= since ? 1100 : i === first ? 2400 : sum && !summed ? 6000 : mine ? 420 : 340, text = tell(t, room,
+      t.n >= since ? ' (NEW)' : '')
     if (sum) summed = true
     if (!near && i !== first && left - text.length < 0) { skipped++; continue }
     if (skipped && i === first) { out.unshift(`[${skipped} messages in between left out]`); skipped = 0 }

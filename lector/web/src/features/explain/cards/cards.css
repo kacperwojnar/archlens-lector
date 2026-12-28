@@ -94,8 +94,6 @@
 html[data-look="kolaz"] #woQ{background:none;border:0;border-bottom:1.5px solid #1a1917;border-radius:0;padding:9px 2px;font:400 17px/1.35 var(--cas);color:#1a1917}
 html[data-look="kolaz"] #woQ:focus{outline:0;border-bottom-width:3px}
 .wo-place>span:last-child{overflow:hidden;text-overflow:ellipsis}
-.wo-back .i{rotate:-90deg}
-.wo-on .i{rotate:-90deg}
 .talk:has(>.wo.full){grid-template-columns:minmax(0,1fr)}
 .talk:has(>.wo.full)>.tk-main{display:none}
 .wo.full{border-left:0}

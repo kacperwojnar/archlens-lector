@@ -21,8 +21,8 @@ interface Props { at?: View; slim: boolean; drawer: boolean; setDrawer: (on: boo
 /** The column on the left: the conversations, and the way to every other place. Beside a day it is narrow, and the whole of it is a drawer. */
 export function Rail({ at, slim, drawer, setDrawer }: Props) {
   const t = useTexts(COMMON), here = useHost(), out = useStore(planOut), now = useNow(6e4), shut = () => setDrawer(false)
-  const place = (v: View, id: string, icon: IconName, name: string, key: string, mark = '') => (
-    <button type="button" id={id} title={key ? `${name} (${key})` : name} aria-label={name} aria-current={at === v || (v === 'chats' && at === 'full') || (v === 'trees' && (at === 'atlas' || at === 'review')) || (v === 'sets' && at === 'patterns') ? 'page' : undefined}
+  const place = (v: View, id: string, icon: IconName, name: string, key: string, mark = '', look?: string) => (
+    <button type="button" id={id} className={look || undefined} title={key ? `${name} (${key})` : name} aria-label={name} aria-current={at === v || (v === 'chats' && at === 'full') || (v === 'trees' && (at === 'atlas' || at === 'review')) || (v === 'sets' && at === 'patterns') ? 'page' : undefined}
       onClick={() => { shut(); if (v === 'days') openDays(); else go({ v }) }}>
       <Icon name={icon} /><span>{name}</span>{mark && <em className={v === 'sets' ? 'red' : v === 'new' ? 'sd-dot' : undefined}>{mark}</em>}
     </button>
@@ -44,7 +44,7 @@ export function Rail({ at, slim, drawer, setDrawer }: Props) {
         {place('chats', 'talkB', 'chat', t.talks, '')}
         {here?.local && place('days', 'daysB', 'days', t.days, 'D')}
         {place('trees', 'treesB', 'tree', t.trees, 'P', waits ? trees.backN(waits) : '')}
-        {place('sets', 'setsB', 'sets', t.settings, ',', mark || (Fresh.due() ? '•' : ''))}
+        {place('sets', 'setsB', 'sets', t.settings, ',', mark, Fresh.due() ? 'due' : '')}
       </div>
     </nav>
   )

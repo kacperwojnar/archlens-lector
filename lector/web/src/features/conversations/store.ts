@@ -24,7 +24,8 @@ const openKey = () => { const c = talk.get().chat; return c ? keyOf(c) : '' }
 /* ---- pasted ones lie in this browser ---- */
 interface Pasted extends Omit<Chat, 'source' | 'turns' | 'state'> { turns: Turn[] }
 export const pastedTalks = (): Pasted[] => kept<Pasted[]>('pasted', []).filter((x) => x && Array.isArray(x.turns))
-export const pastedChats = (): Chat[] => pastedTalks().map((x) => ({ id: x.id, source: 'paste', title: x.title, project: x.project ?? '', kind: x.kind ?? '', updated: x.updated, state: 'done' }))
+export const pastedChats = (): Chat[] => pastedTalks().map((x) => ({ id: x.id, source: 'paste', title: x.title, project: x.project ?? '', kind: x.kind ?? '', updated: x.updated,
+  state: 'done' }))
 
 /* ---- which one is open ----
    The conversation with an agent in which the person wrote last is the one to show. One that was opened by hand stays until the
@@ -39,7 +40,8 @@ function open(source: string, id: string): void {
   if (openKey() === keyOf({ source, id })) return
   if (source === 'paste') {
     const it = pastedTalks().find((x) => x.id === id)
-    talk.set(it ? { chat: { ...it, source, state: 'done', turns: undefined }, turns: it.turns, got: true, gone: false } : { ...NOTHING, chat: { source, id }, got: true, gone: true })
+    talk.set(it ? { chat: { ...it, source, state: 'done', turns: undefined }, turns: it.turns, got: true, gone: false } : { ...NOTHING, chat: { source, id }, got: true,
+      gone: true })
   } else talk.set({ ...NOTHING, chat: list.get().chats.find((c) => keyOf(c) === keyOf({ source, id })) ?? { source, id, state: '' } })
   stream()
 }
@@ -47,7 +49,8 @@ function open(source: string, id: string): void {
 function follow(): void {
   const next = newest(), at = place.get()
   if (!next || (openKey() && !settings.get().follow) || (paused && wroteAt(next) <= paused)) return
-  if (at?.v === 'chats') go({ v: 'chats', s: next.source, c: next.id }, true)
+  if (at?.v === 'chats' && (at.s !== next.source || at.c !== next.id || at.p)) go({ v: 'chats', s: next.source, c: next.id,
+    ...(at.w && at.s === next.source && at.c === next.id ? { w: at.w } : {}) }, true)
   open(next.source, next.id)
 }
 

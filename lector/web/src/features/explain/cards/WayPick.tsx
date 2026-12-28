@@ -6,6 +6,7 @@ import { CREW } from '../../../shared/lesson/texts'
 import { choose, useSettings } from '../../../shared/settings/settings'
 import { useTexts } from '../../../shared/texts'
 import { Choice } from '../../../shared/ui/controls'
+import { DropMenu } from '../../../shared/ui/Menu'
 import { isBrief } from '../ever'
 import { dkPlan } from './bridge'
 import { CARDS } from './texts'
@@ -46,11 +47,19 @@ function Crew() {
     t.crew]]} onChoose={(v) => choose('crew', v === 'crew')} /></Line></div>
 }
 
+const setWay = (w: string) => { choose('tell', w); const d = DEPTH[w]; if (d) choose('depth', d) }
+/** Beside the question about a conversation: a list of all of them. */
+export function WayMenu({ label }: { label: string }) {
+  const t = useTexts(CARDS), now = String(useSettings().tell), name = t[`way_${now}` as 'way_aim']
+  return <DropMenu bare id="tkWayMenu" button="tkWay" look="sm" title={label} label={`${label}: ${name}`} name={`${name} ▾`} items={WAYS.map((w) => ({ title: t[`way_${w}`],
+    about: t[`wayD_${w}`], run: () => setWay(w), on: w === now }))} />
+}
+
 /** all: every way is shown at once. */
 export function WayPick({ all = false, label }: { all?: boolean; label: string }) {
   const t = useTexts(CARDS), { tell } = useSettings(), now = String(tell), [every, setEvery] = useState(all), [tune, setTune] = useState(false), brief = isBrief(),
     more = every || !brief, or = t.wayOr
-  const pick = (w: string) => { choose('tell', w); const d = DEPTH[w]; if (d) choose('depth', d); if (w === 'own') setTune(true) }
+  const pick = (w: string) => { setWay(w); if (w === 'own') setTune(true) }
   return (
     <div className="dk-pick">
       <div className="dk-ways" role="group" aria-label={label}>

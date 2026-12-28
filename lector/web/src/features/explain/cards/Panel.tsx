@@ -10,31 +10,28 @@ import { textsNow, useTexts } from '../../../shared/texts'
 import { COMMON } from '../../../shared/texts/common'
 import { IconButton } from '../../../shared/ui/controls'
 import { Menu } from '../../../shared/ui/Menu'
-import { short } from '../../../shared/words'
-import { remove } from '../map/change'
 import { MAP } from '../map/texts'
 import { answerKey, askOver } from '../shots'
-import { br } from 'lector:texts'
 import { Bar, deepen } from './Bar'
 import { kolaz, tkInks } from './bridge'
 import { Layer, Slide } from './Card'
 import { aheadOf, Cover, End, Wait } from './Cover'
 import { Foot } from './Foot'
-import { depthOf, homeOf, isDeck, isEach, isLesson, isMap, isPlace, making, news, nodeOf, stopsOf, tellOf, turnOfNode, wayUp } from './nodes'
+import { depthOf, homeOf, isDeck, isEach, isLesson, isMap, isPlace, making, news, nodeOf, stopsOf, tellOf, turnOfNode } from './nodes'
 import { drawNear } from './pens'
 import { Art } from './Pictures'
-import { closePanel, early, goTo, openNode, panel, setFull, viewOf, type Panel as Open } from './player'
+import { closePanel, early, goTo, panel, setFull, viewOf, type Panel as Open } from './player'
 import { lightUp, showMessage } from './quote'
 import { hideTerm, term } from './term'
 import { coded } from './Text'
 import { CodeMap } from '../codemap/CodeMap'
-import { drawAnew } from '../codemap/draw'
 import { hasMap } from '../codemap/info'
 import { isTemp } from '../codemap/look'
 import { MapFoot } from '../codemap/MapFoot'
 import { stand } from '../codemap/show'
-import { CODEMAP } from '../codemap/texts'
 import { toMap, toWay } from '../codemap/turn'
+import { menuOf } from './menu'
+import { Road } from './Road'
 import { LooseFoot } from './LooseFoot'
 import { Thread } from './Thread'
 import { CARDS } from './texts'
@@ -45,7 +42,7 @@ import { Scene } from '../ways/Scene'
 import { scenesOf } from '../ways/scenes'
 import { flipped } from '../ways/veil'
 import { turnTo } from '../ways/tell'
-import { againItems, Faces, Unmade, WaysWait } from '../ways/Faces'
+import { Faces, Unmade, WaysWait } from '../ways/Faces'
 import type { CardStop, DeckNode } from './types'
 
 /** A word that is explained where it stands. */
@@ -86,20 +83,14 @@ function nameIn(p: Open, n: DeckNode | undefined, where: string): string {
   return homeOf(n.id) === p.s.tree.doc.rootId ? t.rootH : n.title
 }
 function Head({ p, n }: { p: Open; n: DeckNode | undefined }) {
-  const t = useTexts(CARDS), code = useTexts(CODEMAP), map = useTexts(MAP), common = useTexts(COMMON), root = p.s.tree.doc.rootId, where = useStore(stand).name,
-    up = n && !isMap(n) ? wayUp(p.s, n).filter((x) => x.world) : []
+  const t = useTexts(CARDS), map = useTexts(MAP), common = useTexts(COMMON), where = useStore(stand).name
   const next = n && isDeck(n) && !making.has(n.id) ? aheadOf(p.s, n) : null
-  const away = n && n.id !== root ? [{ title: map.del, about: map.delD, run: () => remove(p.s, n), danger: true }] : []
+  const menu = n ? menuOf(p, n) : []
   return (
     <div className="wo-top">
       {n && <Faces n={n} />}
-      <p className={'wo-place way'} id="woPlace">
-        {up.map((x) => <span key={x.id} style={{ display: 'contents' }}><button type="button" className="wo-up" onClick={() => openNode(x.id)}>{x.id === root ? t.rootH : x.title}</button><i>›</i></span>)}
-        <span>{nameIn(p, n, where)}</span>
-        {next && <><i>›</i><button type="button" className="wo-up wo-ahead" title={next.why || next.t} onClick={next.go}><i>{br('nextK')} </i>{short(next.t, 44)}</button></>}
-      </p>
-      {n?.world && !making.has(n.id) && !n.of && !isTemp(n) && <Menu id="woMore" list="woMenu" label={map.more} items={[...(isMap(n) ? [{ title: code.again, about: code.againD,
-        run: () => drawAnew(p.s, n) }] : againItems(p.s, n)), ...away]} />}
+      <Road p={p} n={n} name={nameIn(p, n, where)} next={next} />
+      {menu.length > 0 && <Menu id="woMore" list="woMenu" label={map.more} items={menu} />}
       <IconButton icon="full" className="wo-full" id="woFull" label={t.full} onClick={() => setFull(!p.full)} />
       <IconButton icon="close" id="woClose" label={common.close} onClick={closePanel} />
     </div>
@@ -143,6 +134,7 @@ export function Panel() {
     if (answerKey(e.key)) return true
     if (e.key === 'Escape') { if (wish) setWish(false); else if (p.full) setFull(false); else closePanel(); return true }
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { goTo(p.i + (e.key === 'ArrowLeft' ? -1 : 1)); return true }
+    if (list.length && (e.key === 'Home' || e.key === 'End')) { goTo(e.key === 'Home' ? 0 : list.length - 1); return true }
     const key = e.key.toLowerCase()
     if (key === 'f') { setFull(!p.full); return true }
     if (key === 'g' && n && (isMap(n) || hasMap())) { if (isMap(n)) toWay(p.s, n); else toMap(p.s, n); return true }

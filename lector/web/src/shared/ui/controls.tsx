@@ -5,8 +5,9 @@ export function Button({ look = 'sm', title, onClick, children }: { look?: 'btn'
   return <button type="button" className={look} title={title} onClick={onClick}>{children}</button>
 }
 
-export function IconButton({ icon, label, onClick, className = '', id }: { icon: IconName; label: string; onClick: () => void; className?: string; id?: string }) {
-  return <button type="button" id={id} className={`q ${className}`.trim()} title={label} aria-label={label} onClick={onClick}><Icon name={icon} /></button>
+export function IconButton({ icon, label, onClick, className = '', id,
+  off }: { icon: IconName; label: string; onClick: () => void; className?: string; id?: string; off?: boolean }) {
+  return <button type="button" id={id} disabled={off} className={`q ${className}`.trim()} title={label} aria-label={label} onClick={onClick}><Icon name={icon} /></button>
 }
 
 /** One of a few. */

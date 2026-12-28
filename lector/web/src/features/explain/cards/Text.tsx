@@ -37,7 +37,7 @@ export function explained(texts: string[], terms: Term[]): ReactNode[] {
 }
 
 /** The text of a chapter: paragraphs, points, tables and code. shot.js builds it from elements, so nothing in it runs as markup. */
-export function Rich({ text }: { text: string }) {
+export function Rich({ text, look = 'dk-say sx-say' }: { text: string; look?: string }) {
   const box = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     if (!box.current) return
@@ -45,7 +45,7 @@ export function Rich({ text }: { text: string }) {
     dgMark(built)
     box.current.replaceChildren(...built.childNodes)
   }, [text])
-  return <div className="dk-say sx-say" ref={box} />
+  return <div className={look} ref={box} />
 }
 export function Paragraphs({ text, terms }: { text: string; terms: Term[] }) {
   const list = useMemo(() => text.split(/\n+/).filter((x) => x.trim()), [text])

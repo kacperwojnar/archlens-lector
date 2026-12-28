@@ -11,9 +11,10 @@ import { IconButton } from '../../shared/ui/controls'
 import { copyText } from '../../shared/ui/copy'
 import { short } from '../../shared/words'
 import type { Turn } from '../conversations'
-import { atDay, atTalk } from './quick'
+import { atCard, atDay, atTalk } from './quick'
 import { askInside, explain } from './shots'
 import { turnOf } from './Star'
+import { stopReading } from './cards/aloud'
 import { lesson } from './cards/brief'
 import { CARDS } from './cards/texts'
 import { useHasMap } from './codemap/info'
@@ -39,6 +40,13 @@ function dayIn(s: Selection): Spot | null {
   const e = elementOf(s.getRangeAt(0).startContainer), page = e?.closest<HTMLElement>('#daysView')
   if (!e || !page || e.closest('textarea,input,button')) return null
   return atDay((e.closest<HTMLElement>('section:not(#daysView),article,li,.dy-main') ?? page).innerText)
+}
+
+/** A place in the open explanation in which something is marked. Things that are being picked with a click are no words. */
+function cardIn(s: Selection): Spot | null {
+  const e = elementOf(s.getRangeAt(0).startContainer), box = e?.closest<HTMLElement>('#woNear,#woStage,#woTale')
+  if (!e || !box || e.closest('textarea,input,button:not(.dk-toc button)') || document.querySelector('#woStage.marking')) return null
+  return atCard((e.closest<HTMLElement>('.sx,.ev-i,.dk-sec,.dk') ?? box).innerText.slice(0, 4000))
 }
 
 /** At words of a conversation. */
@@ -84,8 +92,9 @@ export function MarkedWords({ view }: { view: string | undefined }) {
       if (document.querySelector('#tkPop,#explain')?.contains(document.activeElement)) return
       const s = getSelection(), some = s && !s.isCollapsed && s.rangeCount > 0
       setMark(some && view === 'chats' ? markIn(s) : null)
-      const day = some && view === 'days' && s.toString().trim() ? dayIn(s) : null
-      if (day && s) openBubble(s.getRangeAt(0).getBoundingClientRect(), s.toString(), day)
+      const spot = !some || !s.toString().trim() ? null : view === 'days' ? dayIn(s) : cardIn(s)
+      if (spot && view === 'chats') stopReading()
+      if (spot && s) openBubble(s.getRangeAt(0).getBoundingClientRect(), s.toString(), spot)
       else if (!bubble.get()?.held) closeBubble()
     }
     const heard = () => { clearTimeout(timer); timer = setTimeout(look, 180) }
