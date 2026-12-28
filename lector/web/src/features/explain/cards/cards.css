@@ -6,6 +6,7 @@
 .wopen .tk-said{font-size:22px}.wopen .tk-said:is(.mid,.long){font-size:16px;line-height:1.5}
 .wopen .tk-md{font-size:15.5px;line-height:1.58}.wopen .tk-do{gap:8px}.wopen .tk-do>.q{display:none}.wopen .tk-do>:is(.btn,.sm){height:38px;padding:0 14px;font-size:14.5px}
 .tk-stamp{display:inline-grid;grid-template-columns:auto minmax(0,1fr);align-content:center;gap:0 10px;border:0;background:none;color:inherit;padding:0 6px 0 0;cursor:pointer;font:400 16px/1.2 var(--td);text-align:left;max-width:300px}
+.tk-do>.tk-stamp{order:1}
 .tk-stamp .fg{width:42px;height:42px;grid-row:span 2}
 .tk-stamp i{grid-column:2}.tk-stamp i.back{color:var(--red)}
 .tk-stamp:hover b,.tk-stamp.on b{text-decoration:underline;text-underline-offset:4px}
@@ -128,3 +129,4 @@ html:not([data-look="kolaz"]) .bk.live{background:var(--field);border:1px solid 
 .wo-thread path{fill:none;stroke:var(--ink);stroke-width:2.6;stroke-dasharray:.1 7;stroke-linecap:round}
 .talk:has(>.wo.full)>.wo-thread{display:none}
 @media(max-width:900px){.wo-thread{display:none}}
+.wo-marks:not(:has(>.sx-marks:not([hidden]))){display:none}

@@ -34,11 +34,11 @@ export function Faces({ n }: { n: DeckNode }) {
   return (
     <div className="seg" role="group" id="woFaces">
       {face('woShowB', 'show', t.tellShow, <Icon name="model" />)}{face('woAllB', 'all', t.allK, <Icon name="each" />)}{face('woWorldB', 'world', t.worldK, <i className="star" />)}
+      {(n.world || n.d || n.id === s?.tree.doc.rootId) && <button type="button" id="woSlidesB" title={slides.slides} aria-label={slides.slides} onClick={() => makeSlides(n.world || n.d ? { node: n } : { whole: true })}><Icon name="play" /><span>{slides.slides}</span></button>}
       {(map || has) && <button type="button" id="woMapB" title={`${code.map} (G)`} aria-label={code.map} aria-pressed={map} onClick={() => { if (!map && s) toMap(s,
         n) }}><Icon name="map" /><span>{code.map}</span></button>}
       <button type="button" id="woTreeB" title={`${thoughts.map} (T)`} aria-label={thoughts.map} aria-pressed={false} onClick={() => mapState.set((was) => ({ ...was,
-        on: true }))}><Icon name="tree" /><span>{many > 1 ? thoughts.mapN(many) : thoughts.map}</span></button>
-      {(n.world || n.d || n.id === s?.tree.doc.rootId) && <button type="button" id="woSlidesB" title={slides.slides} aria-label={slides.slides} onClick={() => makeSlides(n.world || n.d ? { node: n } : { whole: true })}><Icon name="play" /><span>{slides.slides}</span></button>}
+        on: true }))}><Icon name="tree" /><span>{many ? thoughts.mapN(many) : thoughts.map}</span></button>
     </div>
   )
 }

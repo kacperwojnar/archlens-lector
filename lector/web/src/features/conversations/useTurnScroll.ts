@@ -61,6 +61,15 @@ export function useTurnScroll(key: string, turns: Turn[], state: State) {
     else if (state !== 'working') setFresh(true)
   }, [turns, state])
 
+  /* a window that changes its size, or a keyboard on a phone, leaves the last message in sight */
+  useEffect(() => {
+    const it = box.current
+    if (!it) return
+    const size = new ResizeObserver(() => { if (stick.current) it.scrollTop = it.scrollHeight })
+    size.observe(it)
+    return () => size.disconnect()
+  }, [])
+
   useEffect(() => reading.subscribe(() => { stick.current = false }), [])
 
   /* to one message */

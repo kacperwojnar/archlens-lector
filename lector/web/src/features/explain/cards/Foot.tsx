@@ -120,7 +120,7 @@ export function Foot({ p, n, list, wish, setWish }: { p: Open; n: DeckNode; list
         </>}
       </div>
       {!wish && !n.of && <Aims p={p} n={n} now={now} spot={piece} busy={busy} />}
-      <div ref={bar} />
+      <div className="wo-marks" ref={bar} />
       <form className="wo-ask" id="woAsk" onSubmit={send}>
         <span className="wo-mark" ref={button} />
         <textarea id="woQ" ref={field} rows={1} placeholder={holder} aria-label={holder} onInput={(e) => setTyped(e.currentTarget.value.trim())} onKeyDown={(e) => { if (e.key === 'Escape') setWish(false) }} />
