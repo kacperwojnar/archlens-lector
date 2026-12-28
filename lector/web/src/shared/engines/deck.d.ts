@@ -2,13 +2,14 @@
 declare module 'archlens:plate' {
   export const Plate: {
     clean(x: unknown): object | null
-    draw(box: HTMLElement, data: object, o: { lang: string; still: boolean; max?: number }): void
-    figure(name: string, words?: unknown): string
+    draw(box: HTMLElement, data: object, o: { lang: string; still: boolean; max?: number; cap?: boolean; fit?: number[]; w?: number }): void
+    figure(name: string, words?: unknown, more?: string, used?: string[], idea?: string): string
     told(data: object): string
   }
 }
 declare module 'archlens:stage' {
   export interface Term { w: string; is: string }
+  export interface Box { x: number; y: number; w: number; h: number }
   export const Stage: {
     clean(b: object, figure: (f: unknown, x: unknown) => string): { parts: { id: string; n: string; is: string; f: string; at: number[] }[];
       cases: { id: string; l: string; end: string }[]; knob: unknown } | null
@@ -19,6 +20,8 @@ declare module 'archlens:stage' {
     strange(texts: string[], source: string): string[]
     wordsOf(list: unknown): Term[]
     cameOf(list: unknown): { k: string; t: string; q: string }[]
+    /** a way from one box to another around the others */
+    route(a: Box, b: Box, others: Box[], w: number, h: number, shift?: number): [number, number][]
     finder(words: Term[]): (text: string) => { a: number; b: number; w: Term }[]
   }
   export interface Frame { s: Step; c: string; j: number; first?: boolean; same?: number }
@@ -36,7 +39,7 @@ declare module 'lector:engine' {
     grows?: string; inking?: boolean; nopic?: boolean
   }
   export interface Offer { a: string; t: string }
-  export interface Stop<F = unknown, J = unknown> { k: 'cover' | 'card' | 'wait' | 'end'; id: string; j: number; c?: DeckCard; f?: F; of?: number; job?: J }
+  export interface Stop<F = unknown, J = unknown> { k: 'cover' | 'card' | 'scene' | 'wait' | 'end'; id: string; j: number; c?: DeckCard; f?: F; of?: number; job?: J }
   export interface Chapter { h: string; say: string; draw: string; pic?: object; inking?: boolean; whole: boolean }
   type Clean = (b: unknown) => Block | null
   export const Deck: {
@@ -86,6 +89,10 @@ declare module 'lector:texts' {
   export type Aimed = 'ask' | 'piece' | 'whole'
   export function md(key: string, ...a: string[]): string
   export function mdGuess(q: string, spot: unknown, side: 'wo' | 'sl'): Aimed
+  /** a remark about one place, what was said about it before, and what of an answer really is new there */
+  export function mdCard(job: { wish: string; one?: boolean }, part: string): string
+  export function mdNotes(node: object): string
+  export function mdCome<T>(list: T[], all: object[], old: object): T[]
   export function mdTold(t: object, node: object, o: object): string
   /** what somebody settles before a lesson, and its plan */
   export interface Point { t: string; main?: boolean }
@@ -119,6 +126,23 @@ declare module 'lector:texts' {
   export function dgSure(stage: object): string
   export function dgDate(day: string): string
   export function dgSame(topic: string): string
+}
+/** what a model is asked for a list of all of them and for an imagined place, and how both are read; out of the old page too */
+declare module 'lector:ways' {
+  export interface Wire { m: string; via?: string; by: { n: string; s: string }[] | null }
+  export interface EachItem { n: string; path: string; line: number; s: string; of: string; ep: string[]; from: Wire[]; to: Wire[]
+    does: string; owns: string; care: string; w?: string; f: string; facts: [string, string][] }
+  export interface Every { kind: string; count: number; total: number; where: string; code: boolean; items: EachItem[]; is: Record<string, string>; odd: string[]; pic?: object }
+  export interface Actor { r: string; a: string; f: string }
+  export function evKind(kind: string, n: number): string
+  export function everyOf(x: object): Every
+  export function woTaught(x: object): Pick<EachItem, 'does' | 'owns' | 'care' | 'f' | 'facts'>
+  export function woAllPrompt(t: object, node: object, o: object, found: object | null, from?: number, to?: number): string
+  export function woPrompt(t: object, node: object, o: object): string
+  /** remembers in the tree, and for the project, where the story takes place */
+  export function woKeepPlace(t: object, world: object, o: object): void
+  export function woFlipV<T>(v: T, cast: Actor[]): T
+  export function castOf(x: unknown): Actor[]
 }
 /** the small moving pictures, read out of the old page (build/live.ts) */
 declare module 'lector:live' {

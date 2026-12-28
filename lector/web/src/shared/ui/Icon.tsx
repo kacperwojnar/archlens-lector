@@ -15,6 +15,8 @@ const PATHS = {
   play: 'M8 5l11 7-11 7z',
   pause: 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z',
   sound: 'M5 10v4h3l4 3.5v-11L8 10zM15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10',
+  each: 'M4 6h2M4 12h2M4 18h2M9.5 6H20M9.5 12H20M9.5 18H20',
+  model: 'M3.5 8.5h5v7h-5zM15.5 8.5h5v7h-5zM8.5 12h6M12.5 9.5l2.5 2.5-2.5 2.5',
   mute: 'M5 10v4h3l4 3.5v-11L8 10zM15.5 9.5l5 5M20.5 9.5l-5 5',
 }
 export type IconName = keyof typeof PATHS

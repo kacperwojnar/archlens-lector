@@ -6,10 +6,11 @@ import { textsNow } from '../../../shared/texts'
 import { note } from '../../../shared/ui/toast'
 import { hasVoice, hush, readLines } from '../../../shared/voice'
 import { sentences } from './blocks'
-import { faceOf, isDeck, making, stopsOf } from './nodes'
+import { covered, uncover } from '../ways/veil'
+import { faceOf, homeOf, isEach, isPlace, making, stopsOf, tellOf } from './nodes'
 import { goTo, here, nodeNow, panel } from './player'
 import { CARDS } from './texts'
-import type { CardStop } from './types'
+import type { CardStop, DeckNode } from './types'
 
 /* The cards read themselves aloud, one after another. What is read is what stands on the page, and the sentence that is being read is
    lit there. Without a voice the cards still go on, at the pace of somebody who reads them. */
@@ -17,7 +18,7 @@ export const reading = createStore(false)
 let mine = 0 // counts up when something else begins, so that what went on before ends
 let at = ''
 const sleep = (ms: number) => new Promise((done) => { setTimeout(done, ms) })
-const placeNow = () => { const p = here(); return p ? `${p.id}|${p.spot?.id ?? ''}|${p.spot?.j ?? 0}` : '' }
+const placeNow = () => { const p = here(); return p ? `${homeOf(p.id)}|${p.spot?.id ?? ''}|${p.spot?.j ?? 0}` : '' }
 /** true when the time has passed and nobody has done anything else. */
 async function rest(ms: number, my: number): Promise<boolean> {
   for (const end = Date.now() + ms; Date.now() < end;) { await sleep(Math.min(90, Math.max(1, end - Date.now()))); if (my !== mine) return false }
@@ -25,10 +26,13 @@ async function rest(ms: number, my: number): Promise<boolean> {
 }
 
 /* ---- the sentences on the page ---- */
-interface Line { text: string; range: Range }
+/* el: a sentence with an element of its own, in an imagined place; those before it stay lit too */
+interface Line { text: string; range: Range; el?: HTMLElement }
 const sheet = (id: string): Element | null => { const it = document.querySelector('#woStage .wo-sc'); return it?.classList.contains('pg') ? [...it.querySelectorAll<HTMLElement>('.dk-sec')].find((e) => e.dataset.id === id) ?? null : it }
 const SAID = 'h1,h2,.wo-gist,.dk-say p,.dk-say li,.dk-not>span', NOT = 'pre,.wo-at,.wo-loc,ul,ol,button,.dk-legend'
 function linesOf(root: Element): Line[] {
+  const own = [...root.querySelectorAll<HTMLElement>('[data-say]>span')]
+  if (own.length) return own.map((el) => { const range = document.createRange(); range.selectNodeContents(el); return { text: (el.textContent ?? '').trim(), range, el } })
   return [...root.querySelectorAll('.dk-l')].slice(0, 1).flatMap((left) => [...left.querySelectorAll(SAID)]).filter((e) => !e.matches('.wo-at,.wo-loc') && !e.closest('.dk-legend')).flatMap((e) => {
     /* a point of a list is read without the points inside it, which are read after it */
     const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), marks: [Text, number][] = []
@@ -50,7 +54,10 @@ function linesOf(root: Element): Line[] {
     })
   })
 }
-function light(line: Line | null): void {
+function light(line: Line | null, rest = ''): void {
+  const all = [...document.querySelectorAll('#woStage [data-say]>span')], k = line?.el ? all.indexOf(line.el) : -1
+  all.forEach((e, i) => { e.className = i < k ? 'done' : i === k ? 'on' : rest })
+  if (line?.el) return
   if (!('highlights' in CSS)) return
   if (!line) { CSS.highlights.delete('woread'); return }
   CSS.highlights.set('woread', new Highlight(line.range))
@@ -59,13 +66,25 @@ function light(line: Line | null): void {
 }
 
 /* ---- the player ---- */
+const langOf = (n: DeckNode): Lang => (n.lang === 'en' || n.lang === 'pl' ? n.lang : settings.get().lang)
 export function stopReading(): void {
   mine++
   hush()
   light(null)
+  uncover()
   reading.set(false)
 }
 async function tell(lines: Line[], lang: Lang, my: number): Promise<boolean> {
+  /* the sentence that answers the riddle comes after a pause, and the sheet over the picture is cut */
+  if (covered.get() && lines.length > 1) {
+    if (!(await say(lines.slice(0, -1), lang, my)) || !(await rest(950, my))) return false
+    uncover()
+    if (!(await rest(700, my))) return false
+    return say(lines.slice(-1), lang, my)
+  }
+  return say(lines, lang, my)
+}
+async function say(lines: Line[], lang: Lang, my: number): Promise<boolean> {
   let k = 0
   const { sound, rate } = settings.get()
   if (sound && !hasVoice(lang) && !kept('talkVoice', false)) { keep('talkVoice', true); note(textsNow(CARDS).noVoice) }
@@ -89,43 +108,66 @@ async function look(s: CardStop, my: number): Promise<boolean> {
   if (b.block === 'quiz') return false
   return rest((DeckForms.LOOK[b.block] || 2500) / settings.get().rate, my)
 }
+/** The next one, or a halt. */
+function onwards(): void {
+  const n = nodeNow(), p = here()
+  if (!n || !p || p.i + 1 >= stopsOf(n).length || settings.get().auto === false) stopReading()
+  else goTo(p.i + 1) // the player hears of it and reads on
+}
 async function read(): Promise<void> {
   const my = ++mine
   hush()
   light(null)
   at = placeNow()
   if (!(await rest(450, my))) return
-  const stop = () => { const n = nodeNow(), p = here(); return n && p && isDeck(n) ? { n, s: stopsOf(n)[p.i] as CardStop | undefined, i: p.i, many: stopsOf(n).length } : null }
+  const stop = () => {
+    const n = nodeNow(), p = here(), list = n ? stopsOf(n) : []
+    return n && p && (n.world || making.has(n.id)) ? { n, s: list[p.i] as CardStop | undefined, i: p.i, many: list.length } : null
+  }
   /* what is still being written is read when it is whole */
   for (let now = stop(); now && (!now.s || now.s.k === 'wait' || now.s.c?.grows); now = stop()) if (!(await rest(250, my))) return
   const now = stop(), root = now?.s && sheet(now.s.id)
   if (!now?.s || !root) { if (my === mine) stopReading(); return }
-  if (!(await tell(linesOf(root), now.n.lang === 'en' || now.n.lang === 'pl' ? now.n.lang : settings.get().lang, my))) return
-  light(null)
+  if (!(await tell(linesOf(root), langOf(now.n), my))) return
+  light(null, 'done')
   if (!(await look(now.s, my)) || !(await rest(900, my))) { if (my === mine) stopReading(); return }
   /* the last card that is there may not be the last one of all */
   for (let end = stop(); end && end.i + 1 >= end.many && making.has(end.n.id); end = stop()) if (!(await rest(250, my))) return
-  const end = stop()
-  if (!end || end.i + 1 >= end.many || settings.get().auto === false) { stopReading(); return }
-  goTo(end.i + 1) // the player hears of it and reads on
+  onwards()
 }
 export function toggleReading(): void {
   if (reading.get()) { stopReading(); return }
   const p = here(), n = nodeNow()
-  if (!p || !n || !isDeck(n)) return
+  if (!p || !n?.world || isEach(n)) return
   reading.set(true)
   /* at the end it begins anew */
   if (p.i > 0 && p.i + 1 >= stopsOf(n).length) goTo(0)
   else void read()
 }
+/** A story begins to tell itself when it is opened. */
+export function tellStory(): void { if (!reading.get()) { reading.set(true); void read() } }
+/** Who goes on while the riddle still covers its answer gets the answer first: it is what the story was told for. */
+export function answerFirst(): boolean {
+  if (!uncover()) return false
+  const my = ++mine
+  hush()
+  void (async () => {
+    const n = nodeNow(), root = sheet('')
+    if (!n || !root || !(await rest(500, my)) || !(await say(linesOf(root).slice(-1), langOf(n), my)) || !(await rest(900, my))) return
+    onwards()
+  })()
+  return true
+}
 /** Listens as long as the page is open: who goes to another card is read that one, who leaves is read nothing. */
 export function followReading(): () => void {
-  let id = ''
+  let open = ''
   const heard = () => {
-    const p = here()
-    if (!reading.get()) { id = p?.id ?? ''; return }
-    if (!p || p.id !== id) { id = p?.id ?? ''; stopReading(); return }
-    if (placeNow() !== at) void read()
+    const p = here(), n = nodeNow(), was = open
+    open = p && n ? `${homeOf(p.id)}|${tellOf(n)}` : ''
+    if (open !== was) {
+      if (reading.get()) stopReading()
+      if (n && isPlace(n)) tellStory()
+    } else if (reading.get() && placeNow() !== at) void read()
   }
   return panel.subscribe(heard)
 }

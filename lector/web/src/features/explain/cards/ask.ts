@@ -28,8 +28,11 @@ export function answered(doc: TreeDoc): string[] {
     return [line(one, one.q && one.q !== one.h ? one.q : d.q), ...cards.filter((c) => c !== one && c.key.startsWith('q:')).map((c) => line(c, c.q))]
   })
 }
+const toldIn = (par: DeckNode): string[] => (isDeck(par)
+  ? par.world.stage.cards.map((c) => { const x = Deck.at(c, c.base); return `${x.h}: ${x.say}` })
+  : ((par.slides ?? []) as { title: string; points?: string[] }[]).map((s) => `${s.title}: ${woSaid(s)}`))
 function read(par: DeckNode): string {
-  const parts = isDeck(par) ? par.world.stage.cards.map((c) => { const x = Deck.at(c, c.base); return `${x.h}: ${x.say}` }) : ((par.slides ?? []) as { title: string; points?: string[] }[]).map((s) => `${s.title}: ${woSaid(s)}`)
+  const parts = toldIn(par)
   return withoutSecrets(clip(`${par.title}: ${par.world!.kick || ''} ${par.world!.gist}\n${parts.join('\n')}`, 5000))
 }
 
@@ -49,10 +52,17 @@ function what(t: TreeView, o: Want, par: DeckNode | null): string {
   return `THE PERSON ASKS: ${withoutSecrets(o.q)}\n${o.tree ? 'They ask about everything explained so far (the list below) in the light of the whole conversation. Connect the explanations instead of repeating them. ' : ''}${turn ? `Their question is about message #${turn.n + 1}. ` : ''}${how}${before}`
 }
 
+/** Told once already, and now more exactly. */
+function deeper({ old }: Want): string {
+  const before = !old?.world ? '' : `- ${old.world.gist}\n${toldIn({ world: old.world, slides: old.slides } as DeckNode).map((x) => `- ${x}`).join('\n')}\n`
+  return `\nThe person has already seen this explained once and wants to understand it more precisely:\n${before}`
+    + 'Go one level deeper than that: the mechanism step by step, why it was done this way and not another, what happens in the awkward cases, what it depends on.\n'
+}
+
 /** The conversation, what is asked about it and what was explained before. lector/deck/prompt.js puts it into its questions. */
 export function woAsk(t: TreeView, node: DeckNode, o: Want) {
   const { chat, turns } = now.session!, { lang, wish } = settings.get(), topic = isTopic(turns), par = o.parent && !o.tree ? t.nodes[o.parent] ?? null : null
-  const known = Object.values(t.nodes).filter((x) => x !== node && x.world).sort((a, b) => a.at - b.at)
+  const known = Object.values(t.nodes).filter((x) => x !== node && x.id !== node.of && x.world).sort((a, b) => a.at - b.at)
   const past = known.filter((x, i) => i >= known.length - (o.tree ? 40 : 14) || o.joins?.includes(x.id)), asked = answered(t as unknown as TreeDoc)
   o.past = past.map((x) => x.id)
   const grasp = topic || !turns.length ? '' : `${t.note ? `What has been understood of this conversation, your own note. It goes before the wording of the replies, and is never mentioned:\n<<<NOTE\n${withoutSecrets(Shot.noteTold(t.note))}\nNOTE>>>\n` : ''}HOW TO GO ABOUT IT\n${Shot.GRASP}\n`
@@ -72,7 +82,7 @@ ${o.short ? `\nThey have just read this short answer and now want the whole matt
     + (asked.length ? `\nThey have asked these before and read a short answer to each. Do not tell it again:\n${withoutSecrets(asked.slice(-10).join('\n'))}\n` : '')
     + (o.joins ? `\nThe person has put two of these explanations next to each other and wants to see what connects them: [${o.joins.map((id) => past.findIndex((x) => x.id === id) + 1).join('] and [')}]. `
       + 'Show the one mechanism, cause or idea that the two really share, or the exact point where one leads to the other. If they are joined only loosely, say so plainly and show where they part.\n' : '')
-    + brAsk(o) + (!o.refine ? mdSaid : o.brow ? brAgain : mdTold)(t, node, o)
+    + (o.deep ? deeper(o) : '') + brAsk(o) + (!o.refine ? mdSaid : o.brow ? brAgain : mdTold)(t, node, o)
   return { lang: langName(lang), msg: o.turn ? answerOf(o.turn) : '', more: false, known, talk, ask }
 }
 

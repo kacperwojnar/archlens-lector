@@ -64,7 +64,7 @@ function line(w: Writing, x: Loose): boolean {
   }
   if (typeof x.gist === 'string') {
     const came = Stage.cameOf(x.came), todo = came.filter((c) => c.k === 'you').map((c) => c.t.replace(/[.\s]+$/, '')).join('. ')
-    const links = (Array.isArray(x.links) ? (x.links as Loose[]) : []).map((l) => ({ to: o.past?.[Number(l?.to) - 1] ?? '', how: l?.how })).filter((l) => l.to && l.to !== n.id)
+    const links = (Array.isArray(x.links) ? (x.links as Loose[]) : []).map((l) => ({ to: o.past?.[Number(l?.to) - 1] ?? '', how: l?.how })).filter((l) => l.to && l.to !== n.id && l.to !== n.of)
     if (!head(w, { ...(x.kick ? { kick: x.kick } : {}), title: x.title, gist: Deck.print(x.gist), todo, links, stage: { came, words: x.words, offer: x.offer } })) return false
     if (x.for && !o.whom) tellReader(w, x.for)
     named(w)

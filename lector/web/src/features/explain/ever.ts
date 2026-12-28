@@ -1,4 +1,5 @@
 import { Aim, Shot } from '../../shared/engines'
+import type { Tell } from './cards/types'
 import { choose, settings, type Settings } from '../../shared/settings/settings'
 
 /** "From now on always …": it is kept, and what it says about the page itself is done at once. Gives back how to undo it; null when
@@ -22,7 +23,7 @@ export function always(q: string): (() => void) | null {
   return () => was.forEach(([k, v]) => choose(k, v))
 }
 
-/** Whether explanations are short ones; the other ways are decks and worlds, and those are on the old page. */
+/** Whether explanations are short ones. */
 export const isBrief = (): boolean => ['aim', 'quick', 'real'].includes(String(settings.get().tell))
 
 /** The way of explaining that was chosen for everything, as cards know it: '' is the usual one. */
@@ -38,9 +39,10 @@ const CARDS = /slajd|prezentacj|\bkart(y|ach|ami)?\b|slides?\b|\bcards\b/i
 /** Whether somebody asks for cards or slides by name. */
 export const asksCards = (q: string): boolean => CARDS.test(q)
 
-/** Which cards a big question opens: a lesson, unless somebody has chosen cards or asks for them. */
-export function cardsFor(q: string, a: { want: string; plain?: boolean; as?: string }, learns?: boolean): { lean: string; plain?: boolean } {
+/** What a big question opens: an imagined place for who asks for one, else a lesson, unless somebody has chosen cards or asks for them. */
+export function cardsFor(q: string, a: { want: string; plain?: boolean; as?: string }, learns?: boolean): { lean: string; plain?: boolean; tell: Tell } {
+  if (a.as === 'world') return { tell: 'world', lean: '' }
   const learn = learns ?? (settings.get().wide !== 'cards' && !asksCards(q))
   const lean = learns ? 'learn' : a.want === 'remind' ? 'recall' : a.plain && !learn ? 'easy' : a.want === 'numbers' ? 'facts' : a.want === 'show' ? 'see' : learn ? 'learn' : ''
-  return { lean, plain: a.plain }
+  return { tell: 'show', lean, plain: a.plain }
 }

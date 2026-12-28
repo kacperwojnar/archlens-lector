@@ -7,7 +7,7 @@ import { textsNow } from '../../../shared/texts'
 import { drawFigure } from '../../../shared/ui/figure'
 import { langName, short, withoutSecrets } from '../../../shared/words'
 import { list, type Chat, type Turn } from '../../conversations'
-import { isTopic } from '../facts'
+import { isTopic, projectOf } from '../facts'
 import { asksAll, KIND as EVCODE, words as evWords } from '../kinds'
 import { canSearch } from '../model'
 import { clip } from '../say'
@@ -16,6 +16,7 @@ import { woAsk } from './ask'
 import { now } from './context'
 import { isLesson } from './nodes'
 import { readNotes } from './notes'
+import { WAYS } from '../ways/texts'
 import { CARDS } from './texts'
 import { showTerm } from './term'
 import type { DeckNode } from './types'
@@ -45,9 +46,11 @@ export function codeIn(e: HTMLElement, text: string): HTMLElement {
   return e
 }
 export const tt = (key: string, ...a: string[]): string => {
-  const it = (textsNow(CARDS) as unknown as Record<string, string | ((...a: string[]) => string)>)[key]
+  const it = ({ ...textsNow(WAYS), ...textsNow(CARDS) } as unknown as Record<string, string | ((...a: string[]) => string)>)[key]
   return typeof it === 'function' ? it(...a) : it ?? key
 }
+/** What this browser keeps for the page: the places of the imagined worlds. */
+export { keep as put, kept as get } from '../../../shared/settings/storage'
 export const reduceMo = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches
 export const kolaz = (): boolean => look.get() === 'kolaz'
 export const quiet = (run: () => void): void => { try { run() } catch { /* a drawing that fails leaves its place empty */ } }
@@ -71,6 +74,8 @@ export const tk = {
   get src(): string { return now.session?.chat.source ?? '' },
   get turns(): Turn[] { return now.session?.turns ?? [] }, get chat() { return now.session?.chat }, get tree() { return now.session?.tree.doc } }
 export const tkTopic = (): boolean => isTopic(tk.turns)
+/** A topic that belongs to no project: there is nothing to list from. */
+export const tkLone = (): boolean => tkTopic() && !!tk.chat && !projectOf(tk.chat)
 export const tkSafe = (text: unknown): string => withoutSecrets(String(text ?? ''))
 export const tkClip = clip
 export const woDeck = (n: DeckNode | undefined): boolean => !!n?.world?.stage

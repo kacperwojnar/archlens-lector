@@ -1,5 +1,6 @@
 import { Deck } from 'lector:engine'
 import { liveOf } from 'lector:live'
+import { castOf, everyOf } from 'lector:ways'
 import { Plate, Stage, type Step } from '../../../shared/engines'
 import type { Block, World } from './types'
 
@@ -103,5 +104,9 @@ export function worldOf(w: Loose): World | null {
   if (!S(w.gist, 400) && !S(w.place, 90)) return null
   const links = list(w.links).filter((x) => typeof x.to === 'string' && x.to).slice(0, 4).map((x) => ({ to: S(x.to, 60), how: S(x.how, 60) }))
   const next = words(w.next).filter((q): q is string => typeof q === 'string' && !!q.trim()).map((q) => q.trim().slice(0, 120)).slice(0, 4)
-  return { pull: '', limit: '', open: '', cast: [], ...w, kick: S(w.kick, 200), title: S(w.title, 70), place: S(w.place, 90), gist: S(w.gist, 700), todo: S(w.todo, 300), links, next } as World
+  const place = S(w.place, 90).replace(/^\p{Ll}/u, (c) => c.toUpperCase()), every = w.every && typeof w.every === 'object' ? { every: everyOf(w.every) } : {}
+  return {
+    ...w, kick: S(w.kick, 200), title: S(w.title, 70), place, gist: S(w.gist, 700), todo: S(w.todo, 300), links, next, ...every,
+    pull: S(w.pull, 200), limit: S(w.limit, 260), open: S(w.open, 400), cast: castOf(w.cast),
+  } as World
 }

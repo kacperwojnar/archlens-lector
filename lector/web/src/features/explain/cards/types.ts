@@ -2,10 +2,13 @@ import type { Block, DeckCard, Depth, Offer, Stop } from 'lector:engine'
 import type { Frame, Term } from '../../../shared/engines'
 import type { Brief, Source, Topic } from 'lector:texts'
 import type { Turn } from '../../conversations'
+import type { Actor, Every } from 'lector:ways'
 
 /* An explanation made of cards, as it lies in the tree: a node whose world has a stage. The names are those of the old page. */
 export type { Block, DeckCard, Depth, Offer }
 export type Way = 'on' | 'deeper' | 'side'
+/** How it is told: with cards, one by one, or in an imagined place. */
+export type Tell = 'show' | 'all' | 'world'
 export interface Deck {
   /** the way of explaining it was made in: '' for the usual one, 'learn' for a lesson */
   lean: string
@@ -28,9 +31,18 @@ export interface Deck {
   [more: string]: unknown
 }
 export interface World { kick: string; title: string; gist: string; todo: string; place: string;
-  links: { to: string; how: string }[]; next: string[]; stage?: Deck; [more: string]: unknown }
+  links: { to: string; how: string }[]; next: string[]; stage?: Deck
+  /** told one by one */
+  every?: Every
+  /** told in an imagined place: who stands there for whom, its question, and where the picture stops being true */
+  cast?: Actor[]; pull?: string; open?: string; limit?: string
+  [more: string]: unknown }
 export interface DeckNode {
   id: string; parent: string | null; title: string; kind: string; label: string; frag: string; turn: string; at: number; size: number; world: World | null
+  /** the scenes of an imagined place, as they were saved */
+  slides?: unknown
+  /** the same told in the other ways; one that is only being made, or looked for, is a node of its own until then (of: whose it is) */
+  alts?: Partial<Record<Tell, { world: World | null; slides: unknown }>>; of?: string; tell?: Tell
   named?: number; all?: number; lang?: string; lean?: string; joins?: string[]; brief?: Brief | null; [more: string]: unknown
   /** the versions before the last remark, those that were taken back, and what was said about it */
   was?: Version[]; then?: Version[]; notes?: { t: string; p: string }[]; redone?: number
@@ -46,11 +58,13 @@ export type CardStop = Stop<Frame, Job>
 /** What is asked for. The words of lector/deck read and write this object, so its names are theirs. */
 export interface Want {
   q?: string; turn?: Turn; frag?: string; whole?: boolean; parent?: string; lean?: string; exact?: boolean; plain?: boolean; short?: string
-  tell?: 'show'; brief?: DeckNode['brief']; depth?: Depth; job?: Job; whom?: { who?: string; field?: string; whom?: string }
+  tell?: Tell; brief?: DeckNode['brief']; depth?: Depth; job?: Job; whom?: { who?: string; field?: string; whom?: string }
   /** a question about everything that was explained; two explanations whose connection is asked for; where a slip of the map stood */
   tree?: boolean; joins?: string[]; near?: { x: number; y: number }
   /** this one is written again after a remark (refine), or by another brief (brow); old is what it was, stood the card on the screen */
   node?: DeckNode; refine?: string; brow?: boolean; stood?: string; old?: Version; back?: Partial<DeckNode>
+  /** made again: in another place, more exactly, or as another way of the same */
+  again?: { place: string }; deep?: boolean; swap?: DeckNode
   /** the choice before a lesson is not asked for */
   now?: boolean
   /** how often the web was searched for it: only what was really looked up counts as looked up */

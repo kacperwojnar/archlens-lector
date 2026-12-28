@@ -1,4 +1,5 @@
 import './cards/cards.css'
+import './ways/ways.css'
 import 'lector:deck.css'
 import './explain.css'
 import type { TurnTools } from '../conversations'

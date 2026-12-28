@@ -3,12 +3,15 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
 
-/* The small moving pictures (a queue, a gate, a scene with steps) are drawn by code that stands inside the old page and in no file of its
-   own. The old page does not change until the switch, so here that code is read out of it, part by part, and becomes the module
-   `lector:live`. When the old page goes, these parts move into a file and this one goes too. */
-const PAGE = resolve(dirname(fileURLToPath(import.meta.url)), '../../index.html'), ID = '\0lector:live'
+/* Some of what both pages need stands inside the old page and in no file of its own. The old page does not change until the switch, so
+   here that code is read out of it, part by part, and becomes a module. When the old page goes, these parts move into files and this
+   one goes too.
+   `lector:live`: the small moving pictures (a queue, a gate, a scene with steps).
+   `lector:ways`: what a model is asked for a list of all of them and for an imagined place, and how a list is read. */
+const HERE = dirname(fileURLToPath(import.meta.url)), PAGE = resolve(HERE, '../../index.html'), BRIDGE = resolve(HERE, '../src/features/explain/cards/bridge.ts')
+interface FromPage { before: string; parts: [string, string][]; gives: string[] }
 /* where each part begins, and what comes right after it */
-const PARTS: [string, string][] = [
+const LIVE: [string, string][] = [
   ['/* PLATES */', '/* END PLATES */'], // for the look Collage
   ['const ICON_NAMES=', 'if(window.DOMPurify&&DOMPurify.addHook)'],
   ['const liveOf=v=>{', '\nconst BY=['], // makes what a model wrote safe to draw
@@ -17,28 +20,54 @@ const PARTS: [string, string][] = [
   ['function flatLive(v){', 'function metro(){'],
   ['const LOOKS={', 'function applyLook('],
 ]
-export const LIVE = ['liveOf', 'plate', 'plateRes', 'flatLive', 'skinRoot', 'countUp']
+const WAYS: [string, string][] = [
+  ['const CRAFT=`', 'const TEACH=`'],
+  ['\nconst LIVE=`', 'function slideSpec(){'],
+  ['const engraved=', 'function norm(o){'],
+  ['function figOk(f){', '\n'],
+  ['function castOf(c){', '/* one way of telling, as it was saved'],
+  ['const WOPIC=', 'const WOFIG='],
+  ['const woProject=', 'const woSaw='],
+  ['function woPrompt(t,node,o){', '/* ---------- the other way to tell: a small working model'],
+  ['const evKind=', 'async function woEvery(o){'],
+  ['const evWho=', 'function woAllLine('],
+  ['function woFlipV(v,cast){', 'function woFlip(){'],
+  ['const WORLDS=', 'let setLast='],
+]
+const list = (...names: string[]) => names.join(', ')
+export const MODULES: Record<string, FromPage> = {
+  live: {
+    parts: LIVE, gives: ['liveOf', 'plate', 'plateRes', 'flatLive', 'skinRoot', 'countUp'],
+    before: "import { Press } from 'archlens:press'; import 'archlens:prints'; const $ = () => null, L = null; let cntA = 0;\n"
+      + "const reduceMo = () => matchMedia('(prefers-reduced-motion: reduce)').matches;\n",
+  },
+  ways: {
+    parts: WAYS, gives: ['evKind', 'everyOf', 'woAllPrompt', 'woTaught', 'woPrompt', 'woKeepPlace', 'woFlipV', 'castOf'],
+    before: "import { Press } from 'archlens:press'; import 'archlens:prints'; import { Plate } from 'archlens:plate'; import { mdCount, dkPrompt, dkLessonPrompt } from 'lector:texts';\n"
+      + `import { ${list('cfg', 'get', 'put', 'tt', 'tk', 'tkTopic', 'tkLone', 'tkSafe', 'woAsk', 'langName', 'WOFIG')} } from '${BRIDGE}';\n`,
+  },
+}
 
-export function liveModule(page: string): string {
-  const parts = PARTS.map(([from, to]) => {
+export function pageModule(name: string, page: string): string {
+  const { before, parts, gives } = MODULES[name]
+  const code = parts.map(([from, to]) => {
     const i = page.indexOf(from), end = page.indexOf(to, i + 1)
     if (i < 0 || end < 0 || page.indexOf(from, i + 1) >= 0) throw new Error(`lector/index.html: "${from}" is not where build/live.ts looks for it`)
     return page.slice(i, end)
   })
-  /* the few things of the old page that they take */
-  const before = "import { Press } from 'archlens:press'; import 'archlens:prints'; const $ = () => null, L = null; let cntA = 0;\n"
-    + "const reduceMo = () => matchMedia('(prefers-reduced-motion: reduce)').matches;\n"
-  return `${before}${parts.join('\n')}\nexport { ${LIVE.join(', ')} };`
+  return `${before}${code.join('\n')}\nexport { ${gives.join(', ')} };`
 }
-export function livePictures(): Plugin {
+const nameOf = (id: string) => /^\0lector:(\w+)$/.exec(id)?.[1] ?? ''
+export function fromThePage(): Plugin {
   return {
-    name: 'lector-live-pictures',
+    name: 'lector-from-the-page',
     enforce: 'pre',
-    resolveId: (want) => (want === 'lector:live' ? ID : null),
+    resolveId: (want) => (want.startsWith('lector:') && Object.hasOwn(MODULES, want.slice(7)) ? `\0${want}` : null),
     load(id) {
-      if (id !== ID) return null
+      const name = nameOf(id)
+      if (!name) return null
       this.addWatchFile(PAGE)
-      return { code: liveModule(readFileSync(PAGE, 'utf8')), moduleSideEffects: false, map: null }
+      return { code: pageModule(name, readFileSync(PAGE, 'utf8')), moduleSideEffects: false, map: null }
     },
   }
 }
