@@ -1,12 +1,23 @@
-import type { TreeFile, Trees } from './types'
+import type { ProjectMaps, TreeFile, Trees } from './types'
 
 /* The database of the artifact: a tree is the document trees/<id>, and each of its nodes one of trees/<id>/nodes, because one document
    has a limit and a tree may grow beyond it. The names are those of the old page. */
 interface Doc { exists: boolean; id: string; data(): Record<string, unknown> }
+interface Rows { get(): Promise<{ docs: Doc[] }>; orderBy(field: string, way: 'desc'): { limit(n: number): Rows } }
 export interface Database {
   doc(path: string): { get(): Promise<Doc>; set(data: object): Promise<unknown>; delete(): Promise<unknown> }
-  collection(path: string): { get(): Promise<{ docs: Doc[] }> }
+  collection(path: string): Rows
 }
+
+/** The maps of projects: one document for each, `projects/<id>`. */
+export const projectsIn = (db: Database): ProjectMaps => ({
+  async list() {
+    const { docs } = await db.collection('projects').orderBy('updatedAt', 'desc').limit(20).get()
+    return docs.filter((d) => d.exists).map((d) => ({ ...d.data(), id: d.id }))
+  },
+  async save(id, doc) { await db.doc(`projects/${id}`).set(doc) },
+  async remove(id) { await db.doc(`projects/${id}`).delete() },
+})
 
 export function treesIn(db: Database): Trees {
   const known = new Map<string, string>() // a node as it was read or written last, so that only what has changed is written

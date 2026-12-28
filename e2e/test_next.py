@@ -109,7 +109,9 @@ def test_on_claude_ai_there_is_no_server_and_the_page_says_so(apps, visit, chrom
     page.keyboard.press("d")
     page.locator("#treesB").click()
     expect(page.locator("main")).to_contain_text("nie ma")
-    expect(page.locator("main button")).to_have_count(0)
+    expect(page.locator("main button")).to_have_text(["Otwórz foldery"])  # and none that leads to the old page, which is not there
+    page.locator("main button").click()
+    expect(page.locator(".pj-drop")).to_be_visible()
     context.close()
     assert not errors
 

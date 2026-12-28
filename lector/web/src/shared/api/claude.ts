@@ -1,7 +1,7 @@
 import { settings } from '../settings/settings'
 import { AskError } from '../texts/errors'
 import { tierFor } from './choice'
-import { treesIn, type Database } from './database'
+import { projectsIn, treesIn, type Database } from './database'
 import type { Host, Tier, Tts } from './types'
 
 /* The page as an artifact on claude.ai: no server, everything goes through claude.use(name). A capability that the page was not
@@ -21,7 +21,7 @@ export async function claudeHost(from: Runtime): Promise<Host> {
   const given = async <T>(name: string): Promise<T | null> => { try { return ((await from.use(name)) as T) ?? null } catch { return null } }
   const [sample, tts, downloads, db] = await Promise.all([given<Sample>('sample'), given<Tts>('tts'), given<Downloads>('downloads'), given<Database>('db')])
   return {
-    mode: 'claude', config: null, local: null, tts, trees: db && treesIn(db),
+    mode: 'claude', config: null, local: null, tts, trees: db && treesIn(db), projects: db && projectsIn(db),
     ready: (p) => p === 'claude' && !!sample,
     async ask(prompt, o) {
       if (!sample) throw new AskError('', 'no_ai')
@@ -36,6 +36,6 @@ export async function claudeHost(from: Runtime): Promise<Host> {
 
 /** Neither a server nor Claude: the page can be read, nothing can be asked. */
 export const emptyHost: Host = {
-  mode: 'none', config: null, local: null, tts: null, trees: null, saveFile: null, ready: () => false,
+  mode: 'none', config: null, local: null, tts: null, trees: null, projects: null, saveFile: null, ready: () => false,
   ask: () => Promise.reject(new AskError('', 'no_ai')),
 }

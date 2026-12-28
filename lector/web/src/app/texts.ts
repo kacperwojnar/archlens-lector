@@ -3,6 +3,7 @@ import { texts } from '../shared/texts'
 export const APP = texts(
   {
     later: 'Tej części nowa strona jeszcze nie ma. Działa bez zmian w obecnej wersji Lectora.',
+    folders: 'Foldery', openFolders: 'Otwórz foldery', foldersAbout: 'Mapy folderów dodanych ręcznie',
     explain: 'Lekcje i mapa', explainLater: 'Karty, slajdy i mapa tej rozmowy są na razie w obecnej wersji',
     noServer: 'Dni liczy serwer Lectora. Uruchom u siebie „python lector/serve.py” i otwórz adres, który wypisze.',
     lookAndLang: 'Wygląd i język', lang: 'Język', langAbout: 'Jeden dla przycisków, wyjaśnień i głosu.',
@@ -20,6 +21,7 @@ export const APP = texts(
   },
   {
     later: 'The new page does not have this part yet. It works as before in the current version of Lector.',
+    folders: 'Folders', openFolders: 'Open folders', foldersAbout: 'Maps of folders added by hand',
     explain: 'Lessons and map', explainLater: 'Cards, slides and the map of this conversation are in the current version for now',
     noServer: 'The days are counted by the Lector server. Run “python lector/serve.py” on your computer and open the address it prints.',
     lookAndLang: 'Look and language', lang: 'Language', langAbout: 'One for buttons, explanations and the voice.',

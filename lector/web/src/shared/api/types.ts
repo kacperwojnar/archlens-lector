@@ -76,12 +76,20 @@ export interface Trees {
   save(tree: TreeFile): Promise<void>
 }
 
+/** The maps of projects in the database of the artifact; a server keeps none, so they are in the browser. */
+export interface ProjectMaps {
+  list(): Promise<object[]>
+  save(id: string, doc: object): Promise<void>
+  remove(id: string): Promise<void>
+}
+
 export interface Host {
   mode: 'server' | 'claude' | 'none'
   config: Config | null
   local: Local | null
   tts: Tts | null
   trees: Trees | null
+  projects: ProjectMaps | null
   /** whether this plan can answer now */
   ready(provider: Provider): boolean
   ask(prompt: string, o: AskOptions): Promise<Answer>

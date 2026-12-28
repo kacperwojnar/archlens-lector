@@ -17,7 +17,7 @@ interface Props { at?: View; slim: boolean; drawer: boolean; setDrawer: (on: boo
 export function Rail({ at, slim, drawer, setDrawer }: Props) {
   const t = useTexts(COMMON), here = useHost(), out = useStore(planOut), now = useNow(6e4), shut = () => setDrawer(false)
   const place = (v: View, id: string, icon: IconName, name: string, key: string, mark = '') => (
-    <button type="button" id={id} title={key ? `${name} (${key})` : name} aria-label={name} aria-current={at === v || (v === 'chats' && at === 'full') ? 'page' : undefined}
+    <button type="button" id={id} title={key ? `${name} (${key})` : name} aria-label={name} aria-current={at === v || (v === 'chats' && at === 'full') || (v === 'trees' && at === 'atlas') ? 'page' : undefined}
       onClick={() => { shut(); if (v === 'days') openDays(); else go({ v }) }}>
       <Icon name={icon} /><span>{name}</span>{mark && <em className="red">{mark}</em>}
     </button>

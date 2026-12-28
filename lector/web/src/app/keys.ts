@@ -29,7 +29,8 @@ export function placeKey(e: KeyboardEvent): boolean {
     const on = !settings.get().sound, t = textsNow(COMMON)
     choose('sound', on)
     note(on ? t.soundOn : t.soundOff)
-  } else if (key === 'escape' && view !== 'chats') go({ v: 'chats' })
+  } else if (key === 'escape' && view === 'atlas') go(place.get()?.d ? { v: 'atlas' } : { v: 'trees' })
+  else if (key === 'escape' && view !== 'chats') go({ v: 'chats' })
   else return false
   drawer.set(false)
   return true

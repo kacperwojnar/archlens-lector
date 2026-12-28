@@ -49,6 +49,10 @@ old page and are read out of it by `build/live.ts` (`lector:ways`).
 branches (with undo), `ask.ts` holds the questions that start there, `notes.ts` the export. It lies over the conversation, which stays on the page under it.
 Whatever changes a tree does it with a `Change` given to `saveTree`, because the old page may have written the same file meanwhile. Not here yet: slides from a thought, and taking the drawing of a deleted map off the list in archlens.
 
+`features/projects` is a folder that somebody has added by hand, and its map. `code.ts` reads names and entry points out of the code without a model, `ask.ts` holds the
+questions (a model sees only that outline), `keep.ts` puts the maps where the old page keeps them; the code itself stays in the store of this browser. Lessons from
+the code need slides, so for now they are on the old page.
+
 ## Rules
 
 - A feature imports only `shared` and `features/conversations`. `shared` knows no feature. The linter checks it.

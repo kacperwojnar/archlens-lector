@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { ClaudePage, ConversationPage } from '../features/conversations'
 import { DaysPage } from '../features/days'
+import { ProjectsPage } from '../features/projects'
 import { AskBar, BeforeLesson, Beside, EXPLAINS, followTalk, MapButton, MarkedWords, Star, useOpen } from '../features/explain'
 import { connected, useHost } from '../shared/api'
 import { go, place, usePlace, type Place } from '../shared/navigation'
@@ -20,6 +21,7 @@ function Page({ at }: { at: Place }) {
   const here = useHost(), beside = useOpen()
   if (at.v === 'sets') return <SettingsPage />
   if (at.v === 'chats') return <ConversationPage tools={<><MapButton /><ExplainLater /></>} turnTools={EXPLAINS} over={<Star />} footer={<AskBar />} beside={beside && <Beside />} />
+  if (at.v === 'atlas') return here ? <ProjectsPage id={at.d ?? ''} /> : null
   if (at.v === 'full') return <ClaudePage />
   if (at.v === 'days' && here?.local) return <DaysPage day={at.d ?? ''} />
   return here ? <LaterPage view={at.v} /> : null

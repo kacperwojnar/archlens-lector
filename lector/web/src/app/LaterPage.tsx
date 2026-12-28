@@ -1,5 +1,5 @@
 import { useHost } from '../shared/api'
-import { openOld, usePlace, type View } from '../shared/navigation'
+import { go, openOld, usePlace, type View } from '../shared/navigation'
 import { useTexts } from '../shared/texts'
 import { COMMON } from '../shared/texts/common'
 import { Button } from '../shared/ui/controls'
@@ -13,7 +13,7 @@ export function ExplainLater() {
 }
 
 /** A place that is still on the old page. */
-export function LaterPage({ view }: { view: Exclude<View, 'full'> }) {
+export function LaterPage({ view }: { view: Exclude<View, 'full' | 'atlas'> }) {
   const t = useTexts(COMMON), mine = useTexts(APP), here = useHost()
   const name = { chats: t.talks, days: t.days, trees: t.trees, new: t.fresh, sets: t.settings }[view]
   return (
@@ -21,6 +21,7 @@ export function LaterPage({ view }: { view: Exclude<View, 'full'> }) {
       <h1 className="pg-h">{name}</h1>
       <p className="pg-none">{view === 'days' ? mine.noServer : mine.later}</p>
       {here?.local && <Button look="btn" onClick={() => openOld({ v: view })}>{t.openOld}</Button>}
+      {view === 'trees' && <><div className="pg-sec"><h2>{mine.folders}</h2><p>{mine.foldersAbout}</p></div><Button onClick={() => go({ v: 'atlas' })}>{mine.openFolders}</Button></>}
     </section>
   )
 }
