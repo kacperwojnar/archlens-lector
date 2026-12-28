@@ -146,6 +146,16 @@ declare module 'lector:ways' {
   export function woKeepPlace(t: object, world: object, o: object): void
   export function woFlipV<T>(v: T, cast: Actor[]): T
   export function castOf(x: unknown): Actor[]
+  /** the small moving pictures that a model may ask for */
+  export const WOPIC: string
+}
+/** what a model is asked for a drawing on the map of the code; out of the old page too */
+declare module 'lector:codemap' {
+  /** a step takes the figure of what it brings in */
+  export function mapFigs(d: object): string[]
+  /** a drawing as it is kept: without what archlens finds in the code again */
+  export function mapKeep(d: object): object
+  export function mapAsk(o: { turn?: { n: number }; q?: string; frag?: string; whole?: boolean; again?: { title: string; level?: string } }): string
 }
 /** which forms of the cards a short answer may take, and for what */
 declare module 'lector:near' { export const NRMORE: Record<string, string[]> }

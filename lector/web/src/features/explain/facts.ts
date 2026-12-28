@@ -39,7 +39,9 @@ export async function wholeProject(chat: Chat, q: string, small: boolean): Promi
   return got?.text ?? ''
 }
 
-const edits = (t: Turn) => (t.parts ?? []).some((p) => p.n && p.d && toolKind(p.n).kind === 'edit' && !/todo|plan/i.test(p.n))
+/** The steps of a message that wrote into files. */
+export const editsOf = (t: Turn) => (t.parts ?? []).filter((p) => p.n && p.d && toolKind(p.n).kind === 'edit' && !/todo|plan/i.test(p.n))
+const edits = (t: Turn) => editsOf(t).length > 0
 async function changed(o: About): Promise<string> {
   const one = !!o.turn && !o.whole, turns = (one ? [o.turn!] : o.turns).filter(edits)
   if (o.chat.source === 'paste' || !turns.length) return ''

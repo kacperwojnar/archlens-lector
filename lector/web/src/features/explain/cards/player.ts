@@ -5,15 +5,13 @@ import { keep, kept } from '../../../shared/settings/storage'
 import { createStore } from '../../../shared/store'
 import { textsNow } from '../../../shared/texts'
 import { note } from '../../../shared/ui/toast'
-import { openOld } from '../../../shared/navigation'
 import type { Session } from '../know'
 import { openSlides } from '../slides'
 import { closeMap, mapState } from '../map/state'
 import { session } from '../session'
-import { saved } from '../tree'
 import { answerFirst } from './aloud'
 import { now } from './context'
-import { allNodes, cardsOf, changed, depthOf, isDeck, isLesson, jobsOf, keepNodes, making, news, nodeOf, stopsOf } from './nodes'
+import { allNodes, cardsOf, changed, depthOf, isDeck, isLesson, isMap, jobsOf, keepNodes, making, news, nodeOf, stopsOf } from './nodes'
 import { hideTerm } from './term'
 import { CARDS } from './texts'
 import type { CardStop, DeckNode, Depth } from './types'
@@ -30,7 +28,8 @@ export const early = createStore<Record<string, { kick?: string; eye?: string }>
 
 export const here = (): Panel | null => { const p = panel.get(); return p && p.s === session.get() ? p : null }
 export const nodeNow = (): DeckNode | undefined => { const p = here(); return p ? nodeOf(p.s, p.id) : undefined }
-const spotAt = (list: CardStop[], i: number): Spot | null => { const s = list[i] as CardStop | undefined; return s ? { id: s.id, j: s.j, next: (s.k === 'wait' && s.job?.first) || list[i + 1]?.id } : null }
+const spotAt = (list: CardStop[], i: number): Spot | null => { const s = list[i] as CardStop | undefined; return s ? { id: s.id, j: s.j,
+  next: (s.k === 'wait' && s.job?.first) || list[i + 1]?.id } : null }
 export function stopNow(id: string): CardStop | undefined {
   const p = here(), n = p?.id === id ? nodeNow() : undefined
   return n && stopsOf(n)[p!.i]
@@ -48,8 +47,8 @@ export function openNode(id: string): void {
   if (!s) return
   if (!n) { note(textsNow(CARDS).noNode); return }
   if (n.lesson) { void openSlides(s, n); return }
-  /* maps of the code are still on the old page */
-  if (!n.world && !n.of && !making.has(id)) { void saved().then(() => openOld({ v: 'chats', s: s.chat.source, c: s.chat.id })); return }
+  /* nothing is told there: everything that grows from it is on the map of thoughts */
+  if (!n.world && !n.of && !isMap(n) && !n.id.includes('*') && !making.has(id)) { mapState.set((was) => ({ ...was, on: true })); return }
   hideTerm()
   closeMap()
   speakOf(s, n)
@@ -137,4 +136,5 @@ export function viewOf(n: DeckNode): 'page' | 'slides' {
   return view === 'page' || view === 'slides' ? view : n.world?.stage?.lean === 'recall' ? 'page' : 'slides'
 }
 /** What stands before it in the list, for the way up. */
-export const kidsOf = (s: Session, id: string): DeckNode[] => allNodes(s).filter((x) => x.parent === id && x.id !== id && (x.world || making.has(x.id))).sort((a, b) => a.at - b.at)
+export const kidsOf = (s: Session, id: string): DeckNode[] => allNodes(s).filter((x) => x.parent === id && x.id !== id && (x.world || x.d || making.has(x.id))).sort((a,
+  b) => a.at - b.at)

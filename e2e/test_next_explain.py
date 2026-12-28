@@ -82,10 +82,7 @@ def test_the_model_is_told_the_same_as_on_the_old_page(apps, visit):
         assert len(said[path]) == 3
         page.context.close()
         shutil.rmtree(apps.home / "trees")  # the second page begins without what the first one was told
-    for old, new in zip(said["/"], said["/next"], strict=True):
-        left, right = old.split("\n"), new.split("\n")
-        gone = [line for line in left if line not in right]  # the forms of the cards are drawn only by the old page, so only it offers them
-        assert [line for line in left if line in right] == right and len(gone) == 5 and all(re.match(r'- "(\w+)": ', line) for line in gone)
+    assert said["/"] == said["/next"]
 
 
 def test_keys_tabs_and_one_line_that_outlives_a_reload(apps, visit):

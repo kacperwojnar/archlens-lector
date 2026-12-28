@@ -8,6 +8,7 @@ import type { Plugin } from 'vite'
    one goes too.
    `lector:live`: the small moving pictures (a queue, a gate, a scene with steps).
    `lector:ways`: what a model is asked for a list of all of them and for an imagined place, and how a list is read.
+   `lector:codemap`: what a model is asked for a drawing on the map of the code.
    `lector:new`: what a pasted text is.
    `lector:slides`: what a model is asked for slides, how a slide is read, and when a question comes back. */
 const HERE = dirname(fileURLToPath(import.meta.url)), PAGE = resolve(HERE, '../../index.html'), BRIDGE = resolve(HERE, '../src/features/explain/cards/bridge.ts'), OPEN = resolve(HERE, '../src/shared/lesson/open.ts')
@@ -76,6 +77,13 @@ const NEW: Part[] = [
   ['const NWCODE=', '/* the project that a question or a pasted text is about'],
   ['const NWPROJ=', 'function nwAbout(){'],
 ]
+/* the map of the code: what is asked for a drawing on it, and what of a drawing is kept */
+const CODEMAP: Part[] = [
+  ['const MAPFIG=', '/* a step takes the picture'],
+  ['function mapFigs(d){', 'const mapSlides='],
+  ['const mapKeep=', 'function mapTake('],
+  ['function mapAsk(o){', 'function mapExplain(o){'],
+]
 const list = (...names: string[]) => names.join(', ')
 export const MODULES: Record<string, FromPage> = {
   live: {
@@ -84,9 +92,13 @@ export const MODULES: Record<string, FromPage> = {
       + "const reduceMo = () => matchMedia('(prefers-reduced-motion: reduce)').matches;\n",
   },
   ways: {
-    parts: WAYS, gives: ['evKind', 'everyOf', 'woAllPrompt', 'woTaught', 'woPrompt', 'woKeepPlace', 'woFlipV', 'castOf'],
+    parts: WAYS, gives: ['evKind', 'everyOf', 'woAllPrompt', 'woTaught', 'woPrompt', 'woKeepPlace', 'woFlipV', 'castOf', 'WOPIC'],
     before: "import { Press } from 'archlens:press'; import 'archlens:prints'; import { Plate } from 'archlens:plate'; import { mdCount, dkPrompt, dkLessonPrompt } from 'lector:texts';\n"
       + `import { ${list('cfg', 'get', 'put', 'tt', 'tk', 'tkTopic', 'tkLone', 'tkSafe', 'woAsk', 'langName', 'WOFIG')} } from '${BRIDGE}';\n`,
+  },
+  codemap: {
+    parts: CODEMAP, gives: ['mapFigs', 'mapKeep', 'mapAsk'],
+    before: `import { Press } from 'archlens:press'; import 'archlens:prints'; import { ${list('tkSafe', 'tkClip')} } from '${BRIDGE}';\n`,
   },
   near: { parts: [['const NRMORE = {', '\n']], gives: ['NRMORE'], before: '' },
   new: { parts: NEW, gives: ['nwKind', 'tkParse', 'NWEX', 'NWPROJ', 'NWNOT'], before: '' },

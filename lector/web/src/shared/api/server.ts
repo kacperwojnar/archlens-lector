@@ -24,6 +24,17 @@ export const local: Local = {
     if (!res.ok) throw await told(res)
     return (await res.json()) as T
   },
+  async lines<T>(path: string, body: unknown, heard: (line: T) => void, signal: AbortSignal) {
+    const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal })
+    if (!res.ok || !res.body) throw await told(res)
+    const reader = res.body.getReader(), decoder = new TextDecoder()
+    for (let rest = ''; ;) {
+      const { done, value } = await reader.read(), all = (rest + (done ? decoder.decode() : decoder.decode(value, { stream: true }))).split('\n')
+      rest = done ? '' : all.pop() ?? ''
+      for (const line of all) if (line.trim()) heard(JSON.parse(line) as T)
+      if (done) return
+    }
+  },
   events: (path) => new EventSource(path),
   /* fetch does not say how far it is */
   upload: (path, file, tell) => new Promise((done, failed) => {

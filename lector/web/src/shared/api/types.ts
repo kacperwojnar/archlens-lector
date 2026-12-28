@@ -54,6 +54,8 @@ export interface Config {
 export interface Local {
   get<T>(path: string): Promise<T>
   post<T>(path: string, body: unknown): Promise<T>
+  /** an answer that comes line by line, each of them JSON */
+  lines<T>(path: string, body: unknown, heard: (line: T) => void, signal: AbortSignal): Promise<void>
   /** what goes on, as it happens; the caller closes it */
   events(path: string): EventSource
   /** a file, and how much of it is there, from 0 to 100 */

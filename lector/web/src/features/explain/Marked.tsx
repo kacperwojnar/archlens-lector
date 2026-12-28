@@ -16,6 +16,9 @@ import { askInside, explain } from './shots'
 import { turnOf } from './Star'
 import { lesson } from './cards/brief'
 import { CARDS } from './cards/texts'
+import { useHasMap } from './codemap/info'
+import { showSpots } from './codemap/show'
+import { CODEMAP } from './codemap/texts'
 import { EXPLAIN } from './texts'
 
 interface Mark { turn: Turn; frag: string; points: number; near: string; text: string; at: DOMRect }
@@ -28,7 +31,8 @@ function markIn(s: Selection): Mark | null {
   const r = s.getRangeAt(0), frag = s.toString().trim(), e = elementOf(r.startContainer), turn = turnOf(e)
   if (frag.length < 3 || !turn) return null
   const answer = e?.closest<HTMLElement>('.nr[data-id]'), n = r.cloneContents().querySelectorAll('li').length
-  return { turn, frag: frag.slice(0, 1500), points: n > 1 && n < 10 ? n : 0, near: answer?.dataset.id ?? '', text: answer?.innerText.slice(0, 4000) ?? '', at: r.getBoundingClientRect() }
+  return { turn, frag: frag.slice(0, 1500), points: n > 1 && n < 10 ? n : 0, near: answer?.dataset.id ?? '', text: answer?.innerText.slice(0, 4000) ?? '',
+    at: r.getBoundingClientRect() }
 }
 /** The part of the page of a day in which something is marked. */
 function dayIn(s: Selection): Spot | null {
@@ -39,7 +43,7 @@ function dayIn(s: Selection): Spot | null {
 
 /** At words of a conversation. */
 function Pop({ mark, close }: { mark: Mark; close: () => void }) {
-  const t = useTexts(EXPLAIN), cards = useTexts(CARDS), common = useTexts(COMMON), { lang } = useSettings()
+  const t = useTexts(EXPLAIN), cards = useTexts(CARDS), common = useTexts(COMMON), code = useTexts(CODEMAP), has = useHasMap(), { lang } = useSettings()
   const box = useRef<HTMLDivElement>(null), field = useRef<HTMLInputElement>(null)
   const { turn, frag, points, near } = mark, end = () => { unmark(); close() }
   useLayoutEffect(() => stand(box.current, mark.at, matchMedia('(pointer: coarse)').matches ? 26 : 10))
@@ -59,6 +63,7 @@ function Pop({ mark, close }: { mark: Mark; close: () => void }) {
       <button type="button" className="btn" id="tkPopGo" onClick={go}>{t.explain}</button>
       <button type="button" className="sm" id="tkPopLearn" title={cards.learnT} onClick={() => { end(); lesson({ turn, frag }) }}>{cards.learn}</button>
       <button type="button" className="sm" id="tkPopKeep" title={t.keepAbout} onClick={keep}>{Shot.word(lang, 'keep')}</button>
+      {has && !near && <button type="button" className="sm" id="tkPopMap" title={code.on} onClick={() => { end(); showSpots({ turn: turn.id, frag }) }}>{code.map}</button>}
       <span id="tkPopCopy"><IconButton icon="copy" label={common.copy} onClick={() => void copyText(frag)} /></span>
       <form id="tkPopAsk" onSubmit={ask}>
         <input id="tkPopQ" ref={field} autoComplete="off" placeholder={t.here} aria-label={t.here} onKeyDown={leaves(end)} />
