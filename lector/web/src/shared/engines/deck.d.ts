@@ -145,12 +145,22 @@ declare module 'lector:ways' {
   export function woFlipV<T>(v: T, cast: Actor[]): T
   export function castOf(x: unknown): Actor[]
 }
+/** what a pasted text is; out of the old page too */
+declare module 'lector:new' {
+  export type Kind = '' | 'talk' | 'code' | 'diff' | 'reply' | 'topic'
+  export function nwKind(text: string): Kind
+  export function tkParse(text: string): { id: string; n: number; role: 'user' | 'assistant'; text: string; tools: [] }[]
+  export const NWEX: Record<'pl' | 'en', Record<'talk' | 'code' | 'diff' | 'topic', string>>
+  /** words that mean "this project", and those that only look like it */
+  export const NWPROJ: RegExp, NWNOT: RegExp
+}
 /** what a model is asked for slides and how a slide is read; out of the old page too */
 declare module 'lector:slides' {
   import type { Bet, Check, Left, Lesson, LessonNode, Material, Plan, Recall, Said, Slide } from '@lesson'
   type Raw = Record<string, unknown>
   interface Part { from: number; to: number; size: number; text: string[] }
   type Source = (source: string, focus: string, n: number | string, lang: string, level: string, skim?: boolean) => string
+  export const SAMPLE_RAW: object
   export const LV: Record<string, string>, MAXSRC: number, LEN: number, SLWHOLE: number, SLMAKE: RegExp
   export function gamesOn(): boolean
   export function lineSlides(source: string): number

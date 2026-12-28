@@ -81,8 +81,8 @@ export function ThoughtMap({ s }: { s: Session }) {
     <section className="wo thoughts" id="wo">
       <div className="wo-top">
         <p className="wo-place" id="woPlace"><span>{t.map}</span></p>
-        {told > 0 && <Menu label={t.more} items={[{ title: t.wipe, about: t.delD, run: () => wipe(s), danger: true }]} />}
-        <IconButton icon="close" label={common.close} onClick={closePanel} />
+        {told > 0 && <Menu id="woMore" list="woMenu" label={t.more} items={[{ title: t.wipe, about: t.delD, run: () => wipe(s), danger: true }]} />}
+        <IconButton icon="close" id="woClose" label={common.close} onClick={closePanel} />
       </div>
       <div className="wo-tree" id="woTree">
         <div className="tr-top">

@@ -67,6 +67,8 @@ export interface Want {
   again?: { place: string }; deep?: boolean; swap?: DeckNode
   /** the choice before a lesson is not asked for */
   now?: boolean
+  /** slides with a voice about a typed topic */
+  slides?: boolean; topic?: boolean
   /** how often the web was searched for it: only what was really looked up counts as looked up */
   looked?: number
   /** which of its proposed ways led here */

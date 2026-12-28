@@ -15,17 +15,22 @@ import { Icon } from '../shared/ui/Icon'
 import { Toast } from '../shared/ui/Toast'
 import { drawer, isSlim } from './keys'
 import { ExplainLater, LaterPage } from './LaterPage'
+import { AskProject } from './new/AskProject'
+import { NewPage } from './new/NewPage'
 import { Rail } from './Rail'
+import { TreesPage } from './trees/TreesPage'
 import { SettingsPage } from './SettingsPage'
 
 function Page({ at }: { at: Place }) {
   const here = useHost(), beside = useOpen()
   if (at.v === 'sets') return <SettingsPage />
-  if (at.v === 'chats') return <ConversationPage tools={<><SlidesButton /><MapButton /><ExplainLater /></>} turnTools={EXPLAINS} over={<Star />} footer={<AskBar />} beside={beside && <Beside />} />
+  if (at.v === 'chats') return <ConversationPage tools={<><SlidesButton /><MapButton /><ExplainLater /></>} turnTools={EXPLAINS} over={<Star />} footer={<AskBar />} instead={<AskProject />} beside={beside && <Beside />} />
   if (at.v === 'atlas') return here ? <ProjectsPage id={at.d ?? ''} /> : null
   if (at.v === 'slides') return <LessonPage id={at.d ?? ''} />
   if (at.v === 'review') return <ReviewPage />
   if (at.v === 'patterns') return null
+  if (at.v === 'trees') return <TreesPage />
+  if (at.v === 'new') return <NewPage />
   if (at.v === 'full') return <ClaudePage />
   if (at.v === 'days' && here?.local) return <DaysPage day={at.d ?? ''} />
   return here ? <LaterPage view={at.v} /> : null

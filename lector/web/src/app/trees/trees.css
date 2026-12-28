@@ -1,0 +1,20 @@
+/* Everything that was explained: the map of all of it, and the shelves. */
+.posters{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,232px),1fr));gap:26px 24px;align-items:start}
+.poster{display:grid;gap:4px;border:0;background:none;color:inherit;padding:0;text-align:left;align-content:start}
+.poster>:first-child{width:100%;aspect-ratio:248/168;margin-bottom:8px;overflow:hidden;display:block}
+.poster .cover svg{width:100%;height:100%;display:block}
+.poster b{font:400 21px/1.16 var(--td);overflow-wrap:anywhere;text-wrap:balance}
+.poster span{color:var(--mute);font-size:14px;line-height:1.4}
+.poster em{font-style:normal;font-weight:700;font-size:13.5px;display:flex;align-items:center;gap:7px;margin-top:2px}
+.poster em::before{content:'';width:9px;height:9px;border-radius:50%;background:var(--red)}
+.poster.bare>:first-child{opacity:.72;filter:saturate(.35)}
+.poster.bare:is(:hover,:focus-visible)>:first-child{opacity:1;filter:none}
+.tr-rest{margin:18px 0 6px}
+.poster:hover b,.poster.cur b{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:5px}
+.tr-all{height:calc(100dvh - 150px);min-height:440px;border-top:1px solid var(--line)}
+html[data-look="kolaz"] .cover{overflow:hidden;display:block}
+html[data-look="kolaz"] .cover svg{width:100%;height:100%;display:block;transition:scale .5s steps(6)}
+html[data-look="kolaz"] .poster:hover .cover svg{scale:1.06}
+html:not([data-look="kolaz"]) .poster>:first-child{border-radius:12px;background:var(--field);border:1px solid var(--line)}
+.tr-mini{width:100%;height:100%}.tr-mini path{fill:none;stroke:var(--line);stroke-width:2.5}.tr-mini circle{fill:var(--bg);stroke:var(--amber);stroke-width:3}.tr-mini .root{fill:var(--amber)}.tr-mini .asked{stroke:var(--blue)}
+html:not([data-look="kolaz"]) .poster b{font-weight:700}

@@ -99,7 +99,7 @@ export { nrSlides as namesSlides }
 
 /* ---- the way back ---- */
 /** Opens the conversation, and runs when what lies with it has been read. */
-function inside(from: From, run: (s: Session) => void): void {
+export function inside(from: Pick<From, 'src' | 'id' | 'tree'>, run: (s: Session) => void): void {
   const { chat } = talk.get()
   if (chat?.source === from.src && chat.id === from.id) go({ v: 'chats', s: from.src, c: from.id, p: '~' }); else openConversation({ source: from.src, id: from.id })
   const ready = () => { const s = session.get(); if (!s || s.tree.doc.id !== from.tree) return false; run(s); return true }

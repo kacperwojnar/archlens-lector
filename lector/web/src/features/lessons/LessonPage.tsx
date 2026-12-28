@@ -16,6 +16,7 @@ import { Menu } from '../../shared/ui/Menu'
 import { note } from '../../shared/ui/toast'
 import { fileName, short } from '../../shared/words'
 import { origins } from '../../shared/lesson/ports'
+import { CREW } from '../../shared/lesson/texts'
 import type { Lesson, LessonNode, Slide } from '../../shared/lesson/types'
 import { close, openMap, removeBranch, removeLesson, returnTo } from './actions'
 import { askAloud, atSlide } from './ask'
@@ -60,7 +61,7 @@ function Tag({ t, n, s, p }: { t: Lesson; n: LessonNode; s: Slide; p: Play }) {
 
 /** What goes on, and beside it the choice how the slides are prepared, as long as there is none yet. */
 function How({ t }: { t: Lesson }) {
-  const w = useTexts(LESSONS)
+  const w = useTexts(CREW)
   const turn = (v: string) => { if ((v === 'crew') === !!t.crew || !t.from) return; choose('crew', v === 'crew'); void again(t, t.from) }
   return (
     <div className="sl-how" id="slHow">
@@ -103,7 +104,7 @@ function Head({ t, p }: { t: Lesson; p: Play }) {
         <button type="button" id="treeBtn" aria-pressed={p.map} onClick={() => { hold(); void openMap() }}><Icon name="tree" /><span>{w.map(Object.keys(t.nodes).length)}</span></button>
       </div>
       <p className="wo-place" id="lsTitle">{t.topic}</p>
-      <Menu id="lsMore" label={w.more} items={[
+      <Menu id="lsMore" list="lsMenu" label={w.more} items={[
         { title: common.notes, about: w.notesAbout, run: () => showNotes(lessonNotes(t), fileName(t.topic, 'lekcja')) },
         ...(f && whole ? [{ title: w.again, about: w.againAbout, run: () => void again(t, f) }] : []),
         ...(t.source && t.mode !== 'line' && !growing.has(t.nodes[t.at]) ? [{ title: w.lines, about: w.linesAbout, run: () => codeLesson({ source: t.source, focus: t.focus,
@@ -111,7 +112,7 @@ function Head({ t, p }: { t: Lesson; p: Play }) {
         ...(!t.sample && whole ? [{ title: w.remove, about: w.removeAbout, run: () => void removeLesson(t.id, t.topic), danger: true }] : []),
       ]} />
       <Full />
-      <IconButton icon="close" label={`${common.close} (Esc)`} onClick={close} />
+      <IconButton icon="close" id="lsClose" label={`${common.close} (Esc)`} onClick={close} />
     </div>
   )
 }

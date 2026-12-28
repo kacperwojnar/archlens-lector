@@ -1,4 +1,4 @@
-import { titlesPrompt } from 'lector:slides'
+import { SAMPLE_RAW, titlesPrompt } from 'lector:slides'
 import { connected } from '../../shared/api'
 import { go, place } from '../../shared/navigation'
 import { kept } from '../../shared/settings/storage'
@@ -9,7 +9,7 @@ import { dropTree } from '../../shared/trees'
 import { note } from '../../shared/ui/toast'
 import { short } from '../../shared/words'
 import type { LessonNode } from '../../shared/lesson/types'
-import { loadLesson, saveLesson, told, written } from './keep'
+import { lessonOf, loadLesson, saveLesson, told, written } from './keep'
 import { askAI } from './model'
 import { goOnFrom, openNode, overtake, stand } from './player'
 import { changed, growing, open, play, room } from './state'
@@ -32,9 +32,18 @@ export async function openLesson(id: string, node = ''): Promise<boolean> {
   else if (at?.id === id && at.slide && t.slides[at.slide]) goOnFrom(at.slide, at.line ?? 0)
   return true
 }
+/** What a lesson looks like, without a model. */
+export function openSample(): void {
+  const t = lessonOf({ ...SAMPLE_RAW, id: 'sample' })
+  if (!t) return
+  wanted = t.id
+  stand(t)
+  go({ v: 'slides', d: t.id })
+}
 /** The page was loaded with a lesson in its history. */
 export async function returnTo(id: string): Promise<void> {
   if (open()?.id === id || wanted === id) return
+  if (id === 'sample') { openSample(); return }
   const t = id ? ((wanted = id), await loadLesson(id)) : null
   if (place.get()?.v !== 'slides' || place.get()?.d !== id || open()?.id === id) return
   if (t) stand(t); else go({ v: 'chats' }, true)

@@ -61,7 +61,10 @@ main { display: flex; flex-direction: column; padding: 22px 28px 14px; min-heigh
 .sd-nav button:hover, .sd-nav button[aria-current=page] { background: var(--tint); }
 .sd-nav button[aria-current=page] { font-weight: 700; }
 .sd-nav span { flex: 1; }
-.sd-nav em { font-style: normal; font-size: 14px; color: var(--red); }
+.sd-nav em { font-style: normal; font-size: 14px; color: var(--mute); }
+.sd-nav em.red { color: var(--red); }
+.sd-top #newB { position: relative; }
+.sd-dot { position: absolute; top: 0; right: -2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--red); color: #fff; font: 700 11px/18px var(--tr); }
 .sd-nav #talkB { display: none; }
 .star { display: inline-block; width: 14px; height: 14px; background: currentColor; clip-path: var(--ts); flex: none; }
 select { height: 42px; border-radius: 10px; border: 1px solid var(--line); background: var(--field); padding: 0 10px; font-size: 15px; max-width: 100%; }

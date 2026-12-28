@@ -100,12 +100,14 @@ interface Props {
   over?: ReactNode
   /** under them */
   footer?: ReactNode
+  /** in the place of a conversation whose words are not here */
+  instead?: ReactNode
   /** beside them; the messages then take the narrow side */
   beside?: ReactNode
 }
 
 /** The open conversation, as it goes on. */
-export function ConversationPage({ tools, turnTools = NO_TOOLS, over, footer, beside }: Props) {
+export function ConversationPage({ tools, turnTools = NO_TOOLS, over, footer, beside, instead }: Props) {
   const s = useStore(talk)
   useSettings()
   return (
@@ -114,7 +116,7 @@ export function ConversationPage({ tools, turnTools = NO_TOOLS, over, footer, be
         <Head s={s} tools={tools} />
         {s.chat && s.turns.length
           ? <TurnToolsContext value={turnTools}><Turns key={keyOf(s.chat)} s={s} chat={s.chat} over={over} /></TurnToolsContext>
-          : <div className="tk-scroll"><div className="tk-col"><div id="tkTurns"><Empty s={s} /></div></div></div>}
+          : <div className="tk-scroll"><div className="tk-col"><div id="tkTurns"><Empty s={s} instead={instead} /></div></div></div>}
         {s.turns.length > 0 && footer}
       </section>
       {beside}

@@ -41,6 +41,6 @@ export function DropMenu({ items, id, button: buttonId, look, title, label, name
   )
 }
 /** The small menu under the three dots. */
-export function Menu({ label, items, id }: { label: string; items: MenuItem[]; id?: string }) {
-  return <DropMenu items={items} button={id} look="q" title={label} label={label} name={<Icon name="more" />} />
+export function Menu({ label, items, id, list }: { label: string; items: MenuItem[]; id?: string; /** the id of the menu itself */ list?: string }) {
+  return <DropMenu items={items} id={list} button={id} look="q" title={label} label={label} name={<Icon name="more" />} />
 }

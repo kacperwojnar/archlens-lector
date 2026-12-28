@@ -54,6 +54,7 @@ declare module 'archlens:mind' {
   export interface MindMap {
     set(data: { nodes: Thought[]; links: Thread[]; on: string }): void
     select(id: string): void
+    focus?(id: string, zoom: number): void
     fit(): Promise<void>
     frame(ids: string[], over: { right?: number; bottom?: number }): Promise<void>
     key(e: KeyboardEvent): boolean

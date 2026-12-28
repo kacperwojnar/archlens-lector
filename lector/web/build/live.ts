@@ -8,6 +8,7 @@ import type { Plugin } from 'vite'
    one goes too.
    `lector:live`: the small moving pictures (a queue, a gate, a scene with steps).
    `lector:ways`: what a model is asked for a list of all of them and for an imagined place, and how a list is read.
+   `lector:new`: what a pasted text is.
    `lector:slides`: what a model is asked for slides, how a slide is read, and when a question comes back. */
 const HERE = dirname(fileURLToPath(import.meta.url)), PAGE = resolve(HERE, '../../index.html'), BRIDGE = resolve(HERE, '../src/features/explain/cards/bridge.ts'), OPEN = resolve(HERE, '../src/shared/lesson/open.ts')
 /* where a part begins, and what comes right after it; or a line that goes between, when the page keeps a question for the model inside a function */
@@ -48,6 +49,7 @@ const SLIDES: Part[] = [
   ['const sents=', 'const short='],
   ['const betOf=', 'const ICON_NAMES='],
   ['const BY=[', 'function note(t,act)'], // norm: a slide as it was written becomes one that can be shown
+  ['/* ---------- sample lesson ---------- */', '/* ---------- prompts ---------- */'],
   ['function chain(id,t=L)', 'const nodeCount='],
   ['function figOk(f){', '\n'],
   ['const isDiff=src=>', 'function fillCode('],
@@ -67,6 +69,12 @@ const SLIDES: Part[] = [
   ...asked('titlesPrompt(t,ns)', 'const p=`Give each branch of a lesson tree', '\n  try{\n    const r=await callAI(p,{quick:true});addUsage(t,r,p);'),
   ...asked('shortPrompt(t,x)', 'const p=`A person pointed at code on the map', '\n  try{const r=await callAI(p,{quick:true,signal}),a=r.text'),
 ]
+const NEW: Part[] = [
+  ['const isDiff=src=>', 'function fillCode('],
+  ['function tkParse(s){', '/* ---------- what the explainer has to know'],
+  ['const NWCODE=', '/* the project that a question or a pasted text is about'],
+  ['const NWPROJ=', 'function nwAbout(){'],
+]
 const list = (...names: string[]) => names.join(', ')
 export const MODULES: Record<string, FromPage> = {
   live: {
@@ -79,9 +87,10 @@ export const MODULES: Record<string, FromPage> = {
     before: "import { Press } from 'archlens:press'; import 'archlens:prints'; import { Plate } from 'archlens:plate'; import { mdCount, dkPrompt, dkLessonPrompt } from 'lector:texts';\n"
       + `import { ${list('cfg', 'get', 'put', 'tt', 'tk', 'tkTopic', 'tkLone', 'tkSafe', 'woAsk', 'langName', 'WOFIG')} } from '${BRIDGE}';\n`,
   },
+  new: { parts: NEW, gives: ['nwKind', 'tkParse', 'NWEX', 'NWPROJ', 'NWNOT'], before: '' },
   slides: {
     parts: SLIDES,
-    gives: ['LV', 'gamesOn', 'MAXSRC', 'LEN', 'lineSlides', 'codeLinePrompt', 'codePrompt', 'chatPrompt', 'diffPrompt', 'diffSlides', 'zoomPrompt', 'fragPrompt', 'growPrompt', 'askPrompt', 'fromRef',
+    gives: ['SAMPLE_RAW', 'LV', 'gamesOn', 'MAXSRC', 'LEN', 'lineSlides', 'codeLinePrompt', 'codePrompt', 'chatPrompt', 'diffPrompt', 'diffSlides', 'zoomPrompt', 'fragPrompt', 'growPrompt', 'askPrompt', 'fromRef',
       'checkChangeSlide', 'lineJ', 'norm', 'parse', 'isDiff', 'cleanPlan', 'fsrs', 'cardDue', 'SLWHOLE', 'slSays', 'slParts', 'slSize', 'slCount', 'SLREAD', 'SLCODE', 'SLPLAN', 'slWrite', 'slNums', 'slLeft', 'slAsks', 'slSubject',
       'nrSlides', 'brLesson', 'mdSlideText', 'mdSlidesPrompt', 'SLMAKE', 'gradePrompt', 'titlesPrompt', 'shortPrompt'],
     before: "import { Press } from 'archlens:press'; import 'archlens:prints'; import { Plate } from 'archlens:plate'; import { Aim } from 'archlens:aim'; import { liveOf, PRESETS, PRESET_NAMES } from 'lector:live';\n"

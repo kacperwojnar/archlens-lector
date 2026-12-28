@@ -86,9 +86,9 @@ function Head({ p, n }: { p: Open; n: DeckNode | undefined }) {
         <span>{nameIn(p, n)}</span>
         {next && <><i>›</i><button type="button" className="wo-up wo-ahead" title={next.why || next.t} onClick={next.go}><i>{br('nextK')} </i>{short(next.t, 44)}</button></>}
       </p>
-      {n?.world && !making.has(n.id) && !n.of && <Menu label={map.more} items={[...againItems(p.s, n), ...away]} />}
-      <IconButton icon="full" className="wo-full" label={t.full} onClick={() => setFull(!p.full)} />
-      <IconButton icon="close" label={common.close} onClick={closePanel} />
+      {n?.world && !making.has(n.id) && !n.of && <Menu id="woMore" list="woMenu" label={map.more} items={[...againItems(p.s, n), ...away]} />}
+      <IconButton icon="full" className="wo-full" id="woFull" label={t.full} onClick={() => setFull(!p.full)} />
+      <IconButton icon="close" id="woClose" label={common.close} onClick={closePanel} />
     </div>
   )
 }
