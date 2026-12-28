@@ -40,7 +40,7 @@ async function keepOne(p: Project): Promise<void> {
   try { await keepProject(forFile(p)) } catch { note(textsNow(PROJECTS).notSaved) }
   set({ list: await savedProjects() })
 }
-async function ask(prompt: string, kind: AskOptions['kind'], onText?: (text: string) => void): Promise<string> {
+export async function ask(prompt: string, kind: AskOptions['kind'], onText?: (text: string) => void): Promise<string> {
   const got = await (await connected()).ask(prompt, { kind, onText })
   spent({}, got, prompt)
   return got.text

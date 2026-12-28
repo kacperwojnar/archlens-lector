@@ -1,7 +1,8 @@
 /* A folder with code that somebody has shown to Lector, and its map. The form is that of the old page and of archlens (archlens/lector.py). */
 export interface Area { id: string; name: string; role: string; files: string[] }
 export interface Flow { from: string; to: string; label: string }
-export interface Entry { name: string; kind: string; file: string; line: number; what: string; changed?: string }
+export interface Entry { name: string; kind: string; file: string; line: number; what: string; changed?: string; /** the files on its way,
+  as archlens found them */ trace?: string[]; story?: string }
 export interface Term { term: string; meaning: string; file: string }
 export interface Atlas { title: string; summary: string; areas: Area[]; flows: Flow[]; entries: Entry[]; terms: Term[]; patterns: string[] }
 
@@ -11,7 +12,8 @@ export interface ChangeNote {
 export interface Step { n: number; title: string; text?: string; before?: string; after?: string; picture?: string }
 /** The change that archlens has explained. */
 export interface Changes {
-  title?: string; label?: string; summary?: string; notes?: ChangeNote[]; brief?: { goal?: string; explained?: boolean; problems?: string[]; steps?: Step[] }
+  title?: string; label?: string; summary?: string; /** the change itself,
+    for a lesson about it */ material?: string; notes?: ChangeNote[]; brief?: { goal?: string; explained?: boolean; problems?: string[]; steps?: Step[] }
 }
 
 /** What is kept of a project; its code stays in this browser. */

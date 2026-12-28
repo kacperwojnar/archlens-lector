@@ -1,0 +1,36 @@
+/* The questions between the slides, and the reviews. */
+#ckA{height:42px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink);font-size:16px}
+.coach{margin:14px 0 0;border:2px solid var(--blue);border-radius:14px;padding:14px 16px;display:grid;gap:10px;background:#05080d;max-width:1100px}
+.ck{margin:0;color:var(--blue);font-weight:800;font-size:14px}
+#ckQ{margin:0;font-size:clamp(20px,2vw,30px);line-height:1.25}
+.ckrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#ckA{flex:1 1 260px}
+.ckv{margin:0;font-weight:800;font-size:18px}
+.ckv.correct{color:var(--green)}
+.ckv.partial{color:var(--amber)}
+.ckv.wrong{color:var(--red)}
+#ckFb{margin:0;font-size:18px}
+.ckans{margin:0;color:#a3acb9;font-size:16px}
+#ckRate span,#ckBet span{color:var(--mute);font-size:14px}
+.ckopts{display:grid;gap:8px}
+.ckopts button{text-align:left;font-size:18px;padding:10px 14px;height:auto}
+.ckopts button:disabled{opacity:1}
+.ckopts button.right{border-color:var(--green);color:var(--green)}
+.ckopts button.wrongp{border-color:var(--red);color:var(--red)}
+#ckRate button.sug{border-color:var(--amber);color:var(--amber);font-weight:800}
+#rvBox{display:grid;gap:12px}
+body.focus #ckQ{font-size:clamp(24px,2.4vw,36px)}
+html[data-look] .coach{background:var(--field);border-color:var(--line);color:var(--ink)}
+html[data-look] #ckFb{color:var(--ink)}
+html[data-look="kolaz"] :is(#q,#ckA,#fq,#tkPopQ,#tkQ,#woQ,#chatQ,.fld,.atrow input,.signin input){background:none;border:0;border-bottom:1.5px solid #1a1917;border-radius:0;padding:0 2px;font:400 17px var(--cas);color:#1a1917}
+html[data-look="kolaz"] :is(#q,#ckA,#fq,#tkPopQ,#tkQ,#woQ,#chatQ,.fld,.atrow input,.signin input):focus{outline:0;border-bottom-width:3px}
+html[data-look="kolaz"] .coach{background:none;border:0;border-top:3px double #1a1917;border-radius:0;padding:18px 0 6px;max-width:none}
+html[data-look="kolaz"] .ck{font:italic 400 17px var(--cas);color:var(--mute)}
+html[data-look="kolaz"] #ckQ{font:400 clamp(26px,2.5vw,42px)/1.14 var(--serif);max-width:32ch}
+html[data-look="kolaz"] .ckopts{max-width:900px;gap:0;border-top:1.5px solid #1a1917}
+html[data-look="kolaz"] .ckopts button{border:0;border-bottom:1px solid var(--line);border-radius:0;font-size:19px;line-height:1.35;padding:13px 6px}
+html[data-look="kolaz"] .ckopts button.right{color:var(--green);font-weight:700}
+html[data-look="kolaz"] .ckopts button.wrongp{color:var(--red);text-decoration:line-through}
+html[data-look="kolaz"] .ckv{font:400 26px var(--serif)}
+html[data-look="kolaz"] :is(#ckFb,.ckans){font:400 18px/1.55 var(--cas);max-width:62ch;color:#1a1917}
+html[data-look="kolaz"] #ckRate button.sug{background:#1a1917;color:#f7f4ed}

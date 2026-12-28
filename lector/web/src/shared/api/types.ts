@@ -64,6 +64,9 @@ export interface Local {
 export interface Tts {
   speak(lines: { text: string; id: string; language: string; rate: number; voice?: string }[]): Promise<unknown>
   stop(): void
+  pause?(): void
+  resume?(): void
+  setRate?(rate: number): void
   /** says which line is being read now */
   onLine?(heard: (x: { id: string }) => void): unknown
 }
@@ -74,6 +77,28 @@ export interface TreeFile { id: string; nodes: Record<string, object>; [more: st
 export interface Trees {
   load(id: string): Promise<TreeFile | undefined>
   save(tree: TreeFile): Promise<void>
+  /** what is written beside each tree, without its nodes, the newest first */
+  list(): Promise<object[]>
+  remove(id: string): Promise<void>
+}
+
+/** What was sent here from another chat (/tolearn) or from the map of archlens. */
+export interface Inbox {
+  /** tells what lies there, now and whenever that changes; stale: it comes from what this browser remembers */
+  watch(heard: (list: { id: string; [more: string]: unknown }[], stale: boolean) => void): void
+  put(id: string, doc: object): Promise<void>
+  mark(id: string, status: 'new' | 'started'): Promise<void>
+  /** gives back what was removed */
+  remove(id: string): Promise<object | null>
+}
+
+/** Speech that becomes text: of Claude, or of the browser. */
+export interface Dictation {
+  start(): Promise<unknown>
+  stop(): Promise<unknown>
+  onPartial(heard: (x: { text: string }) => void): unknown
+  onFinal(heard: (x: { text: string }) => void): unknown
+  onState(heard: (x: { state: string; reason?: string }) => void): unknown
 }
 
 /** The maps of projects in the database of the artifact; a server keeps none, so they are in the browser. */
@@ -90,6 +115,8 @@ export interface Host {
   tts: Tts | null
   trees: Trees | null
   projects: ProjectMaps | null
+  inbox: Inbox | null
+  dictation: Dictation | null
   /** whether this plan can answer now */
   ready(provider: Provider): boolean
   ask(prompt: string, o: AskOptions): Promise<Answer>

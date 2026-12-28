@@ -7,6 +7,7 @@ import { textsNow } from '../../../shared/texts'
 import { note } from '../../../shared/ui/toast'
 import { openOld } from '../../../shared/navigation'
 import type { Session } from '../know'
+import { openSlides } from '../slides'
 import { closeMap, mapState } from '../map/state'
 import { session } from '../session'
 import { saved } from '../tree'
@@ -46,7 +47,8 @@ export function openNode(id: string): void {
   const s = session.get(), n = s && nodeOf(s, id)
   if (!s) return
   if (!n) { note(textsNow(CARDS).noNode); return }
-  /* maps of the code and slides are still on the old page */
+  if (n.lesson) { void openSlides(s, n); return }
+  /* maps of the code are still on the old page */
   if (!n.world && !n.of && !making.has(id)) { void saved().then(() => openOld({ v: 'chats', s: s.chat.source, c: s.chat.id })); return }
   hideTerm()
   closeMap()

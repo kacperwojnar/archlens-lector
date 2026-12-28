@@ -2,7 +2,8 @@ import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useTexts } from '../../shared/texts'
 import { Button } from '../../shared/ui/controls'
 import { useKeys } from '../../shared/keys'
-import { pieces } from './code'
+import { pieces } from '../../shared/code'
+import { fileLesson } from './lessons'
 import { closeFile, openName } from './store'
 import { PROJECTS } from './texts'
 import type { Place, Project } from './types'
@@ -18,7 +19,7 @@ export function FileView({ p, at }: { p: Project; at: Place }) {
   }, [at])
   return (
     <section className="pj-file" id="fileView">
-      <div className="treehead"><Button onClick={closeFile}>← {t.back}</Button><b>{at.path}</b><span>{t.lines(lines.length)}</span></div>
+      <div className="treehead"><Button onClick={closeFile}>← {t.back}</Button><b>{at.path}</b><span>{t.lines(lines.length)}</span><Button onClick={() => fileLesson(p, at.path, 'line')}>{t.lineByLine}</Button><Button onClick={() => fileLesson(p, at.path, 'skim')}>{t.skim}</Button></div>
       <pre id="fvCode" ref={box} tabIndex={0} aria-label={at.path}>
         {lines.map((line, i) => (
           <span key={i} className={i + 1 === at.line ? 'ln on' : 'ln'} data-n={i + 1}><span className="lc">{line.length ? line.map((x, k) => {

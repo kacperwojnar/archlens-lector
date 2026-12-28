@@ -4,6 +4,7 @@ import { why } from '../../shared/texts/errors'
 import { Button } from '../../shared/ui/controls'
 import type { Found } from './ask'
 import { openFile, where } from './store'
+import { traceLesson } from './lessons'
 import { PROJECTS } from './texts'
 import type { Atlas, Project } from './types'
 
@@ -11,9 +12,9 @@ import type { Atlas, Project } from './types'
 export function Card({ title, about, children }: { title: string; about?: string; children: ReactNode }) {
   return <section className="pj-card"><h3>{title}{about && <small>{about}</small>}</h3>{children}</section>
 }
-export function Row({ children, path, line, project }: { children: ReactNode; path?: string; line?: number; project: Project }) {
+export function Row({ children, path, line, project, more }: { children: ReactNode; more?: ReactNode; path?: string; line?: number; project: Project }) {
   const t = useTexts(PROJECTS), here = !!path && !!project.files?.has(path)
-  return <div className="pj-item"><span>{children}</span>{here && <Button onClick={() => openFile(path, line)}>{t.open}</Button>}</div>
+  return <div className="pj-item"><span>{children}</span>{(here || more) && <span className="pj-acts">{more}{here && <Button onClick={() => openFile(path, line)}>{t.open}</Button>}</span>}</div>
 }
 /** The first few, and the others behind one button. */
 export function Few({ list, most }: { list: ReactNode[]; most: number }) {
@@ -28,7 +29,7 @@ export function Entries({ p, atlas }: { p: Project; atlas: Atlas | null }) {
   if (!list.length) return null
   return (
     <Card title={t.entries} about={t.entriesAbout}>
-      <Few most={8} list={list.map((e) => <Row key={e.name} project={p} path={e.file} line={e.line}><i className="pj-kind">{e.kind}</i>{e.name}{e.changed && ` · ${e.changed}`}{e.what && <> — {e.what}</>}</Row>)} />
+      <Few most={8} list={list.map((e) => <Row key={e.name} project={p} path={e.file} line={e.line} more={p.files?.has(e.file) && <Button onClick={() => void traceLesson(p, e)}>{t.trace} ▶</Button>}><i className="pj-kind">{e.kind}</i>{e.name}{e.changed && ` · ${e.changed}`}{e.what && <> — {e.what}</>}</Row>)} />
     </Card>
   )
 }

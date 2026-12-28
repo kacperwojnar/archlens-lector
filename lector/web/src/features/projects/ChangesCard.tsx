@@ -4,8 +4,10 @@ import { Press } from '../../shared/engines'
 import { useLook } from '../../shared/settings/look'
 import { useTexts } from '../../shared/texts'
 import { settings } from '../../shared/settings/settings'
+import { Button } from '../../shared/ui/controls'
 import { drawMoving } from '../../shared/ui/moving'
 import { Card, Few, Row } from './Cards'
+import { changeLesson } from './lessons'
 import { PROJECTS } from './texts'
 import type { Changes, Project } from './types'
 
@@ -30,6 +32,7 @@ export function ChangesCard({ p, c }: { p: Project; c: Changes }) {
       {brief && !brief.explained && <p className="pj-mute">{t.bare}</p>}
       {list(brief?.problems).length > 0 && <p className="pj-mute">{t.check(list(brief?.problems).join(' '))}</p>}
       {list(brief?.steps).length > 0 && <ol className="pj-steps">{list(brief?.steps).slice(0, 6).map((s) => <li key={s.n}>{s.picture && <Picture name={s.picture} words={s.title} />}<div><b>{s.n}. {s.title}</b>{s.text && <small>{s.text}</small>}{about(s)}</div></li>)}</ol>}
+      {c.material && <div><Button look="btn" onClick={() => changeLesson(p, c)}>{t.changeLesson} ▶</Button></div>}
       <Few most={5} list={list(c.notes).map((n) => (
         <Row key={n.n} project={p} path={n.file} line={n.line}>
           <i className="pj-kind">{n.kind || 'change'}</i><b>{n.n}. {n.title}</b>{n.where && ` (${n.where})`}{n.text && <small>{n.text}</small>}{about(n)}

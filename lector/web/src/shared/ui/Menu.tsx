@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useKeys } from '../keys'
 import { Icon } from './Icon'
 
 export interface MenuItem { title: string; about: string; run: () => void; danger?: boolean }
 
-/** The small menu under the three dots. */
-export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
+interface Shape { items: MenuItem[]; id?: string; /** the id of the button */ button?: string; look: string; title?: string; label?: string; name: ReactNode }
+/** A button with a small menu under it. */
+export function DropMenu({ items, id, button: buttonId, look, title, label, name }: Shape) {
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null), button = useRef<HTMLButtonElement>(null), list = useRef<HTMLDivElement>(null)
 
@@ -28,10 +29,8 @@ export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
 
   return (
     <div className="more" ref={box}>
-      <button ref={button} type="button" className="q" title={label} aria-label={label} aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <Icon name="more" />
-      </button>
-      <div className="menu" ref={list} hidden={!open}>
+      <button ref={button} type="button" id={buttonId} className={look} title={title} aria-label={label} aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(!open)}>{name}</button>
+      <div className="menu" id={id} ref={list} hidden={!open}>
         {items.map((it) => (
           <button key={it.title} type="button" className={it.danger ? 'red' : undefined} onClick={() => { setOpen(false); it.run() }}>
             <b>{it.title}</b><span>{it.about}</span>
@@ -40,4 +39,8 @@ export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
       </div>
     </div>
   )
+}
+/** The small menu under the three dots. */
+export function Menu({ label, items, id }: { label: string; items: MenuItem[]; id?: string }) {
+  return <DropMenu items={items} button={id} look="q" title={label} label={label} name={<Icon name="more" />} />
 }

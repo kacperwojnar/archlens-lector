@@ -10,7 +10,7 @@ import { list, type Chat, type Turn } from '../../conversations'
 import { isTopic, projectOf } from '../facts'
 import { asksAll, KIND as EVCODE, words as evWords } from '../kinds'
 import { canSearch } from '../model'
-import { clip } from '../say'
+import { clip, tell } from '../say'
 import { session } from '../session'
 import { woAsk } from './ask'
 import { now } from './context'
@@ -78,6 +78,7 @@ export const tkTopic = (): boolean => isTopic(tk.turns)
 export const tkLone = (): boolean => tkTopic() && !!tk.chat && !projectOf(tk.chat)
 export const tkSafe = (text: unknown): string => withoutSecrets(String(text ?? ''))
 export const tkClip = clip
+export { tell as tkTell }
 export const woDeck = (n: DeckNode | undefined): boolean => !!n?.world?.stage
 export const dkOf = (n: DeckNode) => n.world!.stage!
 export const dkAt = (c: DeckCard) => Deck.at(c, now.depth)

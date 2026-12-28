@@ -13,7 +13,7 @@ export function ExplainLater() {
 }
 
 /** A place that is still on the old page. */
-export function LaterPage({ view }: { view: Exclude<View, 'full' | 'atlas'> }) {
+export function LaterPage({ view }: { view: Exclude<View, 'full' | 'atlas' | 'slides' | 'review' | 'patterns'> }) {
   const t = useTexts(COMMON), mine = useTexts(APP), here = useHost()
   const name = { chats: t.talks, days: t.days, trees: t.trees, new: t.fresh, sets: t.settings }[view]
   return (

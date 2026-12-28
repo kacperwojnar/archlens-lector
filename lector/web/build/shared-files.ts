@@ -44,7 +44,7 @@ export const PARTS: Record<string, Part> = {
     files: ['prompt', 'brief', 'dig', 'mend'], shared: ['Plate', 'Shot', 'Aim'], parts: { engine: ['Deck'], forms: ['dw'] },
     gives: ['dkPrompt', 'dkLessonPrompt', 'dkLessonMore', 'dkMorePrompt', 'brTake', 'brAsk', 'brRoad', 'brWhom', 'brWay', 'brKnow', 'mdSaid', 'mdEnd', 'mdPart', 'mdCount', 'mdCard', 'mdNotes', 'mdCome', 'dgMark',
       'md', 'mdGuess', 'mdTold', 'BR', 'BRKEYS', 'br', 'brLen', 'brClean', 'brPlan', 'brPlanAsk', 'brRestAsk', 'brStepOf', 'brAgain', 'brOf', 'brNext', 'brFields',
-      'dg', 'dgWide', 'dgOn', 'dgIs', 'dgKept', 'dgTail', 'dgSure', 'dgDate', 'dgSame'],
+      'dg', 'dgWide', 'dgOn', 'dgIs', 'dgKept', 'dgTail', 'dgSure', 'dgDate', 'dgSame', 'BRWAYS', 'BRTURN', 'mdRule', 'MDHOW'],
     bridge: ['cfg', 'el', 'woAsk', 'tkTopic', 'dkPlan', 'tkSafe', 'dkOf', 'dkAt', 'dkLearns', 'WOFIG', 'short', 'tkClip', 'woSaid', 'woDeck', 'langName', 'setCfg', 'tk', 'asksAll', 'evWords', 'EVCODE', 'slTold', 'canLook'],
   },
 }
@@ -63,6 +63,7 @@ export function deckFiles(): Plugin {
       if (!want.startsWith('lector:') || Object.hasOwn(MODULES, want.slice(7))) return null // those are in build/live.ts
       const name = want.slice('lector:'.length)
       if (name === 'deck.css') return resolve(DECK, name)
+      if (name === 'purify') return resolve(DECK, '../vendor/dompurify/purify.min.js')
       if (!PARTS[name]) throw new Error(`${want}: not one of the files of the cards, see build/shared-files.ts`)
       return id(name)
     },

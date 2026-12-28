@@ -2,10 +2,10 @@ import { createStore, useStore } from './store'
 
 /* Where somebody is. A page and a day are one step each, so the button of the browser, and on a phone the gesture, go back
    inside Lector and not out of it. The history holds the same words as that of the old page: {lector: place, was: key}. */
-export type View = 'chats' | 'days' | 'trees' | 'new' | 'sets' | 'full' | 'atlas'
-/** d: a day, or a project. s, c: a conversation. p: it was opened by hand, and nothing newer than this takes its place. */
+export type View = 'chats' | 'days' | 'trees' | 'new' | 'sets' | 'full' | 'atlas' | 'slides' | 'review' | 'patterns'
+/** d: a day, a project or a lesson. s, c: a conversation. p: it was opened by hand, and nothing newer than this takes its place. */
 export interface Place { v: View; d?: string; s?: string; c?: string; p?: string }
-const VIEWS: View[] = ['chats', 'days', 'trees', 'new', 'sets', 'full', 'atlas']
+const VIEWS: View[] = ['chats', 'days', 'trees', 'new', 'sets', 'full', 'atlas', 'slides', 'review', 'patterns']
 
 const key = (p: Place | null) => (p ? [p.v, p.d, p.s, p.c].join('|') : '')
 const HASH: Record<string, View> = { '#settings': 'sets', '#days': 'days', '#projects': 'atlas' }

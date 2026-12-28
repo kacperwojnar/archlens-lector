@@ -134,7 +134,7 @@ const plain = (n: DeckNode): DeckNode => ({
 })
 /** Puts explanations into the tree: the node, its line in the list of all, and what it is about. */
 const putNodes = (list: DeckNode[]): Change => (doc: TreeDoc) => {
-  const row = (n: DeckNode) => [n.id, n.parent, short(n.title, 60), n.kind, typeof n.mark === 'string' ? n.mark : '', n.at || 0, n.world ? 1 : 0] as NonNullable<TreeDoc['shape']>[number]
+  const row = (n: DeckNode) => [n.id, n.parent, short(n.title, 60), n.kind, typeof n.mark === 'string' ? n.mark : '', n.at || 0, n.world || n.d || n.lesson ? 1 : 0] as NonNullable<TreeDoc['shape']>[number]
   const rows = new Map(Object.values(doc.nodes).map((n) => [n.id, doc.shape?.find((r) => r[0] === n.id) ?? row(n as DeckNode)])), nodes = { ...doc.nodes }
   for (const n of list) { nodes[n.id] = plain(n); rows.set(n.id, row(n)) }
   const things = [...new Set([...(doc.things ?? []), ...list.filter(isDeck).flatMap(thingsIn)])].slice(0, 40)

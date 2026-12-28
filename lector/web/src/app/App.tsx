@@ -1,8 +1,9 @@
 import { useEffect } from 'react'
 import { ClaudePage, ConversationPage } from '../features/conversations'
 import { DaysPage } from '../features/days'
+import { LessonPage, ReviewPage } from '../features/lessons'
 import { ProjectsPage } from '../features/projects'
-import { AskBar, BeforeLesson, Beside, EXPLAINS, followTalk, MapButton, MarkedWords, Star, useOpen } from '../features/explain'
+import { AskBar, BeforeLesson, Beside, EXPLAINS, followTalk, MapButton, MarkedWords, SlidesButton, Star, useOpen } from '../features/explain'
 import { connected, useHost } from '../shared/api'
 import { go, place, usePlace, type Place } from '../shared/navigation'
 import { useSettings } from '../shared/settings/settings'
@@ -20,15 +21,18 @@ import { SettingsPage } from './SettingsPage'
 function Page({ at }: { at: Place }) {
   const here = useHost(), beside = useOpen()
   if (at.v === 'sets') return <SettingsPage />
-  if (at.v === 'chats') return <ConversationPage tools={<><MapButton /><ExplainLater /></>} turnTools={EXPLAINS} over={<Star />} footer={<AskBar />} beside={beside && <Beside />} />
+  if (at.v === 'chats') return <ConversationPage tools={<><SlidesButton /><MapButton /><ExplainLater /></>} turnTools={EXPLAINS} over={<Star />} footer={<AskBar />} beside={beside && <Beside />} />
   if (at.v === 'atlas') return here ? <ProjectsPage id={at.d ?? ''} /> : null
+  if (at.v === 'slides') return <LessonPage id={at.d ?? ''} />
+  if (at.v === 'review') return <ReviewPage />
+  if (at.v === 'patterns') return null
   if (at.v === 'full') return <ClaudePage />
   if (at.v === 'days' && here?.local) return <DaysPage day={at.d ?? ''} />
   return here ? <LaterPage view={at.v} /> : null
 }
 
 export function App() {
-  const at = usePlace(), { lang } = useSettings(), t = useTexts(COMMON), open = useStore(drawer), told = useOpen(), slim = isSlim(at?.v) && (at?.v === 'days' || told)
+  const at = usePlace(), { lang } = useSettings(), t = useTexts(COMMON), open = useStore(drawer), told = useOpen(), slim = isSlim(at?.v) && (at?.v !== 'chats' || told)
 
   useEffect(() => { document.documentElement.lang = lang }, [lang])
   useEffect(() => { void connected().then(() => { if (!place.get()) go({ v: 'chats' }, true) }) }, [])

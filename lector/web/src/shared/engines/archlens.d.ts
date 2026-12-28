@@ -12,6 +12,12 @@ declare module 'archlens:press' {
     PLACE: Record<string, string>
     NAMES: string[]
     ART: Record<string, string[]>
+    C: Record<string, string>
+    css: string
+    /** the inks as patterns for a drawing */
+    defs(zoom: number, a: string, b: string): string
+    /** prints a drawing in place */
+    diagram(svg: SVGElement, how: { A: string; B: string; G?: string; seed?: number; frames: number }): void
     tile(ink: string): string
     figure(name: string, x: number, y: number, size: number, how: { color: string; line: string; res: number; frames?: number; dur?: number }): string
   }
@@ -101,6 +107,9 @@ declare module 'archlens:shot' {
   export interface Page {
     lang: string; more: object; off: string[]; how: unknown; draws: boolean; web: boolean; wish: unknown; memo: unknown; adapt: boolean
     always(q: string): (() => void) | null
+    /** each of several things by itself, and the same as slides with a voice */
+    each?(r: Request): void
+    slides?(r: Request): void
     fig(name: string, size: number): HTMLElement | null
     art(name: string, size: number, i: number): HTMLElement
     copy(text: string): void

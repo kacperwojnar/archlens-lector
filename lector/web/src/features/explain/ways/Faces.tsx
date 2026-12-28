@@ -10,19 +10,22 @@ import type { DeckNode, Tell } from '../cards/types'
 import { answerOf } from '../../conversations'
 import { leanNow } from '../ever'
 import type { Session } from '../know'
+import { makeSlides } from '../slides'
+import { SLIDES } from '../slides-texts'
 import { WAYS } from './texts'
 import { turnTo } from './tell'
 import { make, redo } from './write'
 
 /** The ways in which this can be told; one click goes from one to another. */
 export function Faces({ n }: { n: DeckNode }) {
-  const t = useTexts(WAYS), now = tellOf(n)
+  const t = useTexts(WAYS), slides = useTexts(SLIDES), now = tellOf(n)
   const face = (id: string, tell: Tell, name: string, sign: ReactNode) => (
     <button type="button" id={id} title={name} aria-label={name} aria-pressed={now === tell} onClick={() => turnTo(tell)}>{sign}<span>{name}</span></button>
   )
   return (
     <div className="seg" role="group" id="woFaces">
       {face('woShowB', 'show', t.tellShow, <Icon name="model" />)}{face('woAllB', 'all', t.allK, <Icon name="each" />)}{face('woWorldB', 'world', t.worldK, <i className="star" />)}
+      <button type="button" id="woSlidesB" title={slides.slides} aria-label={slides.slides} onClick={() => makeSlides(n.world || n.d ? { node: n } : { whole: true })}><Icon name="play" /><span>{slides.slides}</span></button>
     </div>
   )
 }

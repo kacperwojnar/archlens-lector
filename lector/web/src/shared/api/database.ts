@@ -1,11 +1,12 @@
-import type { ProjectMaps, TreeFile, Trees } from './types'
+import type { Inbox, ProjectMaps, TreeFile, Trees } from './types'
 
 /* The database of the artifact: a tree is the document trees/<id>, and each of its nodes one of trees/<id>/nodes, because one document
    has a limit and a tree may grow beyond it. The names are those of the old page. */
 interface Doc { exists: boolean; id: string; data(): Record<string, unknown> }
-interface Rows { get(): Promise<{ docs: Doc[] }>; orderBy(field: string, way: 'desc'): { limit(n: number): Rows } }
+interface Found { docs: Doc[]; metadata?: { fromCache?: boolean } }
+interface Rows { get(): Promise<Found>; onSnapshot(heard: (found: Found) => void, failed?: () => void): unknown; orderBy(field: string, way: 'desc'): { limit(n: number): Rows } }
 export interface Database {
-  doc(path: string): { get(): Promise<Doc>; set(data: object): Promise<unknown>; delete(): Promise<unknown> }
+  doc(path: string): { get(): Promise<Doc>; set(data: object): Promise<unknown>; update(data: object): Promise<unknown>; delete(): Promise<unknown> }
   collection(path: string): Rows
 }
 
@@ -17,6 +18,21 @@ export const projectsIn = (db: Database): ProjectMaps => ({
   },
   async save(id, doc) { await db.doc(`projects/${id}`).set(doc) },
   async remove(id) { await db.doc(`projects/${id}`).delete() },
+})
+
+export const inboxIn = (db: Database): Inbox => ({
+  watch(heard) {
+    db.collection('inbox').orderBy('createdAt', 'desc').limit(20).onSnapshot((found) => {
+      heard(found.docs.filter((d) => d.exists).map((d) => ({ ...d.data(), id: d.id })), !!found.metadata?.fromCache)
+    }, () => { /* the list stays as it was */ })
+  },
+  async put(id, doc) { await db.doc(`inbox/${id}`).set(doc) },
+  async mark(id, status) { await db.doc(`inbox/${id}`).update({ status }) },
+  async remove(id) {
+    const it = await db.doc(`inbox/${id}`).get(), doc = it.exists ? { ...it.data() } : null
+    await db.doc(`inbox/${id}`).delete()
+    return doc
+  },
 })
 
 export function treesIn(db: Database): Trees {
@@ -44,6 +60,15 @@ export function treesIn(db: Database): Trees {
         await db.doc(`trees/${id}/nodes/${name}`).delete()
         known.delete(key)
       }
+    },
+    async list() {
+      const { docs } = await db.collection('trees').orderBy('updatedAt', 'desc').limit(60).get()
+      return docs.filter((d) => d.exists).map((d) => ({ ...d.data(), id: d.id }))
+    },
+    async remove(id) {
+      const { docs } = await db.collection(`trees/${id}/nodes`).get()
+      for (const d of docs) { await db.doc(`trees/${id}/nodes/${d.id}`).delete(); known.delete(`${id}/${d.id}`) }
+      await db.doc(`trees/${id}`).delete()
     },
   }
 }

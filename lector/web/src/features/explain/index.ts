@@ -17,6 +17,8 @@ export { BeforeLesson } from './cards/BeforeLesson'
 export { LessonSettings } from './cards/LessonSettings'
 export { isOpen } from './cards/player'
 export { MapButton } from './map/ThoughtMap'
+export { SlidesButton } from './SlidesButton'
+export { backTo, gatherAgain, messageOf } from './slides'
 export { Star } from './Star'
 /** What this feature adds to every message. */
 export const EXPLAINS: TurnTools = { Actions, places, Answer }

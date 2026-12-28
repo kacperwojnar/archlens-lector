@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { go, openOld } from '../../shared/navigation'
-import { useHost } from '../../shared/api'
+import { go } from '../../shared/navigation'
 import { useSettings } from '../../shared/settings/settings'
 import { useStore } from '../../shared/store'
 import { useTexts } from '../../shared/texts'
-import { COMMON } from '../../shared/texts/common'
 import { Button } from '../../shared/ui/controls'
 import { showNotes } from '../../shared/ui/export'
 import { fileName } from '../../shared/words'
@@ -13,6 +11,7 @@ import { Card, Entries, Few, Files, Row, Where } from './Cards'
 import { ChangesCard } from './ChangesCard'
 import { FileView } from './FileView'
 import { dropped, picked } from './folder'
+import { areaLesson } from './lessons'
 import { atlasNotes } from './notes'
 import { add, makeMap, projects, remove, show } from './store'
 import { PROJECTS } from './texts'
@@ -50,13 +49,13 @@ function Area({ p, atlas }: { p: Project; atlas: Atlas }) {
   return (
     <>
       <Card title={t.map} about={t.mapAbout}><AreaMap atlas={atlas} on={on} pick={(id) => setOn(id === on ? '' : id)} /></Card>
-      {area && <Card key={area.id} title={area.name}><p>{area.role}</p><Few most={10} list={area.files.map((f) => <Row key={f} project={p} path={f}>{f}</Row>)} /></Card>}
+      {area && <Card key={area.id} title={area.name}><p>{area.role}</p>{area.files.some((f) => p.files?.has(f)) && <div className="pj-acts"><Button look="btn" onClick={() => areaLesson(p, area, 'skim')}>{t.skim}</Button><Button onClick={() => areaLesson(p, area, 'line')}>{t.lines1}</Button></div>}<Few most={10} list={area.files.map((f) => <Row key={f} project={p} path={f}>{f}</Row>)} /></Card>}
     </>
   )
 }
 
 function Overview({ p }: { p: Project }) {
-  const t = useTexts(PROJECTS), common = useTexts(COMMON), { lang } = useSettings(), written = useStore(projects).making[p.saved.id] as number | undefined, here = useHost()
+  const t = useTexts(PROJECTS), { lang } = useSettings(), written = useStore(projects).making[p.saved.id] as number | undefined
   const { atlas, changes, source, paths, lines, name } = p.saved
   return (
     <>
@@ -79,7 +78,6 @@ function Overview({ p }: { p: Project }) {
           )}
           {!!atlas?.patterns.length && <Card title={t.patterns}><ul className="pj-plain">{atlas.patterns.map((x) => <li key={x}>{x}</li>)}</ul></Card>}
           {p.files && <Files p={p} />}
-          {here?.local && <Card title={t.lessons}><p className="pj-mute">{t.lessonsAbout}</p><div><Button onClick={() => openOld({ v: 'atlas' })}>{common.openOld}</Button></div></Card>}
         </div>
       </div>
     </>

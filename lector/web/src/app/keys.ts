@@ -10,7 +10,7 @@ import { openDays } from './open'
 /** Whether the rail lies over the page as a drawer. */
 export const drawer = createStore(false)
 /** A day needs the room, and so does an explanation beside its conversation: the rail is narrow then. */
-export const isSlim = (view: string | undefined): boolean => view === 'days' || (view === 'chats' && isOpen())
+export const isSlim = (view: string | undefined): boolean => view === 'days' || view === 'slides' || (view === 'chats' && isOpen())
 
 /** The keys that work everywhere, when nobody in front has used them. */
 export function placeKey(e: KeyboardEvent): boolean {

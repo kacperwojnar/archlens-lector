@@ -1,6 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { leaves, stand, useTyping } from '../../shared/bubble/place'
+import { Quick } from '../../shared/bubble/Quick'
+import { askQuick, bubble, closeBubble, openBubble, type Spot } from '../../shared/bubble/quick'
 import { Shot } from '../../shared/engines'
-import { useKeys } from '../../shared/keys'
 import { useSettings } from '../../shared/settings/settings'
 import { useStore } from '../../shared/store'
 import { useTexts } from '../../shared/texts'
@@ -9,14 +11,13 @@ import { IconButton } from '../../shared/ui/controls'
 import { copyText } from '../../shared/ui/copy'
 import { short } from '../../shared/words'
 import type { Turn } from '../conversations'
-import { askQuick, bubble, closeBubble, openBubble, type Bubble, type Spot } from './quick'
+import { atDay, atTalk } from './quick'
 import { askInside, explain } from './shots'
 import { turnOf } from './Star'
 import { lesson } from './cards/brief'
 import { CARDS } from './cards/texts'
 import { EXPLAIN } from './texts'
 
-const HOLD = 350 // "e" and "s" are keys of the bubble only when nothing is written after them
 interface Mark { turn: Turn; frag: string; points: number; near: string; text: string; at: DOMRect }
 
 const unmark = () => getSelection()?.removeAllRanges()
@@ -33,44 +34,8 @@ function markIn(s: Selection): Mark | null {
 function dayIn(s: Selection): Spot | null {
   const e = elementOf(s.getRangeAt(0).startContainer), page = e?.closest<HTMLElement>('#daysView')
   if (!e || !page || e.closest('textarea,input,button')) return null
-  return { kind: 'day', text: (e.closest<HTMLElement>('section:not(#daysView),article,li,.dy-main') ?? page).innerText }
+  return atDay((e.closest<HTMLElement>('section:not(#daysView),article,li,.dy-main') ?? page).innerText)
 }
-
-/** Beside the words: above them when there is room, on a touch screen below, where the system puts nothing. */
-function stand(e: HTMLElement | null, at: DOMRect, gap = 10): void {
-  if (!e) return
-  e.style.left = '0px' // from the edge, or the old place would make it narrower
-  const w = e.offsetWidth, h = e.offsetHeight, y = gap > 10 || at.top - h - 10 < 8 ? at.bottom + gap : at.top - h - 10
-  e.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, at.left + at.width / 2 - w / 2))}px`
-  e.style.top = `${Math.max(8, Math.min(innerHeight - h - 8, y))}px`
-}
-
-/** Writes into a field that is not led by React. */
-function write(f: HTMLInputElement | null, text: string): void {
-  if (!f) return
-  f.value += text
-  f.focus({ preventScroll: true })
-}
-/** Whoever marks something and simply begins to write is asking about it, so the letters go into the field. */
-function useTyping(field: RefObject<HTMLInputElement | null>, held: Record<string, () => void>, close: () => void) {
-  const waits = useRef<{ key: string; timer: ReturnType<typeof setTimeout> } | null>(null)
-  useEffect(() => () => clearTimeout(waits.current?.timer), [])
-  useKeys((e) => {
-    if (e.key === 'Escape') { close(); return true }
-    if (!/^[\p{L}\p{N}?]$/u.test(e.key)) return false
-    if (waits.current && e.repeat) return true
-    const now = held[e.key.toLowerCase()]
-    if (now && !waits.current) {
-      waits.current = { key: e.key, timer: setTimeout(() => { waits.current = null; now() }, HOLD) }
-      return true
-    }
-    clearTimeout(waits.current?.timer)
-    write(field.current, (waits.current?.key ?? '') + e.key)
-    waits.current = null
-    return true
-  })
-}
-const leaves = (close: () => void) => (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); close() } }
 
 /** At words of a conversation. */
 function Pop({ mark, close }: { mark: Mark; close: () => void }) {
@@ -85,7 +50,7 @@ function Pop({ mark, close }: { mark: Mark; close: () => void }) {
     const q = field.current?.value.trim()
     if (!q) return
     end()
-    openBubble(mark.at, frag, { kind: 'talk', turn, near, text: mark.text }, true)
+    openBubble(mark.at, frag, atTalk(mark), true)
     void askQuick(q)
   }
   useTyping(field, { e: go }, end)
@@ -100,49 +65,6 @@ function Pop({ mark, close }: { mark: Mark; close: () => void }) {
         <button className="sm">{t.askGo}</button>
       </form>
     </div>
-  )
-}
-
-/** Two or three sentences at once, and what was asked after them. */
-function Quick({ it }: { it: Bubble }) {
-  const t = useTexts(EXPLAIN), box = useRef<HTMLFormElement>(null), field = useRef<HTMLInputElement>(null), told = useRef<HTMLParagraphElement>(null)
-  const { words, spot, thread, now } = it, last = now ? null : thread.at(-1), end = () => { unmark(); closeBubble() }
-  useLayoutEffect(() => stand(box.current, it.at)) // it grows with the answer
-  useEffect(() => { told.current?.scrollTo({ top: told.current.scrollHeight }) }, [thread, now])
-  useEffect(() => {
-    if (!it.held) return
-    const outside = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) closeBubble() }
-    document.addEventListener('pointerdown', outside)
-    return () => document.removeEventListener('pointerdown', outside)
-  }, [it.held])
-  const more = (q: string) => {
-    if (spot.kind === 'day') return
-    const about = short(words, q ? 140 : 300), { turn, near } = spot, text = q ? `${q} („${about}”)` : t.means(about)
-    end()
-    if (near) askInside(near, text)
-    else explain(q ? { turn, q: text } : { turn, frag: words })
-  }
-  const ask = () => {
-    const f = field.current, q = f?.value.trim() ?? ''
-    if (f) f.value = ''
-    return q
-  }
-  const quick = () => void askQuick(ask())
-  useTyping(field, { s: quick, ...(spot.kind === 'talk' ? { e: () => more('') } : {}) }, end)
-  return (
-    <form id="explain" ref={box} onMouseDown={(e) => { if (e.target !== field.current) e.preventDefault() }}
-      onSubmit={(e) => { e.preventDefault(); const q = ask(); if (q) void askQuick(q); else field.current?.focus() }}>
-      <button type="button" className="btn" id="exQuick" title={`${t.quickAbout} (S)`} disabled={!!now} onClick={quick}>{t.quick}</button>
-      {spot.kind === 'talk' && <button type="button" className="sm" id="goDeeper" title="E" onClick={() => more('')}>{t.deeper(`„${short(words, 24)}”`)}</button>}
-      <input id="fq" ref={field} autoComplete="off" placeholder={t.here} aria-label={t.here} onKeyDown={leaves(end)} />
-      <button className="sm" id="fqAsk">{t.askGo}</button>
-      {(thread.length > 0 || now) && (
-        <p id="exAns" ref={told} aria-live="polite" className={now ? 'loading' : undefined}>
-          {[...thread.slice(-3), ...(now ? [now] : [])].map((x, i) => <span key={i}>{x.q && <span className="xq">{x.q}</span>}<span className="xa">{x.a}</span></span>)}
-          {last?.q && spot.kind === 'talk' && <button type="button" className="sm xmore" title={t.atLengthAbout} onClick={() => more(last.q)}>{t.atLength}</button>}
-        </p>
-      )}
-    </form>
   )
 }
 
@@ -172,6 +94,6 @@ export function MarkedWords({ view }: { view: string | undefined }) {
     document.addEventListener('pointerdown', outside)
     return () => { room?.removeEventListener('scroll', close); document.removeEventListener('pointerdown', outside) }
   }, [mark])
-  if (it) return <Quick it={it} />
+  if (it) return <Quick />
   return mark && <Pop key={mark.frag} mark={mark} close={() => setMark(null)} />
 }
