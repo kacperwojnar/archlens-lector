@@ -1,11 +1,14 @@
 import { textsNow } from '../../../shared/texts'
 import { note } from '../../../shared/ui/toast'
 import { answerOf, showTurn } from '../../conversations'
+import { dig, topicsOf } from '../cards/dig'
 import { explainCards } from '../cards/make'
-import { allNodes, isDeck, turnOfNode } from '../cards/nodes'
+import { allNodes, isDeck, isPlace, turnOfNode } from '../cards/nodes'
 import { closePanel, openNode } from '../cards/player'
 import type { DeckNode } from '../cards/types'
-import { leanNow } from '../ever'
+import { asksAll } from '../kinds'
+import { usual } from '../ways/usual'
+import { explainAs } from '../ways/write'
 import type { Session } from '../know'
 import { lead, see } from '../live'
 import { session } from '../session'
@@ -21,16 +24,18 @@ import { isSmall, type Small } from './thoughts'
 export function askFromMap(s: Session, q: string): void {
   const { from } = mapState.get(), { rootId } = s.tree.doc, n = from ? branchOf(s, from) : undefined, i = s.turns.findIndex((x) => x.id === from)
   mapState.set((was) => ({ ...was, from: '' }))
-  if (n && !isSmall(n) && n.id !== rootId) { explainCards({ q, parent: n.id, turn: turnOfNode(s, n), lean: isDeck(n) ? n.world.stage.lean : leanNow() }); return }
-  if (n || i < 0) { explainCards({ q, parent: rootId, tree: true, lean: leanNow() }); return }
+  if (n && !isSmall(n) && n.id !== rootId) { explainAs({ q, parent: n.id, turn: turnOfNode(s, n), ...(asksAll(q) ? { tell: 'all' } : isPlace(n) ? { tell: 'world' } : isDeck(n) ? { lean: n.world.stage.lean } : usual(s, {})) }); return }
+  if (n || i < 0) { explainAs({ q, parent: rootId, tree: true, ...usual(s, { q }) }); return }
   /* a question about what the person wrote is about the reply to it */
   const after = s.turns.slice(i + 1), end = after.findIndex((x) => x.role === 'user'), reply = (end < 0 ? after : after.slice(0, end)).findLast((x) => x.role === 'assistant' && answerOf(x).trim())
-  explainCards({ q, parent: rootId, turn: reply ?? s.turns[i], lean: leanNow() })
+  explainAs({ q, parent: rootId, turn: reply ?? s.turns[i], ...usual(s, { q }) })
 }
 
 /** An open question is followed: what comes of it grows where its slip stood. */
 export function follow(s: Session, n: DeckNode, q: string, near: { x: number; y: number }): void {
-  explainCards({ q, parent: n.id, turn: turnOfNode(s, n), near, lean: leanNow() })
+  const far = topicsOf(n).find((x) => x.q === q)
+  if (far) { dig(s, n, far); return }
+  explainAs({ q, parent: n.id, turn: turnOfNode(s, n), near, ...usual(s, { q }) })
 }
 
 /** Two thoughts put next to each other: what connects them grows as a thought of its own. */
@@ -40,7 +45,7 @@ export function join(s: Session, a: string, b: string): void {
   if (isSmall(x) || isSmall(y)) { explainCards({ q: textsNow(MAP).joins(x.title, y.title), parent: isSmall(x) ? isSmall(y) ? s.tree.doc.rootId : y.id : x.id }); return }
   const [first, second] = [x, y].sort((p, r) => p.at - r.at), old = allNodes(s).find((n) => n.joins?.includes(first.id) && n.joins.includes(second.id))
   if (old) openNode(old.id)
-  else explainCards({ q: textsNow(MAP).joins(first.title, second.title), joins: [first.id, second.id], parent: second.id, lean: leanNow() })
+  else explainAs({ q: textsNow(MAP).joins(first.title, second.title), joins: [first.id, second.id], parent: second.id, ...usual(s, {}) })
 }
 
 /** From the map back to the place where it was asked, with that answer open. */

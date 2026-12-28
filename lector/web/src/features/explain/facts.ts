@@ -3,10 +3,11 @@ import { Shot } from '../../shared/engines'
 import { withoutSecrets } from '../../shared/words'
 import { answerOf, toolKind, type Chat, type Turn } from '../conversations'
 import { itemLine, namesAKind, type Item } from './kinds'
+import type { Every } from 'lector:ways'
 
 /* What the code behind a conversation says about a question, looked up by the server of this computer. Every one of these may come
    back empty: without a project, without a server, or when it takes too long. */
-export interface About { chat: Chat; turns: Turn[]; turn?: Turn; q: string; frag: string; whole: boolean }
+export interface About { chat: Chat; turns: Turn[]; turn?: Turn; q: string; frag: string; whole: boolean; /** told one by one: the list is there already */ all?: boolean }
 
 /** A typed topic has no answer of an agent under it. */
 export const isTopic = (turns: Turn[]): boolean => turns.length > 0 && !turns.some((t) => t.role === 'assistant')
@@ -64,8 +65,17 @@ async function names(o: About): Promise<string> {
 <<<PROJECT\n${told}\nPROJECT>>>\n`
 }
 
+/** One of them with the code that a model reads. */
+export type Found = Every & { items: { code: string; help?: string[] }[] }
+/** Every thing of the kind that they ask about, found in the code of the project; null without a project, or when there is none. */
+export async function everyOne(o: About): Promise<Found | null> {
+  const at = projectOf(o.chat), said = o.q || o.frag || (at?.source === 'project' && o.turn ? answerOf(o.turn) : '')
+  const got = at && await ask<Found>('api/every', query(o, o.turn ? [o.turn] : [], said), 60_000)
+  return got?.items.length ? got : null
+}
+
 async function kinds(o: About): Promise<string> {
-  if (!o.q || !projectOf(o.chat) || !namesAKind(o.q)) return ''
+  if (!o.q || o.all || !projectOf(o.chat) || !namesAKind(o.q)) return ''
   const got = await ask<{ kind?: string; code?: boolean; count?: number; items?: Item[] }>('api/every', query(o, o.turn ? [o.turn] : [], o.q), 60_000), items = got?.items ?? []
   if (!got || !items.length || (!got.code && !items.some((x) => x.path))) return ''
   const some = items.slice(0, 60), count = got.count ?? items.length

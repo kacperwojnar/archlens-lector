@@ -6,7 +6,7 @@ import { useKeys } from '../../../shared/keys'
 import { look } from '../../../shared/settings/look'
 import { useSettings } from '../../../shared/settings/settings'
 import { useStore } from '../../../shared/store'
-import { useTexts } from '../../../shared/texts'
+import { textsNow, useTexts } from '../../../shared/texts'
 import { COMMON } from '../../../shared/texts/common'
 import { IconButton } from '../../../shared/ui/controls'
 import { Menu } from '../../../shared/ui/Menu'
@@ -20,7 +20,7 @@ import { kolaz, tkInks } from './bridge'
 import { Layer, Slide } from './Card'
 import { aheadOf, Cover, End, Wait } from './Cover'
 import { Foot } from './Foot'
-import { depthOf, isDeck, isLesson, making, news, nodeOf, stopsOf, turnOfNode, wayUp } from './nodes'
+import { depthOf, homeOf, isDeck, isEach, isLesson, isPlace, making, news, nodeOf, stopsOf, tellOf, turnOfNode, wayUp } from './nodes'
 import { drawNear } from './pens'
 import { Art } from './Pictures'
 import { closePanel, early, goTo, openNode, panel, setFull, viewOf, type Panel as Open } from './player'
@@ -29,6 +29,13 @@ import { hideTerm, term } from './term'
 import { coded } from './Text'
 import { CARDS } from './texts'
 import { Page } from './Page'
+import { Each } from '../ways/Each'
+import { Arrive, WholeWay } from '../ways/Place'
+import { Scene } from '../ways/Scene'
+import { scenesOf } from '../ways/scenes'
+import { flipped } from '../ways/veil'
+import { turnTo } from '../ways/tell'
+import { againItems, Faces, Unmade, WaysWait } from '../ways/Faces'
 import type { CardStop, DeckNode } from './types'
 
 /** A word that is explained where it stands. */
@@ -52,24 +59,34 @@ function TermBox({ onAsk }: { onAsk: (q: string) => void }) {
 }
 
 /** Before the first card is there: the first sentence as soon as it is known. */
-function Waiting({ p }: { p: Open }) {
+function Waiting({ p, n }: { p: Open; n: DeckNode | undefined }) {
   const t = useTexts(CARDS), it = useStore(early)[p.id]
   if (p.fail) return <div className="wo-sc wait"><Art name="lens" size={260} /><blockquote>{t.failed}</blockquote><p>{p.fail.why}</p><div><button type="button" className="btn" onClick={p.fail.again}>{t.again}</button><button type="button" className="sm" onClick={closePanel}>{dw('done')}</button></div></div>
   return it?.kick ? <div className="wo-sc early"><p className="wo-kick">{t.inOne}</p><h1 className="kick" style={{ '--n': it.kick.length } as object}>{coded(it.kick)}</h1><p className="wo-soon"><Art name="card" size={96} moves />{it.eye || t.making}</p></div>
-    : <div className="wo-sc wait"><Art name="lens" size={300} moves /><p>{it?.eye || t.making}</p></div>
+    : n?.tell && n.tell !== 'show' ? <WaysWait n={n} eye={it?.eye} />
+      : <div className="wo-sc wait"><Art name="lens" size={300} moves /><p>{it?.eye || t.making}</p></div>
 }
 
+/** What the open one is called; a story by the place in which it happens. */
+function nameIn(p: Open, n: DeckNode | undefined): string {
+  const t = textsNow(CARDS)
+  if (!n || (making.has(n.id) && !n.world)) return t.making
+  if (isPlace(n) && n.world!.place) return n.world!.place
+  return homeOf(n.id) === p.s.tree.doc.rootId ? t.rootH : n.title
+}
 function Head({ p, n }: { p: Open; n: DeckNode | undefined }) {
   const t = useTexts(CARDS), map = useTexts(MAP), common = useTexts(COMMON), root = p.s.tree.doc.rootId, up = n ? wayUp(p.s, n).filter((x) => x.world) : []
   const next = n && isDeck(n) && !making.has(n.id) ? aheadOf(p.s, n) : null
+  const away = n && n.id !== root ? [{ title: map.del, about: map.delD, run: () => remove(p.s, n), danger: true }] : []
   return (
     <div className="wo-top">
-      <p className={up.length || next ? 'wo-place way' : 'wo-place'} id="woPlace">
+      {n && <Faces n={n} />}
+      <p className={'wo-place way'} id="woPlace">
         {up.map((x) => <span key={x.id} style={{ display: 'contents' }}><button type="button" className="wo-up" onClick={() => openNode(x.id)}>{x.id === root ? t.rootH : x.title}</button><i>›</i></span>)}
-        <span>{!n?.world ? t.making : n.id === root ? t.rootH : n.title}</span>
+        <span>{nameIn(p, n)}</span>
         {next && <><i>›</i><button type="button" className="wo-up wo-ahead" title={next.why || next.t} onClick={next.go}><i>{br('nextK')} </i>{short(next.t, 44)}</button></>}
       </p>
-      {n && n.id !== root && !making.has(n.id) && <Menu label={map.more} items={[{ title: map.del, about: map.delD, run: () => remove(p.s, n), danger: true }]} />}
+      {n?.world && !making.has(n.id) && !n.of && <Menu label={map.more} items={[...againItems(p.s, n), ...away]} />}
       <IconButton icon="full" className="wo-full" label={t.full} onClick={() => setFull(!p.full)} />
       <IconButton icon="close" label={common.close} onClick={closePanel} />
     </div>
@@ -82,14 +99,24 @@ const inks = (): object => {
   return { '--wa': tile(a), '--wb': tile(b), '--hqk': a === '#5b8fd6' || a === '#34aa45' ? b : a }
 }
 
+/** One stop of a story, or the page with all of them. */
+function Told({ n, p, s }: { n: DeckNode; p: Open; s: CardStop }) {
+  const flip = useStore(flipped)
+  if (isEach(n)) return <Each n={n} p={p} />
+  if (s.k === 'cover') return <Arrive n={n} flip={flip} />
+  if (s.k === 'end') return <WholeWay n={n} p={p} />
+  const i = Number(s.id) - 1, scene = scenesOf(n)[i]
+  return scene ? <Scene n={n} p={p} i={i} s={scene} /> : null
+}
+
 /** The explanation that is open beside the conversation. */
 export function Panel() {
   const p = useStore(panel), [wish, setWish] = useState(false)
   useStore(news)
   useStore(look)
   useSettings()
-  const n = p ? nodeOf(p.s, p.id) : undefined, deck = isDeck(n) ? n : undefined, list = deck ? stopsOf(deck) : [], s = list[p?.i ?? 0] as CardStop | undefined, card = s?.c
-  const quote = s?.f?.s.q || card?.q || '', turn = p && deck ? turnOfNode(p.s, deck)?.id : undefined, page = !!deck && viewOf(deck) === 'page'
+  const n = p ? nodeOf(p.s, p.id) : undefined, deck = isDeck(n) ? n : undefined, list = n ? stopsOf(n) : [], s = list[p?.i ?? 0] as CardStop | undefined, card = s?.c
+  const quote = s?.f?.s.q || card?.q || (n && s?.k === 'scene' ? scenesOf(n)[p!.i - 1]?.q || n.frag : ''), turn = p && n ? turnOfNode(p.s, n)?.id : undefined, page = !!deck && viewOf(deck) === 'page'
 
   useEffect(() => { lightUp(turn, quote, true); return () => lightUp(undefined, '', false) }, [turn, quote])
   useEffect(() => { if (p && deck && card?.rich && !card.grows) drawNear(p.s, deck, s) })
@@ -101,6 +128,7 @@ export function Panel() {
     if (answerKey(e.key)) return true
     if (e.key === 'Escape') { if (wish) setWish(false); else if (p.full) setFull(false); else closePanel(); return true }
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { goTo(p.i + (e.key === 'ArrowLeft' ? -1 : 1)); return true }
+    if (e.key.toLowerCase() === 'w' && n) { turnTo(tellOf(n) === 'show' ? 'world' : 'show'); return true }
     if (!deck || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return false
     const by = e.key === 'ArrowUp' ? -1 : 1
     if (page || isLesson(deck) || card?.rich) { document.querySelector('#woStage .wo-sc')?.scrollBy({ top: by * 140, behavior: 'smooth' }); return true }
@@ -118,7 +146,8 @@ export function Panel() {
     if (f && p && Math.abs(x) > 56 && Math.abs(x) > Math.abs(y) * 1.6) goTo(p.i + (x < 0 ? 1 : -1))
   }
   if (!p) return null
-  const stage = !deck || !s ? <Waiting p={p} />
+  const stage = p.fail || !n || !s ? n?.of && !p.fail && !making.has(n.id) ? <Unmade n={n} p={p} /> : <Waiting p={p} n={n} />
+    : !deck ? <Told key={`${homeOf(n.id)}|${s.id}`} n={n} p={p} s={s} />
     : page ? <Page key={p.id} n={deck} p={p} list={list} onWish={() => setWish(true)} />
       : s.k === 'card' ? <Slide key={`${p.id}|${s.id}|${depthOf(deck)}`} n={deck} s={s} move={p.move} />
         : <Layer key={`${p.id}|${s.id}`} name={s.k === 'cover' ? `ds-cover${isLesson(deck) ? ' dk-learns' : ''}` : s.k === 'end' ? 'ds-end' : 'ds-waits gb'} move={p.move}>
@@ -131,8 +160,8 @@ export function Panel() {
       <div className="wo-stage" id="woStage"
         onPointerDown={touched} onPointerUp={lifted}
         onPointerCancel={() => { finger.current = null }}>{stage}</div>
-      {deck && s && <Foot key={p.id} p={p} n={deck} list={list} wish={wish} setWish={setWish} />}
-      <TermBox onAsk={(q) => askOver(p.id, q)} />
+      {n && s && <Foot key={homeOf(p.id)} p={p} n={n} list={list} wish={wish} setWish={setWish} />}
+      <TermBox onAsk={(q) => askOver(homeOf(p.id), q)} />
     </section>
   )
 }

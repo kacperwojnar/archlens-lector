@@ -2,15 +2,15 @@ import { md } from 'lector:texts'
 import { note } from '../../../shared/ui/toast'
 import type { Session } from '../know'
 import { isTopic } from '../facts'
-import { allNodes, changed, isDeck, keepNodes, making, openWorld, plainWorld } from './nodes'
+import { allNodes, changed, isDeck, isEach, keepNodes, making, openWorld, plainWorld } from './nodes'
 import type { DeckNode, Version } from './types'
 
 /* What was said about an explanation makes that one better, where it stands. The version before is kept behind it and can come back. */
 
 export const snap = (n: DeckNode): Version =>
   JSON.parse(JSON.stringify({ world: plainWorld(n.world), slides: n.slides ?? [], title: n.title, note: '', at: Date.now() })) as Version
-/** The version that would come next in this direction. Cards and an imagined world have each their own. */
-export const lastOf = (n: DeckNode, from: 'was' | 'then'): Version | undefined => n[from]?.findLast((x) => !!x.world?.stage === isDeck(n))
+/** The version that would come next in this direction. Each way of telling has its own. */
+export const lastOf = (n: DeckNode, from: 'was' | 'then'): Version | undefined => n[from]?.findLast((x) => !!x.world?.stage === isDeck(n) && !!x.world?.every === isEach(n))
 /** The remark behind the version that is shown now. */
 export const lastRemark = (n: DeckNode): string => n.notes?.at(-1)?.t ?? ''
 

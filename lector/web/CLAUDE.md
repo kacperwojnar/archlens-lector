@@ -36,12 +36,18 @@ know in it is carried along, and what the old page has written meanwhile is kept
 the questions to the model are in `lector/deck`, and both pages use them from there (`lector:engine`, `lector:forms`, `lector:texts` in `build/shared-files.ts`).
 What those files take of the page is given by `bridge.ts`. They move into this folder when the old page goes. `again.ts` puts one card, all of it or the rest right after a remark, `versions.ts` keeps what stood there before, and
 `brief.ts` is the choice and the plan before a lesson. Which of these a typed line means is guessed by `lector/deck/mend.js`. `aloud.ts` reads the cards: it takes the sentences from the page itself and lights
-them there, so nothing has to be written twice. Imagined worlds, lists of each thing, moving pictures (`live`), slides with a voice and maps are still on the old page, so `openOld` leads there.
+them there, so nothing has to be written twice. `dig.ts` is the show of a whole field with its map of topics. The small moving
+pictures (`live`) are drawn by code inside the old page; `build/live.ts` reads it out of there. Slides with a voice and maps of the code are still on the old page, so `openOld` leads there. `begin.ts` is how every
+explanation begins and ends, whichever way it is told.
+
+`features/explain/ways` holds the two other ways of telling: an imagined place (`Place.tsx`, `Scene.tsx`) and all of them one after another (`Each.tsx`,
+`EachMap.tsx`). `write.ts` asks for them (`explainAs` takes any way), `piece.ts` puts one scene or one thing right, `tell.ts` goes from one way to another. A way
+that is only looked for or being made is a node of its own, `id*world`, until it joins the others in `alts` of the thought. The words for the model stand in the
+old page and are read out of it by `build/live.ts` (`lector:ways`).
 
 `features/explain/map` is the map of thoughts: `thoughts.ts` turns the tree and the short answers into what `mind.js` draws, `change.ts` marks, moves and deletes
 branches (with undo), `ask.ts` holds the questions that start there, `notes.ts` the export. It lies over the conversation, which stays on the page under it.
-Whatever changes a tree does it with a `Change` given to `saveTree`, because the old page may have written the same file meanwhile. Not here yet: the questions of a
-wide overview as slips, slides from a thought, and taking the drawing of a deleted map off the list in archlens.
+Whatever changes a tree does it with a `Change` given to `saveTree`, because the old page may have written the same file meanwhile. Not here yet: slides from a thought, and taking the drawing of a deleted map off the list in archlens.
 
 ## Rules
 

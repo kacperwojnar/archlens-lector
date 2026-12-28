@@ -1,4 +1,6 @@
 import { Deck } from 'lector:engine'
+import { liveOf } from 'lector:live'
+import { castOf, everyOf } from 'lector:ways'
 import { Plate, Stage, type Step } from '../../../shared/engines'
 import type { Block, World } from './types'
 
@@ -64,8 +66,8 @@ const OLDER: Record<string, (b: Loose) => Loose | null> = {
     return it && marks.length ? { at: S(b.at, 160), text: it, marks } : null
   },
   text(b) { const t = S(b.t, 900); return t ? { t } : null },
-  /* a small moving picture: it is kept as it came, and this page shows its words until the moving pictures are here */
-  live(b) { return b.v && typeof b.v === 'object' ? { v: b.v } : null },
+  /* a drawing that a model has written itself is no such picture */
+  live(b) { const v = liveOf(b.v); return v && !v.svg ? { v } : null },
 }
 
 /** One step of a case that runs. */
@@ -102,5 +104,9 @@ export function worldOf(w: Loose): World | null {
   if (!S(w.gist, 400) && !S(w.place, 90)) return null
   const links = list(w.links).filter((x) => typeof x.to === 'string' && x.to).slice(0, 4).map((x) => ({ to: S(x.to, 60), how: S(x.how, 60) }))
   const next = words(w.next).filter((q): q is string => typeof q === 'string' && !!q.trim()).map((q) => q.trim().slice(0, 120)).slice(0, 4)
-  return { pull: '', limit: '', open: '', cast: [], ...w, kick: S(w.kick, 200), title: S(w.title, 70), place: S(w.place, 90), gist: S(w.gist, 700), todo: S(w.todo, 300), links, next } as World
+  const place = S(w.place, 90).replace(/^\p{Ll}/u, (c) => c.toUpperCase()), every = w.every && typeof w.every === 'object' ? { every: everyOf(w.every) } : {}
+  return {
+    ...w, kick: S(w.kick, 200), title: S(w.title, 70), place, gist: S(w.gist, 700), todo: S(w.todo, 300), links, next, ...every,
+    pull: S(w.pull, 200), limit: S(w.limit, 260), open: S(w.open, 400), cast: castOf(w.cast),
+  } as World
 }

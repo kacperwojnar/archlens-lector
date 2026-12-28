@@ -2,7 +2,7 @@
 :root {
   color-scheme: dark; --bg: #000; --chrome: #0e1116; --line: #232a36; --ink: #f4f6f8; --mute: #8b95a5; --amber: #ffb400; --blue: #4d8dff; --green: #19c37d; --red: #ff5a4f;
   --field: #0e1116; --soft: #1b212b; --code: #0b0e13; --edge: var(--line); --sheet: var(--field); --tint: var(--soft);
-  --td: var(--serif, Figtree, system-ui, sans-serif); --tr: var(--text, Figtree, system-ui, sans-serif); --tc: var(--cas, Figtree, system-ui, sans-serif);
+  --td: var(--serif, Figtree, system-ui, sans-serif); --tw: var(--serif, Figtree, system-ui, sans-serif); --tr: var(--text, Figtree, system-ui, sans-serif); --tc: var(--cas, Figtree, system-ui, sans-serif);
   --tm: var(--mono, 'JetBrains Mono', ui-monospace, Consolas, monospace);
   --ts: var(--star, polygon(50% 0, 59% 27%, 82% 10%, 75% 37%, 100% 42%, 77% 57%, 92% 81%, 65% 76%, 61% 100%, 45% 79%, 22% 93%, 26% 66%, 0 60%, 22% 45%, 6% 21%, 34% 27%));
 }
@@ -28,7 +28,8 @@ main { display: flex; flex-direction: column; padding: 22px 28px 14px; min-heigh
 .tk-link { background: none; border: 0; padding: 6px 2px; min-height: 32px; font: 500 14px/1.2 var(--tr); text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 5px; text-decoration-thickness: 1.5px; }
 .tk-link:hover { text-decoration-color: currentColor; }
 .seg { display: inline-flex; gap: 2px; padding: 3px; border: 1.5px solid var(--edge); border-radius: 99px; flex: none; max-width: 100%; overflow: auto hidden; scrollbar-width: none; }
-.seg > button { height: 34px; padding: 0 15px; border: 0; border-radius: 99px; background: transparent; font-weight: 500; font-size: 14.5px; white-space: nowrap; flex: none; }
+.seg > button { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 15px; border: 0; border-radius: 99px; background: transparent; font-weight: 500; font-size: 14.5px; white-space: nowrap; flex: none; }
+.seg .i { width: 18px; height: 18px; }
 .seg > button[aria-pressed=true], .seg > button[aria-pressed=true]:hover { background: var(--ink); color: var(--bg); }
 .sw { display: inline-flex; align-items: center; width: 46px; height: 26px; padding: 3px; border: 1.5px solid var(--edge); border-radius: 99px; background: transparent; flex: none; position: relative; }
 .sw::after { content: ''; position: absolute; inset: -9px 0; }

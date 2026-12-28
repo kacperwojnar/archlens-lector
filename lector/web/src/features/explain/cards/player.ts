@@ -10,6 +10,7 @@ import type { Session } from '../know'
 import { closeMap, mapState } from '../map/state'
 import { session } from '../session'
 import { saved } from '../tree'
+import { answerFirst } from './aloud'
 import { now } from './context'
 import { allNodes, cardsOf, changed, depthOf, isDeck, isLesson, jobsOf, keepNodes, making, news, nodeOf, stopsOf } from './nodes'
 import { hideTerm } from './term'
@@ -45,8 +46,8 @@ export function openNode(id: string): void {
   const s = session.get(), n = s && nodeOf(s, id)
   if (!s) return
   if (!n) { note(textsNow(CARDS).noNode); return }
-  /* imagined worlds, lists of each thing, maps and slides are still on the old page */
-  if (!isDeck(n) && !making.has(id)) { void saved().then(() => openOld({ v: 'chats', s: s.chat.source, c: s.chat.id })); return }
+  /* maps of the code and slides are still on the old page */
+  if (!n.world && !n.of && !making.has(id)) { void saved().then(() => openOld({ v: 'chats', s: s.chat.source, c: s.chat.id })); return }
   hideTerm()
   closeMap()
   speakOf(s, n)
@@ -60,7 +61,7 @@ export const setFull = (full: boolean): void => panel.set((p) => p && { ...p, fu
 
 export function goTo(i: number, move?: Move): void {
   const p = here(), n = nodeNow(), list = n ? stopsOf(n) : []
-  if (!p || !n || !list[i] || (i === p.i && !move)) return
+  if (!p || !n || !list[i] || (i === p.i && !move) || (i === p.i + 1 && answerFirst())) return
   hideTerm()
   const spot = spotAt(list, i)
   panel.set({ ...p, i, spot, move: move ?? (i < p.i ? 'left' : 'right') })
@@ -100,13 +101,15 @@ type Spots = Record<string, [string | number, number]>
 const spots = (): Spots => { const x = kept<Spots | null>('spots', {}); return x && typeof x === 'object' && !Array.isArray(x) ? x : {} }
 function stood(n: DeckNode, spot: Spot): void {
   const all = spots()
-  if (all[n.id]?.[0] === spot.id) return
-  const list = Object.entries({ ...all, [n.id]: [spot.id, Date.now()] as [string, number] })
+  if (n.of || String(all[n.id]?.[0]) === spot.id) return
+  const list = Object.entries({ ...all, [n.id]: [isDeck(n) ? spot.id : Number(spot.id), Date.now()] as [string | number, number] })
   keep('spots', Object.fromEntries(list.length > 240 ? list.sort((a, b) => b[1][1] - a[1][1]).slice(0, 160) : list))
 }
+/** The card at which somebody was in it last. */
+export const stoodAt = (id: string): string | number | undefined => (spots()[id] as [string | number, number] | undefined)?.[0]
 /** Who has read it to the end and opens it another day starts at its beginning. */
 function backTo(n: DeckNode, list: CardStop[], inside: boolean): number {
-  const id = spots()[n.id]?.[0], i = id == null || making.has(n.id) ? 0 : list.findIndex((s) => s.id === id && !s.j)
+  const id = stoodAt(n.id), i = id == null || making.has(n.id) ? 0 : list.findIndex((s) => s.id === String(id) && !s.j)
   return i <= 0 || (i === list.length - 1 && !inside) ? 0 : i
 }
 

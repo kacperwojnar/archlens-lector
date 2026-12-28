@@ -111,15 +111,9 @@ function SourceForm({ b }: { b: { at: string; text: string; marks: { q: string; 
     </>
   )
 }
-const wordsIn = (x: unknown): string[] => (typeof x === 'string' ? [x] : Array.isArray(x) ? x.flatMap(wordsIn) : x && typeof x === 'object' ? Object.values(x).flatMap(wordsIn) : []).filter((s) => s.trim().length > 1)
-/** A moving picture is still on the old page: here are its words. */
-function LiveForm({ b }: { b: { v: unknown } }) {
-  const t = useTexts(CARDS)
-  return <><ul className="bk-list">{[...new Set(wordsIn(b.v))].slice(0, 9).map((x) => <li key={x}><p><b>{x}</b></p></li>)}</ul><p className="bk-from">{t.moving}</p></>
-}
 
 const FORMS: Record<string, (p: { b: never }) => ReactNode> = {
-  table: TableForm, list: ListForm, steps: StepsForm, bars: BarsForm, pair: PairForm, source: SourceForm, line: LineForm, map: MapForm, live: LiveForm,
+  table: TableForm, list: ListForm, steps: StepsForm, bars: BarsForm, pair: PairForm, source: SourceForm, line: LineForm, map: MapForm,
 }
 export const isOldForm = (b: Block): boolean => Object.hasOwn(FORMS, b.block)
 export function OldForm({ b }: { b: Block }) {

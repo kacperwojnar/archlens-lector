@@ -4,8 +4,8 @@ import { settings, useSettings, type Lang } from '../settings/settings'
      const TEXTS = texts({ hello: 'Dzień dobry' }, { hello: 'Good morning' })
      const t = useTexts(TEXTS); t.hello
    The Polish table says which texts there are; the compiler refuses an English one that lacks any of them. */
-type Text = string | ((...args: never[]) => string)
-type Same<T> = { [K in keyof T]: T[K] extends (...args: infer A) => string ? (...args: A) => string : string }
+type Text = string | string[] | Record<string, string[]> | ((...args: never[]) => string)
+type Same<T> = { [K in keyof T]: T[K] extends (...args: infer A) => string ? (...args: A) => string : T[K] extends string ? string : T[K] }
 export type Table<T> = Record<Lang, Same<T>>
 
 export const texts = <T extends Record<string, Text>>(pl: T, en: Same<T>): Table<T> => ({ pl: pl as unknown as Same<T>, en })

@@ -6,7 +6,8 @@ import { clock, short } from '../../../shared/words'
 import { agentOf, answerOf, showTurn, type Turn } from '../../conversations'
 import { making, news } from '../cards/nodes'
 import { Art } from '../cards/Pictures'
-import { explainCards } from '../cards/make'
+import { usual } from '../ways/usual'
+import { explainAs } from '../ways/write'
 import { closePanel, here, openNode } from '../cards/player'
 import type { Session } from '../know'
 import { places } from '../live'
@@ -73,7 +74,7 @@ export function ListView({ s, back }: { s: Session; back: boolean }) {
     return (
       <div className="tr-box"><div className="tr-none">
         <Figure name="fern" size={200} /><p>{back ? t.noBack : t.none}</p>
-        {s.turns.some((x) => x.role === 'assistant') && <button type="button" className="btn tk-go" onClick={() => explainCards({ whole: true })}>{t.whole}</button>}
+        {s.turns.some((x) => x.role === 'assistant') && <button type="button" className="btn tk-go" onClick={() => explainAs({ whole: true, ...usual(s, { whole: true }) })}>{t.whole}</button>}
       </div></div>
     )
   }

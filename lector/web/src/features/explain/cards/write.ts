@@ -1,4 +1,4 @@
-import { brWay, brWhom, dgMapOf, dgSrcOf } from 'lector:texts'
+import { brWay, brWhom, dgTail } from 'lector:texts'
 import { Deck } from 'lector:engine'
 import { dw } from 'lector:forms'
 import { Stage } from '../../../shared/engines'
@@ -64,7 +64,7 @@ function line(w: Writing, x: Loose): boolean {
   }
   if (typeof x.gist === 'string') {
     const came = Stage.cameOf(x.came), todo = came.filter((c) => c.k === 'you').map((c) => c.t.replace(/[.\s]+$/, '')).join('. ')
-    const links = (Array.isArray(x.links) ? (x.links as Loose[]) : []).map((l) => ({ to: o.past?.[Number(l?.to) - 1] ?? '', how: l?.how })).filter((l) => l.to && l.to !== n.id)
+    const links = (Array.isArray(x.links) ? (x.links as Loose[]) : []).map((l) => ({ to: o.past?.[Number(l?.to) - 1] ?? '', how: l?.how })).filter((l) => l.to && l.to !== n.id && l.to !== n.of)
     if (!head(w, { ...(x.kick ? { kick: x.kick } : {}), title: x.title, gist: Deck.print(x.gist), todo, links, stage: { came, words: x.words, offer: x.offer } })) return false
     if (x.for && !o.whom) tellReader(w, x.for)
     named(w)
@@ -172,7 +172,7 @@ function tail(w: Writing, e: Loose): void {
   if (q) st.cards.push(q)
   st.words = Stage.wordsOf(e.words)
   ending(w, e)
-  if (Array.isArray(e.map)) Object.assign(st, { map: dgMapOf(e.map), src: dgSrcOf(e.src) })
+  dgTail(n, e, o)
   const title = text(e.title, 70)
   if (title) { (n.world as World).title = title; named(w) }
 }

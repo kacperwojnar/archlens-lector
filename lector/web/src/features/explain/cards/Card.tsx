@@ -3,13 +3,16 @@ import { Deck } from 'lector:engine'
 import { DeckForms, dw, type Drawn } from 'lector:forms'
 import { Press, Stage, type Frame, type Term } from '../../../shared/engines'
 import { settings, useSettings } from '../../../shared/settings/settings'
-import { useTexts } from '../../../shared/texts'
+import { textsNow, useTexts } from '../../../shared/texts'
 import { short } from '../../../shared/words'
 import { kolaz } from './bridge'
 import { sentences } from './blocks'
+import { SourceLine } from './Topics'
 import { Form } from './Form'
 import { jobName, want } from './make'
-import { cardsOf, depthOf, faceOf, isLesson, jobsOf, making, stopsOf } from './nodes'
+import { scenesOf } from '../ways/scenes'
+import { WAYS } from '../ways/texts'
+import { cardsOf, depthOf, faceOf, isDeck, isLesson, jobsOf, making, stopsOf } from './nodes'
 import { Art, BigPicture, Drawing, picData } from './Pictures'
 import { goTo } from './player'
 import { coded, explained, Paragraphs, Rich } from './Text'
@@ -147,6 +150,7 @@ function Read({ n, c, move }: { n: DeckNode; c: DeckCard; move: string }) {
           <Rich text={x.say} />
           {!c.rich && <Missing n={n} c={c} />}
           <Drawing c={c} />
+          <SourceLine n={n} c={c} />
           {c.grows && <p className="dk-soon">{dw('making')}…</p>}
         </div>
         <div className="dk-foot">
@@ -161,6 +165,7 @@ function Read({ n, c, move }: { n: DeckNode; c: DeckCard; move: string }) {
 /** What a stop is called, for the row of them and for the one that comes next. */
 export function nameOf(n: DeckNode, s: CardStop): string {
   if (s.k === 'cover') return n.world!.kick || n.title
-  if (s.k === 'end') return dw('stays')
+  if (s.k === 'scene') return scenesOf(n)[Number(s.id) - 1]?.title ?? ''
+  if (s.k === 'end') return isDeck(n) ? dw('stays') : textsNow(WAYS).wholeLook
   return s.k === 'wait' ? dw('makingA', jobName(s.job!)) : s.f ? Stage.fill(s.f.s.title, null) : faceOf(n, s.c!).h
 }

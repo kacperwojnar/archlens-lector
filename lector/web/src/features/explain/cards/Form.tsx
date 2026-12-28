@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { DeckForms, type Drawn } from 'lector:forms'
+import { useLook } from '../../../shared/settings/look'
 import { useSettings } from '../../../shared/settings/settings'
 import { useTexts } from '../../../shared/texts'
 import { isOldForm, OldForm } from './OldForms'
@@ -11,7 +12,7 @@ const OWN = new Set(['pic', 'run', 'map', 'live', 'cycle', 'quad'])
 
 /** One thing to look at or to try. drawn: called with the section when the form can do something by itself (a case that runs). */
 export function Form({ b, fit = false, drawn }: { b: Block; fit?: boolean; drawn?: (s: Drawn | null) => void }) {
-  const t = useTexts(CARDS), { lang } = useSettings(), box = useRef<HTMLElement>(null), old = isOldForm(b), tell = useRef(drawn), text = JSON.stringify(b)
+  const t = useTexts(CARDS), { lang } = useSettings(), look = useLook(), box = useRef<HTMLElement>(null), old = isOldForm(b), tell = useRef(drawn), text = JSON.stringify(b)
   useEffect(() => { tell.current = drawn })
   useLayoutEffect(() => {
     const s = box.current as Drawn | null
@@ -20,7 +21,7 @@ export function Form({ b, fit = false, drawn }: { b: Block; fit?: boolean; drawn
     DeckForms.DRAW[b.block]?.(s, JSON.parse(text) as Block)
     tell.current?.(s)
     return () => tell.current?.(null)
-  }, [b.block, text, old, lang])
+  }, [b.block, text, old, lang, look])
   useEffect(() => {
     const s = box.current, room = s?.parentElement
     if (!s || !room || !fit || OWN.has(b.block)) return

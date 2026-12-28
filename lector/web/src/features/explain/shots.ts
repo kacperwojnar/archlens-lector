@@ -9,15 +9,20 @@ import { figureElement } from '../../shared/ui/figure'
 import { note as say } from '../../shared/ui/toast'
 import { answerOf, reading, type Turn } from '../conversations'
 import { explainCards } from './cards/make'
-import { changed, nodeOf, turnOfNode } from './cards/nodes'
+import { changed, isEach, isPlace, nodeOf, turnOfNode } from './cards/nodes'
 import { here } from './cards/player'
-import { always, cardsFor, isBrief, leanNow, wantsReal } from './ever'
+import { digs } from './cards/dig'
+import type { Want } from './cards/types'
+import { always, cardsFor, isBrief, wantsReal } from './ever'
 import { isTopic } from './facts'
 import { isLoose, material, stands, type Session } from './know'
 import { current, drop, forget, lead, leads, live, remove, see, show, type Live } from './live'
 import { askModel, canSearch, keepNote } from './model'
 import { keepWhile, session, whenRead } from './session'
 import { EXPLAIN } from './texts'
+import { asksAll } from './kinds'
+import { usual, wantsEach } from './ways/usual'
+import { explainAs } from './ways/write'
 import { MOST, saveTree, type Tree } from './tree'
 
 const isPrint = () => look.get() === 'kolaz'
@@ -41,10 +46,11 @@ function connect(s: Session): HTMLElement | null {
 /** They want to sit down with it: cards or a lesson open beside the conversation, and begin where the answer has left them. */
 function wide(x: Live, r: Request & { learn?: boolean }): void {
   const { s, d } = x, c = r.card, q = Shot.subject(r.q, c?.q, d.q), parent = nodeOf(s, d.node ?? ''), at = parent ? turnOfNode(s, parent) : s.turns.find((t) => t.id === d.turn)
-  const topic = isTopic(s.turns), turn = topic || (q && isLoose(d, at, s.turns)) ? undefined : at, short = Shot.said(c), way = cardsFor(r.q ?? '', { ...Aim.read(r.q || q), as: r.as }, r.learn)
+  const topic = isTopic(s.turns), turn = topic || (q && isLoose(d, at, s.turns)) ? undefined : at, short = Shot.said(c), as = r.as === 'world' || (isPlace(parent) && !r.learn) ? 'world' : ''
+  const way = cardsFor(r.q ?? '', { ...Aim.read(r.q || q), as }, r.learn)
   x.api.shut()
-  if (parent) { explainCards({ q: q || r.q || d.q, parent: parent.id, turn, short, ...way }); return }
-  explainCards({ short, ...way, ...(d.whole && !q ? { whole: true } : { turn, frag: d.frag, ...(q || topic ? { q: q || (at ? answerOf(at) : '') } : {}) }) })
+  if (parent) { explainAs({ q: q || r.q || d.q, parent: parent.id, turn, short, ...way }); return }
+  explainAs({ short, ...way, ...(d.whole && !q ? { whole: true } : { turn, frag: d.frag, ...(q || topic ? { q: q || (at ? answerOf(at) : '') } : {}) }) })
 }
 
 function pageOf(x: Live): Page {
@@ -135,6 +141,7 @@ export function explain(o: Ask): void {
   const s = session.get()
   if (!s) { whenRead(() => explain(o)); return }
   const { tell } = settings.get()
+  if (digs(s, o)) { explainCards({ q: o.q, lean: 'learn', brief: { kind: 'tour' } }); return }
   if (!o.want && (o.q ? wantsReal(o.q) : tell === 'real')) o = { ...o, want: 'real' }
   if (o.q && !o.want) { const undo = always(o.q); if (undo) say(textsNow(EXPLAIN).ever, { run: undo }) }
   if (!o.want && !o.self && !o.node && inCards(o)) return
@@ -154,11 +161,12 @@ export function explain(o: Ask): void {
 }
 /** What is too big for a short answer, and everything for who has chosen cards, opens beside the conversation. */
 function inCards(o: Ask): boolean {
-  const { tell } = settings.get(), a = Aim.read(o.q ?? ''), brief = isBrief(), { q, turn, frag, whole } = o
+  const { tell } = settings.get(), a = Aim.read(o.q ?? ''), brief = isBrief(), { q, turn, frag, whole } = o, s = session.get()!
+  if (q && wantsEach(s, { q })) { explainAs({ q, turn, frag, tell: 'all' }); return true }
   if (brief && (!q || tell !== 'aim' || (a.as !== 'world' && a.size !== 'wide'))) return false
-  if (!brief) { explainCards({ q, turn, frag, whole, lean: leanNow() }); return true }
+  if (!brief) { explainAs({ q, turn, frag, whole, ...usual(s, { q, turn, frag, whole }) }); return true }
   const x = !turn && !frag ? current() : null
-  explainCards({ turn, frag, whole, q: x ? Shot.subject(q, x.api.card?.q, x.d.q) || q : q, ...(x ? { short: Shot.said(x.api.card) } : {}), ...cardsFor(q ?? '', a) })
+  explainAs({ turn, frag, whole, q: x ? Shot.subject(q, x.api.card?.q, x.d.q) || q : q, ...(x ? { short: Shot.said(x.api.card) } : {}), ...cardsFor(q ?? '', a) })
   return true
 }
 const first = (o: Ask): object => {
@@ -193,9 +201,11 @@ export function askInside(id: string, q: string): void {
 export function askOver(id: string, q: string): void {
   const s = session.get(), n = s && nodeOf(s, id), a = Aim.read(q), brief = isBrief()
   if (!s || !n) return
-  if (brief && a.as !== 'world' && a.size !== 'wide') { explain({ q, node: id }); return }
+  const every = asksAll(q)
+  if (brief && !every && a.as !== 'world' && a.size !== 'wide') { explain({ q, node: id }); return }
   const x = live.get(overCards(id)?.id ?? ''), short = brief && x && !x.d.shut ? Shot.said(x.api.card) : ''
-  explainCards({ q, parent: id, turn: turnOfNode(s, n), ...(brief ? cardsFor(q, a) : { lean: n.world?.stage?.lean ?? '' }), ...(short ? { short } : {}) })
+  const way: Pick<Want, 'tell' | 'lean' | 'plain'> = every ? { tell: 'all' } : isPlace(n) ? { tell: 'world' } : brief ? cardsFor(q, a) : isEach(n) ? usual(s, {}) : { lean: n.world?.stage?.lean ?? '' }
+  explainAs({ q, parent: id, turn: turnOfNode(s, n), ...way, ...(short ? { short } : {}) })
 }
 /** The short answer that stands over the open explanation. */
 export const overCards = (id: string): ShotPlace | undefined => session.get()?.tree.places.find((d) => d.node === id)

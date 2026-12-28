@@ -7,7 +7,7 @@ declare module 'archlens:press' {
     fig(words: string, o?: { strict?: boolean }): string
     hash(s: string): number
     named(words: string): string
-    pick(words: string, not: null, seed: number): string
+    pick(words: string, not?: null, seed?: number): string
     ICON: Record<string, string>
     PLACE: Record<string, string>
     NAMES: string[]
@@ -76,6 +76,8 @@ declare module 'archlens:mind' {
 declare module 'archlens:aim' {
   export const Aim: {
     norm(s: string): string
+    /** whether each of several things is asked for by itself, and how many of them */
+    each(q: string): { n?: number } | null
     read(q: string): { want: string; plain?: boolean; size: string; form?: string; as?: string; always?: boolean }
   }
 }

@@ -6,15 +6,17 @@ import { choose, settings } from '../../../shared/settings/settings'
 import { textsNow } from '../../../shared/texts'
 import { drawFigure } from '../../../shared/ui/figure'
 import { langName, short, withoutSecrets } from '../../../shared/words'
-import type { Turn } from '../../conversations'
-import { isTopic } from '../facts'
+import { list, type Chat, type Turn } from '../../conversations'
+import { isTopic, projectOf } from '../facts'
 import { asksAll, KIND as EVCODE, words as evWords } from '../kinds'
+import { canSearch } from '../model'
 import { clip } from '../say'
 import { session } from '../session'
 import { woAsk } from './ask'
 import { now } from './context'
 import { isLesson } from './nodes'
 import { readNotes } from './notes'
+import { WAYS } from '../ways/texts'
 import { CARDS } from './texts'
 import { showTerm } from './term'
 import type { DeckNode } from './types'
@@ -44,9 +46,11 @@ export function codeIn(e: HTMLElement, text: string): HTMLElement {
   return e
 }
 export const tt = (key: string, ...a: string[]): string => {
-  const it = (textsNow(CARDS) as unknown as Record<string, string | ((...a: string[]) => string)>)[key]
+  const it = ({ ...textsNow(WAYS), ...textsNow(CARDS) } as unknown as Record<string, string | ((...a: string[]) => string)>)[key]
   return typeof it === 'function' ? it(...a) : it ?? key
 }
+/** What this browser keeps for the page: the places of the imagined worlds. */
+export { keep as put, kept as get } from '../../../shared/settings/storage'
 export const reduceMo = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches
 export const kolaz = (): boolean => look.get() === 'kolaz'
 export const quiet = (run: () => void): void => { try { run() } catch { /* a drawing that fails leaves its place empty */ } }
@@ -62,8 +66,16 @@ export function figEl(name: string, { size = 64, move = false, color }: { size?:
 export const shTip = (at: Element, name: string, text: string, ask?: string): void => showTerm(at.getBoundingClientRect(), name, text, ask)
 export const wo = { get t() { return { lang: settings.get().lang } } }
 
-export const tk = { get turns(): Turn[] { return now.session?.turns ?? [] }, get chat() { return now.session?.chat }, get tree() { return now.session?.tree.doc } }
+/** Whether the model may search the web in this conversation. */
+export const canLook = (): boolean => !!now.session && canSearch(now.session)
+export const tk = {
+  /* what somebody has been working on: a topic that helps there is worth more to them */
+  get chats(): Chat[] { return list.get().chats },
+  get src(): string { return now.session?.chat.source ?? '' },
+  get turns(): Turn[] { return now.session?.turns ?? [] }, get chat() { return now.session?.chat }, get tree() { return now.session?.tree.doc } }
 export const tkTopic = (): boolean => isTopic(tk.turns)
+/** A topic that belongs to no project: there is nothing to list from. */
+export const tkLone = (): boolean => tkTopic() && !!tk.chat && !projectOf(tk.chat)
 export const tkSafe = (text: unknown): string => withoutSecrets(String(text ?? ''))
 export const tkClip = clip
 export const woDeck = (n: DeckNode | undefined): boolean => !!n?.world?.stage

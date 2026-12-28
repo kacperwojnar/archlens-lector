@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { basename, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
+import { MODULES } from './live.ts'
 
 /* What archlens and Lector share is written once, in archlens/archlens/web, as plain scripts that speak to each other through
    global names. Here such a script is read from that very place and gets the imports and exports of a module, so nothing is
@@ -36,14 +37,15 @@ interface Part { files: string[]; gives: string[]; shared: string[]; bridge?: st
 export const PARTS: Record<string, Part> = {
   engine: { files: ['engine'], gives: ['Deck'], shared: ['Plate'] },
   forms: {
-    files: ['forms'], gives: ['DeckForms', 'dw'], shared: ['Plate', 'Press', 'Stage'], parts: { engine: ['Deck'] },
+    files: ['forms'], gives: ['DeckForms', 'dw'], shared: ['Plate', 'Press', 'Stage'], parts: { engine: ['Deck'], live: ['plate', 'plateRes', 'flatLive', 'skinRoot', 'countUp'] },
     bridge: ['cfg', 'el', 'tt', 'codeIn', 'btn', 'reduceMo', 'figEl', 'quiet', 'kolaz', 'tkInks', 'wo', 'shTip'],
   },
   texts: {
     files: ['prompt', 'brief', 'dig', 'mend'], shared: ['Plate', 'Shot', 'Aim'], parts: { engine: ['Deck'], forms: ['dw'] },
-    gives: ['dkPrompt', 'dkLessonPrompt', 'dkLessonMore', 'dkMorePrompt', 'brTake', 'brAsk', 'brRoad', 'brWhom', 'brWay', 'brKnow', 'mdSaid', 'mdEnd', 'mdPart', 'dgMark', 'dgMapOf', 'dgSrcOf',
-      'md', 'mdGuess', 'mdTold', 'BR', 'BRKEYS', 'br', 'brLen', 'brClean', 'brPlan', 'brPlanAsk', 'brRestAsk', 'brStepOf', 'brAgain', 'brOf', 'brNext', 'brFields'],
-    bridge: ['cfg', 'el', 'woAsk', 'tkTopic', 'dkPlan', 'tkSafe', 'dkOf', 'dkAt', 'dkLearns', 'WOFIG', 'short', 'tkClip', 'woSaid', 'woDeck', 'langName', 'setCfg', 'tk', 'asksAll', 'evWords', 'EVCODE', 'slTold'],
+    gives: ['dkPrompt', 'dkLessonPrompt', 'dkLessonMore', 'dkMorePrompt', 'brTake', 'brAsk', 'brRoad', 'brWhom', 'brWay', 'brKnow', 'mdSaid', 'mdEnd', 'mdPart', 'mdCount', 'mdCard', 'mdNotes', 'mdCome', 'dgMark',
+      'md', 'mdGuess', 'mdTold', 'BR', 'BRKEYS', 'br', 'brLen', 'brClean', 'brPlan', 'brPlanAsk', 'brRestAsk', 'brStepOf', 'brAgain', 'brOf', 'brNext', 'brFields',
+      'dg', 'dgWide', 'dgOn', 'dgIs', 'dgKept', 'dgTail', 'dgSure', 'dgDate', 'dgSame'],
+    bridge: ['cfg', 'el', 'woAsk', 'tkTopic', 'dkPlan', 'tkSafe', 'dkOf', 'dkAt', 'dkLearns', 'WOFIG', 'short', 'tkClip', 'woSaid', 'woDeck', 'langName', 'setCfg', 'tk', 'asksAll', 'evWords', 'EVCODE', 'slTold', 'canLook'],
   },
 }
 const take = (names: string[], from: string) => (names.length ? `import { ${names.join(', ')} } from '${from}';` : '')
@@ -58,7 +60,7 @@ export function deckFiles(): Plugin {
     name: 'lector-deck-files',
     enforce: 'pre',
     resolveId(want) {
-      if (!want.startsWith('lector:')) return null
+      if (!want.startsWith('lector:') || Object.hasOwn(MODULES, want.slice(7))) return null // those are in build/live.ts
       const name = want.slice('lector:'.length)
       if (name === 'deck.css') return resolve(DECK, name)
       if (!PARTS[name]) throw new Error(`${want}: not one of the files of the cards, see build/shared-files.ts`)

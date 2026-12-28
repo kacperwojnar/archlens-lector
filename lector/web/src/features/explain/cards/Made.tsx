@@ -4,8 +4,9 @@ import { short } from '../../../shared/words'
 import type { Turn } from '../../conversations'
 import { session, whenRead } from '../session'
 import { lesson } from './brief'
-import { allNodes, isDeck, isLesson, making, news } from './nodes'
+import { allNodes, isDeck, isEach, isLesson, isPlace, making, news } from './nodes'
 import { openNode, panel } from './player'
+import { WAYS } from '../ways/texts'
 import { CARDS } from './texts'
 import type { DeckNode } from './types'
 
@@ -15,8 +16,8 @@ const useMade = (): DeckNode[] => {
   return s ? allNodes(s).filter((n) => n.world || n.d || n.lesson || making.has(n.id)).sort((a, b) => a.at - b.at) : []
 }
 function useKind() {
-  const t = useTexts(CARDS)
-  return (n: DeckNode) => (making.has(n.id) ? t.making : !isDeck(n) ? t.oldK : isLesson(n) ? t.lesK : t.showK)
+  const t = useTexts(CARDS), ways = useTexts(WAYS)
+  return (n: DeckNode) => (making.has(n.id) ? t.making : isEach(n) ? ways.allK : isPlace(n) ? ways.worldK : !isDeck(n) ? t.oldK : isLesson(n) ? t.lesK : t.showK)
 }
 
 /** Under a reply: a lesson about it, and what was made of it already. */

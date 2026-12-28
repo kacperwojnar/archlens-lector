@@ -243,6 +243,8 @@ def test_every_form_is_drawn_and_none_is_wider_than_its_place(apps, visit, width
         page.wait_for_timeout(60)
         assert form.evaluate("e => e.scrollWidth <= e.clientWidth + 2 && e.getBoundingClientRect().height > 40"), b["block"]
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), b["block"]
+        if b["block"] == "live":
+            assert page.wait_for_function("document.querySelector('#woStage .df-live').shadowRoot.querySelector('svg:not(#ic) text')")  # a moving picture, and not only its words
         page.locator("#woSeg button").first.click()
 
 

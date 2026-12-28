@@ -8,7 +8,7 @@ import type { CardStop, DeckCard, DeckNode } from './types'
 
 /** The drawings that are being made now, as far as they are, by the card. */
 export const pens = createStore<Record<string, string>>({})
-const put = (id: string, svg: string | null) => pens.set((was) => {
+export const put = (id: string, svg: string | null) => pens.set((was) => {
   const rest = Object.fromEntries(Object.entries(was).filter(([key]) => key !== id))
   return svg === null ? rest : { ...rest, [id]: svg }
 })
