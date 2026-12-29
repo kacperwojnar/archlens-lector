@@ -75,7 +75,7 @@ What is only looked at is a node with the id `look*…`, which is never saved.
 `features/lessons` holds slides with a voice: `direct.ts` has them planned, `make.ts` and `prepare.ts` have them written, `player.ts` leads through them, `coach.ts` asks between them, `keep.ts` saves them. Others know only `shared/lesson/ports.ts` ("make slides of this", "the way back"); `src/app/connect.ts` says who answers. The questions to a
 model are in `deck/slides.js` and `deck/board.js` (the plan and the slides made of it); they look at the open lesson through `shared/lesson/open.ts`.
 
-`features/lessons/stage` draws a slide that a model has composed. `deck/slidekit.js` says which tools there are, reads what was written for them and puts the places right; `Stage.tsx` lays them on the grid, `tools.ts` says which component draws which,
+`features/lessons/stage` draws a slide that a model has composed. `deck/slidekit.js` says which tools there are, reads what was written for them and puts the places right; `Stage.tsx` lays them on the grid and picks what draws each of them, `tools.ts` has their types,
 `Fit.tsx` makes each as large as its place allows, `Lines.tsx` draws the arrows, and `PlanView.tsx` shows the plan and takes a remark. A slide without `els` is an older one: `SlideView.tsx` still shows it the old way. No layout is decided here: what the
 model has not said gets the plainest form.
 
