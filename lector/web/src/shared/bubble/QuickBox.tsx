@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useStore } from '../store'
 import { useTexts } from '../texts'
 import { Mic } from '../ui/Mic'
-import { Write } from '../ui/Write'
+import { Composer } from '../ui/Write'
 import { short } from '../words'
 import { leaves, stand, useTyping } from './place'
 import { askQuick, bubble, closeBubble, type Bubble } from './quick'
@@ -14,7 +14,7 @@ export function Quick() {
   return it && <Window it={it} />
 }
 function Window({ it }: { it: Bubble }) {
-  const t = useTexts(BUBBLE), box = useRef<HTMLFormElement>(null), field = useRef<HTMLTextAreaElement>(null), told = useRef<HTMLParagraphElement>(null)
+  const t = useTexts(BUBBLE), box = useRef<HTMLDivElement>(null), field = useRef<HTMLTextAreaElement>(null), told = useRef<HTMLParagraphElement>(null)
   const { words, spot, thread, now } = it, last = now ? null : thread.at(-1), end = () => { getSelection()?.removeAllRanges(); closeBubble() }
   useLayoutEffect(() => stand(box.current, it.at)) // it grows with the answer
   useEffect(() => { told.current?.scrollTo({ top: told.current.scrollHeight }) }, [thread, now])
@@ -40,20 +40,18 @@ function Window({ it }: { it: Bubble }) {
   const quick = () => void askQuick(ask())
   useTyping(field, { s: quick, ...(spot.more ? { e: () => more('') } : {}) }, end)
   return (
-    <form id="explain" className={spot.wide ? 'wide' : undefined} ref={box} onMouseDown={(e) => { if (e.target !== field.current) e.preventDefault() }}
-      onSubmit={(e) => { e.preventDefault(); const q = ask(); if (q) void askQuick(q); else field.current?.focus() }}>
+    <div id="explain" className={spot.wide ? 'wide' : undefined} ref={box} onMouseDown={(e) => { if (e.target !== field.current) e.preventDefault() }}>
       <button type="button" className="btn" id="exQuick" title={`${t.about} (S)`} disabled={!!now} onClick={quick}>{t.quick}</button>
       {spot.more && !spot.wide && <button type="button" className="sm" id="goDeeper" title="E" onClick={() => more('')}>{t.deeper(`„${short(words, 24)}”`)}</button>}
       {spot.tools?.map((x) => <button key={x.title} type="button" className="sm" title={x.about} onClick={() => { x.run(words, ask()); end() }}>{x.title}</button>)}
-      <Write id="fq" field={field} label={t.here} onKeyDown={leaves(end)} onText={() => stand(box.current, it.at)} />
-      <Mic field={field} label={t.speak} done={() => quick()} lang={spot.lang} />
-      <button className="sm" id="fqAsk">{t.ask}</button>
+      <Composer onSend={(e) => { e.preventDefault(); const q = ask(); if (q) void askQuick(q); else field.current?.focus() }} field={field} id="fq" label={t.here} onKeyDown={leaves(end)}
+        onText={() => stand(box.current, it.at)} mic={<Mic field={field} label={t.speak} done={() => quick()} lang={spot.lang} />} send={<button className="btn" id="fqAsk">{t.ask}</button>} />
       {(thread.length > 0 || now) && (
         <p id="exAns" ref={told} aria-live="polite" className={now ? 'loading' : undefined}>
           {[...thread.slice(-3), ...(now ? [now] : [])].map((x, i) => <span key={i}>{x.q && <span className="xq">{x.q}</span>}<span className="xa">{x.a}</span></span>)}
           {last?.q && spot.more && <button type="button" className="sm xmore" title={spot.more.about} onClick={() => more(last.q)}>{spot.more.last}</button>}
         </p>
       )}
-    </form>
+    </div>
   )
 }
