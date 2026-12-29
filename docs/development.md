@@ -60,6 +60,8 @@ python evals/run.py d5 d6 --chat
 | `--marks` | marks for each answer; ends with an error below 7 of 10 |
 | `--name`, `--kept` | a name for the run; judge a kept run again without asking anew |
 
+`python evals/look.py` asks something else: can somebody who has never seen the conversation tell what it is about from the pictures alone, and with how many words to read? About four questions for each of its eight replies.
+
 `EVAL_MOST` (60) limits the number of questions. The results go to `evals/out`, which git ignores.
 
 ## The shared files
@@ -71,7 +73,7 @@ Lector's page is one file. So it carries **copies** of what both pages use. The 
 
 | original | copy |
 | --- | --- |
-| `archlens/archlens/web/`: `press.js`, `prints.js`, `plate.js`, `mind.js`, `stage.js`, `fresh.js`, `aim.js`, `kit.js`, `real.js`, `shot.js`, `shot.css` | inside `lector/index.html`, between markers |
+| `archlens/archlens/web/`: `press.js`, `prints.js`, `strip.js`, `plate.js`, `mind.js`, `stage.js`, `fresh.js`, `aim.js`, `kit.js`, `real.js`, `shot.js`, `shot.css` | inside `lector/index.html`, between markers |
 | `lector/deck/*`, `lector/day/*` | inside `lector/index.html`, between markers |
 
 Change the original, then copy:

@@ -2,7 +2,7 @@ import { texts } from '../../../shared/texts'
 
 export const READ = texts(
   {
-    contents: 'Spis części', inShort: 'W skrócie', youAsked: 'Twoje pytanie:', answering: 'Odpowiadam na:', tools: 'Co zrobić z tą częścią', mending: 'Poprawiam tę część…',
+    contents: 'Spis części', toPicture: (no: number) => `do obrazka ${no}`, intoD: 'Ta część rozwija ten obrazek. Pokaż go', inShort: 'W skrócie', youAsked: 'Twoje pytanie:', answering: 'Odpowiadam na:', tools: 'Co zrobić z tą częścią', mending: 'Poprawiam tę część…',
     askOn: 'Zapytaj dalej', addPart: 'Dołóż część', checkMe: 'Sprawdź, czy rozumiem', level: 'Jak dokładnie', skim: 'Skrót', skimD: 'Same nagłówki, rysunki i kod', listen: 'Posłuchaj',
     askS: 'Zapytaj albo popraw', askAll: 'Zapytaj o cokolwiek albo napisz, co zmienić', askAt: (no: number) => `Zapytaj o część ${no} albo napisz, co w niej zmienić`, send: 'Wyślij',
     aim_ask: (no: number) => (no ? `Odpowiedz pod częścią ${no}` : 'Odpowiedz'), aim_piece: (no: number) => `Popraw część ${no}`, aim_whole: () => 'Popraw całość',
@@ -19,7 +19,7 @@ export const READ = texts(
     tellAnew: 'Opowiedz całość inaczej', elsewhere: 'Pokaż inaczej', keepIt: 'Wersje, notatki, mapa', allD: 'Wszystkie rzeczy jedna po drugiej, żadna nie pominięta', oneByOne: 'Karta po karcie', oneByOneD: 'Po jednej karcie na ekranie, przewijane strzałkami',
   },
   {
-    contents: 'The parts', inShort: 'In short', youAsked: 'You asked:', answering: 'Answering:', tools: 'What to do with this part', mending: 'Putting this part right…',
+    contents: 'The parts', toPicture: (no) => `into picture ${no}`, intoD: 'This part goes into that picture. Show it', inShort: 'In short', youAsked: 'You asked:', answering: 'Answering:', tools: 'What to do with this part', mending: 'Putting this part right…',
     askOn: 'Ask on', addPart: 'Add a part', checkMe: 'Check whether I got it', level: 'How exactly', skim: 'At a glance', skimD: 'Only headlines, pictures and code', listen: 'Listen',
     askS: 'Ask, or say what to change', askAll: 'Ask anything, or write what to change', askAt: (no) => `Ask about part ${no}, or write what to change in it`, send: 'Send',
     aim_ask: (no) => (no ? `Answer under part ${no}` : 'Answer'), aim_piece: (no) => `Change part ${no}`, aim_whole: () => 'Change all of it',

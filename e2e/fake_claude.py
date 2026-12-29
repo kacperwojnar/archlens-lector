@@ -279,6 +279,31 @@ def told(text: str, *tail) -> str:
     return text + "\n\n===\n" + lines(*tail)
 
 
+# the same matter in three small pictures with a sentence under each (strip.js), for who asks for it "kadrami"
+STRIP = [{"who": [{"k": "S", "n": "sklep", "is": "prosi o zwrot", "f": "stall"}, {"k": "B", "n": "bramka", "is": "PaymentGateway", "f": "gateway"}], "n": 3},
+         {"p": {"h": "Dwa razy", "x": "bad", "say": "Sklep wysyłał tę samą prośbę ponownie, więc zwrot 1042 szedł dwa razy.", "q": "kliknięcie i powtórka po błędzie sieci wysyłają to samo żądanie",
+                "rows": {"t": "zwroty", "f": "table", "head": ["zamówienie", "kwota"], "r": [["1041", "80 zł"], ["1042", "120 zł"], {"c": ["1042", "120 zł"], "x": "bad", "t": "ten sam zwrot"}]}}},
+         {"p": {"h": "Teraz", "x": "good", "say": "Bramka zapisuje numer w `self.done` i powtórkę pomija.", "q": "sprawdza teraz `self.done`, zanim wyśle",
+                "act": {"in": [["S", "prosi drugi raz"], ["B", "zna numer 1042", "good"]], "go": [["S", "B", "zwrot 1042", "bad", "envelope"]]}}},
+         {"p": {"h": "Twój ruch", "x": "wait", "say": "Po restarcie numery znikają, bo leżą w pamięci.", "q": "tych słów nikt w tej rozmowie nie napisał", "list": [{"n": "sprawdzanie numeru", "x": "done"}, {"n": "zapis numerów na dysku", "x": "wait", "t": "do decyzji"}]}}]
+
+# one of these pictures taken apart, right under them
+INSIDE = """Numer trafia na listę, zanim zwrot wyjdzie.
+
+**Co o tym decyduje:** zapis stoi przed wysłaniem.
+
+```python
+if number in self.done:
+    return            # powtórka kończy się tu
+self.done.add(number)
+```
+
+Odwrotnie dwie prośby naraz przeszłyby obie."""
+# the page that goes on from the same pictures: each part says into which of them it goes
+FURTHER = [{"title": "Zwrot tylko raz", "for": "zna sklep, nie zna kodu bramki"},
+           {"a": "how", "of": 1, "h": "Skąd brała się powtórka", "say": "Po błędzie sieci sklep nie wie, czy zwrot doszedł, więc prosi jeszcze raz."},
+           {"a": "how", "of": 2, "h": "Zapis przed wysłaniem", "say": "Numer trafia do `self.done`, zanim zwrot wyjdzie."}]
+
 SKETCH = """Numer 1042 zatrzymuje drugą prośbę.
 
 <svg viewBox="0 0 760 260" xmlns="http://www.w3.org/2000/svg"><defs><marker id="a" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" fill="#1a1917"/></marker></defs>
@@ -493,6 +518,12 @@ def main() -> None:
         text = lines(SMALL) if '- "io": ' in asked else "nic"
     elif "SHOT\nSomebody works with a coding agent. " in asked and '{"tool":' in asked and not any(f"want {sign}" in asked for sign in SHOTS if sign):
         text = AGAIN if "Write ONLY the line of the tool again" in asked else READY
+    elif "THE PAGE STANDS ALREADY" in asked:
+        text = lines(*FURTHER)
+    elif "Go INTO this one picture" in asked:
+        text = told(INSIDE, {"draw": "dwie prośby naraz na jednej osi", "next": []})
+    elif "kadrami" in asked and "THE PICTURES" in asked and "SHOT\n" in asked and not any(f"want {sign}" in asked for sign in SHOTS if sign):
+        text = told("Bramka pamięta numer, więc drugi zwrot nie wychodzi.\n\n" + lines(*STRIP) + "\n\n**Do decyzji:** gdzie trzymać numery po restarcie.", {"draw": "", "next": ["Co po restarcie?"]})
     elif "chcę to wypróbować" in asked and "SHOT\n" in asked:
         text = told("Ten sam numer drugi raz nic nie wysyła.\n\nPoślij go dwa razy i zobacz.", {"draw": "refund dostaje 1042 dwa razy, pierwszy raz wysyła zwrot, drugi raz nic", "with": "io", "next": []})
     elif "SHOT\nSomebody works with a coding agent" in asked:

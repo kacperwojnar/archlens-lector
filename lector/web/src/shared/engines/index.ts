@@ -8,9 +8,11 @@ import { Mind } from 'archlens:mind'
 import { Real } from 'archlens:real'
 import { Shot } from 'archlens:shot'
 import { Stage } from 'archlens:stage'
+import { Strip } from 'archlens:strip'
 import 'archlens:shot.css'
 
-export { Aim, Kit, Mind, Plate, Press, Real, Shot, Stage }
+export { Aim, Kit, Mind, Plate, Press, Real, Shot, Stage, Strip }
+export type { Lights, StripData } from 'archlens:strip'
 export type { Api, Card, Note, Page, Place as ShotPlace, Request, RunOptions } from 'archlens:shot'
 export type { Box, Frame, Step, Term } from 'archlens:stage'
 export type { MindMap, Point, Thought, Thread, Tool } from 'archlens:mind'

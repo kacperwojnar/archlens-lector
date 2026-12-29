@@ -14,6 +14,7 @@ import { explained, Paragraphs, Rich } from '../cards/Text'
 import { SourceLine } from '../cards/Topics'
 import type { DeckCard, DeckNode, Job } from '../cards/types'
 import { isWalk, More } from '../cards/Walk'
+import { Into } from './Frames'
 import { Notes } from './marks'
 import { picked, spotName } from './state'
 import { Steps } from './Steps'
@@ -60,6 +61,7 @@ export function Part({ n, c, no, now, on }: { n: DeckNode; c: DeckCard; no: numb
         {no > 0 && <span className="rd-n" aria-hidden="true">{no}</span>}
         <div>
           {c.re && <p className="rd-k">{c.own ? <><i>{t.youAsked}</i> {c.own}</> : dw(c.a)}</p>}
+          {!c.re && <Into n={n} c={c} />}
           <h2 data-aloud={name}>{explained([x.h], terms)}</h2>
         </div>
         {!c.grows && <div className="rd-tools">

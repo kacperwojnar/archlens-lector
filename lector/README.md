@@ -203,22 +203,26 @@ incognito chat is shown while the browser has it, but it is not written down.
 
 **Explain this**
 
-![The answer right under the reply: one sentence, the three lines of code that matter, your move, and buttons for an example, simpler, a picture, the reason](../docs/images/lector-here.jpg)
+![The answer under the reply: one sentence and four small pictures, the two orders that wait for each other, the order in which they take the products now, the result of the test and what is left, each with one sentence](../docs/images/lector-here.jpg)
 
 The answer stands under the words it is about. No panel opens, and there are no slides to walk through:
 
-1. **the point** in one sentence, and at most two more;
-2. **one thing to look at**, in the form that this question needs;
+1. **the point** in one sentence;
+2. **two to four small pictures** that show the thing itself: the two rows with the same number, the bar that goes past the limit, the line of code with its value. Under each stands one sentence, and these sentences are the
+   explanation. The number of a picture stands at the words of the message that it is about: press either to get to the other;
 3. **your move**, when something waits for you.
 
-`Esc` or **Back to work** folds it into one line, which stays with the conversation. In our runs the first sentence came after about a second,
-and the whole answer with an example after about four.
+**Go into it** under a picture takes this one apart, with its code, right under the row, so you still see the whole. **Listen** (on the new page) reads them to you one after another and lights the picture and the words of the message. A yes, a number
+or a command to run comes without pictures.
+
+`Esc` or **Back to work** folds it into one line, which stays with the conversation. In our last runs the first sentence came after about
+7 seconds, the first picture after 9 and all of it after 15.
 
 - **Ask for it anywhere**: the button under a reply, the star beside a paragraph, any words you select, a question typed at the bottom, or
   **Conversation in short**.
 - **One key further**: `1` the point, `2` an example, `3` simpler, `4` show me, `5` why, `6` remember. The example is written together with the
   first answer, so it is there at once.
-- **Go deeper** makes a deck of cards of it. It starts from what the short answer already said.
+- **Go deeper** makes a deck of cards of it, on the new page one page to scroll. It starts from what the short answer already said: the new page begins with the same pictures, at once, and each part says into which of them it goes.
 - **Nothing is explained by itself**, unless you switch on *Settings → The point without asking*: then a longer reply of the agent comes with its point.
   It uses your plan, so it is off.
 

@@ -18,9 +18,10 @@ export const SHARED: Record<string, { gives?: string; needs?: string[] }> = {
   fresh: { gives: 'Fresh' },
   aim: { gives: 'Aim' },
   kit: { gives: 'Kit', needs: ['press', 'prints', 'aim'] },
-  plate: { gives: 'Plate', needs: ['press', 'prints'] },
+  strip: { gives: 'Strip', needs: ['press', 'prints'] },
+  plate: { gives: 'Plate', needs: ['press', 'prints', 'strip'] },
   real: { gives: 'Real', needs: ['press', 'prints', 'plate'] },
-  shot: { gives: 'Shot', needs: ['aim', 'kit', 'plate', 'real'] },
+  shot: { gives: 'Shot', needs: ['aim', 'kit', 'strip', 'plate', 'real'] },
 }
 
 export function asModule(name: string, code: string): string {

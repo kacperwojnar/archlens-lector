@@ -141,6 +141,15 @@ answer in one sentence, then one picture on which it can be seen (`key`), then t
 Nothing is written ahead of time at other depths, which is what took the longest. Cards one by one, and lessons, are still asked for as before. What is asked or changed at one part carries the first question,
 the whole explanation and every earlier remark (`dkSaidSoFar`), also what the person took out by hand.
 
+**The short answer under a message is a strip of 2 to 4 small pictures** (`strip.js`), on both pages. The model writes only data, one line for each picture: which kind it is, what stands in it, one sentence and the
+words of the message that it is about. There are eight kinds, and each shows the thing itself: rows of a table or a log (`rows`), what lasts how long and which moment decides (`time`), amounts to scale (`much`), who does what with whom
+(`act`), the lines that decide (`code`), a rule with two ways (`fork`), what comes round again (`loop`), what is done and what waits (`list`). `Strip.clean` brings it within limits, `Strip.draw` draws it for the width that there is. The sentences
+are the explanation: what stands below them is only what they do not say. The quoted words are marked in the message with the number of the picture (`Strip.light`), as ranges and a layer over the text, so the message itself is never changed;
+a quotation that does not stand there is simply not marked. **Go into it** on a picture asks for this one alone (`into` in `shot.js`), and the answer stands under the same pictures. **Listen** reads the sentences in the place where they stand.
+
+When the whole matter is opened from such an answer, the page begins with these very pictures, at once and without a model (`fromStrip` in `cards/write.ts`, `Frames.tsx`), and the model is told that they stand there: it writes only parts that go *into* one of
+them (`of`, the branch for `o.strip` in `dkPageOut`).
+
 A remark about an explanation goes a longer way on the new page. Before anything is written, a model reads the first question, the conversation, the old
 explanation and every remark, and settles what the person is after: the level, the length, what has to be there and what goes (`mdDealAsk` in `deck/mend.js`). They see it as
 "This is how I understood it" and can correct it. What was settled goes before everything that was chosen earlier. When the new explanation is written, a small model holds it against
@@ -200,7 +209,7 @@ copies the shared parts into it, and `lector/tests/test_press.py` fails while th
 | kind | files | how Lector gets them |
 | --- | --- | --- |
 | server | `shared/`: `signin.py`, `models.py`, `settings.py`, `hosts.py`, `version.py`, `brief.py`, `seek.py` | imports them: `from archlens.shared import …` |
-| page | `web/`: `press.js`, `prints.js`, `mind.js`, `stage.js`, `fresh.js`, `aim.js`, `kit.js`, `plate.js`, `real.js`, `shot.js`, `shot.css` | copies inside `lector/index.html`, each between two marks |
+| page | `web/`: `press.js`, `prints.js`, `mind.js`, `stage.js`, `fresh.js`, `aim.js`, `kit.js`, `strip.js`, `plate.js`, `real.js`, `shot.js`, `shot.css` | copies inside `lector/index.html`, each between two marks |
 
 The same script puts Lector's own parts into the page: `lector/deck/*`, `lector/day/*` and DOMPurify from `lector/vendor`. So **never edit those blocks in `index.html`**;
 the next run of the script overwrites them.
@@ -249,7 +258,8 @@ the next run of the script overwrites them.
 | `here.js` | the short answer beside the map |
 | `aim.js` | what somebody wants, read from how they ask |
 | `kit.js`, `shot.js`, `shot.css` | the tools an answer is shown with, and the short answer |
-| `plate.js`, `real.js` | the picture in an answer; concrete things by name |
+| `strip.js` | the answer in small pictures, and the marks at the words that they are about |
+| `plate.js`, `real.js` | any other picture in an answer; concrete things by name |
 | `press.js`, `prints.js` | the printing press of Collage and its 358 figures |
 | `mind.js`, `stage.js` | the map of thoughts; the working model of a case |
 | `fresh.js`, `words.js`, `looks.css` | version and update; the Polish texts; the looks |

@@ -1,7 +1,7 @@
 export { ClaudePage } from './ClaudePage'
 export { ConversationList } from './ConversationList'
 export { ConversationPage } from './ConversationPage'
-export { followConversations, openConversation, list, pastedChats, reading, showTurn, talk, type TalkState } from './store'
+export { allListed, followConversations, openConversation, list, pastedChats, reading, showTurn, talk, type TalkState } from './store'
 export { noteKeyOf, putHead, treeIdOf } from './told'
 export { answerOf, cleanText, splitTurn, toolKind } from './turns'
 export type { Place, TurnTools } from './turnTools'

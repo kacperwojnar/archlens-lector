@@ -5,7 +5,7 @@ that explains a reply, which is written in lector/deck, into the page.
 The days are written in lector/day in the same way.
 
 Lector is one file that also runs inside claude.ai, so it carries its own copies of press.js, prints.js, mind.js, stage.js,
-fresh.js, aim.js, kit.js, shot.js and shot.css from archlens/archlens/web, each between two marks. Run this after
+fresh.js, aim.js, kit.js, strip.js, plate.js, real.js, shot.js and shot.css from archlens/archlens/web, each between two marks. Run this after
 editing any of them; lector/tests/test_press.py fails while the copies differ. What the two servers share is not copied:
 Lector imports it from archlens/archlens/shared.
 """
@@ -27,7 +27,7 @@ FRESH = SOURCE.with_name("fresh.js")
 FRESH_START = "<script>/* FRESH, a copy of archlens/web/fresh.js; edit there, then run sync_press.py */\n"
 FRESH_END = "/* END FRESH */</script>\n"
 # one answer in place: what somebody wants (aim), what it can be shown with (kit), and the answer itself (shot)
-SHARED = [(SOURCE.with_name(f"{name}.js"), f"<script>/* {name.upper()}, a copy of archlens/web/{name}.js; edit there, then run sync_press.py */\n", f"/* END {name.upper()} */</script>\n") for name in ("aim", "kit", "plate", "real", "shot")]
+SHARED = [(SOURCE.with_name(f"{name}.js"), f"<script>/* {name.upper()}, a copy of archlens/web/{name}.js; edit there, then run sync_press.py */\n", f"/* END {name.upper()} */</script>\n") for name in ("aim", "kit", "strip", "plate", "real", "shot")]
 # the deck of cards belongs to Lector alone; it is written in files of its own, so that it can be read and tested without the page.
 # The engine knows nothing of the page. The others use its helpers, so they stand inside its script
 NOTE = "a copy of lector/deck/{}; edit there, then run sync_press.py"
@@ -55,7 +55,7 @@ def main() -> None:
         head, _, tail = split(page, start, end)
         page = head + start + source.read_text(encoding="utf-8") + end + tail
     PAGE.write_text(page, encoding="utf-8")
-    print("Lector has the current press.js, prints.js, mind.js, stage.js, fresh.js, aim.js, kit.js, plate.js, real.js, shot.js, its deck and its days")
+    print("Lector has the current press.js, prints.js, mind.js, stage.js, fresh.js, aim.js, kit.js, strip.js, plate.js, real.js, shot.js, its deck and its days")
 
 
 if __name__ == "__main__":
