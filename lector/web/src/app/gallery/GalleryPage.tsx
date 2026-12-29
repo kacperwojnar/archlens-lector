@@ -74,10 +74,10 @@ export function GalleryPage() {
   return (
     <section className="treev" id="patView">
       <div className="treehead">
-        <button type="button" className="q backB" title={`${t.back} (Esc)`} aria-label={t.back} onClick={() => go({ v: 'sets' })}><Icon name="back" /></button>
+        <button type="button" className="q backB" title={`${t.back} (Esc)`} aria-label={t.back} onClick={() => go({ v: 'sets', d: 'look' })}><Icon name="back" /></button>
         <b>{t.title}</b><span id="patInfo">{says}</span><button type="button" className="sm" id="patPics" onClick={() => setFound(!found)}>{found ? t.moving : t.fromCode}</button>
       </div>
-      <div id="patBox">{found ? <Found /> : <>
+      <div id="patBox" className="shown">{found ? <Found /> : <>
         {print && <button type="button" className="btn" style={{ gridColumn: '1/-1', justifySelf: 'start' }} onClick={() => setAgain(again + other())}>{t.all}</button>}
         {cards.map((c) => <Picture key={c.name} {...c} again={again} />)}
       </>}</div>

@@ -11,6 +11,7 @@ import { short } from '../../shared/words'
 import type { Lesson, LessonNode } from '../../shared/lesson/types'
 import { lessonOf, loadLesson, saveLesson, written } from './keep'
 import { askAI } from './model'
+import { lessonNotes } from './notes'
 import { goOnFrom, openNode, overtake, stand } from './player'
 import { changed, growing, open, play, room } from './state'
 import { LESSONS } from './texts'
@@ -53,18 +54,33 @@ export async function returnTo(id: string): Promise<void> {
 }
 export const close = (): void => { if (play.get().map) changed({ map: false }); else go(room) }
 
-export async function removeLesson(id: string, title = ''): Promise<void> {
+/** Takes a lesson away, and gives back how to undo it; null when it could not be done. */
+export async function takeLesson(id: string): Promise<{ topic: string; undo?: () => void } | null> {
   const words = textsNow(LESSONS), now = open(), t = now?.id === id && !growing.has(now.nodes[now.rootId]) ? now : await loadLesson(id), { inbox } = await connected(), sent = id.startsWith('inbox-') ? id.slice(6) : ''
   let doc: object | null = null
   try {
     await written()
     await dropTree(id)
     if (sent && inbox) doc = await inbox.remove(sent)
-  } catch (e) { note(words.notRemoved(why(e))); return }
+  } catch (e) { note(words.notRemoved(why(e))); return null }
   if (now?.id === id) { overtake(); changed({ lesson: null, playing: false }); if (place.get()?.v === 'slides') go({ v: 'trees' }, true) }
-  const back = () => { if (sent && doc) void inbox?.put(sent, doc); saveLesson(t); note(textsNow(COMMON).restored) }
-  note(words.removed(short(t?.topic ?? title, 50)), t ? { run: back } : undefined)
+  return { topic: t?.topic ?? '', ...(t ? { undo: () => { if (sent && doc) void inbox?.put(sent, doc); saveLesson(t) } } : {}) }
 }
+export async function removeLesson(id: string, title = ''): Promise<void> {
+  const gone = await takeLesson(id), { undo } = gone ?? {}
+  if (gone) note(textsNow(LESSONS).removed(short(gone.topic || title, 50)), undo ? { run: () => { undo(); note(textsNow(COMMON).restored) } } : undefined)
+}
+/** What a person calls it. */
+export async function renameLesson(id: string, title: string): Promise<void> {
+  const now = open(), t = now?.id === id ? now : await loadLesson(id)
+  if (!t) return
+  t.topic = title
+  t.nodes[t.rootId].title = title
+  saveLesson(t)
+  changed()
+  await written()
+}
+export const notesOfLesson = async (id: string): Promise<string> => { const t = await loadLesson(id); return t ? lessonNotes(t) : '' }
 
 export function removeBranch(): void {
   const t = open(), n = t?.nodes[t.at]

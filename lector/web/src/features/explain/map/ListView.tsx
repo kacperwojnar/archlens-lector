@@ -1,7 +1,7 @@
 import type { KeyboardEvent, ReactNode } from 'react'
 import { useStore } from '../../../shared/store'
 import { useTexts } from '../../../shared/texts'
-import { Figure } from '../../../shared/ui/Figure'
+import { Figure } from '../../../shared/ui/FigureBox'
 import { clock, short } from '../../../shared/words'
 import { agentOf, answerOf, showTurn, type Turn } from '../../conversations'
 import { making, news } from '../cards/nodes'

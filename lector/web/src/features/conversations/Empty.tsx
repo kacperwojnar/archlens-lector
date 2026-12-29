@@ -5,7 +5,7 @@ import { useStore } from '../../shared/store'
 import { useTexts } from '../../shared/texts'
 import { COMMON } from '../../shared/texts/common'
 import { Button } from '../../shared/ui/controls'
-import { Figure } from '../../shared/ui/Figure'
+import { Figure } from '../../shared/ui/FigureBox'
 import { list, type TalkState } from './store'
 import { TALKS } from './texts'
 

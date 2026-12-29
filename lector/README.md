@@ -773,7 +773,7 @@ Inside Claude, **Claude** uses your Claude plan's limits like ordinary messages:
 | maps of the days | `~/.lector/days` on your computer, one file for each day. Deleting a file forgets that map |
 | conversations from claude.ai | `~/.lector/claude-chats.db` on your computer, once their text came from the browser, its add-on or Claude's export. A chat that you delete in Claude stays there; delete the file to forget them all |
 | Claude Code sessions from the cloud | `~/.lector/cloud`, a folder for each repository, once the add-on has brought them |
-| explanations of conversations, lessons and their trees | `~/.lector/trees` on your computer, one file for each tree, and a copy of the newest ones in this browser's `localStorage`; when Lector runs as an artifact, its database |
+| explanations of conversations, lessons and their trees, with the words of a text that you pasted | `~/.lector/trees` on your computer, one file for each tree, and a copy of the newest ones in this browser's `localStorage`; when Lector runs as an artifact, its database |
 | drawings on the map | `.git/archlens/drawings` of the repository, and the conversation's tree |
 | what archlens sends | `~/.archlens/outbox`, and `outbox/sent` once a Lector has taken it |
 | settings | this browser's `localStorage`; the language, the look, whose plan and the quality also in `~/.archlens/settings.json`, shared with archlens |

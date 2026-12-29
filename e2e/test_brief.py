@@ -3,6 +3,7 @@ import json
 import re
 
 import pytest
+from conftest import part
 from playwright.sync_api import expect
 
 
@@ -211,6 +212,7 @@ def test_the_level_of_every_field_stands_in_the_settings(apps, visit):
     assert '"płatności": "top", chosen by them; has read here about: Zwroty' in page.asked[0] and '"bazy danych": "mid", as it was guessed before' in page.asked[0]
     page.keyboard.press("Escape")
     page.locator("#setsB").click()
+    part(page, "Wyjaśnienia")
     row = page.locator(".br-fs > div").filter(has_text="bazy danych")
     row.get_by_role("button", name="Ekspert").click()
     assert cfg(page, "fields")["bazy danych"]["who"] == "top"

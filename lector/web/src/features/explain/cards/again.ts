@@ -7,7 +7,7 @@ import type { Session } from '../know'
 import { askModel } from '../model'
 import { CODE } from './ask'
 import { during } from './begin'
-import { explainCards, factsOf, looks, origin, typed, viewOfTree, want } from './make'
+import { explainCards, factsOf, looks, origin, stopFilling, typed, viewOfTree, want } from './make'
 import { cardsOf, changed, depthOf, faceOf, isDeck, isLesson, jobsOf, keepNodes, making, openWorld, stopsOf } from './nodes'
 import { here, speakOf } from './player'
 import { CARDS } from './texts'
@@ -22,12 +22,13 @@ import { grown, nameMade, takeCards, takeLesson, type Writing } from './write'
 /** What was chosen for the next words that are typed; '' leaves it to what they say. */
 export const aimed = createStore<Aimed | ''>('')
 
-const busy = (n: DeckNode) => making.has(n.id) || jobsOf(n).some((j) => !j.err)
+const busy = (n: DeckNode) => making.has(n.id) || jobsOf(n).some((j) => !j.err && !j.quiet)
 /** The card that somebody looks at, when one card can be put right by itself. */
 export const spotOf = (s: CardStop | undefined): CardStop['c'] => (s?.k === 'card' && !s.c?.grows ? s.c : undefined)
 
 export function mendWhole(s: Session, n: DeckNode, remark: string, stood = ''): void {
   if (busy(n)) { note(textsNow(CARDS).waitOther); return }
+  stopFilling(n)
   explainAs({ ...origin(s, n), node: n, refine: remark, stood })
 }
 /** Gives back whether it was taken; what cannot be done now stays in the field. */
@@ -66,6 +67,7 @@ async function rest(s: Session, n: DeckNode, k: Turn, at: number, o: Want): Prom
   st.cards = [...kept]
   st.at = o.depth
   st.rule = st.not = ''
+  st.hook = null
   n.brief = o.brief
   making.add(n.id)
   note(br('turning') + br(k))

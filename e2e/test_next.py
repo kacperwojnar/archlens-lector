@@ -51,12 +51,12 @@ def test_the_old_page_stays_where_it_was(apps, visit):
 def test_the_keys_and_the_way_back_go_from_place_to_place(days):
     page = days()
     page.keyboard.press("p")
-    expect(page.get_by_role("heading", level=1)).to_have_text("Drzewa")
+    expect(page.get_by_role("heading", level=1)).to_have_text("Biblioteka")
     page.keyboard.press(",")
     expect(page.get_by_role("heading", level=1)).to_have_text("Ustawienia")
     expect(page.locator("#setsB")).to_have_attribute("aria-current", "page")
     page.go_back()
-    expect(page.get_by_role("heading", level=1)).to_have_text("Drzewa")
+    expect(page.get_by_role("heading", level=1)).to_have_text("Biblioteka")
     page.go_back()
     expect(page.locator(".dy-day").first).to_be_visible()
     page.locator(".dy-day").last.click()
@@ -71,6 +71,7 @@ def test_the_keys_and_the_way_back_go_from_place_to_place(days):
 def test_the_choices_are_the_same_on_both_pages(apps, visit):
     page = visit(apps.lector + "/next", storage={"lector.v1.cfg": json.dumps({"lang": "pl", "tell": "deep", "aim": 1, "worlds": ["port"]})})
     page.locator("#setsB").click()
+    page.get_by_role("button", name="Wygląd i język").click()
     page.get_by_role("button", name="English").click()
     expect(page.get_by_role("heading", level=1)).to_have_text("Settings")
     page.get_by_role("button", name="Night").click()
@@ -83,6 +84,25 @@ def test_the_choices_are_the_same_on_both_pages(apps, visit):
     assert page.evaluate("document.documentElement.dataset.look") == "grafit"
     page.goto(apps.lector + "/next")
     expect(page.locator("#setsB")).to_have_attribute("aria-label", "Settings")
+
+
+def test_the_program_and_what_it_shows_have_looks_of_their_own(apps, visit):
+    """The look of a presentation stays with what is presented. The lists, the Library and the settings are plain, light or dark."""
+    page = visit(apps.lector + "/next", storage={"lector.v1.cfg": json.dumps({"lang": "pl"})})
+    said = lambda: page.evaluate("""() => { const shown = document.createElement('div'); shown.className = 'shown'; document.body.append(shown);
+      const out = [getComputedStyle(document.body), getComputedStyle(shown)].map(s => [s.backgroundColor, s.getPropertyValue('--tw').trim()]); shown.remove(); return out }""")
+    (light, plain), (paper, printed) = said()
+    assert light != paper and "Gloock" in printed and "Gloock" not in plain
+    page.keyboard.press(",")
+    page.get_by_role("button", name="Wygląd i język").click()
+    page.get_by_role("button", name="Ciemny", exact=True).click()
+    (dark, _), (still, _) = said()
+    assert dark != light and still == paper
+    page.reload()
+    expect(page.locator("#setsView h2").first).to_have_text("Wygląd i język")  # the section stays, and so does the choice
+    assert said()[0][0] == dark
+    page.get_by_role("button", name="Okulary AR").click()
+    assert [x[0] for x in said()] == ["rgb(0, 0, 0)", "rgb(0, 0, 0)"]
 
 
 def test_every_place_is_on_the_new_page(days):
@@ -104,6 +124,7 @@ def test_on_claude_ai_there_is_no_server_and_the_page_says_so(apps, visit, chrom
     page.goto(apps.lector + "/next")
     expect(page.locator("main")).to_contain_text("Rozmowy na żywo działają na Twoim komputerze")
     page.keyboard.press(",")
+    page.get_by_role("button", name="Model i konta").click()
     expect(page.locator("#setsView")).to_contain_text("Strona działa na Twoim planie Claude.")
     expect(page.locator("#daysB")).to_have_count(0)
     page.keyboard.press("d")

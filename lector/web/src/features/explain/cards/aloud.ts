@@ -29,7 +29,7 @@ async function rest(ms: number, my: number): Promise<boolean> {
 /* el: a sentence with an element of its own, in an imagined place; those before it stay lit too */
 interface Line { text: string; range: Range; el?: HTMLElement }
 const sheet = (id: string): Element | null => { const it = document.querySelector('#woStage .wo-sc') ?? document.querySelector('#woTale .wo-sheet'); return it?.classList.contains('pg') ? [...it.querySelectorAll<HTMLElement>('.dk-sec')].find((e) => e.dataset.id === id) ?? null : it }
-const SAID = 'h1,h2,.wo-gist,.dk-say p,.dk-say li,.dk-not>span', NOT = 'pre,.wo-at,.wo-loc,ul,ol,button,.dk-legend'
+const SAID = 'h1,h2,.wo-gist,.dk-say p,.dk-say li,.dk-not>span,.dk-hook p', NOT = 'pre,.wo-at,.wo-loc,ul,ol,button,.dk-legend'
 function linesOf(root: Element): Line[] {
   const own = [...root.querySelectorAll<HTMLElement>('[data-say]>span')]
   if (own.length) return own.map((el) => { const range = document.createRange(); range.selectNodeContents(el); return { text: (el.textContent ?? '').trim(), range, el } })

@@ -45,7 +45,7 @@ async function follow(who: Provider): Promise<void> {
 export async function signIn(who: Provider): Promise<void> {
   const { local } = await connected(), t = textsNow(SETS)
   if (!local) return
-  go({ v: 'sets' })
+  go({ v: 'sets', d: 'model' })
   signing.set({ who, step: { detail: 'Starting the sign-in.' } })
   try {
     const got = await local.post<Login & { login?: Step }>('api/login', { provider: who })

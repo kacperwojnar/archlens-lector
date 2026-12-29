@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { leaves, stand, useTyping } from '../../shared/bubble/place'
-import { Quick } from '../../shared/bubble/Quick'
+import { Quick } from '../../shared/bubble/QuickBox'
 import { askQuick, bubble, closeBubble, openBubble, type Spot } from '../../shared/bubble/quick'
 import { Shot } from '../../shared/engines'
 import { useSettings } from '../../shared/settings/settings'

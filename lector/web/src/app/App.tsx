@@ -12,7 +12,7 @@ import { useTexts } from '../shared/texts'
 import { COMMON } from '../shared/texts/common'
 import { ExportWindow } from '../shared/ui/ExportWindow'
 import { Icon } from '../shared/ui/Icon'
-import { Toast } from '../shared/ui/Toast'
+import { Toast } from '../shared/ui/ToastBox'
 import { drawer, isSlim } from './keys'
 import { ArchCard } from './arch/ArchCard'
 import { NoServer } from './NoServer'
@@ -25,7 +25,7 @@ import { SettingsPage } from './settings/SettingsPage'
 
 function Page({ at }: { at: Place }) {
   const here = useHost(), beside = useOpen()
-  if (at.v === 'sets') return <SettingsPage />
+  if (at.v === 'sets') return <SettingsPage part={at.d ?? ''} />
   if (at.v === 'chats') return <ConversationPage where={<WhereNow />} tools={<><SlidesButton /><CodeMapButton /><MapButton /></>} turnTools={EXPLAINS} over={<Star />} footer={<AskBar />} instead={<AskProject />} beside={beside && <Beside />} />
   if (at.v === 'atlas') return here ? <ProjectsPage id={at.d ?? ''} beside={<ArchCard />} /> : null
   if (at.v === 'slides') return <LessonPage id={at.d ?? ''} />

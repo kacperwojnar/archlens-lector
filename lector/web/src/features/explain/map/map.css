@@ -4,14 +4,14 @@
 .talk:has(>.wo.thoughts){position:relative}
 .talk:has(>.wo.thoughts)>.tk-main{visibility:hidden}
 .tr-from{border-style:dashed;height:36px;padding:0 14px;font-size:14px}
-.markq{font:italic 400 15px/1.3 var(--tc);color:var(--mute)}
+.markq{font:400 15px/1.3 var(--tc);color:var(--mute)}
 .marks{display:inline-flex;gap:6px;align-items:center}
-:is(.wo-next,.marks) .marks button,.marks button{border:1.5px solid var(--edge);border-radius:99px;background:none;color:var(--ink);font:500 13.5px/1 var(--tr);min-height:32px;padding:0 13px;display:inline-flex;align-items:center;gap:7px}
+:is(.wo-next,.marks) .marks button,.marks button{border:1px solid var(--edge);border-radius:var(--r);background:none;color:var(--ink);font:500 13.5px/1 var(--tr);min-height:32px;padding:0 13px;display:inline-flex;align-items:center;gap:7px}
 .marks button{white-space:nowrap;flex:none}.marks button::before{content:'';flex:none;width:9px;height:9px;border-radius:50%;border:1.5px solid currentColor}
 .marks .back[aria-pressed=true]::before{background:var(--red);border-color:var(--red)}.marks .ok[aria-pressed=true]::before{background:var(--green);border-color:var(--green)}
 .marks button[aria-pressed=true]{background:var(--tint);font-weight:700}
 .wo-tree{flex:1;min-height:0;display:flex;flex-direction:column}
-.tr-top{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:14px 28px 6px}.tr-top p{flex:1 1 240px;font:italic 400 16px/1.35 var(--tc);color:var(--mute)}
+.tr-top{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:14px 28px 6px}.tr-top p{flex:1 1 240px;font:400 14.5px/1.35 var(--tc);color:var(--mute)}
 .tr-mind{flex:1;min-height:0;border-top:1.5px solid var(--edge)}.tr-mind[hidden]{display:none}.tr-top{padding-bottom:12px!important}
 .tr-box{flex:1;min-height:0;overflow:auto;padding:12px 28px 30px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 .tr-row{display:grid;grid-template-columns:250px max-content;gap:0 34px;align-items:center;padding:10px 0;position:relative;--tl:1.6px solid var(--ink)}

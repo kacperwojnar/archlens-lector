@@ -16,7 +16,7 @@ from pathlib import Path
 from conversations import kept
 
 LARGEST = 24_000_000
-HEAVY = ("nodes", "shots", "source", "plan", "cast", "usage")  # not needed to list a tree
+HEAVY = ("nodes", "shots", "source", "plan", "cast", "usage", "talk")  # not needed to list a tree
 
 _lock = threading.Lock()
 _memory: dict[str, dict] = {}  # while Lector is pointed at other people's files nothing is written down

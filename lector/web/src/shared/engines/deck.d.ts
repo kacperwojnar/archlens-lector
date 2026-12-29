@@ -26,12 +26,20 @@ declare module 'archlens:stage' {
   }
   export interface Frame { s: Step; c: string; j: number; first?: boolean; same?: number }
   export interface Step { title: string; lines: { t: string; s?: number }[]; q: string; at: string; by: string; code: string;
-    in: string[]; do: object[]; when: string; guess: boolean }
+    in: string[]; do: object[]; when: string; guess: boolean
+    /** of a walk: the words as they were written, and what waits behind a click */
+    say?: string; more?: string }
+}
+/** code and a drawing that are taken apart one step at a time */
+declare module 'lector:walk' {
+  export interface Seen { seen: Set<string>; on: Set<string>; fresh: Set<string>; text: Record<string, string | string[]>; lines: [number, number] | null; born: boolean[] }
+  export const Walk: { clean(b: object): object | null; at(b: object, j: number): Seen; frames(b: object): import('archlens:stage').Frame[]
+    notes(b: object): string[]; tokens(line: string, lang: string): [string, string][] }
 }
 declare module 'lector:engine' {
   export type Depth = 'easy' | 'mid' | 'deep' | 'top'
   export interface Block { block: string; h?: string; from?: string; [more: string]: unknown }
-  export interface Face { h: string; say: string; b: Block | null }
+  export interface Face { h: string; say: string; b: Block | null; /** what waits behind a click */ more?: string }
   export interface DeckCard {
     id: string; a: string; re: string; own: string; q: string; at: string; base: Depth; lv: Partial<Record<Depth, Face>>
     rich?: boolean; story?: boolean; draw?: string; pic?: object; svg?: string; seen?: string
@@ -39,8 +47,9 @@ declare module 'lector:engine' {
     grows?: string; inking?: boolean; nopic?: boolean
   }
   export interface Offer { a: string; t: string }
+  export interface Hook { t: string; f: string }
   export interface Stop<F = unknown, J = unknown> { k: 'cover' | 'card' | 'scene' | 'wait' | 'end'; id: string; j: number; c?: DeckCard; f?: F; of?: number; job?: J }
-  export interface Chapter { h: string; say: string; draw: string; pic?: object; inking?: boolean; whole: boolean }
+  export interface Chapter { h: string; say: string; draw: string; pic?: object; /** a walk instead of a picture */ b?: object; inking?: boolean; whole: boolean }
   type Clean = (b: unknown) => Block | null
   export const Deck: {
     S(x: unknown, n: number): string
@@ -62,6 +71,7 @@ declare module 'lector:engine' {
       story: { say: string; items: { n: string; is: string }[]; pic?: object; whole: boolean } | null
     }
     print(s: string): string
+    hook(x: unknown): Hook | null
   }
 }
 declare module 'lector:forms' {
@@ -69,7 +79,7 @@ declare module 'lector:forms' {
   /** A form that is drawn into a section, which then can do some things itself. */
   export interface Drawn extends HTMLElement { go?: (j: number, move?: boolean) => void; pick?: (j: number) => void; say?: (j: number,
     value: unknown) => void; value?: () => unknown; again?: () => void; fs?: import('archlens:stage').Frame[] }
-  export const DeckForms: { DRAW: Record<string, ((box: Drawn, b: Block) => void) | undefined>; WIDE: Set<string>; LOOK: Record<string, number> }
+  export const DeckForms: { DRAW: Record<string, ((box: Drawn, b: Block) => void) | undefined>; WIDE: Set<string>; LOOK: Record<string, number>; over(b: Block): boolean }
   export function dw(key: string, ...a: unknown[]): string
 }
 declare module 'lector:texts' {
@@ -81,12 +91,20 @@ declare module 'lector:texts' {
   export function brTake(t: object, o: object): void
   export function brAsk(o: object): string
   export function brRoad(t: object, parent: object): string
-  export function brWhom(x: unknown): { who?: string; field?: string; whom?: string }
+  export function brWhom(x: unknown): { who?: string; field?: string; whom?: string; got?: string }
   export function brWay(x: unknown): Partial<Record<'on' | 'deeper' | 'side', { q: string; why: string }>>
   export function brKnow(field: string, x: { who?: string; by?: boolean; read?: string }): void
   export function mdSaid(t: object, node: object, o: object): string
   export function mdEnd(o: object, part: string): string
   export function mdPart(o: object): string
+  /** what a remark comes to, settled before anything is written; the words for the model, what came back, and what it changes in the request */
+  export interface Deal { got: string; who: string; lean: string | null; len: string; goal: string; must: string[]; drop: string[]; parts: string[] }
+  export function mdDealAsk(t: object, node: object, o: object): string
+  export function mdDealSlidesAsk(t: object, n: object, q: string, told: string, brief: object | null): string
+  export function mdDeal(text: string): Deal | null
+  export function mdSettle(o: object, deal: Deal | null): void
+  export function mdCheckAsk(told: string, deal: Deal, remark: string): string
+  export function mdLacks(text: string): { what: string; after: number }[]
   /** what is typed under an explanation: a question, or a remark that puts one place or all of it right */
   export type Aimed = 'ask' | 'piece' | 'whole'
   export function md(key: string, ...a: string[]): string
@@ -175,7 +193,7 @@ declare module 'lector:slides' {
   interface Part { from: number; to: number; size: number; text: string[] }
   type Source = (source: string, focus: string, n: number | string, lang: string, level: string, skim?: boolean) => string
   export const SAMPLE_RAW: object
-  export const LV: Record<string, string>, MAXSRC: number, LEN: number, SLWHOLE: number, SLMAKE: RegExp
+  export const LV: Record<string, string>, MAXSRC: number, LEN: number, lenNow: () => number, SLWHOLE: number, SLMAKE: RegExp
   export function gamesOn(): boolean
   export function lineSlides(source: string): number
   export function diffSlides(source: string): number
@@ -186,7 +204,7 @@ declare module 'lector:slides' {
   export function fragPrompt(frag: string, q: string, s: Slide): string
   export function growPrompt(q: string): string
   export function askPrompt(q: string, s: Slide, how?: string): string
-  export function mdSlidesPrompt(t: Lesson, n: LessonNode, q: string, from: number): string
+  export function mdSlidesPrompt(t: Lesson, n: LessonNode, q: string, from: number, deal?: import('lector:texts').Deal | null): string
   export function brLesson(q: string, n: number, lang: string, brief: object | null): string
   export function norm(o: unknown): Slide | null
   export function parse(line: string): Slide | null

@@ -16,6 +16,7 @@ import { early, goToCard, here, nodeNow, openNode, speakOf, standAt } from './pl
 import { CARDS } from './texts'
 import type { DeckNode, Job, Want } from './types'
 import { keepVersion, snap } from './versions'
+import { lacking, meant } from './intent'
 import { grown, nameMade, takeCards, takeChapters, takeLesson, type Writing } from './write'
 
 /* what the code says about it; more cards of the same explanation use it again */
@@ -38,14 +39,14 @@ export function explainCards(o: Want): void {
   const n = begin(s, t, o)
   if (!n) return
   speakOf(s, n, o.depth ?? depthOf(n))
-  const lesson = o.lean === 'learn', prompt = (lesson ? dkLessonPrompt : dkPrompt)(t, n, o) + mdEnd(o, mdPart(o)) + graspAsk(s.tree.doc, o), found = factsOf(s, o)
+  const prompt = () => (o.lean === 'learn' ? dkLessonPrompt : dkPrompt)(t, n, o) + mdEnd(o, mdPart(o)) + graspAsk(s.tree.doc, o), found = factsOf(s, o)
   facts.set(n.id, found)
   openNode(n.id)
-  void during(s, n, () => write(s, n, o, prompt, found))
+  void during(s, n, () => write(s, t, n, o, prompt, found))
 }
 
-async function write(s: Session, n: DeckNode, o: Want, prompt: string, found: Promise<string>): Promise<void> {
-  const t = textsNow(CARDS), seen = seenTo(s, o), stop = new AbortController()
+async function write(s: Session, view: TreeView, n: DeckNode, o: Want, promptOf: () => string, found: Promise<string>): Promise<void> {
+  const first = o.refine && !o.brow ? '' : promptOf(), t = textsNow(CARDS), seen = seenTo(s, o), stop = new AbortController()
   const w: Writing = { n, o, early: {}, seen: 0, source: '', heard: (x) => { if (seen != null) keepNote(s, x, seen) } }
   const tell = (x: { kick?: string; eye?: string }) => early.set((was) => ({ ...was, [n.id]: { ...was[n.id], ...x } }))
   const take = (text: string, end = false) => {
@@ -57,7 +58,10 @@ async function write(s: Session, n: DeckNode, o: Want, prompt: string, found: Pr
   }
   let failed = ''
   try {
-    const code = await found, full = prompt.split(CODE).join(code) + (looks(s, o) && !dgOn(o) ? `\n${Shot.looks}` : '')
+    const code = await found
+    if (!first) await meant(s, view, n, o, code, stop.signal)
+    speakOf(s, n, o.depth ?? depthOf(n))
+    const prompt = first || promptOf(), full = prompt.split(CODE).join(code) + (looks(s, o) && !dgOn(o) ? `\n${Shot.looks}` : '')
     w.source = `${prompt.split(CODE)[0].split('<<<CONVERSATION').slice(1).join('')}${code}\n${o.q ?? ''}`
     const text = await askModel(s, full, {
       kind: o.deep ? 'best' : o.whole || o.tree || o.joins ? 'whole' : 'clear', signal: stop.signal, ...(dgOn(o) ? { web: canSearch(s) } : { asked: typed(s, o), look: looks(s,
@@ -75,6 +79,26 @@ async function write(s: Session, n: DeckNode, o: Want, prompt: string, found: Pr
   if (st.field) brKnow(st.field, { who: st.who, by: !!n.brief?.who, read: n.world?.title || n.title })
   if (o.refine) facts.delete(n.id)
   settle(s, n, o)
+  await fill(s, n, o)
+}
+const filling = new Map<string, AbortController>()
+/** What was agreed and is missing is written after the rest, and nobody is moved by it. */
+async function fill(s: Session, n: DeckNode, o: Want): Promise<void> {
+  const stop = new AbortController()
+  filling.set(n.id, stop)
+  for (const x of await lacking(s, n, o, stop.signal)) {
+    if (stop.signal.aborted || making.has(n.id) || !isDeck(n)) return
+    note(`${dw('lacks')}: ${x.what}`)
+    const job: Job = { id: newId('j'), wish: x.what, quiet: true, after: x.after }
+    setJobs(n, [...jobsOf(n), job])
+    await run(s, n, job)
+  }
+}
+/** Whoever says that something else was meant does not wait until the wrong thing is complete. */
+export function stopFilling(n: DeckNode): void {
+  filling.get(n.id)?.abort()
+  filling.delete(n.id)
+  jobsOf(n).filter((j) => j.quiet).forEach((j) => drop(n, j))
 }
 
 /* ---- more on request: an angle, another way to say one card, a depth ---- */
@@ -138,6 +162,14 @@ function takePlace(n: DeckNode, j: Job, w: Writing): void {
   note(md('done'))
 }
 
+/** What was missing goes to the card it belongs to. */
+function moveAfter(n: DeckNode, j: Job): void {
+  const st = cardsOf(n), now = st.cards.find((c) => c.id === j.first)
+  if (!now || now.id === j.after) return
+  const rest = st.cards.filter((c) => c !== now), at = rest.findIndex((c) => c.id === j.after)
+  if (at >= 0) st.cards = [...rest.slice(0, at + 1), now, ...rest.slice(at + 1)]
+}
+
 async function run(s: Session, n: DeckNode, j: Job): Promise<void> {
   const o: Want = { ...origin(s, n), job: j, depth: depthOf(n) }, stop = (j.stop = new AbortController()), lesson = isLesson(n) && !j.level, t = textsNow(CARDS)
   const w: Writing = { n, o, early: {}, seen: 0, source: '', heard: () => {} }, done = () => setJobs(n, jobsOf(n).filter((x) => x !== j))
@@ -162,14 +194,17 @@ async function run(s: Session, n: DeckNode, j: Job): Promise<void> {
   } catch (e) {
     if (stop.signal.aborted) return
     const why = e instanceof Error ? e.message : ''
+    if (j.quiet && !j.got) { done(); return } // the explanation is whole without it
     if (!j.got && !(j.level && count)) {
       if (j.level) { note(`${t.failed}: ${why}`); done() } else { j.err = why || t.failed; changed() }
       return
     }
   } finally { grown(w) }
   if (j.how === 'mend') takePlace(n, j, w)
+  if (j.after) moveAfter(n, j)
   done()
   keepNodes(s, n)
   const p = here()
-  if (!j.level && p?.id !== n.id) note(t.readyS + jobName(j), { label: t.opens, run: () => { if (session.get() === s) { openNode(n.id); if (j.first) goToCard(j.first) } } })
+  if (j.level || j.quiet || p?.id === n.id) return
+  note(t.readyS + jobName(j), { label: t.opens, run: () => { if (session.get() === s) { openNode(n.id); if (j.first) goToCard(j.first) } } })
 }

@@ -36,7 +36,8 @@ know in it is carried along, and what the old page has written meanwhile is kept
 `nodes.ts` reads and keeps them, `player.ts` says which card somebody stands at, `Panel.tsx` and its neighbours only show. The rules of a card, most of its forms and
 the questions to the model are in `lector/deck`, and both pages use them from there (`lector:engine`, `lector:forms`, `lector:texts` in `build/shared-files.ts`).
 What those files take of the page is given by `bridge.ts`. They move into this folder when the old page goes. `again.ts` puts one card, all of it or the rest right after a remark, `versions.ts` keeps what stood there before, and
-`brief.ts` is the choice and the plan before a lesson. Which of these a typed line means is guessed by `lector/deck/mend.js`. `aloud.ts` reads the cards: it takes the sentences from the page itself and lights
+`brief.ts` is the choice and the plan before a lesson. `intent.ts` settles what a remark means before anything is written again, and looks afterwards whether all of it is there; `Got.tsx` shows it, to be corrected. `Walk.tsx` is
+the main form: code and a drawing that grow step by step (its rules are in `lector/deck/walk.js`). Which of these a typed line means is guessed by `lector/deck/mend.js`. `aloud.ts` reads the cards: it takes the sentences from the page itself and lights
 them there, so nothing has to be written twice. `dig.ts` is the show of a whole field with its map of topics. The small moving
 pictures (`live`) are drawn by code inside the old page; `build/live.ts` reads it out of there. `menu.ts` is what stands behind the three dots. `begin.ts` is how every
 explanation begins and ends, whichever way it is told.
@@ -66,6 +67,12 @@ where the old page looks for them. Others know only `shared/lesson/ports.ts` ("m
 model stand in the old page and are read out of it by `build/live.ts` (`lector:slides`); they look at the open lesson through `shared/lesson/open.ts`.
 
 `src/app` holds the places that need several features: `new`, `trees`, `settings`, `gallery`, and `arch`, which joins the page with archlens on claude.ai.
+`app/trees` is the Library: `items.ts` makes one list of all that there is and picks from it, `manage.ts` renames, marks, exports and deletes (with one undo), `Library.tsx` is the table;
+the shelves and the map are two more views of the same. `app/settings` shows one section at a time; `go({ v: 'sets', d: 'model' })` leads right to one.
+
+The program and what it shows have looks of their own (`shared/look/looks.css`, docs/collage.md). `shared/settings/theme.ts` sets the first, `look.ts` the second. Whatever explains something
+stands in one of the boxes named in `looks.css` or has the class `shown`; everything else stays plain.
+
 `shared/bubble` is the bubble at marked words, the same everywhere: whoever has something to read says in a `Spot` what stands around the words.
 
 ## Rules
@@ -75,6 +82,7 @@ model stand in the old page and are read out of it by `build/live.ts` (`lector:s
 - Text of a model or a conversation is given to React as text, never as HTML. A drawing goes through DOMPurify first. Keys and passwords are taken out with `withoutSecrets` before a question is sent.
 - The files in `archlens/archlens/web` are used by both apps. Import them as `archlens:<name>`; never copy or rewrite them here.
 - Saved data keeps its form: `lector.v1.*` in the browser, and `inbox`, `projects`, `trees`, `trees/<id>/nodes` in the database of the artifact.
+- What is written for a person to understand comes in doses: one thing on a screen, code explained at its lines, details behind a button. More on a screen is not more understood.
 - Every text is there in Polish and English, in the `texts.ts` of its feature. Plain words, short sentences.
 - No `any`, no file over 300 lines, no new library without asking the user.
 - State that outlives a page: `createStore`. No effect that only copies one state into another.

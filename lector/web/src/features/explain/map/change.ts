@@ -27,7 +27,7 @@ export const toldCount = (s: Session): number => allNodes(s).filter(isTold).leng
 /** What waits for a second look. */
 export const backCount = (s: Session): number => [...allNodes(s), ...smallIn(s)].filter((n) => n.mark === 'back').length
 
-interface Patch { mark?: string; xy?: number[]; near?: undefined }
+interface Patch { mark?: string; xy?: number[]; near?: undefined; title?: string; named?: number }
 function amend(s: Session, patches: Map<string, Patch>, quiet = false): void {
   const small = new Map(smallIn(s).map((n) => [n.id, n])), nodes = new Map<string, Patch>()
   for (const [id, patch] of patches) {
@@ -37,7 +37,7 @@ function amend(s: Session, patches: Map<string, Patch>, quiet = false): void {
   }
   const change: Change = (doc) => ({
     ...doc, nodes: Object.fromEntries(Object.entries(doc.nodes).map(([id, n]) => [id, nodes.has(id) ? { ...n, ...nodes.get(id) } : n])),
-    shape: doc.shape?.map((r) => { const mark = nodes.get(r[0])?.mark; return typeof mark === 'string' ? [r[0], r[1], r[2], r[3], mark, r[5], r[6]] : r }),
+    shape: doc.shape?.map((r) => { const p = nodes.get(r[0]); return p ? [r[0], r[1], p.title ? short(p.title, 60) : r[2], r[3], p.mark ?? r[4], r[5], r[6]] : r }),
   })
   /* while something is being written it is kept together with that. What nobody has done waits for the next change: written by itself, it could bring back
      a tree that was deleted in another browser */
@@ -50,6 +50,11 @@ export type Mark = 'ok' | 'back'
 export function setMark(s: Session, n: Any, mark: Mark): void {
   amend(s, new Map([[n.id, { mark: n.mark === mark ? '' : mark }]]))
   if (!backCount(s)) mapState.set((was) => ({ ...was, back: false }))
+}
+/** What a person calls an explanation. A short answer is called after its question, and keeps that name. */
+export function rename(s: Session, id: string, title: string): void {
+  if (id === s.tree.doc.rootId) saveTree(s.tree, (doc) => ({ ...doc, topic: title }))
+  amend(s, new Map([[id, { title, named: 1 }]]))
 }
 /** Every thought keeps the place where it was put. self: the map has put it there. */
 export function place(s: Session, at: Record<string, { x: number; y: number }>, self = false): void {
@@ -66,29 +71,49 @@ const again = (nodes: TreeDoc['nodes'], rows: NonNullable<TreeDoc['shape']>): Ch
   return { ...doc, nodes: all, nodeCount: Object.keys(all).length, shape: [...(doc.shape?.filter((r) => !rows.some((x) => x[0] === r[0])) ?? []), ...rows] }
 }
 
-/** One branch with everything that has grown from it. */
-export function remove(s: Session, n: DeckNode): void {
-  const t = textsNow(MAP), all = allNodes(s), { doc } = s.tree, ids = new Set([n.id])
-  if (n.id === doc.rootId) return
+/** Branches with everything that has grown from them. */
+function grown(s: Session, from: string[]): Set<string> {
+  const all = allNodes(s), ids = new Set(from)
   for (let size = 0; size !== ids.size;) { size = ids.size; for (const x of all) if (x.parent && ids.has(x.parent)) ids.add(x.id) }
-  if ([...ids].some((id) => making.has(id))) { note(t.busy); return }
+  return ids
+}
+/** Takes explanations away: branches with what has grown from them, short answers, and what was said of the whole conversation. Gives back how to undo it. */
+export function cut(s: Session, which: string[]): () => void {
+  const { doc } = s.tree, { rootId } = doc, ids = grown(s, which.filter((id) => id !== rootId && Object.hasOwn(doc.nodes, id)))
   const nodes = Object.fromEntries(Object.entries(doc.nodes).filter(([id]) => ids.has(id))), rows = doc.shape?.filter((r) => ids.has(r[0])) ?? [],
-    over = s.tree.places.filter((d) => ids.has(d.node ?? ''))
-  const up = nodeOf(s, n.parent), drawn = drawingsOf(Object.values(nodes))
-  if (up?.world || up?.d) openNode(up.id)
-  else { closePanel(); if (toldCount(s) > ids.size + over.length) mapState.set((was) => ({ ...was, on: true })) }
+    drawn = drawingsOf(Object.values(nodes)), over = s.tree.places.filter((d) => ids.has(d.node ?? '') || which.includes(`nr:${d.id}`)), first = doc.nodes[rootId]
+  const parts = s.tree.places.filter((d) => !over.includes(d) && d.cards.some((c) => which.includes(`nr:${d.id}:${c.key}`))).map((d) => ({ d, was: d.cards }))
+  const tell = (node: typeof first, on: number): Change => (now) => ({ ...now, nodes: { ...now.nodes, [rootId]: node },
+    shape: now.shape?.map((r) => (r[0] === rootId ? [r[0], r[1], r[2], r[3], r[4], r[5], on] : r)) })
   offMap(drawn)
   takeAway(s, over)
+  for (const { d } of parts) d.cards = d.cards.filter((c) => !which.includes(`nr:${d.id}:${c.key}`))
   saveTree(s.tree, without(ids))
   ids.forEach((id) => dropNode(s, id))
-  note(t.deleted(short(n.title, 50)), { run: () => {
+  if (which.includes(rootId)) { saveTree(s.tree, tell({ ...first, world: null, slides: [] }, 0)); dropNode(s, rootId) }
+  changed()
+  return () => {
     putBack(s, over)
+    for (const { d, was } of parts) d.cards = was
+    if (which.includes(rootId)) { saveTree(s.tree, tell(first, 1)); dropNode(s, rootId) }
     saveTree(s.tree, again(nodes, rows))
     ontoMap(drawn)
     changed()
-    if (session.get() === s) openNode(n.id)
-    note(t.undone)
-  } })
+  }
+}
+/** Something in it is still being written. */
+export const grows = (s: Session, which: string[]): boolean => [...grown(s, which)].some((id) => making.has(id))
+
+/** One branch with everything that has grown from it. */
+export function remove(s: Session, n: DeckNode): void {
+  const t = textsNow(MAP), ids = grown(s, [n.id])
+  if (n.id === s.tree.doc.rootId) return
+  if (grows(s, [n.id])) { note(t.busy); return }
+  const up = nodeOf(s, n.parent), over = s.tree.places.filter((d) => ids.has(d.node ?? ''))
+  if (up?.world || up?.d) openNode(up.id)
+  else { closePanel(); if (toldCount(s) > ids.size + over.length) mapState.set((was) => ({ ...was, on: true })) }
+  const undo = cut(s, [n.id])
+  note(t.deleted(short(n.title, 50)), { run: () => { undo(); if (session.get() === s) openNode(n.id); note(t.undone) } })
 }
 
 /** Everything that was explained in this conversation, at once. The conversation, and the note of where it stands, are left alone. */

@@ -1,6 +1,7 @@
 import re
 
 import pytest
+from conftest import part
 from playwright.sync_api import expect
 
 
@@ -29,6 +30,7 @@ def test_the_form_of_an_answer_is_chosen_here_and_holds_in_lector_too(apps, visi
     expect(pictures).to_have_attribute("aria-checked", "false")
     lector = visit(apps.lector + "/", locale="pl")
     lector.locator("#setsB").click()
+    part(lector, "Krótkie odpowiedzi")
     expect(lector.locator("#setsView").get_by_role("button", name="Sam tekst")).to_have_attribute("aria-pressed", "true")
     expect(lector.locator("#setsView").get_by_role("switch", name="Rysunki na temat")).to_have_attribute("aria-checked", "false")
     lector.locator("#setsView").get_by_role("button", name="Schematy", exact=True).click()

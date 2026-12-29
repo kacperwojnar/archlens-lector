@@ -26,7 +26,7 @@ Lector opens databases of other programs read-only, or reads a temporary copy.
 Nothing into the working tree of a project, and nothing into the files of the agents. What the apps keep, where, and what happens when you delete it is listed in
 [Configuration](configuration.md#files-on-your-computer).
 
-Two of those files hold the words of your conversations: `~/.lector/search.db` and `~/.lector/claude-chats.db`. Trees, days and drawings may quote them. They are not encrypted, so they are as safe as your account on this computer.
+Two of those files hold the words of your conversations: `~/.lector/search.db` and `~/.lector/claude-chats.db`. The tree of a text that you pasted holds that text (`~/.lector/trees`). Other trees, days and drawings may quote them. They are not encrypted, so they are as safe as your account on this computer.
 
 ## What goes to a model
 

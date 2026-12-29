@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
+import { Walk } from 'lector:walk'
 import { useSettings } from '../../../shared/settings/settings'
 import { useTexts } from '../../../shared/texts'
 import { copyText } from '../../../shared/ui/copy'
@@ -100,13 +101,17 @@ function PairForm({ b }: { b: { task: string; sides: { n: string; text: string; 
     </>
   )
 }
+const isCode = (s: string): boolean => /[{}=]|;\s*$/m.test(s)
+/** Code in its colours. */
+const inColours = (s: string): ReactNode[] => s.split('\n').flatMap((line, i) => [...(i ? ['\n'] : []), ...Walk.tokens(line, '').map(([k, x], j) => (k ? <span key={`${i}.${j}`} className={`c-${k}`}>{x}</span> : x))])
 /** The original stays whole, and each note stands at the words it is about. */
 function SourceForm({ b }: { b: { at: string; text: string; marks: { q: string; t: string }[] } }) {
-  const order = b.marks.map((m, i) => ({ i, a: b.text.indexOf(m.q) })).sort((x, y) => x.a - y.a).map((x) => x.i), number = (i: number) => order.indexOf(i) + 1
+  const order = b.marks.map((m, i) => ({ i, a: b.text.indexOf(m.q) })).sort((x, y) => x.a - y.a).map((x) => x.i), number = (i: number) => order.indexOf(i) + 1,
+    code = isCode(b.text)
   return (
     <>
       {b.at && <p className="wo-loc">{b.at}</p>}
-      <pre className="bk-src">{marked(b.text, b.marks.map((m) => m.q), (p, i) => <mark key={i}>{p}<sup>{number(i)}</sup></mark>)}</pre>
+      <pre className={code ? 'bk-src code' : 'bk-src'}>{marked(b.text, b.marks.map((m) => m.q), (p, i) => <mark key={i}>{p}<sup>{number(i)}</sup></mark>).map((x, i) => (code && typeof x === 'string' ? <Fragment key={`t${i}`}>{inColours(x)}</Fragment> : x))}</pre>
       <ol className="bk-notes">{order.map((i) => <li key={i}>{coded(b.marks[i].t)}</li>)}</ol>
     </>
   )

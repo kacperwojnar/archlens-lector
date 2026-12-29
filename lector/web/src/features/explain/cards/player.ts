@@ -23,8 +23,8 @@ interface Spot { id: string; j: number; next?: string }
 /** early: the first sentence, before there is a card. fail: why nothing came of it. */
 export interface Panel { s: Session; id: string; i: number; spot: Spot | null; move: Move; full: boolean; fail?: { why: string; again: () => void } }
 export const panel = createStore<Panel | null>(null)
-/** What is known of an explanation before its first card: its first sentence, and what the model is looking at. */
-export const early = createStore<Record<string, { kick?: string; eye?: string }>>({})
+/** What is known of an explanation before its first card: its first sentence, what the model is looking at, and how a remark was understood. */
+export const early = createStore<Record<string, { kick?: string; eye?: string; got?: string }>>({})
 
 export const here = (): Panel | null => { const p = panel.get(); return p && p.s === session.get() ? p : null }
 export const nodeNow = (): DeckNode | undefined => { const p = here(); return p ? nodeOf(p.s, p.id) : undefined }

@@ -69,9 +69,10 @@ function TermBox({ onAsk }: { onAsk: (q: string) => void }) {
 function Waiting({ p, n }: { p: Open; n: DeckNode | undefined }) {
   const t = useTexts(CARDS), it = useStore(early)[p.id]
   if (p.fail) return <div className="wo-sc wait"><Art name="lens" size={260} /><blockquote>{t.failed}</blockquote><p>{p.fail.why}</p><div><button type="button" className="btn" onClick={p.fail.again}>{t.again}</button><button type="button" className="sm" onClick={closePanel}>{dw('done')}</button></div></div>
+  const got = it?.got && <p className="dk-got"><b>{dw('gotK')}:</b> <span>{it.got}</span></p>
   return it?.kick ? <div className="wo-sc early"><p className="wo-kick">{t.inOne}</p><h1 className="kick" style={{ '--n': it.kick.length } as object}>{coded(it.kick)}</h1><p className="wo-soon"><Art name="card" size={96} moves />{it.eye || t.making}</p></div>
     : n?.tell && n.tell !== 'show' ? <WaysWait n={n} eye={it?.eye} />
-      : <div className="wo-sc wait"><Art name="lens" size={300} moves /><p>{it?.eye || t.making}</p></div>
+      : <div className="wo-sc wait"><Art name="lens" size={300} moves />{got}<p>{it?.eye || t.making}</p></div>
 }
 
 /** What the open one is called; a story by the place in which it happens. */

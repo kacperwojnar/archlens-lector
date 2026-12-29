@@ -96,7 +96,8 @@ runs Lector needs no Node: the built page, `lector/web/dist/index.html`, is in t
 
 CI builds the page again and fails when it differs from the one in the repository. The rules and the layout are in [`lector/web/CLAUDE.md`](../lector/web/CLAUDE.md);
 the browser tests are `e2e/test_next*.py`.
-The tests of the old page run on the new one too, word for word: `PYTHONPATH=e2e python -m pytest -q e2e -p next_page -n auto`. `e2e/next_page.py` names the few that cannot, each with its reason.
+The tests of the old page run on the new one too, word for word: `PYTHONPATH=e2e python -m pytest -q e2e -p next_page -n auto`. `e2e/next_page.py` names the few that cannot, each with its reason,
+and opens the Library with its shelves, which is what these tests know; `part()` in `e2e/conftest.py` opens a section of the settings where there are any.
 
 ## Adding something
 

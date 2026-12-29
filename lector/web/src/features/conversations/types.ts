@@ -23,6 +23,8 @@ export interface Chat {
   /** claude.ai has newer messages; these go up to then */
   behind?: string
   kind?: string
+  /** a pasted one whose words are gone; only its topic is left */
+  lost?: boolean
   /** the project that a pasted text or a typed topic belongs to */
   about?: string
 }

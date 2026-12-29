@@ -24,7 +24,8 @@ ELSE = {
     "test_marked_words_in_an_explanation_are_asked_about_at_once[all": "a list has one page, so nothing counts them",
     "test_captions_go_on_and_off_with_a_key_and_in_the_settings": "a lesson that is loaded again goes on as a lesson",
 }
-VIEW = """if (location.pathname === '/next') { window.setView = v => { const p = {lector: {v}}; history.pushState(p, ''); dispatchEvent(new PopStateEvent('popstate', {state: p})) } }"""
+# the Library of the new page opens as a list; these tests know the shelves and the map, which are there too
+VIEW = """if (location.pathname === '/next') { const c = JSON.parse(localStorage['lector.v1.cfg'] || '{}'); if (!c.library) localStorage['lector.v1.cfg'] = JSON.stringify({...c, library: c.trees === 'map' ? 'map' : 'shelves'}); window.setView = v => { const p = {lector: {v}}; history.pushState(p, ''); dispatchEvent(new PopStateEvent('popstate', {state: p})) } }"""
 lector, goto = [""], Page.goto
 
 

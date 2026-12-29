@@ -3,6 +3,12 @@ import { plural, texts } from '../../shared/texts'
 /* The words of the settings, as on the old page. */
 export const SETS = texts(
   {
+    pShort: 'Krótkie odpowiedzi', pVoice: 'Głos i czytanie', pModel: 'Model i konta', sTheme: 'Program', sThemeD: 'Listy, Biblioteka i ustawienia. Wygląd wyjaśnień wybierasz niżej osobno.', themeAuto: 'Jak w systemie', themeLight: 'Jasny', themeDark: 'Ciemny',
+    about_explain: 'Jak Lector tłumaczy i ile treści podaje na raz.', about_short: 'To, co pojawia się od razu pod wiadomością.', about_imagine: 'Dla wyjaśnień, które dzieją się w wymyślonym miejscu.',
+    about_voice: 'Kto czyta, jak szybko i co wtedy widać.', about_talks: 'Skąd biorą się rozmowy i kiedy Lector daje znać.', about_model: 'Który model odpowiada i czyj plan za to płaci.', about_look: 'Osobno program, osobno to, co jest w nim pokazywane.', about_version: 'Co jest zainstalowane.',
+    sAmount: 'Ile treści', amount_short: 'Krótko', amount_mid: 'Normalnie', amount_long: 'Obszernie', amount_shortD: 'Sedno i jeden przykład, kilka kroków. Gdy w pytaniu napiszesz „dokładnie”, ważniejsze jest pytanie.',
+    amount_midD: 'Sedno, a potem mechanizm krok po kroku: kod albo liczby i rysunek. Gdy w pytaniu napiszesz „krótko” albo „dokładnie”, ważniejsze jest pytanie.',
+    amount_longD: 'Także wyjątki, porównania i to, co łatwo pomylić. Nadal jedna myśl na ekran. Gdy w pytaniu napiszesz „krótko”, ważniejsze jest pytanie.',
     sTellH: 'Wyjaśnienia', sToolsD: 'Do każdej odpowiedzi agent bierze jedno, to, z którego najszybciej widać rzecz. Prośba o przykład, porównanie albo powód zawęża wybór. Tu wyłączysz te, których nie lubisz.',
     sAnswer: 'Krótka odpowiedź', sAnswer_auto: 'Tekst, a obok to, co pokaże go najlepiej: rysunek na temat albo coś do poruszenia.', sAnswer_text: 'Same słowa, kod i tabele. Najszybciej.',
     sAnswer_tools: 'Jedno zdanie i gotowy schemat, a przykład od razu obok.', answer_auto: 'Dobierz sam', answer_text: 'Sam tekst', answer_tools: 'Schematy', sWide: 'Dłuższe tłumaczenie',
@@ -44,6 +50,12 @@ export const SETS = texts(
     },
   },
   {
+    pShort: 'Short answers', pVoice: 'Voice and reading', pModel: 'Model and accounts', sTheme: 'The program', sThemeD: 'Lists, the Library and the settings. The look of explanations is chosen separately below.', themeAuto: 'As the system', themeLight: 'Light', themeDark: 'Dark',
+    about_explain: 'How Lector explains, and how much it gives at a time.', about_short: 'What appears right under a message.', about_imagine: 'For explanations that happen in an imagined place.',
+    about_voice: 'Who reads, how fast, and what is seen meanwhile.', about_talks: 'Where the conversations come from, and when Lector lets you know.', about_model: 'Which model answers, and whose plan pays for it.', about_look: 'The program, and apart from it what is shown in it.', about_version: 'What is installed.',
+    sAmount: 'How much', amount_short: 'Short', amount_mid: 'Normal', amount_long: 'Thorough', amount_shortD: 'The point and one example, a few steps. When you write “in detail” in a question, the question counts more.',
+    amount_midD: 'The point, then how it works step by step: code or numbers, and a drawing. When you write “in short” or “in detail” in a question, the question counts more.',
+    amount_longD: 'Exceptions, comparisons and what is easily mixed up as well. Still one thought on a screen. When you write “in short” in a question, the question counts more.',
     sTellH: 'Explanations', sToolsD: 'For each answer the agent takes one of them, the one that shows the matter soonest. Asking for an example, a comparison or a reason narrows the choice. Switch off here what you do not like.',
     sAnswer: 'A short answer', sAnswer_auto: 'Words, and beside them what shows it best: a picture drawn for it, or something to move.', sAnswer_text: 'Words, code and tables. The quickest.',
     sAnswer_tools: 'One sentence and a ready-made diagram, with an example at once.', answer_auto: 'Choose for me', answer_text: 'Words only', answer_tools: 'Diagrams', sWide: 'A longer explanation',

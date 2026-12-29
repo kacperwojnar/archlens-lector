@@ -11,7 +11,7 @@ import { slidesFrom } from './prepare'
 
 export { LessonPage } from './LessonPage'
 export { ReviewPage } from './Review'
-export { openLesson, openSample, removeLesson } from './actions'
+export { notesOfLesson, openLesson, openSample, renameLesson, takeLesson } from './actions'
 export { sentLesson } from './make'
 export { growing, job } from './state'
 

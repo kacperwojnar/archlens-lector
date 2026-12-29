@@ -1,8 +1,8 @@
-import { readFileSync } from 'node:fs'
-import { basename, dirname, resolve } from 'node:path'
+import { basename, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
 import { MODULES } from './live.ts'
+import { resolve, textOf } from './paths.ts'
 
 /* What archlens and Lector share is written once, in archlens/archlens/web, as plain scripts that speak to each other through
    global names. Here such a script is read from that very place and gets the imports and exports of a module, so nothing is
@@ -35,17 +35,18 @@ export function asModule(name: string, code: string): string {
 const DECK = resolve(dirname(fileURLToPath(import.meta.url)), '../../deck'), BRIDGE = resolve(dirname(fileURLToPath(import.meta.url)), '../src/features/explain/cards/bridge.ts')
 interface Part { files: string[]; gives: string[]; shared: string[]; bridge?: string[]; parts?: Record<string, string[]> }
 export const PARTS: Record<string, Part> = {
-  engine: { files: ['engine'], gives: ['Deck'], shared: ['Plate'] },
+  walk: { files: ['walk'], gives: ['Walk'], shared: [] },
+  engine: { files: ['engine'], gives: ['Deck'], shared: ['Plate'], parts: { walk: ['Walk'] } },
   forms: {
-    files: ['forms'], gives: ['DeckForms', 'dw'], shared: ['Plate', 'Press', 'Stage'], parts: { engine: ['Deck'], live: ['plate', 'plateRes', 'flatLive', 'skinRoot', 'countUp'] },
+    files: ['forms'], gives: ['DeckForms', 'dw'], shared: ['Plate', 'Press', 'Stage'], parts: { engine: ['Deck'], walk: ['Walk'], live: ['plate', 'plateRes', 'flatLive', 'skinRoot', 'countUp'] },
     bridge: ['cfg', 'el', 'tt', 'codeIn', 'btn', 'reduceMo', 'figEl', 'quiet', 'kolaz', 'tkInks', 'wo', 'shTip'],
   },
   texts: {
     files: ['prompt', 'brief', 'dig', 'mend'], shared: ['Plate', 'Shot', 'Aim'], parts: { engine: ['Deck'], forms: ['dw'] },
     gives: ['dkPrompt', 'dkLessonPrompt', 'dkLessonMore', 'dkMorePrompt', 'brTake', 'brAsk', 'brRoad', 'brWhom', 'brWay', 'brKnow', 'mdSaid', 'mdEnd', 'mdPart', 'mdCount', 'mdCard', 'mdNotes', 'mdCome', 'dgMark',
       'md', 'mdGuess', 'mdTold', 'BR', 'BRKEYS', 'br', 'brLen', 'brClean', 'brPlan', 'brPlanAsk', 'brRestAsk', 'brStepOf', 'brAgain', 'brOf', 'brNext', 'brFields',
-      'dg', 'dgWide', 'dgOn', 'dgIs', 'dgKept', 'dgTail', 'dgSure', 'dgDate', 'dgSame', 'BRWAYS', 'BRTURN', 'dkForms', 'mdRule', 'MDHOW'],
-    bridge: ['cfg', 'el', 'woAsk', 'tkTopic', 'dkPlan', 'tkSafe', 'dkOf', 'dkAt', 'dkLearns', 'WOFIG', 'short', 'tkClip', 'woSaid', 'woDeck', 'langName', 'setCfg', 'tk', 'asksAll', 'evWords', 'EVCODE', 'slTold', 'canLook'],
+      'dg', 'dgWide', 'dgOn', 'dgIs', 'dgKept', 'dgTail', 'dgSure', 'dgDate', 'dgSame', 'BRWAYS', 'BRTURN', 'dkForms', 'mdRule', 'MDHOW', 'mdDealAsk', 'mdDealSlidesAsk', 'mdDeal', 'mdSettle', 'mdDealt', 'mdCheckAsk', 'mdLacks', 'mdEach'],
+    bridge: ['cfg', 'el', 'woAsk', 'tkTopic', 'dkPlan', 'tkSafe', 'dkOf', 'dkAt', 'dkLearns', 'WOFIG', 'short', 'tkClip', 'woSaid', 'woDeck', 'langName', 'setCfg', 'tk', 'asksAll', 'evWords', 'EVCODE', 'slTold', 'canLook', 'jsonRun'],
   },
 }
 const take = (names: string[], from: string) => (names.length ? `import { ${names.join(', ')} } from '${from}';` : '')
@@ -69,7 +70,7 @@ export function deckFiles(): Plugin {
     },
     load(file) {
       const name = names.get(file.split('?')[0])
-      return name ? { code: deckModule(name, (x) => readFileSync(resolve(DECK, `${x}.js`), 'utf8')), moduleSideEffects: true, map: null } : null
+      return name ? { code: deckModule(name, (x) => textOf(resolve(DECK, `${x}.js`))), moduleSideEffects: true, map: null } : null
     },
   }
 }
@@ -88,7 +89,7 @@ export function sharedFiles(): Plugin {
     },
     load(id) {
       const file = files.get(id.split('?')[0])
-      return file ? { code: asModule(file, readFileSync(id.split('?')[0], 'utf8')), moduleSideEffects: true, map: null } : null
+      return file ? { code: asModule(file, textOf(id.split('?')[0])), moduleSideEffects: true, map: null } : null
     },
     /* a change of a shared file reloads the page: these scripts keep state of their own */
     handleHotUpdate({ file, server }) {

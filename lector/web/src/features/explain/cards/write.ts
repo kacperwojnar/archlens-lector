@@ -21,6 +21,7 @@ function head(w: Writing, x: Loose): boolean {
   const world = worldOf({ ...w.early, ...x, stage: stageOf({ lean: w.o.lean ?? '', ...((x.stage as Loose | undefined) ?? {}) }) })
   if (!world) return false
   w.n.world = world
+  if (w.o.deal) cardsOf(w.n).got = w.o.deal.got
   tellReader(w, null)
   return true
 }
@@ -33,13 +34,14 @@ function tellReader(w: Writing, x: unknown): void {
   const { n, o } = w
   if (x) {
     const f = brWhom(x)
-    if (f.field || f.whom || f.who) {
+    if (o.deal) f.got = o.deal.got
+    if (f.field || f.whom || f.who || f.got) {
       if (o.depth) f.who = o.depth
       else if (f.who) o.depth = f.who as Want['depth']
       o.whom = f
     }
   }
-  if (isDeck(n) && o.whom && cardsOf(n).whom !== o.whom.whom) Object.assign(cardsOf(n), o.whom)
+  if (isDeck(n) && o.whom && (cardsOf(n).whom !== o.whom.whom || cardsOf(n).got !== o.whom.got)) Object.assign(cardsOf(n), o.whom)
 }
 function named(w: Writing): void {
   const { n } = w
@@ -49,6 +51,7 @@ function ending(w: Writing, x: Loose): void {
   const st = open(w)
   st.rule = Deck.print(text(x.rule, 200))
   st.not = Deck.print(text(x.not, 260))
+  st.hook = Deck.hook(x.hook)
   if (x.ways) st.ways = brWay(x.ways)
   w.n.world!.next = questions(x.next)
 }
@@ -91,7 +94,7 @@ export function card(w: Writing, x: Loose): boolean {
     const c = cardFrom(o, x), grown = o.grows
     o.grows = null
     if (!c) { if (grown) st.cards = st.cards.filter((y) => y !== grown); return true }
-    if (job) { c.a = job.wish ? 'own' : job.a ?? c.a; job.got = (job.got ?? 0) + 1 }
+    if (job) { if (!job.quiet) c.a = job.wish ? 'own' : job.a ?? c.a; job.got = (job.got ?? 0) + 1 }
     st.base ||= c.base
     if (grown) { made.push(Object.assign(grown, c, { id: grown.id, grows: '' })); return true }
     made.push(c)
@@ -107,7 +110,8 @@ export function card(w: Writing, x: Loose): boolean {
   if (step) (b.steps as object[]).push({ ...step, do: Stage.doing(x.do, b) })
   return !!step
 }
-const cardFrom = (o: Want, x: Loose) => Deck.card({ ...x, re: o.job?.re ?? '', own: o.job?.wish ?? '', id: '' }, blockOf, o.depth || 'mid', newId('c'))
+const ownOf = (o: Want) => (o.job?.quiet ? '' : o.job?.wish ?? '')
+const cardFrom = (o: Want, x: Loose) => Deck.card({ ...x, re: o.job?.re ?? '', own: ownOf(o), id: '' }, blockOf, o.depth || 'mid', newId('c'))
 
 /* a card is on the screen from its headline on and grows there. A form that says something only as a whole is announced and comes in one piece */
 const FORM: Record<string, string> = { sheet: 'terms', compare: 'table', asked: 'asked', do: 'steps', source: 'source', try: 'sim' }
@@ -122,7 +126,7 @@ export function growing(w: Writing, tail: string): boolean {
   if (!c || !key || key === o.grewKey) return false
   o.grewKey = key
   c.grows = soon || 'on'
-  if (job) c.a = job.wish ? 'own' : job.a ?? c.a
+  if (job && !job.quiet) c.a = job.wish ? 'own' : job.a ?? c.a
   if (o.grows) Object.assign(o.grows, c, { id: o.grows.id })
   else { o.grows = c; Deck.place(st.cards, c); if (job) job.first ??= c.id }
   return true
@@ -182,9 +186,9 @@ export function takeChapters({ n, o }: Writing, list: ReturnType<typeof Deck.les
   const st = cardsOf(n), { job } = o, mine = (o.chapters ??= [])
   let news = false
   list.slice(0, 24).forEach((x, i) => {
-    const k = [x.h, x.say, x.draw, x.whole, x.pic ? 1 : x.inking ? 2 : 0].join('|'), was = mine[i] as (typeof mine)[number] | undefined
+    const k = [x.h, x.say, x.draw, x.whole, x.pic || x.b ? 1 : x.inking ? 2 : 0].join('|'), was = mine[i] as (typeof mine)[number] | undefined
     if (was?.k === k) return
-    const c = Deck.card({ a: 'core', rich: true, h: x.h, say: x.say, draw: x.draw, pic: x.pic, re: job?.re ?? '', own: job?.wish ?? '', id: '' }, blockOf, o.depth || 'mid', newId('c'))
+    const c = Deck.card({ a: 'core', rich: true, h: x.h, say: x.say, draw: x.draw, pic: x.pic, b: x.b, re: job?.re ?? '', own: ownOf(o), id: '' }, blockOf, o.depth || 'mid', newId('c'))
     if (!c) return
     c.grows = x.whole ? '' : 'on'
     if (x.inking) c.inking = true

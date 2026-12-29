@@ -1,5 +1,6 @@
 import type { Block } from 'lector:engine'
 import { dw } from 'lector:forms'
+import { Walk } from 'lector:walk'
 import { Plate, Stage, type Step } from '../../../shared/engines'
 import { textsNow } from '../../../shared/texts'
 import { MAP } from '../map/texts'
@@ -21,7 +22,7 @@ const FORMS: Record<string, (b: Form) => string[]> = {
   terms: (b) => items(b.items).flatMap((x) => [`- **${x.n}**: ${x.is}${x.for ? ` ${dw('forWhat')} ${x.for}` : ''}${x.not ? ` ${dw('notWith')} ${x.not}` : ''}`, ...(x.code ? ['', ...fence(x.code), ''] : [])]),
   asked: (b) => items(b.items).flatMap((x) => [`- **${x.q}**`, `  ${x.a}`]),
   sim: (b) => items(b.out).map((o) => `- ${o.t} = \`${o.f}\`${o.u ? ` ${o.u}` : ''}`),
-  quiz: (b) => [b.ask, '', ...items(b.options).map((o) => `- ${o.ok ? '✓ ' : ''}${o.t}${o.why ? `: ${o.why}` : ''}`)],
+  quiz: (b) => [b.ask, '', ...(b.code ? ['```', b.code, '```', ''] : []), ...items(b.options).map((o) => `- ${o.ok ? '✓ ' : ''}${o.t}${o.why ? `: ${o.why}` : ''}`)],
   decide: (b) => items(b.nodes).map((x) => (x.end ? `- **${x.end}**${x.why ? `: ${x.why}` : ''}` : `- ${x.ask}`)),
   time: (b) => items(b.ev).map((e) => `- ${e.t}${e.to == null ? '' : `–${e.to}`} ${b.u}${e.who ? ` · ${e.who}` : ''}: ${e.l}`),
   talk: (b) => items(b.items).map((x, i) => `${i + 1}. ${(b.who as unknown as string[])[Number(x.from)]} → ${(b.who as unknown as string[])[Number(x.to)]}: ${x.t}`),
@@ -35,6 +36,7 @@ const FORMS: Record<string, (b: Form) => string[]> = {
   quad: (b) => items(b.items).map((x) => `- ${is(x)}`),
   myth: (b) => items(b.items).map((x) => `- ${dw('seems')}: ${x.no} ${dw('really')}: ${x.yes}`),
   like: (b) => [...items(b.items).map((x) => `- ${x.a} → ${x.r}`), ...(b.limit ? ['', b.limit] : [])],
+  walk: (b) => Walk.notes(b),
   pic: (b) => [Plate.told(b.pic as unknown as object)],
   live: () => [],
   run: (b) => [...items(b.parts).map((p) => `- ${p.n}: ${p.is}`), '', ...(b.steps as unknown as Step[]).map((s, i) => `${i + 1}. ${s.title}: ${s.lines.map((l) => l.t).join(' ')}`)],
@@ -58,7 +60,7 @@ export const formNotes = (b: Block): string[] => [...(FORMS[b.block]?.(b as unkn
 function cardNotes(n: DeckNode): string[] {
   return cardsOf(n).cards.flatMap((c) => {
     const x = faceOf(n, c)
-    return [`${c.re ? '#### ' : '### '}${x.h}`, '', `*${c.own || dw(c.a)}*`, '', ...(x.say ? [x.say, ''] : []), ...(x.b ? formNotes(x.b) : [])]
+    return [`${c.re ? '#### ' : '### '}${x.h}`, '', `*${c.own || dw(c.a)}*`, '', ...(x.say ? [x.say, ''] : []), ...(x.b ? formNotes(x.b) : []), ...(x.more ? [x.more, ''] : [])]
   })
 }
 /** The scenes of an imagined world, as the old page has made them. */
@@ -92,6 +94,7 @@ export function ownNotes(n: DeckNode, name: string, d: number): string[] {
     ...(cast.length ? [...cast.map((c) => `- ${c.a} = ${c.r}`), ''] : []), ...(w?.limit ? [`*${t.limit}:* ${String(w.limit)}`, ''] : []), ...(map?.answer ? [map.answer, ''] : []),
     ...(st ? [...st.came.map((c) => `- ${cards[`came_${c.k}` as 'came_done']}: ${c.t}`), '', ...cardNotes(n)] : []), ...sceneNotes(n), ...everyNotes(n),
     ...(st?.rule ? [`*${t.rule}:* ${st.rule}`, ''] : []), ...(st?.not ? [`*${t.not}:* ${st.not}`, ''] : []),
+    ...(st?.hook ? [`*${dw('hookK')}:* ${st.hook.t}`, ''] : []),
   ]
 }
 export const once = (out: string[]): string => out.filter((x, i, all) => !(x === '' && all[i - 1] === '')).join('\n')

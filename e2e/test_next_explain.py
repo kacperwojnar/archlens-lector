@@ -6,7 +6,7 @@ import shutil
 from datetime import datetime, timezone
 
 import pytest
-from conftest import transcript
+from conftest import asks, transcript
 from playwright.sync_api import expect
 from test_marking import MARK, word
 from test_next_talks import live, shot  # noqa: F401 (live is a fixture)
@@ -17,7 +17,7 @@ POINT = "Bramka pamięta numer, więc drugi zwrot nie wychodzi."
 def told(page, sketches=False):
     """What the model was asked. The drawings that come beside an answer by themselves are counted only on request."""
     asked = []
-    page.on("request", lambda r: r.url.endswith("/api/generate") and r.post_data_json["prompt"].startswith("SKETCH") == sketches and asked.append(r.post_data_json))
+    page.on("request", lambda r: r.url.endswith("/api/generate") and r.post_data_json["prompt"].startswith("SKETCH") == sketches and asks(r.post_data_json["prompt"]) and asked.append(r.post_data_json))
     return asked
 
 

@@ -10,8 +10,10 @@ import { followCommonSettings } from './shared/api/common-settings'
 import { followConversations } from './features/conversations'
 import { listenToKeys } from './shared/keys'
 import { look, showLook } from './shared/settings/look'
+import { followTheme } from './shared/settings/theme'
 
 showLook(look.get())
+followTheme()
 listenToKeys(placeKey) // before anything is drawn, so that no key is lost
 connect()
 void connected()

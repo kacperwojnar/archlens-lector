@@ -133,7 +133,13 @@ flowchart LR
    carries them to the model and brings back the answer as it is written.
 6. **The page checks the answer.** A model writes JSON Lines. Each line is read, brought within limits and refused when it does not
    have the form it claims (`kit.js`, `engine.js`, `plate.js`, `stage.js`). Drawings are cleaned with DOMPurify, so nothing in them can load, run or link.
-7. **It is kept** as a tree, one file each in `~/.lector/trees`, and a copy of the newest ones in the browser.
+7. **It is kept** as a tree, one file each in `~/.lector/trees`, and a copy of the newest ones in the browser. A text that was pasted lives in no program's
+   files, so its words are kept in its tree too (up to 120,000 characters); the conversation is there again when the browser has lost it.
+
+A remark about an explanation goes a longer way on the new page. Before anything is written, a model reads the first question, the conversation, the old
+explanation and every remark, and settles what the person is after: the level, the length, what has to be there and what goes (`mdDealAsk` in `deck/mend.js`). They see it as
+"This is how I understood it" and can correct it. What was settled goes before everything that was chosen earlier. When the new explanation is written, a small model holds it against
+that list, and what is missing is written as a part of its own (`mdCheckAsk`).
 
 As a Claude artifact the same page has no server. It then asks Claude through the artifact runtime and keeps lessons in the artifact's database;
 everything that reads this computer is missing.
@@ -277,7 +283,8 @@ One folder for each feature, with its tests. `days`, `projects` and `explain` do
 | file | what it is for |
 | --- | --- |
 | `deck/near.js` | the short answer inside the conversation, and 16 more tools for it |
-| `deck/engine.js`, `forms.js`, `show.js`, `prompt.js`, `deck.css` | the cards: rules, forms, player, and what the model is asked for |
+| `deck/engine.js`, `forms.js`, `show.js`, `prompt.js`, `deck.css` | the cards: rules, forms, player, and what the model is asked for. `DK_FIRST` in `prompt.js` stands above all other rules: understanding first, one new thing at a time |
+| `deck/walk.js` | the walk: code and a freely arranged drawing that grow step by step with the words that are read |
 | `deck/brief.js`, `dig.js` | for whom and what kind of lesson; going into a broad topic |
 | `deck/mend.js` | a remark that corrects an explanation in its place |
 | `deck/slides.js` | slides with a voice from anything |

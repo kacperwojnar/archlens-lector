@@ -3,7 +3,7 @@ import { texts } from './index'
 /* What more than one part of the page says. */
 export const COMMON = texts(
   {
-    talks: 'Rozmowy', days: 'Dni', trees: 'Drzewa', settings: 'Ustawienia', fresh: 'Nowe', places: 'Miejsca w Lectorze', menu: 'Pokaż menu',
+    talks: 'Rozmowy', days: 'Dni', trees: 'Biblioteka', settings: 'Ustawienia', fresh: 'Nowe', places: 'Miejsca w Lectorze', menu: 'Pokaż menu',
     today: 'Dzisiaj', yesterday: 'Wczoraj', you: 'Ty', pasted: 'Wklejone', inCloud: 'Claude w chmurze', titleOnly: 'tylko tytuł',
     untitled: 'Rozmowa bez tytułu', noProject: 'Bez projektu', show: 'Pokaż', close: 'Zamknij', more: 'Więcej', undo: 'Cofnij',
     restored: 'Przywrócono.', copy: 'Kopiuj', copied: 'Skopiowane.', copyByHand: 'Zaznacz tekst i skopiuj go.', notes: 'Notatki',
@@ -18,7 +18,7 @@ export const COMMON = texts(
       `${name} — jak działa, po co i kiedy go używać${examples ? ` (na przykładach z moich projektów: ${examples})` : ''}`,
   },
   {
-    talks: 'Conversations', days: 'Days', trees: 'Trees', settings: 'Settings', fresh: 'New', places: 'Places in Lector', menu: 'Show the menu',
+    talks: 'Conversations', days: 'Days', trees: 'Library', settings: 'Settings', fresh: 'New', places: 'Places in Lector', menu: 'Show the menu',
     today: 'Today', yesterday: 'Yesterday', you: 'You', pasted: 'Pasted', inCloud: 'Claude in the cloud', titleOnly: 'title only',
     untitled: 'Untitled conversation', noProject: 'No project', show: 'Show', close: 'Close', more: 'More', undo: 'Undo',
     restored: 'Restored.', copy: 'Copy', copied: 'Copied.', copyByHand: 'Select the text and copy it.', notes: 'Notes',

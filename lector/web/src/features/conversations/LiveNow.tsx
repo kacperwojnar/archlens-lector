@@ -1,7 +1,7 @@
 import { useContext } from 'react'
 import { useNow } from '../../shared/clock'
 import { useTexts } from '../../shared/texts'
-import { Figure } from '../../shared/ui/Figure'
+import { Figure } from '../../shared/ui/FigureBox'
 import { TALKS } from './texts'
 import { TurnToolsContext } from './turnTools'
 import { toolKind } from './turns'

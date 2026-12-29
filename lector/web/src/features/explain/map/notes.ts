@@ -4,8 +4,17 @@ import { allNodes } from '../cards/nodes'
 import { headline, markNotes, once, ownNotes } from '../cards/notes'
 import type { DeckNode } from '../cards/types'
 import type { Session } from '../know'
-import { smallIn } from './change'
+import { branchOf, smallIn } from './change'
 import { MAP } from './texts'
+import { isSmall } from './thoughts'
+
+/** One explanation, or one short answer, to keep. */
+export function oneNote(s: Session, id: string): string {
+  const n = branchOf(s, id)
+  if (!n) return ''
+  if (!isSmall(n)) return once([...ownNotes(n, n.id === s.tree.doc.rootId ? s.tree.doc.topic : n.title, 0)])
+  return once([`# ${n.title}`, '', ...markNotes(n.mark), ...(n.kick !== n.title ? [`**${n.kick}**`, ''] : []), n.c.say ?? '', ''])
+}
 
 /** Everything explained in one conversation as a file in Markdown, to keep next to the repository. */
 export function treeNotes(s: Session): string {

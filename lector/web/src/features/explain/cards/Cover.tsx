@@ -1,6 +1,7 @@
 import { Deck } from 'lector:engine'
 import { dw } from 'lector:forms'
 import { br, brNext, dgSure } from 'lector:texts'
+import { Press } from '../../../shared/engines'
 import { useTexts } from '../../../shared/texts'
 import { short } from '../../../shared/words'
 import { isTopic } from '../facts'
@@ -13,6 +14,7 @@ import { changeLesson, lesson } from './brief'
 import { dig, nextTopic, topicsOf } from './dig'
 import { Sources, Topics } from './Topics'
 import { termsOf } from './Card'
+import { Got } from './Got'
 import { another, drop, explainCards, jobName, retry, want } from './make'
 import { cardsOf, faceOf, isLesson, making, turnOfNode, wayUp } from './nodes'
 import { Art, picData } from './Pictures'
@@ -67,6 +69,7 @@ export function Cover({ n, p }: { n: DeckNode; p: Panel }) {
         </div>
       </div>
       <div className="dk-r">
+        <Got n={n} p={p} />
         <div className="dk-came"><Came n={n} p={p} /></div>
         <ol className={cards.length > 7 ? 'dk-toc many' : 'dk-toc'}>
           {cards.map((c, i) => {
@@ -111,6 +114,7 @@ export function End({ n, p, onWish }: { n: DeckNode; p: Panel; onWish: () => voi
         <div className="dk-t">
           <h2 style={{ '--n': said.length } as object}>{rule}</h2>
           {st.not && <p className="dk-not"><i>{dw('notThis')} </i><span>{not}</span></p>}
+          {st.hook && <div className="dk-hook"><Art name={Press.named(st.hook.f) || Press.pick(st.hook.t)} size={112} moves /><div><i>{dw('hookK')}</i><p>{coded(st.hook.t)}</p></div></div>}
           {w.todo && <p className="wo-todo"><b>{t.move}</b>{coded(w.todo)}</p>}
           {st.made.length > 0 && <p className="dk-made">{t.madeK} {st.made.join(', ')}</p>}
         </div>

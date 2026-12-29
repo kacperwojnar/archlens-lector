@@ -1,7 +1,7 @@
 import { figureFor, Press } from '../../shared/engines'
 import { useLook } from '../../shared/settings/look'
 import { useTexts } from '../../shared/texts'
-import { Figure } from '../../shared/ui/Figure'
+import { Figure } from '../../shared/ui/FigureBox'
 import { short } from '../../shared/words'
 import { PROJECTS } from './texts'
 import type { Atlas } from './types'

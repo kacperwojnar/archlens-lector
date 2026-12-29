@@ -1,5 +1,5 @@
 /* The gallery of drawings. */
-#patBox{display:grid;gap:16px}
+#patBox{display:grid;gap:16px;padding:clamp(16px,2.4vw,32px);border-radius:12px}
 .atcard{border:1px solid #232a35;border-radius:12px;padding:12px;display:grid;gap:8px;background:#0b0e13;min-width:0}
 .atcard h3{margin:0;font-size:14px;color:var(--mute);font-weight:800;letter-spacing:.02em}
 .atitem{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:14px;align-items:center;border-bottom:1px solid #161b24;padding:6px 0;min-width:0}

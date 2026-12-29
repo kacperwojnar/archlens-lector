@@ -25,9 +25,9 @@ function brClean(b) {
 }
 const brDoc = n => ({ ...(brClean(n.brief) ? { brief: brClean(n.brief) } : {}), ...(n.ways && Object.keys(brWay(n.ways)).length ? { ways: brWay(n.ways) } : {}) });
 const brWay = x => { const l = {}; for (const k of ['on', 'deeper', 'side']) { const y = x && x[k]; if (y && brS(y.q, 120)) l[k] = { q: brS(y.q, 120), why: brS(y.why, 220) }; } return l; };
-const brWhom = f => f && typeof f === 'object' ? { ...(BR.who.includes(f.who) ? { who: f.who } : {}), field: brS(f.field, 40).toLowerCase(), whom: brS(f.t || f.whom, 120) } : {};
+const brWhom = f => f && typeof f === 'object' ? { ...(BR.who.includes(f.who) ? { who: f.who } : {}), field: brS(f.field, 40).toLowerCase(), whom: brS(f.t || f.whom, 120), ...(brS(f.got, 400) ? { got: brS(f.got, 400) } : {}) } : {};
 /* what a saved deck says of its reader; it stands on the stage, beside the cards */
-const brKept = s => ({ ...(BR.who.includes(s.who) ? { who: s.who } : {}), ...(BR.who.includes(s.at) ? { at: s.at } : {}), ...(brS(s.field, 40) ? { field: brS(s.field, 40) } : {}), ...(brS(s.whom, 120) ? { whom: brS(s.whom, 120) } : {}), ways: brWay(s.ways), ...dgKept(s) });
+const brKept = s => ({ ...(BR.who.includes(s.who) ? { who: s.who } : {}), ...(BR.who.includes(s.at) ? { at: s.at } : {}), ...(brS(s.field, 40) ? { field: brS(s.field, 40) } : {}), ...(brS(s.whom, 120) ? { whom: brS(s.whom, 120) } : {}), ...(brS(s.got, 400) ? { got: brS(s.got, 400) } : {}), ways: brWay(s.ways), ...dgKept(s) });
 
 /* ---------- what is known of somebody, field by field ---------- */
 /* a level that they have chosen themselves counts for good; one that was only guessed is a hint */
@@ -66,7 +66,7 @@ function brAsk(o) {
   if (b.plan) l.push(`- They have seen this plan and settled it. Keep to it, point by point and in this order, one part for each; nothing of it is left out and nothing is added before it. (!) marks what matters most to them: it gets the most room, the best example and the best picture.\n${b.plan.map((x, i) => `  ${i + 1}. ${x.main ? '(!) ' : ''}${tkSafe(x.t)}`).join('\n')}`);
   return `\nFOR WHOM THIS IS, AND WHAT FOR${set ? '. They have settled it beforehand, so it goes before every other rule about level, kind, order and length' : ''}:\n${l.join('\n')}\n`;
 }
-const BRSAY = () => `"for":{"who":"the level you write for: easy, mid, deep or top","field":"the field of knowledge it belongs to, 1 to 3 words, as it stands in the list above when it is there","t":"whom it is for, said to that person, at most 12 words, beginning with '${cfg.lang === 'pl' ? 'Dla' : 'For'}'${cfg.lang === 'pl' ? ' (Dla kogoś, kto pisze zapytania SQL na co dzień)' : ' (For somebody who writes SQL queries daily)'}"}`;
+const BRSAY = () => `"for":{"who":"the level you write for: easy, mid, deep or top","field":"the field of knowledge it belongs to, 1 to 3 words, as it stands in the list above when it is there","t":"whom it is for, said to that person, at most 12 words, beginning with '${cfg.lang === 'pl' ? 'Dla' : 'For'}'${cfg.lang === 'pl' ? ' (Dla kogoś, kto pisze zapytania SQL na co dzień)' : ' (For somebody who writes SQL queries daily)'}","got":"what they came for, as you have understood it, said to them so that they can put it right: what they want to understand and what for, one whole sentence of at most 28 words"}`;
 const BRWAYS = `"ways":{"on":{"q":"the topic that comes next after this one, as they would type it, at most 8 words","why":"what they get from it, one sentence of at most 18 words"},"deeper":{"q":"one detail of THIS topic that decides much and was only touched here","why":"…"},"side":{"q":"a topic beside this one that they will meet together with it","why":"…"}}`;
 /* the same explanation for another reader, of another kind or by another plan: what they had stands behind it, and no remark is answered */
 const brAgain = (t, node, o) => `\nThey have an explanation of this already and want it made again the way it is settled above. It takes the place of the old one. What is still true and needed is kept, what does not suit the new way is left out; never mention the old one or a change.\n${o.old && o.old.world ? `<<<OLD\n${tkSafe(slTold(t, { ...node, world: o.old.world, slides: o.old.slides || [] }).slice(0, 14000))}\nOLD>>>\n` : ''}${mdNotes(node) ? `What they had said about it earlier, still true:\n${tkSafe(mdNotes(node))}\n` : ''}`;
@@ -109,7 +109,7 @@ ${o.slides && !o.tree ? `THE PERSON ASKS: ${tkSafe(o.q)}\n${brAsk(o)}` : (({ tal
 Language of every text: ${langName(cfg.lang)}${cfg.lang === 'pl' ? ', natural and idiomatic, not translated from English' : ''}.
 Output: JSON Lines, no code fences, nothing else.
 Line 1, what you settle where they have left it open: {${BRSAY().slice(0)},"kind":"${BR.kind.join(', ')}: the one that fits best","goal":"${BR.goal.join(', ')}: what they most likely want it for"}
-Then ${o.brief && o.brief.len === 'short' ? '3 or 4' : o.brief && o.brief.len === 'long' ? '7 or 8' : '5 to 7'} lines, one for each part, in order:
+Then ${{ short: '3 or 4', mid: '5 to 7', long: '7 or 8' }[dkLen(o)]} lines, one for each part, in order:
 {"t":"what this part makes clear: a whole statement with its real names, at most 12 words${o.brief && o.brief.kind === 'qa' ? '; here a question' : ''}","main":true for the one or two that matter most, otherwise false}
 - Each point follows from the one before: a cause, an obstacle, a question that it leaves open. Two points that could change places are not in order yet.
 - No introduction, no summary, no point that a person of this level could write from memory.`;
@@ -184,7 +184,9 @@ What they say: ${BRTURN[k](o.depth)}.
 - The first new part goes on from the last one they have read, as if it had always stood there. Never mention the change, and say nothing again that they have read.
 - What they still need from the old rest is there, told this new way; what they do not need is gone. The example, the names and the values stay the same.
 
-${rich ? `${DK_TEACH(lang, o.depth)}\n${DK_CHAPTER_PIC()}\n\nWrite exactly this and nothing before or after it:\n${DK_CHAPTER}\n… ${rest.length > 3 ? '3 to 5' : '2 or 3'} chapters in all.${dgKeep(n)}\n===\n${DK_TAIL()}` : `The forms, one on a card, whichever shows this fastest:\n${dkForms()}\n\n${dkPicAsk()}\n\n${dkHow(lang, tkTopic())}\n\nOutput: JSON Lines, one object per line, no code fences, nothing else. ${rest.length > 3 ? '3 to 5' : '2 or 3'} cards, one line each:\n${DK_CARD}\nThen this line:\n${DK_LAST()}`}`;
+${DK_FIRST}
+
+${rich ? `${DK_TEACH(lang, o.depth)}\n${DK_CHAPTER_PIC()}\n${DK_CHAPTER_WALK(o)}\n\nWrite exactly this and nothing before or after it:\n${DK_CHAPTER(o)}\n… ${rest.length > 3 ? '3 to 5' : '2 or 3'} chapters in all.${dgKeep(n)}\n===\n${DK_TAIL()}` : `The forms, one on a card, whichever makes this clear:\n${dkForms(o)}\n\n${dkPicAsk()}\n\n${dkHow(lang, tkTopic())}\n\nOutput: JSON Lines, one object per line, no code fences, nothing else. ${rest.length > 3 ? '3 to 5' : '2 or 3'} cards, one line each:\n${DK_CARD(o)}\nThen this line:\n${DK_LAST()}`}`;
 }
 async function brRest(k) {
   const n = wo.node, t = wo.t; if (!woDeck(n) || n.temp) return; if (genSet.has(n.id) || jobsOf(n).some(j => !j.err)) { note(tt('waitOther')); return; }
@@ -193,7 +195,7 @@ async function brRest(k) {
   const b = brClean({ ...(n.brief || {}), who: d, plan: null, ...(k === 'prac' ? { goal: 'use' } : {}), own: [(n.brief || {}).own, { code: 'more code', less: 'less theory' }[k]].filter(Boolean).join('; ') });
   if (at < 0) { woExplain({ ...dkOrigin(n), node: n, refine: br(k), brief: b, brow: true, tell: 'show', lean: leanOf(n) }); return; } // nothing is read yet, so all of it is the rest
   const snap = mdSnap(n), kept = all.slice(0, at + 1), rest = all.slice(at + 1), o = { ...dkOrigin(n), tell: 'show', lean: leanOf(n), depth: d, brief: b, told: true, frag: n.frag || '' }, ac = new AbortController(), how = { source: '' }, was = n.brief; let seen = 0, ok = false;
-  st.cards = kept.slice(); if (d !== st.at) st.at = d; st.rule = st.not = ''; n.brief = b; genSet.add(n.id); note(br('turning') + br(k)); wo.shown = ''; wo.last = wo.i = Math.min(wo.i, dkStops(n).length - 1); dkShow(n, wo.i, 'view'); woAll(); woNews(t, n);
+  st.cards = kept.slice(); if (d !== st.at) st.at = d; st.rule = st.not = ''; st.hook = null; n.brief = b; genSet.add(n.id); note(br('turning') + br(k)); wo.shown = ''; wo.last = wo.i = Math.min(wo.i, dkStops(n).length - 1); dkShow(n, wo.i, 'view'); woAll(); woNews(t, n);
   const take = (s, end) => { if (dkLearns(n)) { dkLearn(t, n, 'x\n\n' + s.replace(/^[^#]*(?=^#)/m, ''), o, how, end); return; } const r = jsonRun(s, seen); seen = r.end; for (const x of r.out) woShowLine(t, n, x, o, how); woGrows(t, n, s.slice(seen), o); };
   try { const facts = await woFacts(o), prompt = brRestAsk(t, n, o, k, kept, rest).split(WOCODE).join(facts) + woLooks(o); how.source = prompt; const r = await callAI(prompt, { signal: ac.signal, src: tk.src, kind: 'clear', asked: woTyped(o), look: woEyes(o), onText: ({ text }) => take(text) }); take(r.text + '\n', true); addUsage(t, r, prompt); ok = dkOf(n).cards.length > kept.length; if (!ok) throw { message: md('none') }; } catch (e) { note(tt('failed') + ': ' + why(e)); }
   dkGrown(n, o); genSet.delete(n.id); if (ok) { mdKeep(n, snap, br(k)); dkMade(n, how.source); note(br('turned') + br(k)); } else { n.world = snap.world; n.brief = was; }
@@ -231,7 +233,7 @@ function brBack(n, inside) {
 }
 
 /* ---------- slides with a voice ---------- */
-function brSlides(q, brief) { const b = brClean(brief), n = b && b.plan ? Math.min(14, b.plan.length + 1) : b && b.len === 'short' ? 5 : b && b.len === 'long' ? 12 : LEN; begin(q, lang => brLesson(q, n, lang, b), '', { brief: b }); }
+function brSlides(q, brief) { const b = brClean(brief), n = b && b.plan ? Math.min(14, b.plan.length + 1) : b && b.len ? { short: 5, long: 12 }[b.len] || LEN : lenNow(); begin(q, lang => brLesson(q, n, lang, b), '', { brief: b }); }
 const brViewer = b => `${brAsk({ brief: brClean(b), depth: b && b.who || (BR.who.includes(cfg.who) ? cfg.who : '') })}`;
 const brLesson = (q, n, lang, b) => lessonPrompt(q, n, lang, cfg.level).replace(/^Viewer level: .*$/m, () => brViewer(b)) + `\nAfter the last slide write one more line: {${BRWAYS}}`;
 

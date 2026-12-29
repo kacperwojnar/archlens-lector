@@ -1,7 +1,7 @@
-import { readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
+import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
+import { resolve, textOf } from './paths.ts'
 
 /* Some of what both pages need stands inside the old page and in no file of its own. The old page does not change until the switch, so
    here that code is read out of it, part by part, and becomes a module. When the old page goes, these parts move into files and this
@@ -47,7 +47,7 @@ const asked = (head: string, from: string, to: string): Part[] => [`function ${h
 const SLIDES: Part[] = [
   ['/* ---------- prompts ---------- */', '/* ---------- state ---------- */'],
   ['const LS={checks', 'function applyGames()'],
-  ['const LEN=8;', 'function start(topic)'],
+  ['const LEN=8,', 'function start(topic)'],
   ['const sents=', 'const short='],
   ['const betOf=', 'const ICON_NAMES='],
   ['const BY=[', 'function note(t,act)'], // norm: a slide as it was written becomes one that can be shown
@@ -65,7 +65,7 @@ const SLIDES: Part[] = [
   ['const slAsks = q', '/* the way "Slides": whatever is to be explained'],
   ['const brViewer = b', '/* the rest of the slides, another way'],
   ['const mdSlideText = (s, i)', 'async function mdSlide(n, q)'],
-  ['const mdSlidesPrompt = (t, n, q, from = 0)', 'async function mdSlides(n, q'],
+  ['const mdSlidesPrompt = (t, n, q, from = 0, deal = null)', 'async function mdSlides(n, q'],
   ['const SLMAKE=', 'function askHere(q)'],
   ...asked('gradePrompt(mode,d,ans,t,lang)', "const p=mode==='explain'&&d.junior?", '\n  const r=await callAI(p,{quick:true});\n  addUsage(t,r,p);\n  const m=/'),
   ...asked('titlesPrompt(t,ns)', 'const p=`Give each branch of a lesson tree', '\n  try{\n    const r=await callAI(p,{quick:true});addUsage(t,r,p);'),
@@ -104,11 +104,11 @@ export const MODULES: Record<string, FromPage> = {
   new: { parts: NEW, gives: ['nwKind', 'tkParse', 'NWEX', 'NWPROJ', 'NWNOT'], before: '' },
   slides: {
     parts: SLIDES,
-    gives: ['SAMPLE_RAW', 'LV', 'gamesOn', 'MAXSRC', 'LEN', 'lineSlides', 'codeLinePrompt', 'codePrompt', 'chatPrompt', 'diffPrompt', 'diffSlides', 'zoomPrompt', 'fragPrompt', 'growPrompt', 'askPrompt', 'fromRef',
+    gives: ['SAMPLE_RAW', 'LV', 'gamesOn', 'MAXSRC', 'LEN', 'lenNow', 'lineSlides', 'codeLinePrompt', 'codePrompt', 'chatPrompt', 'diffPrompt', 'diffSlides', 'zoomPrompt', 'fragPrompt', 'growPrompt', 'askPrompt', 'fromRef',
       'checkChangeSlide', 'lineJ', 'norm', 'parse', 'isDiff', 'cleanPlan', 'fsrs', 'cardDue', 'SLWHOLE', 'slSays', 'slParts', 'slSize', 'slCount', 'SLREAD', 'SLCODE', 'SLPLAN', 'slWrite', 'slNums', 'slLeft', 'slAsks', 'slSubject',
       'nrSlides', 'brLesson', 'mdSlideText', 'mdSlidesPrompt', 'SLMAKE', 'gradePrompt', 'titlesPrompt', 'shortPrompt'],
     before: "import { Press } from 'archlens:press'; import 'archlens:prints'; import { Plate } from 'archlens:plate'; import { Aim } from 'archlens:aim'; import { liveOf, PRESETS, PRESET_NAMES } from 'lector:live';\n"
-      + "import { brAsk, brClean, BR, BRWAYS, mdEnd, mdRule, mdCard, mdNotes, MDHOW } from 'lector:texts';\n"
+      + "import { brAsk, brClean, BR, BRWAYS, mdDealt, mdEach, mdEnd, mdRule, mdCard, mdNotes, MDHOW } from 'lector:texts';\n"
       + `import { ${list('cfg', 'tkSafe', 'tkTell', 'short')} } from '${BRIDGE}'; import { L, cur, slLast } from '${OPEN}';\n`,
   },
 }
@@ -134,7 +134,7 @@ export function fromThePage(): Plugin {
       const name = nameOf(id)
       if (!name) return null
       this.addWatchFile(PAGE)
-      return { code: pageModule(name, readFileSync(PAGE, 'utf8')), moduleSideEffects: false, map: null }
+      return { code: pageModule(name, textOf(PAGE)), moduleSideEffects: false, map: null }
     },
   }
 }

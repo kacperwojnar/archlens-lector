@@ -8,7 +8,7 @@ import { COMMON } from '../../shared/texts/common'
 import { why } from '../../shared/texts/errors'
 import { note } from '../../shared/ui/toast'
 import { short } from '../../shared/words'
-import { putHead, treeIdOf, type Chat } from '../conversations'
+import { putHead, treeIdOf, wordsToKeep, type Chat } from '../conversations'
 import { EXPLAIN } from './texts'
 import { moreTools } from './tools'
 
@@ -104,6 +104,7 @@ function rowsOf(d: ShotPlace, doc: TreeDoc): Row[] {
 export async function loadTree(chat: Chat): Promise<Tree> {
   const id = treeIdOf(chat), doc = await newest<TreeDoc>(id)
   const good = doc?.nodes && doc.rootId ? doc : fresh(chat, id)
+  if (chat.source === 'paste' && !good.talk) { const talk = wordsToKeep(chat.id); if (talk) good.talk = talk }
   return { doc: good, places: opened(good), gone: new Set(), waits: [], queued: false }
 }
 
