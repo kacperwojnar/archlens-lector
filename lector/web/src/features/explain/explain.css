@@ -46,4 +46,9 @@ html:not([data-look="kolaz"]) .sx :is(.kt-sets,.kt-win,.kt-two){overflow:hidden}
 .tk-foot{padding:8px 14px 10px}
 #tkAsk #tkWhole::before,#tkAsk:has(#tkQ:not(:placeholder-shown)) #tkWhole{display:none}
 }
+@media(max-width:600px){
+#tkAsk #tkWhole{flex:1 1 26%;min-width:min-content;white-space:normal;line-height:1.1}
+#tkAsk #tkWay{flex:1 1 64px;min-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+#tkAsk .cp-key{display:none}
+}
 @media(max-width:560px){.tk-pop,#explain{width:94vw}}
