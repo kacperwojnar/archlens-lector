@@ -34,3 +34,13 @@ html .cp-grip:focus-visible{outline:0}
 @media(pointer:coarse){.cp-grip{display:none}}
 @media(max-width:900px){.cp .wr{--wr-lines:1}.cp-key{height:0}.cp-row{padding-top:0}.cp-row :is(.btn,.sm){padding:0 10px}
 .cp-row>.cp-end{display:contents}.cp-row{justify-content:flex-end}}
+/* on a phone what is read needs the room: until somebody writes, the field shares its line with the microphone and with what sends */
+@media(max-width:600px){
+.wr::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp:has(>.wr:placeholder-shown){flex-flow:row wrap;align-items:center;gap:6px;padding:5px 7px}
+.cp:has(>.wr:placeholder-shown) :is(.cp-row,.cp-row>.cp-end){display:contents}
+html .cp:has(>.wr:placeholder-shown)>.wr{flex:1 1 50%;width:auto;padding:5px 4px 5px 7px}
+.cp:has(>.wr:placeholder-shown) :is(.micb,.cp-end>:last-child){order:1}
+.cp:has(>.wr:placeholder-shown) .cp-key{display:none}
+.cp:has(>.wr:placeholder-shown) :is(.cp-row>:not(.cp-end),.cp-end>:not(.micb,:last-child)){order:2}
+}

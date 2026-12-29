@@ -219,7 +219,8 @@ def test_the_question_takes_two_lines_on_a_phone(apps, visit, lang, spaced, wide
     if spaced:  # not every computer has the same letters, and some are wider
         page.add_style_tag(content="#tkAsk * { letter-spacing: .12em !important }")
     expect(page.locator("#tkWhole")).to_be_visible()
-    rows = page.evaluate("[...document.querySelectorAll('#tkAsk > :not([hidden], .menu)')].map(e => { const r = e.getBoundingClientRect(); return Math.round((r.top + r.height / 2) / 12) }).filter((y, i, a) => a.indexOf(y) === i).length")
+    # the field and every button, wherever they stand inside it (on the new page the buttons have a row of their own)
+    rows = page.evaluate("[...document.querySelectorAll('#tkAsk :is(textarea, button)')].filter(e => !e.closest('.menu') && e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(); return Math.round((r.top + r.height / 2) / 12) }).filter((y, i, a) => a.indexOf(y) === i).length")
     assert rows == 2 and page.evaluate("document.querySelector('#tkWhole').scrollWidth <= document.querySelector('#tkWhole').clientWidth + 1")
 
 

@@ -95,7 +95,7 @@ def test_a_conversation_without_its_words_still_answers_about_its_project(apps, 
         page = visit(apps.lector + "/", 1440, 900, storage={"lector.v1.cfg": json.dumps({"lang": "pl", "sound": False})})
         asked = told(page)
         page.locator("#tkList .tk-row").filter(has_text="Project architecture overview").first.click()
-        field = page.locator(".pj-ask input")
+        field = page.get_by_role("textbox", name="Zapytaj o ten projekt")  # one line on the old page, several on the new one
         expect(field).to_be_visible()
         expect(page.locator(".tk-none")).to_contain_text("webshop")
         field.fill("jak to działa?")
