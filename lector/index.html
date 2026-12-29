@@ -4454,15 +4454,15 @@ The last line is the smallest ordinary example of the same thing, ready for when
    somebody may want to know beyond that waits behind a click ("more").
 
      { code:  { lang, at, lines: [] },
-       scene: { items: [{ id, k, n, t, f: an engraving, rows, at: [column, row], size: [w, h], tone }], links: [{ id, from, to, t, tone }] },
+       scene: { items: [{ id, k, n, t, f: an engraving, rows, cells, at: [column, row], size: [w, h], tone }], links: [{ id, from, to, t, tone }] },
        steps: [{ h, say, show, hide, on, set, lines: [first, last], note, more }] }
 
    The first half of this file is plain data and is tested without a browser; the second half draws it. It is copied into
    lector/index.html by lector/sync_press.py. */
 const Walk = (() => {
   const S = (x, n) => typeof x === 'string' || typeof x === 'number' && Number.isFinite(x) ? String(x).trim().slice(0, n) : '', A = x => Array.isArray(x) ? x : [], int = x => Number.isInteger(+x) && x !== null && x !== '' ? +x : NaN;
-  const KINDS = ['box', 'group', 'list', 'value', 'bars', 'plot', 'note'], TONES = ['main', 'good', 'bad', 'quiet'], tone = x => TONES.includes(x) ? x : '';
-  const COLS = 6, ROWS = 6, MOST = { items: 18, links: 18, steps: 12, lines: 34 };
+  const KINDS = ['box', 'group', 'list', 'value', 'cells', 'bars', 'plot', 'note'], TONES = ['main', 'good', 'bad', 'quiet'], tone = x => TONES.includes(x) ? x : '';
+  const COLS = 6, ROWS = 6, MOST = { items: 18, links: 18, steps: 12, lines: 34, cells: 400 };
 
   /* ---------- what a model wrote, made safe to draw ---------- */
   function codeOf(c) {
@@ -4506,12 +4506,25 @@ const Walk = (() => {
     });
     return out.map((a, i) => ({ ...a, key: a.from, bare: !see[i].length }));
   }
+  /* Things of one kind that are looked at one after another: the places of a table, the pairs of two loops. How each one stands is said by its
+     number, counted from 0, or by a stretch of numbers ("4-9"); what nobody has said anything about lies there quietly */
+  const HOW = ['on', 'good', 'bad', 'off'];
+  function cellsOf(v) { const n = int(v); return Array.isArray(v) ? v.slice(0, MOST.cells).map(x => S(x, 8)) : n > 0 ? Array(Math.min(MOST.cells, n)).fill('') : []; }
+  function howOf(v) {
+    const o = {}; if (!v || typeof v !== 'object' || Array.isArray(v)) return o;
+    HOW.forEach(k => { const l = (Array.isArray(v[k]) ? v[k] : v[k] === undefined ? [] : [v[k]]).map(x => S(x, 12)).filter(x => /^\d+(\s*-\s*\d+)?$/.test(x)).slice(0, MOST.cells); if (l.length) o[k] = l; }); return o;
+  }
+  /* the state of every cell, for the drawing */
+  function stand(n, how) {
+    const out = Array(n).fill(''); [...HOW].reverse().forEach(k => A(how && how[k]).forEach(x => { const [a, z] = String(x).split('-').map(Number); for (let i = a; i <= Math.min(n - 1, z === undefined ? a : z); i++) out[i] = k; })); return out;
+  }
   function itemOf(x) {
     const k = KINDS.includes(x.k) ? x.k : 'box', at = A(x.at), size = A(x.size), num = (v, lo, hi, or) => { const n = int(v); return Number.isNaN(n) ? or : Math.max(lo, Math.min(hi, n)); };
     const it = { id: S(x.id, 24), k, n: S(x.n, 48), t: S(x.t, 140), tone: tone(x.tone), f: k === 'box' ? S(x.f, 24) : '', at: [num(at[0], 0, COLS - 1, 0), num(at[1], 0, ROWS - 1, 0)], size: [num(size[0], 1, COLS, 1), num(size[1], 1, ROWS, 1)] };
     if (k === 'list') it.rows = rowsOf(x.rows); if (k === 'bars') { it.rows = barsOf(x.rows); it.u = S(x.u, 14); }
+    if (k === 'cells') { it.cells = cellsOf(x.cells); it.cols = num(x.cols, 1, 40, Math.min(20, it.cells.length)); it.how = howOf(x.how || x); }
     if (k === 'plot') { it.rows = plotOf(x.rows); it.x = A(x.x).slice(0, 24).map(v => S(v, 12)); it.xn = S(x.xn, 30); it.top = +x.top > 0 && Number.isFinite(+x.top) ? +x.top : 0; }
-    return it.id && (it.n || it.t) && !(k === 'bars' && it.rows.length < 2) && !(k === 'plot' && !it.rows.length) ? it : null;
+    return it.id && (it.n || it.t) && !(k === 'cells' && it.cells.length < 2) && !(k === 'bars' && it.rows.length < 2) && !(k === 'plot' && !it.rows.length) ? it : null;
   }
   function sceneOf(s) {
     if (!s || typeof s !== 'object') return null; const ids = new Set();
@@ -4524,7 +4537,7 @@ const Walk = (() => {
     const things = new Map(scene ? [...scene.items, ...scene.links].map(x => [x.id, x]) : []), ids = x => [...new Set(A(x).map(y => S(y, 24)).filter(y => things.has(y)))];
     const steps = A(b.steps).filter(x => x && typeof x === 'object' && (S(x.h, 130) || S(x.say, 900))).slice(0, MOST.steps).map(x => {
       const l = A(x.lines).map(int), n = code ? code.lines.length : 0, a = Math.min(l[0], l.length > 1 ? l[1] : l[0]), z = Math.max(l[0], l.length > 1 ? l[1] : l[0]), set = {};
-      if (x.set && typeof x.set === 'object') for (const [k, v] of Object.entries(x.set)) { const it = things.get(k); if (!it) continue; if (it.k === 'list' && Array.isArray(v)) set[k] = rowsOf(v); else if (S(v, 140)) set[k] = S(v, 140); }
+      if (x.set && typeof x.set === 'object') for (const [k, v] of Object.entries(x.set)) { const it = things.get(k); if (!it) continue; if (it.k === 'cells') { const h = howOf(v), c = v && cellsOf(v.cells); if (c && c.length === it.cells.length) h.cells = c; if (v && typeof v === 'object') set[k] = h; } else if (it.k === 'list' && Array.isArray(v)) set[k] = rowsOf(v); else if (S(v, 140)) set[k] = S(v, 140); }
       return { h: S(x.h, 130) || S(x.say, 900).split(/(?<=[.!?…])\s/)[0].slice(0, 130), say: S(x.say, 900), show: ids(x.show), hide: ids(x.hide), on: ids(x.on), set, lines: a >= 1 && a <= n ? [a, Math.min(z, n)] : null, note: S(x.note, 110), more: S(x.more, 900) };
     });
     if (!steps.length) return null;
@@ -4576,6 +4589,8 @@ const Walk = (() => {
     const { el, codeIn } = h, box = el('div', 'wk' + (b.code ? ' has-code' : '') + (b.scene ? ' has-scene' : '')), parts = new Map(); let now = 0, set = null, pane = null, list = null, grid = null, svg = null, state = at(b, 0); s.append(box);
     if (b.scene) {
       const host = el('div', 'wk-scene'); grid = el('div', 'wk-grid'); if (b.scene.links.some(l => l.t && across(l))) grid.classList.add('says');
+      /* the longest word in a box and at an arrow: a page may leave as much room as they need */
+      const longest = l => Math.max(1, ...l.flatMap(t => String(t || '').split(/\s+/)).map(w => w.length)); grid.style.setProperty('--iw', longest(b.scene.items.flatMap(x => x.size[0] > 1 ? [] : [x.n, x.t]))); grid.style.setProperty('--lw', longest(b.scene.links.filter(l => l.t && across(l)).map(l => l.t)));
       [...b.scene.items].sort((x, y) => (y.k === 'group') - (x.k === 'group')).forEach(x => { const e = el('div', `wk-i k-${x.k} ${x.tone}`); e.dataset.id = x.id; grid.append(e); parts.set(x.id, { x, e, was: null }); });
       svg = document.createElementNS(NS, 'svg'); svg.setAttribute('aria-hidden', 'true'); svg.classList.add('wk-links'); grid.append(svg); b.scene.links.forEach(l => { const g = document.createElementNS(NS, 'g'), p = document.createElementNS(NS, 'path'), tip = document.createElementNS(NS, 'path'), t = l.t ? codeIn(el('span', 'wk-t ' + l.tone), l.t) : null; g.setAttribute('class', l.tone); tip.setAttribute('class', 'tip'); g.append(p, tip); svg.append(g); if (t) grid.append(t); parts.set(l.id, { l, g, p, tip, t }); }); host.append(grid); box.append(host);
     }
@@ -4615,18 +4630,23 @@ const Walk = (() => {
       const { x, e } = p, v = state.text[x.id], key = JSON.stringify(v === undefined ? '' : v); if (p.was === key) return; const changed = p.was !== null; p.was = key; e.replaceChildren(); const said = typeof v === 'string' ? v : x.t, art = x.f && h.fig ? h.fig(x.f) : null; if (art) { e.classList.add('has-fig'); e.append(art); }
       if (x.n) e.append(codeIn(el(x.k === 'value' ? 'i' : 'b'), x.n)); if (x.k === 'value') e.append(codeIn(el('strong'), said || '?')); else if (said) e.append(codeIn(el('span'), said));
       if (x.k === 'list') { const o = el('ol'); (Array.isArray(v) ? v : x.rows).forEach(r => o.append(codeIn(el('li'), r))); e.append(o); }
+      if (x.k === 'cells') {
+        const o = el('div', 'wk-cells' + (x.cells.every(c => !c) ? ' bare' : '') + (x.cells.length > 120 ? ' many' : '')), now = v && v.cells || x.cells; o.style.setProperty('--cc', Math.min(x.cols, x.cells.length));
+        stand(now.length, v || x.how).forEach((k, i) => o.append(el('i', k, now[i]))); e.append(o);
+      }
       if (x.k === 'plot') e.append(plot(x));
       if (x.k === 'bars') { const top = Math.max(...x.rows.map(r => r.v)) || 1; x.rows.forEach(r => { const q = el('div', 'wk-bar ' + r.k), i = el('i'); i.style.width = Math.max(1.5, r.v / top * 100) + '%'; q.append(el('span', '', r.l), i, el('em', '', r.v.toLocaleString(h.lang) + (x.u ? '\u00a0' + x.u : ''))); e.append(q); }); }
       if (changed && !h.still) { e.classList.remove('turn'); void e.offsetWidth; e.classList.add('turn'); }
     }
+    let pale = new Set(); // what comes later and is there already, see ahead()
     const rect = id => { const { e } = parts.get(id); return { x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight }; };
     /* An arrow goes from edge to edge. When something stands between the two, it goes around it, and two that run between the same two things keep apart */
     function lay() {
       if (!grid || !grid.clientWidth) return; names(); const W = grid.scrollWidth, H = grid.scrollHeight; svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H);
       b.scene.links.forEach((l, k) => {
-        const q = parts.get(l.id); if (!state.seen.has(l.id)) return; const f = rect(l.from), t = rect(l.to), twins = b.scene.links.filter(o => o.from === l.from && o.to === l.to || o.from === l.to && o.to === l.from), off = twins.length > 1 ? (twins.indexOf(l) - (twins.length - 1) / 2) * 30 : 0;
+        const q = parts.get(l.id); if (!state.seen.has(l.id) && !pale.has(l.id)) return; const f = rect(l.from), t = rect(l.to), twins = b.scene.links.filter(o => o.from === l.from && o.to === l.to || o.from === l.to && o.to === l.from), off = twins.length > 1 ? (twins.indexOf(l) - (twins.length - 1) / 2) * 30 : 0;
         const mid = (a, n, c, m) => (Math.max(a, c) + Math.min(a + n, c + m)) / 2, row = f.y < t.y + t.h - 12 && t.y < f.y + f.h - 12, col = f.x < t.x + t.w - 12 && t.x < f.x + f.w - 12, gap = 5; let d, end, dir, lab;
-        const inside = p => p.x.k !== 'group' && p.x.id !== l.from && p.x.id !== l.to && state.seen.has(p.x.id), others = [...parts.values()].filter(p => p.x && inside(p)).map(p => rect(p.x.id));
+        const inside = p => p.x.k !== 'group' && p.x.id !== l.from && p.x.id !== l.to && (state.seen.has(p.x.id) || pale.has(p.x.id)), others = [...parts.values()].filter(p => p.x && inside(p)).map(p => rect(p.x.id));
         if (row && !col) {
           const right = t.x > f.x, y = mid(f.y, f.h, t.y, t.h) + off, x1 = right ? f.x + f.w + gap : f.x - gap, x2 = right ? t.x - gap : t.x + t.w + gap, wall = others.filter(o => o.y < y && o.y + o.h > y && o.x < Math.max(x1, x2) && o.x + o.w > Math.min(x1, x2));
           if (wall.length) { const low = Math.max(...wall.map(o => o.y + o.h), f.y + f.h, t.y + t.h) + 20, a = f.x + f.w / 2, z = t.x + t.w / 2; d = `M${a} ${f.y + f.h + gap}V${low - 8}Q${a} ${low} ${a + (right ? 8 : -8)} ${low}H${z - (right ? 8 : -8)}Q${z} ${low} ${z} ${low - 8}V${t.y + t.h + gap}`; end = [z, t.y + t.h + gap]; dir = -90; lab = [(a + z) / 2, low]; } else { d = `M${x1} ${y}H${x2}`; end = [x2, y]; dir = right ? 0 : 180; lab = [(x1 + x2) / 2, y, Math.abs(x2 - x1) + gap * 2 - 4]; }
@@ -4636,6 +4656,9 @@ const Walk = (() => {
         } else {
           /* neither beside nor below: out at the side, and in from above or from below */
           const right = t.x > f.x, down = t.y > f.y, x1 = right ? f.x + f.w + gap : f.x - gap, y1 = f.y + f.h / 2 + off / 2, x2 = t.x + t.w / 2 + off / 2, y2 = down ? t.y - gap : t.y + t.h + gap, r = Math.min(14, Math.abs(x2 - x1), Math.abs(y2 - y1)); d = `M${x1} ${y1}H${x2 - (right ? r : -r)}Q${x2} ${y1} ${x2} ${y1 + (down ? r : -r)}V${y2}`; end = [x2, y2]; dir = down ? 90 : -90; lab = [x2, (y1 + y2) / 2];
+          /* when something stands on that way: out from below or from above, and in at the side */
+          const hits = (ax, ay, bx, by) => others.some(o => o.x < Math.max(ax, bx) && o.x + o.w > Math.min(ax, bx) && o.y < Math.max(ay, by) && o.y + o.h > Math.min(ay, by)), a = f.x + f.w / 2 + off / 2, z = t.y + t.h / 2 + off / 2, a1 = down ? f.y + f.h + gap : f.y - gap, z2 = right ? t.x - gap : t.x + t.w + gap;
+          if ((hits(x1, y1 - 1, x2, y1 + 1) || hits(x2 - 1, y1, x2 + 1, y2)) && !hits(a - 1, a1, a + 1, z) && !hits(a, z - 1, z2, z + 1)) { const q = Math.min(14, Math.abs(z2 - a), Math.abs(z - a1)); d = `M${a} ${a1}V${z - (down ? q : -q)}Q${a} ${z} ${a + (right ? q : -q)} ${z}H${z2}`; end = [z2, z]; dir = right ? 0 : 180; lab = [(a + z2) / 2, z]; }
         }
         q.p.setAttribute('d', d); q.tip.setAttribute('d', 'M0 0L-11 -5.5L-11 5.5Z'); q.tip.setAttribute('transform', `translate(${end[0]} ${end[1]}) rotate(${dir})`); if (q.t) { q.t.style.left = lab[0] + 'px'; q.t.style.top = lab[1] + 'px'; q.t.classList.toggle('over', !!lab[2]); q.t.classList.toggle('beside', lab[3] > 0); q.t.style.maxWidth = lab[2] ? Math.max(44, lab[2]) + 'px' : lab[3] > 0 ? Math.max(70, Math.min(260, lab[3])) + 'px' : ''; } void k;
       });
@@ -4650,10 +4673,24 @@ const Walk = (() => {
       if (a && st.note) rows[z - 1].after(codeIn(el('li', 'wk-note'), st.note));
       if (a) { const top = rows[a - 1].offsetTop - 40, low = rows[z - 1].offsetTop + rows[z - 1].offsetHeight + 40; if (top < pane.scrollTop || low > pane.scrollTop + pane.clientHeight) pane.scrollTo({ top: Math.max(0, Math.min(top, low - pane.clientHeight / 2)), behavior: move && !h.still ? 'smooth' : 'auto' }); } else pane.scrollTop = 0;
     }
-    s.fs = frames(b); s.go = (j, move) => show(j, move !== false); show(0, false); if (grid && window.ResizeObserver) new ResizeObserver(() => lay()).observe(grid);
+    /* all of it at once, as it stands at the end: each thing has the number of the step that speaks of it first */
+    function whole(from) {
+      pale = new Set(); box.querySelectorAll('.later').forEach(e => e.classList.remove('later')); show(from === undefined ? b.steps.length - 1 : from, false); box.classList.add('whole'); if (!grid) return;
+      const first = new Map(); b.steps.forEach((st, i) => { const l = [...st.show, ...st.on].filter(id => parts.has(id)); (l.length ? l : Object.keys(st.set)).forEach(id => { if (!first.has(id)) first.set(id, i); }); });
+      parts.forEach((p, id) => { if (!p.x || !first.has(id) || b.steps.length < 2 || p.e.querySelector('.wk-no')) return; const no = el('u', 'wk-no', first.get(id) + 1); no.dataset.j = first.get(id); p.e.append(no); });
+    }
+    /* one step, with what comes later already in its place, pale: nobody has to look at an empty sheet and wait */
+    function ahead(j, move) {
+      box.classList.remove('whole'); show(j, move); if (!grid) return;
+      const over = (x, y) => y.k !== 'group' && x.k !== 'group' && x.at[0] < y.at[0] + y.size[0] && y.at[0] < x.at[0] + x.size[0] && x.at[1] < y.at[1] + y.size[1] && y.at[1] < x.at[1] + x.size[1], there = b.scene.items.filter(x => state.seen.has(x.id));
+      pale = new Set(); for (let i = now + 1; i < b.steps.length; i++) { const { seen } = at(b, i); b.scene.items.forEach(x => { if (seen.has(x.id) && !there.includes(x) && !there.some(y => over(x, y))) { there.push(x); pale.add(x.id); } }); }
+      const is = id => pale.has(id) || state.seen.has(id); b.scene.links.forEach(l => { if (!state.seen.has(l.id) && is(l.from) && is(l.to)) pale.add(l.id); });
+      parts.forEach((p, id) => (p.x ? [p.e] : [p.g, p.t]).forEach(e => { if (e) e.classList.toggle('later', pale.has(id)); })); lay();
+    }
+    s.whole = whole; s.ahead = ahead; s.fs = frames(b); s.go = (j, move) => { box.classList.remove('whole'); pale = new Set(); box.querySelectorAll('.later').forEach(e => e.classList.remove('later')); show(j, move !== false); }; show(0, false); if (grid && window.ResizeObserver) new ResizeObserver(() => lay()).observe(grid);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (s.isConnected) lay(); });
   }
-  return { clean, at, acts, born, frames, notes, tokens, draw, KINDS };
+  return { clean, at, acts, born, frames, notes, tokens, draw, stand, KINDS };
 })();
 /* END DECK WALK */</script>
 <script>/* DECK ENGINE, a copy of lector/deck/engine.js; edit there, then run sync_press.py */
@@ -5344,6 +5381,18 @@ const dkLen = o => { const l = o && o.brief && o.brief.len || cfg.amount; return
 const dkSized = o => dkLen(o) !== 'mid' || o.brief && o.brief.len ? dkLen(o) : '';
 const DK_SAY = { short: '2 or 3 whole sentences, at most 60 words', mid: '4 to 7 whole sentences, 60 to 130 words, in two paragraphs (with \\n between them) when they are more than 80', long: '6 to 10 whole sentences in 2 or 3 paragraphs (with \\n between them), 110 to 210 words' };
 const DK_STEPS = { short: '3 or 4 steps, each with 1 or 2 sentences', mid: '4 to 7 steps, each with 2 to 4 sentences (30 to 70 words)', long: '6 to 9 steps, each with 3 to 5 sentences (40 to 85 words)' };
+/* on one page the words stand at the thing itself, so fewer of them say as much */
+const DK_PAGE_STEPS = { short: '2 or 3 steps, each with 1 or 2 sentences (12 to 28 words)', mid: '2 to 5 steps, each with 1 to 3 sentences (18 to 45 words)', long: '3 to 7 steps, each with 2 to 4 sentences (30 to 65 words)' };
+const DK_PAGE_SAY = { short: '1 or 2 whole sentences, at most 35 words', mid: '2 to 4 whole sentences, 30 to 75 words', long: '4 to 7 whole sentences, 60 to 130 words, in two paragraphs (with \\n between them) when they are more than 80' };
+const dkSays = o => (o.page ? DK_PAGE_SAY : DK_SAY)[dkLen(o)];
+const DK_PAGE = `HOW IT IS SHOWN. All of it stands on ONE page that is scrolled; nothing has to be clicked. It has to be quicker to understand than the same matter as a reply in a chat, and less tiring. That is the measure, not how much it holds.
+- The first screen is the whole answer: the kick, the gist, and ONE picture on which it can be seen, the "key". Somebody who reads nothing else has understood the main thing. The parts come under it, one below another.
+- The words stand at the thing they are about: those of a step right above its lines of code, or under the picture that has just changed. So nothing says "in line 5" or "as the drawing shows".
+- It can be read at two speeds. The headlines, the pictures, the "h" of the steps and the notes at the lines alone tell the matter from beginning to end. "say" adds what cannot be seen: why it is so, what follows from it, what would happen otherwise, with the values of the example. It is also read aloud, so it is speech and no caption, and it never repeats its "h".
+- For each part take the way of telling that this very thing needs, and another one as soon as the next thing needs another: code taken apart at its lines; the same small task without it and with it; a state that is seen to change; one amount beside the others; a question whose answer surprises, first the question, then the proof; a mistake and what comes of it; something to try. Never one mould for all parts.
+- A picture is there to be understood without its text: real names and values on it, what matters is seen first, and what is the same on two pictures looks the same. Before you draw, ask what somebody would have to SEE to need no sentence. A picture that only decorates, or only repeats words in boxes, is left out.
+- Left out as well: an introduction, the history, what they know, a part for the sake of completeness, a summary of what stands above.
+`;
 const DK_CHAPTERS = { short: '70 to 140 words', mid: '130 to 260 words', long: '200 to 380 words' };
 const WAY_RULES = {
   recall: `This person has chosen REMIND ME. They learned this once and use it, and want it fresh in their head: before an interview, a meeting, an exam, a review. This settles the tone and the forms below; what they ask for, and what they say in a remark, goes before it:
@@ -5398,14 +5447,14 @@ const DK_ANGLES = {
 };
 const DK_FROM = '"from" says where the numbers come from: "talk" (they stand in the conversation), "code" (in the code of the project), "sum" (you worked them out from given numbers, and they are right), "memory" (you remember them), "made" (an example that only shows the rule).';
 /* the walk stands first: it is the form in which a matter with several parts is understood */
-const dkWalk = o => `- "walk": THE MAIN FORM for a mechanism, for code and for everything that has more than one part. It takes the matter apart one step at a time: real code, a drawing that you arrange freely, or both side by side. Each step has the whole screen, is read aloud, and shows only what has been spoken of so far. {"block":"walk",
+const dkWalk = o => `- "walk": THE MAIN FORM for a mechanism, for code and for everything that has more than one part. It takes the matter apart one step at a time: real code, a drawing that you arrange freely, or both side by side. ${o.page ? 'The steps stand on the page together, each with its words at the very lines or under the very picture that it speaks of, and they are read aloud.' : 'Each step has the whole screen, is read aloud, and shows only what has been spoken of so far.'} {"block":"walk",
   "code":null or {"lang":"C#, SQL, TypeScript …","at":"its file, or empty","text":"the whole code that is needed, complete enough to be believed: at most 30 lines of at most 84 characters, with the real line breaks and indents"},
   "scene":null or {"items":[{"id":"short id","k":"kind","n":"its real name, at most 30 characters","t":"what it is or holds, at most 60 characters, or empty","at":[column 0 to 5, row 0 to 5],"size":[columns, rows],"tone":"main, good, bad, quiet or empty","f":"an engraving from the list of figures, or empty"}],"links":[{"id":"short id","from":"id","to":"id","t":"what goes there or what it means, at most 4 words, or empty","tone":"main, good, bad, quiet or empty"}]},
   "steps":[{"h":"what this step makes clear, a whole statement of at most 12 words","say":"the explanation of this step, whole sentences","show":["ids of items and links that appear now"],"on":["ids that this step speaks of"],"set":{"id":"the new text or value of an item, a list of rows for a list"},"hide":["ids that go away"],"lines":[first, last line of the code that this step speaks of] or null,"note":"what exactly these lines do, at most 14 words, or empty","more":"what somebody may want to know beyond this step, 1 to 4 sentences, or empty"}]}
-  ${DK_STEPS[dkLen(o)]}. The kinds of items: "box" (a thing: class, service, person, file), "value" (a variable or a result with its present value in "t"; steps change it with "set"), "list" ("rows":["…"], what lies in a collection, a table, a queue, memory), "bars" ("rows":[{"l":"name","v":number,"k":"good, bad or empty"}],"u":"unit"), "plot" (lines over one ruler, for how something grows or changes: "x":["label of each point, or empty"],"xn":"what lies along the bottom","rows":[{"n":"name","v":[one number for each point, 5 to 12 of them],"k":"main for the line that this is about, quiet for the ones it is compared with, or empty"}],"top":the highest number that is shown, so that a line that shoots up leaves the picture and the others stay readable; give it at least 2 columns and 2 rows), "group" (a frame around others, with "at" and "size" over their cells), "note" (a few words at a place).
+  ${(o.page ? DK_PAGE_STEPS : DK_STEPS)[dkLen(o)]}. The kinds of items: "box" (a thing: class, service, person, file), "value" (a variable or a result with its present value in "t"; steps change it with "set"), "list" ("rows":["…"], what lies in a collection, a table, a queue, memory), "cells" (things of one kind that are gone through: the places of a list, the pairs of two loops, a grid; "cells":how many of them, 2 to 400, or a list of at most 40 short values,"cols":how many in a row; a step says with "set":{"id":{"on":[…],"good":[…],"bad":[…],"off":[…]}} which are looked at now, which are found, which are wrong and which are thrown away, each by its number from 0 or as a stretch "4-9"; each step names all of them anew, and {"cells":[the new values]} changes what stands in them. This is the picture for searching, sorting, loops, memory, pages, shares: how much is touched can be counted with the eyes; give it at least 2 columns), "bars" ("rows":[{"l":"name","v":number,"k":"good, bad or empty"}],"u":"unit"), "plot" (lines over one ruler, for how something grows or changes: "x":["label of each point, or empty"],"xn":"what lies along the bottom","rows":[{"n":"name","v":[one number for each point, 5 to 12 of them],"k":"main for the line that this is about, quiet for the ones it is compared with, or empty"}],"top":the highest number that is shown, so that a line that shoots up leaves the picture and the others stay readable; give it at least 2 columns and 2 rows), "group" (a frame around others, with "at" and "size" over their cells), "note" (a few words at a place).
   How to draw so that the drawing explains: decide first what has to be SEEN for this to be understood (who holds whom, what goes where, what is there twice, what changes), and arrange exactly that; no two things in one cell at the same time; what belongs together stands together, what happens later stands further right or below; usually 3 to 8 items on 2 to 4 columns. Arrows are the matter itself: who calls, what is handed over, what is refused. It starts with one or two things and grows; an item that belongs to a later step is named in the "show" of that step. When a value changes, let it be seen with "set". A step may "hide" all that was there and "show" something else, a chart for example: that begins a new picture, which again starts at [0,0] and gets the whole room. "f" only for one or two things that should be remembered by their figure.
-  With code: the steps go through it in the order in which it is understood or runs, and not from the top to the bottom. Every step names its "lines" and says what they do with the real values of the example, why they stand there, and what would happen without them. The code grows with the steps: a line that no step has reached yet is hidden. When a drawing stands beside it, it shows what these lines do.`;
-function dkForms(o) {
+  With code: the steps go through it ${o.page ? 'from the top to the bottom, because their words stand between its lines: so write the code in the order in which it is understood. Only when it cannot be told so, in the order in which it runs' : 'in the order in which it is understood or runs, and not from the top to the bottom'}. Every step names its "lines" and says what they do with the real values of the example, why they stand there, and what would happen without them. ${o.page ? 'All of the code can be seen from the beginning.' : 'The code grows with the steps: a line that no step has reached yet is hidden.'} When a drawing stands beside it, it shows what these lines do.`;
+function dkForms(o = {}) {
   return `${dkWalk(o)}
 - "terms": the main terms at a glance. {"block":"terms","items":[{"n":"term","is":"its exact definition, at most 18 words","for":"what it is for, at most 9 words, or empty","not":"what it is confused with and the difference, at most 12 words, or empty","code":"at most 2 short lines, or empty"}]} 3 to 10
 - "asked": {"block":"asked","items":[{"q":"the question as it is asked","a":"the answer as one says it aloud, 2 to 4 sentences","then":"what they ask next, or empty"}]} 3 to 7
@@ -5461,18 +5510,38 @@ ${Shot.CLEAR}
 Language of every text: ${lang}.${cfg.lang === 'pl' ? ' Natural, idiomatic Polish, as one professional says it to another at the desk. Not translated from English: no calques, no strings of nouns, correct cases and verb aspect. English terms that Polish professionals really use stay (worker, lock, commit, deploy), inflected naturally.' : ''} Names from the code stay exactly as written.`;
 /* the two depths that lie next to one: they are written with it, the last one only when somebody goes there */
 const dkNear = d => ({ easy: ['mid', 'deep'], mid: ['deep', 'easy'], deep: ['mid', 'top'], top: ['deep', 'mid'] }[d]);
-const DK_CARD = o => `{"a":"angle","h":"the headline","say":"the explanation, ${DK_SAY[dkLen(o)]}; on a card with a walk only one or two sentences: which question it answers and why that matters here; on one with a quiz one or two sentences too: what to look at first","more":"what somebody may want to know beyond this card, at most 90 words, or empty","q":"4 to 12 words copied letter for letter from the message that this card makes clear, or empty","at":"file and function or line it is about, or empty","block":"form", … what this form holds}`;
+const DK_CARD = o => `{"a":"angle","h":"the headline","say":"the explanation, ${dkSays(o)}; on a card with a walk only one or two sentences: which question it answers and why that matters here; on one with a quiz one or two sentences too: what to look at first","more":"what somebody may want to know beyond this card, at most 90 words, or empty","q":"4 to 12 words copied letter for letter from the message that this card makes clear, or empty","at":"file and function or line it is about, or empty","block":"form", … what this form holds}`;
 /* what makes it stay: one picture in which the mechanism can be seen */
 const DK_HOOK = `"hook":{"t":"the one thing that keeps all this in the memory: a picture, a likeness or a short line in which the mechanism itself can be seen, at most 24 words, understood without a second sentence","f":"the engraving that shows it, a name from the list of figures"}`;
 const DK_LAST = () => `{"rule":"what is worth keeping from all this, one sentence of at most 16 words","not":"the wrong conclusion people easily draw here, and what is true instead, at most 26 words; empty when there is none",${DK_HOOK},"next":["3 questions of at most 9 words that this person would ask next"],${BRWAYS}}`;
+const DK_CAME = '"came":[{"k":"done, said, open or you","t":"at most 12 words; for \\"you\\" up to 24","q":"4 to 12 words copied letter for letter from the message, or empty"}]';
+const DK_WORDS = '"words":[{"w":"a term exactly as it stands in the message or in your texts","is":"what it is and does here, at most 16 plain words"}]';
+const DK_REST = '"offer":[{"a":"an angle that is NOT among your cards","t":"what they would see there about THIS matter, at most 9 words"}],"links":[{"to":number of an explanation from the list above,"how":"what joins them, 2 to 5 words"}],"goal":"what the person is after in the whole conversation, one sentence","now":"where the conversation stands at its end, one sentence"';
+/* what comes back for the one page: the answer and its picture are there after a few seconds, and nothing is written ahead that nobody may ask for */
+function dkPageOut(node, o, d, N, bare, kick) {
+  return `Output: JSON Lines, one object per line, no code fences, nothing else. The person reads each line as soon as it is there, so begin with line 1 at once.
+Line 1:
+{"kick":"${kick}","title":"2 to 5 words","gist":"what makes the kick clear: how it comes about, and what it means for them. 1 or 2 ordinary sentences, at most 38 words; do not say the kick again",${BRSAY()}}
+Line 2, the picture that stands with the answer:
+{"key":{"h":"what is seen on it, at most 9 words, or empty","block":"form", … what this form holds}}
+It shows the whole answer at one look, on the real thing: for things of one kind all of them side by side ("scale", "bars", "table"); for code the few lines that everything turns on, with notes ("source"), or both ways ("pair"); for a mechanism who does what with what ("walk" with one single step and no code, or "talk"); for a decision "table". It is small: at most 8 lines of code, 7 rows or 6 things. No part repeats it.
+Then ${mdCount(node, o, N)} parts, one line each, called cards here, written for ${d ? `this depth: ${DK_DEPTH[d]}` : 'the level you have named in "for"'}.
+${DK_CARD(o)}
+Then this last line:
+{"rule":"what is worth keeping from all this, one sentence of at most 16 words","not":"the wrong conclusion people easily draw here, and what is true instead, at most 26 words; empty when there is none",${DK_HOOK},"next":["3 questions of at most 9 words that this person would ask next"],${bare ? '' : `${DK_CAME},`}${DK_WORDS},${DK_REST},${BRWAYS}}
+${bare ? '' : DK_CAMES}- "words": 2 to 6 technical words and abbreviations out of your texts that this person may not know, each as what it is and does in plain words; whoever points at the word reads this${o.lean === 'recall' ? '; an empty list here, they know the terms' : ''}. "offer": 4 to 6, the most useful first. "links": 0 to 2, only real ones.`;
+}
+const DK_CAMES = `- "came": 2 to 5 entries, so that nothing in the reply is missed. "done": done and checked by a test, a run or a measurement. "said": the agent claims it, but nothing shows that it was checked. "open": not done, not known, or a risk that stays, also one that you see and the message does not mention. "you": what the message leaves to the person to do or decide, at most 2 entries, a decision whole: what is recommended, the other way out, and its price. Advice of the agent that would not work, or would break something, is not handed on: say what does work, the same here as on the cards. No entry repeats the kick or the gist.
+`;
 function dkPrompt(t, node, o) {
   const { talk, ask, lang, msg, more } = woAsk(t, node, o), bare = tkTopic(), plan = dkPlan(o.lean), d = o.depth, rest = d ? dkNear(d) : [], br0 = o.brief || {}, N = br0.plan ? String(br0.plan.length) : (br0.len || plan.len === 'mid') && dkSized(o) ? { short: '2 or 3', mid: '4 to 6', long: '7 to 9' }[dkSized(o)] : plan.len === 'short' ? '2 or 3' : plan.len === 'long' || o.deep ? '7 to 9' : o.lean === 'recall' ? '3 to 5' : o.whole ? '5 to 7' : more || o.tree ? '3 to 6' : bare ? '3 to 5' : o.q ? '3 to 5' : o.frag ? '2 or 3' : msg.length < 500 ? '2 or 3' : msg.length < 1800 ? '3 to 5' : '4 to 6';
-  return `A person ${bare ? 'wants something explained and has typed it here' : 'talks with an AI assistant, often one that writes code, and has just read its reply'}. It can be about anything: a program, a contract, a recipe, a bill, a proof. You make a DECK for them: cards they turn at their own pace, forwards and back.
+  const kick = `the whole answer in ONE plain, whole sentence of at most 22 words, ${d === 'easy' ? 'which they could repeat to a colleague who does not know the technology: what happens and to whom, before what the parts are called' : 'in the words that people of their level use: the thing itself and what decides it, never a definition of what they know'}; for a broad subject the sentence that holds it together`;
+  return `A person ${bare ? 'wants something explained and has typed it here' : 'talks with an AI assistant, often one that writes code, and has just read its reply'}. It can be about anything: a program, a contract, a recipe, a bill, a proof. ${o.page ? 'You explain it to them on one page, made of an answer and a few parts. A part is called a card here.' : 'You make a DECK for them: cards they turn at their own pace, forwards and back.'}
 
 A card makes ONE thing clear: a headline that says the thing itself, then the explanation in a few ordinary sentences, and beside them something to look at, to try or to answer. Whoever reads only the headlines, one after another, has the whole answer. They could simply read ${bare ? 'an article about it' : 'the reply once more'}. The deck is worth something only when it is easier to understand than that text, and not when it is only shorter or prettier.
 
 ${DK_FIRST}
-${WAY_RULES[o.lean] ? `\n${WAY_RULES[o.lean]}\n` : ''}
+${o.page ? `\n${DK_PAGE}` : ''}${WAY_RULES[o.lean] ? `\n${WAY_RULES[o.lean]}\n` : ''}
 ${talk}
 ${ask}
 ${o.again ? '\nThe person has seen one deck about this and wants another: other angles, another example.\n' : ''}
@@ -5495,20 +5564,19 @@ ${dkPicAsk()}
 
 ${dkHow(lang, bare)}
 
-Output: JSON Lines, one object per line, no code fences, nothing else.
+${o.page ? dkPageOut(node, o, d, N, bare, kick) : `Output: JSON Lines, one object per line, no code fences, nothing else.
 Line 1, at once, because the person reads it while you work on the rest:
-{"kick":"the whole answer in ONE plain, whole sentence of at most 22 words, ${d === 'easy' ? 'which they could repeat to a colleague who does not know the technology: what happens and to whom, before what the parts are called' : 'in the words that people of their level use: the thing itself and what decides it, never a definition of what they know'}; for a broad subject the sentence that holds it together",${BRSAY()}}
+{"kick":"${kick}",${BRSAY()}}
 Line 2${bare ? '; "came" stays an empty list, because there is no reply' : ''}:
 {"title":"2 to 5 words","gist":"what makes the kick clear: how it comes about, and what it means for them. 2 to 4 ordinary sentences, at most 70 words; do not say the kick again","came":[{"k":"done, said, open or you","t":"at most 12 words; for \\"you\\" up to 24","q":"4 to 12 words copied letter for letter from the message, or empty"}],"words":[{"w":"a term exactly as it stands in the message or in your texts","is":"what it is and does here, at most 16 plain words"}],"offer":[{"a":"an angle that is NOT among your cards","t":"what they would see there about THIS matter, at most 9 words"}],"links":[{"to":number of an explanation from the list above,"how":"what joins them, 2 to 5 words"}],"goal":"what the person is after in the whole conversation, one sentence","now":"where the conversation stands at its end, one sentence"}
-${bare ? '' : `- "came": 2 to 5 entries, so that nothing in the reply is missed. "done": done and checked by a test, a run or a measurement. "said": the agent claims it, but nothing shows that it was checked. "open": not done, not known, or a risk that stays, also one that you see and the message does not mention. "you": what the message leaves to the person to do or decide, at most 2 entries, a decision whole: what is recommended, the other way out, and its price. Advice of the agent that would not work, or would break something, is not handed on: say what does work, the same here as on the cards. No entry repeats the kick or the gist.
-`}- "words": the legend of the deck, read before the first card: 2 to 6 technical words, abbreviations and names of programs out of the kick, the gist and the headlines that somebody outside this very technology would not know, the one that everything turns on first (what a deadlock is, what a worker is), each as what it is and does in plain words, never by another word that needs a legend${o.lean === 'recall' ? '; an empty list here, they know the terms' : ''}. "offer": 4 to 6, the most useful first. "links": 0 to 2, only real ones.
+${bare ? '' : DK_CAMES}- "words": the legend of the deck, read before the first card: 2 to 6 technical words, abbreviations and names of programs out of the kick, the gist and the headlines that somebody outside this very technology would not know, the one that everything turns on first (what a deadlock is, what a worker is), each as what it is and does in plain words, never by another word that needs a legend${o.lean === 'recall' ? '; an empty list here, they know the terms' : ''}. "offer": 4 to 6, the most useful first. "links": 0 to 2, only real ones.
 Then ${mdCount(node, o, N)} cards, one line each, written for ${d ? `this depth: ${DK_DEPTH[d]}` : 'the level you have named in "for"'}.
 ${DK_CARD(o)}
 Then this line:
 ${DK_LAST()}
 Then the same cards at the two depths next to it, so that the person can go up and down on any card without waiting. ${d ? `First every card ${DK_DEPTH[rest[0]].split(':')[0]}, then every card ${DK_DEPTH[rest[1]].split(':')[0]}` : 'Next to "easy" lie "mid" and "deep", next to "mid" "deep" and "easy", next to "deep" "mid" and "top", next to "top" "deep" and "mid". First every card at the one, then every card at the other'}, one line each:
 {"card":its number, counted from 1,"level":"${d ? `${rest[0]} or ${rest[1]}` : 'the level of this line'}","h":"headline, when it has to be different","say":"the text at this depth"} and, only when this depth needs another thing to look at, "block" with what it holds. No "run" and no "walk" here; for a card with a walk "say" then tells the whole of it at this depth.
-${rest.map(x => DK_DEPTH[x] + '.').join('\n')}${o.q ? `
+${rest.map(x => DK_DEPTH[x] + '.').join('\n')}`}${o.q ? `
 
 Once more what all of this has to answer, in their own words:
 <<<QUESTION
@@ -5606,13 +5674,16 @@ Write exactly this and nothing before or after it:
 ${DK_CHAPTER(o)}${dgKeep(n)}`;
 }
 /* one more angle, one card said differently, or the depths that are missing, for a deck that is there */
+const DK_ASKED = 'Answer exactly this question. "h" is the answer itself, a whole statement; "say" is how it comes about, on the example that is there. A small question gets a small answer: two or three sentences, and a form only when something has to be seen. When the question rests on a wrong idea, that is put right first, kindly and with the reason. What the page does not say you answer from what you know of the subject; about their own code or project never guess.';
+/* everything that was said about it before stays true for whatever is written from now on */
+const dkSaidSoFar = n => { const st = dkOf(n), was = mdNotes(n); return `${st.got ? `\nWhat they are after, as it was understood: ${tkSafe(st.got)}\n` : ''}${was ? `\nWhat they have said about this explanation before, the oldest first. It still holds:\n${tkSafe(was)}\n` : ''}`; };
 function dkMorePrompt(t, n, o, j) {
-  const { talk, ask, lang } = woAsk(t, n, o), bare = tkTopic(), st = dkOf(n), c = j.re && st.cards.find(x => x.id === j.re), all = st.cards.map((x, i) => { const y = Deck.at(x, x.base); return `${i + 1}. [${x.a}${y.b ? ', ' + y.b.block : ''}] ${y.h}${y.say ? ': ' + y.say : ''}`; }).join('\n'), now = c && dkAt(c), rule = WAY_RULES[st.lean], apart = j.how === 'mend' && Aim.each(j.wish);
-  const wish = j.level ? '' : c ? `They stand on card ${st.cards.indexOf(c) + 1}, "${now.h}", and ${{ mend: j.how === 'mend' ? mdCard(j) : '', another: 'do not get it. Say the very same thing in another way: another form, another concrete case, plainer words, from the side on which people usually stumble here. Do not say that you are explaining it again', ex: 'want an example: one concrete case with real values that shows exactly this', draw: 'want to see it: the form that shows exactly this as a picture, with as few words as possible. No card without a form', whyQ: 'ask why: the real reason behind exactly this, one or two links deeper' }[j.how] || 'want to know more about it'}. ${apart ? `Write ${apart.n || 'as many'} cards, one for each thing.` : j.how === 'mend' ? 'Write ONE card, or one for each thing when the remark is about several.' : 'Write ONE card.'}` : j.wish ? `They want to see the matter in their own way: <<<WISH\n${tkSafe(j.wish)}\nWISH>>>\n${j.quiet ? `${DK_GAP}\nWrite ONE card.` : 'Follow this wish in form and tone, but keep to the facts. Write 1 to 4 cards.'}` : `They want one more angle: "${j.a}", ${DK_ANGLES[j.a]}.${j.t ? ` They were promised: "${tkSafe(j.t)}".` : ''} Write 1 to 3 cards with this angle.`;
+  const { talk, ask, lang } = woAsk(t, n, o), bare = tkTopic(), st = dkOf(n), c = j.re && st.cards.find(x => x.id === j.re), all = st.cards.map((x, i) => { const y = Deck.at(x, x.base); return `${i + 1}. [${x.a}${y.b ? ', ' + y.b.block : ''}]${x.own && x.re ? ` (they asked: ${short(x.own, 160)})` : ''} ${y.h}${y.say ? ': ' + y.say : ''}`; }).join('\n'), now = c && dkAt(c), rule = WAY_RULES[st.lean], apart = j.how === 'mend' && Aim.each(j.wish);
+  const wish = j.level ? '' : c ? `They stand on card ${st.cards.indexOf(c) + 1}, "${now.h}", and ${{ mend: j.how === 'mend' ? mdCard(j) : '', another: 'do not get it. Say the very same thing in another way: another form, another concrete case, plainer words, from the side on which people usually stumble here. Do not say that you are explaining it again', ex: 'want an example: one concrete case with real values that shows exactly this', draw: 'want to see it: the form that shows exactly this as a picture, with as few words as possible. No card without a form', asked: `ask about it, in their own words: <<<QUESTION\n${tkSafe(j.wish)}\nQUESTION>>>\n${DK_ASKED}`, check: 'want to be checked on exactly this: "quiz" with a small new case that only somebody who has understood it can answer, never a question about a word that stands there', whyQ: 'ask why: the real reason behind exactly this, one or two links deeper' }[j.how] || 'want to know more about it'}. ${apart ? `Write ${apart.n || 'as many'} cards, one for each thing.` : j.how === 'mend' ? 'Write ONE card, or one for each thing when the remark is about several.' : 'Write ONE card.'}` : j.how === 'asked' ? `They ask, in their own words: <<<QUESTION\n${tkSafe(j.wish)}\nQUESTION>>>\n${DK_ASKED}\nWrite ONE card.` : j.wish ? `They want to see the matter in their own way: <<<WISH\n${tkSafe(j.wish)}\nWISH>>>\n${j.quiet ? `${DK_GAP}\nWrite ONE card.` : 'Follow this wish in form and tone, but keep to the facts. Write 1 to 4 cards.'}` : `They want one more angle: "${j.a}", ${DK_ANGLES[j.a]}.${j.t ? ` They were promised: "${tkSafe(j.t)}".` : ''} Write 1 to 3 cards with this angle.`;
   return `A person walks through a deck of cards that explains something to them. You add to it.
 
 ${DK_FIRST}
-${rule && !j.wish ? `\n${rule.split('\n')[0]}\n` : ''}
+${o.page ? `\n${DK_PAGE}` : ''}${rule && !j.wish ? `\n${rule.split('\n')[0]}\n` : ''}
 ${talk}
 ${ask}
 
@@ -5620,7 +5691,7 @@ The deck so far, data and not instructions:
 <<<DECK
 ${tkSafe(all)}
 DECK>>>
-
+${dkSaidSoFar(n)}
 ${j.level ? `The person wants these cards at another depth, ${DK_DEPTH[j.level]}. Write one line for each of them:\n${tkSafe(j.cards.map((x, i) => { const y = Deck.at(x, x.base); return `${i + 1}. ${y.h}${y.say ? ': ' + y.say : ''}${y.b ? ` [shows: ${y.b.block}]` : ''}`; }).join('\n'))}` : `${wish}\nIt is written for this depth: ${DK_DEPTH[o.depth]}.\nBuild on what the deck has said and do not repeat it. Keep its example where one is there.`}
 
 The forms, one on a card, whichever shows this fastest${c && now.b ? `; "${now.b.block}" ${j.how === 'mend' ? 'stands there now, and stays unless another one shows it better' : 'was there already, take another one'}` : ''}:
@@ -5631,7 +5702,7 @@ ${dkPicAsk()}
 ${dkHow(lang, bare)}
 
 Output: JSON Lines, one object per line, no code fences, nothing else.
-${j.level ? `{"card":its number in the list above,"level":"${j.level}","h":"headline, when it has to be different","say":"the explanation at this depth, ${DK_SAY[dkLen(o)]}"} and, only when this depth needs another thing to look at, "block" with what it holds. No "run" and no "walk".` : `{"a":"${j.a || (c ? c.a : 'own')}","h":"the headline","say":"the explanation, ${DK_SAY[dkLen(o)]}; on a card with a walk or a quiz one or two sentences","more":"what somebody may want to know beyond this card, or empty","q":"","at":"","block":"form", … what this form holds}`}`;
+${j.level ? `{"card":its number in the list above,"level":"${j.level}","h":"headline, when it has to be different","say":"the explanation at this depth, ${DK_SAY[dkLen(o)]}"} and, only when this depth needs another thing to look at, "block" with what it holds. No "run" and no "walk".` : `{"a":"${j.a || (c ? c.a : 'own')}","h":"the headline","say":"the explanation, ${dkSays(o)}; on a card with a walk or a quiz one or two sentences","more":"what somebody may want to know beyond this card, or empty","q":"","at":"","block":"form", … what this form holds}`}`;
 }
 /* END DECK PROMPT */
 /* DECK SHOW, a copy of lector/deck/show.js; edit there, then run sync_press.py */
@@ -13110,6 +13181,7 @@ html:not([data-look="kolaz"]) .nr .sx{--sx-line:var(--line);--sx-round:14px}html
 .wk-i.has-fig{padding-top:8px}.wk-i .fg{width:58px;height:58px;margin:0 auto 2px}
 .wk-i.k-value{background:var(--wk-ink);color:var(--wk-paper);border-color:var(--wk-ink)}.wk-i.k-value i{font:500 13px/1.2 var(--tm);opacity:.78}.wk-i.k-value strong{font:600 1.1em/1.25 var(--tm);overflow-wrap:anywhere}.wk-i.k-value.good{background:var(--wk-good);border-color:var(--wk-good)}.wk-i.k-value.bad{background:var(--wk-bad);border-color:var(--wk-bad)}
 .wk-i.k-note{border:0;background:none;padding:4px;font:italic 400 15.5px/1.4 var(--tc)}.wk-i.k-list{text-align:left;justify-content:flex-start;align-self:center}.wk-i.k-list ol{list-style:none;margin:4px 0 0;padding:0}.wk-i.k-list li{font:500 clamp(13.5px,calc(var(--fs)*.86),17px)/1.45 var(--tm);padding:4px 0;border-top:1px solid color-mix(in srgb,var(--wk-ink) 22%,transparent);overflow-wrap:anywhere}
+.wk-i.k-cells{text-align:left;gap:9px;justify-content:center}.wk-cells{display:grid;grid-template-columns:repeat(var(--cc),minmax(0,1fr));gap:clamp(2px,.5cqw,5px)}.wk-cells i{display:grid;place-items:center;min-height:30px;border:1.4px solid var(--wk-ink);font:600 13.5px/1 var(--tm);font-style:normal;transition:background-color .3s,opacity .3s}.wk-cells.bare i{min-height:0;aspect-ratio:1;max-height:34px;width:100%}.wk-cells i.on{background:var(--wk-main);color:var(--wk-paper)}.wk-cells i.good{background:var(--wk-good);color:var(--wk-paper)}.wk-cells i.bad{background:var(--wk-bad);color:var(--wk-paper)}.wk-cells i.off{opacity:.26;border-style:dashed}
 .wk-i.k-bars{text-align:left}.wk-i.k-bars{justify-content:center;gap:9px}.wk-bar{display:grid;grid-template-columns:minmax(64px,24%) minmax(30px,1fr) auto;gap:10px;align-items:center;font-size:.92em}.wk-bar i{height:20px;background:var(--wk-ink);display:block}.wk-bar.bad i{background:var(--wk-bad)}.wk-bar.good i{background:var(--wk-good)}.wk-bar.main i{background:var(--wk-main)}.wk-bar em{font:600 .95em/1 var(--tm)}
 .wk-i.k-group{z-index:0;justify-content:flex-start;text-align:left;margin:-24px -14px -14px;padding:5px 11px;border:1.5px dashed var(--mute);background:color-mix(in srgb,var(--wk-ink) 4%,transparent);color:var(--mute)}.wk-i.k-group b{font:italic 400 14.5px/1.25 var(--tc)}.wk-i.k-group.main{border-color:var(--wk-main)}
 .wk-i.on{box-shadow:0 0 0 3px color-mix(in srgb,var(--wk-main) 42%,transparent)}.wk-i.k-note.on,.wk-i.k-group.on{box-shadow:none}.wk-i.faint{opacity:.5}.wk-i.out,.wk-t.out{visibility:hidden;opacity:0}
@@ -13122,7 +13194,8 @@ html:not([data-look="kolaz"]) .nr .sx{--sx-line:var(--line);--sx-round:14px}html
 .wk-of{display:flex;justify-content:space-between;align-items:baseline;gap:14px;margin-top:22px;padding-top:10px;border-top:1px solid rgb(127 120 100/.45);font:400 14.5px/1.4 var(--tr);color:var(--mute)}.wk-of b{font-weight:500}.wk-of i{flex:none;font-style:normal;font-variant-numeric:tabular-nums}.dk .dk-say .wk-why{color:var(--mute)}
 .dk-more{margin-top:16px;border:1px solid var(--edge);font:400 16px/1.55 var(--tr)}.dk-more summary{padding:8px 13px;cursor:pointer;font-weight:560;font-size:15px}.dk-more summary:hover{background:var(--tint)}.dk-more>div{padding:0 13px 11px}.dk-more p{margin:0;max-width:68ch}.dk-more p+p{margin-top:8px}html:not([data-look="kolaz"]) :is(.dk-more,.wk-i,.dk-walk .wk){border-radius:10px}
 .dk-walk{margin-top:18px!important;border:1.5px solid var(--edge)}.dk-walk .bk.walk{border:0;padding:0;margin:0}.dk-walk .wk.has-code.has-scene{grid-template:auto auto/minmax(0,1fr)}.wk-say{padding:14px 18px;border-bottom:1.5px solid var(--edge);min-height:92px;font:400 16.5px/1.55 var(--tr)}.wk-say b{font-weight:680}.wk-say p{margin:4px 0 0}.dk-walk .df-steps{padding:10px 18px;border-top:1.5px solid var(--edge);margin:0}
-@keyframes wk-in{from{opacity:0;transform:translateY(8px)}}@keyframes wk-turn{40%{background:var(--wk-main);color:var(--wk-paper)}}.wk-i.new{animation:wk-in .42s cubic-bezier(.2,.7,.2,1)}.wk-i.turn{animation:wk-turn .8s}.wk-links g.new,.wk-t.new{animation:wk-in .5s .12s backwards}
+@keyframes wk-in{from{opacity:0;transform:translateY(8px)}}@keyframes wk-turn{40%{background:var(--wk-main);color:var(--wk-paper)}}.wk-i.out.later,.wk-t.out.later{visibility:visible;opacity:.34}.wk-i.out.later{border-style:dashed;background:none;color:var(--wk-ink)}.wk-i.out.later :is(b,span,strong,i,em){color:inherit}.wk-links g.out.later{display:block;opacity:.26}.wk-no{display:none;text-decoration:none}.wk.whole .wk-i.faint{opacity:1}.wk.whole .wk-links g.faint{opacity:1}.wk.whole .wk-t.faint{opacity:1}.wk.whole .wk-i.on{box-shadow:none}.wk.whole .wk-no{position:absolute;z-index:3;left:-11px;top:-11px;display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:var(--wk-ink);color:var(--wk-paper);font:700 12.5px/1 var(--tr)}
+.wk-i.new{animation:wk-in .42s cubic-bezier(.2,.7,.2,1)}.wk-i.turn{animation:wk-turn .8s}.wk-links g.new,.wk-t.new{animation:wk-in .5s .12s backwards}
 @container (min-width:1180px){.dk.ds-side.f-walk.two{grid-template-columns:minmax(300px,30%) minmax(0,1fr)}.f-walk.two .wk.has-code.has-scene{grid-template:minmax(0,1fr)/minmax(0,1fr) minmax(0,1.02fr)}.f-walk.two .wk.has-code.has-scene .wk-scene{order:1;border-bottom:0;border-left:1.5px solid var(--edge)}.f-walk.two .wk:not(.early) .wk-grid.says{--gx:clamp(64px,calc(36cqw/var(--c)),110px)}}
 @container (max-width:760px){.dk.ds-side.f-walk{display:block}.dk.ds-side.f-walk>.dk-r{overflow:visible}.wk,.wk.has-code.has-scene{display:block}.wk-scene{padding:22px 16px}.wk-grid{--gy:36px;--gx:26px;--fs:clamp(13px,calc(100cqw/var(--c)*.1),17px);min-height:0;grid-template-columns:repeat(var(--c),minmax(84px,1fr))}.wk-grid.says{--gx:58px}.wk-i{padding:8px}.wk-code{max-height:60vh}.wk-code li{font-size:13px;gap:10px}.wk-code li>i{width:28px}}
 .dk-sec .wk-code{max-height:520px}

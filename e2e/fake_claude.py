@@ -510,6 +510,9 @@ def main() -> None:
         text = each(asked)
     elif "You add to it." in asked:
         text = deeper(asked) if "wants these cards at another depth" in asked else MORE
+    elif '{"key":' in asked and ("Wzorzec Strategia" in asked or "Big-O" in asked):  # the two topics on which the one page is judged
+        import examples
+        text = lines(*examples.answer(examples.BIG_O if "Big-O" in asked else examples.STRATEGY))
     elif "That decides the cards" in asked:
         text = next((t for sign, t in (("ASKS: Gdzie trzymać", CHOICE), ("ASKS: Z czego", PARTS), ("ASKS: Pokaż na kodzie", WALKED), ("has chosen REMIND ME", RECALL), ("has chosen HARD DATA", HARD), ("has chosen SIMPLE", GAIN), ("There is no reply", GAIN)) if sign in asked), MODEL)
     else:

@@ -7,8 +7,8 @@ import { spotOf, treeIdOf, type Chat } from '../../features/conversations'
 import { fold } from '../../shared/words'
 
 /* Everything that was explained, from what is written beside each tree: the trees of conversations, and lessons that stand alone. */
-/** id, parent, title, kind, mark, when, whether anything was explained there */
-export type Shape = [string, string | null, string, string, string, number, number]
+/** id, parent, title, kind, mark, when, whether anything was explained there, and its answer in one sentence (older ones have none) */
+export type Shape = [string, string | null, string, string, string, number, number, string?]
 export interface Row {
   id: string; topic: string; rootId: string; at: string; shape: Shape[]; told: number; dues: number[]; kick: string
   things: string[]; mode: string; hasCode: boolean; from: From | null; patterns: string[]

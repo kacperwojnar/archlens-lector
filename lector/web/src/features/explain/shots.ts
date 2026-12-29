@@ -13,7 +13,7 @@ import { changed, isEach, isPlace, nodeOf, turnOfNode } from './cards/nodes'
 import { here } from './cards/player'
 import { digs } from './cards/dig'
 import type { Want } from './cards/types'
-import { always, cardsFor, isBrief, wantsReal } from './ever'
+import { always, cardsFor, isBrief, onePage, wantsReal } from './ever'
 import { isTopic } from './facts'
 import { isLoose, material, stands, type Session } from './know'
 import { current, drop, forget, lead, leads, live, remove, see, show, type Live } from './live'
@@ -118,6 +118,8 @@ export interface Ask {
   node?: string
   /** nobody asked: it was chosen in the settings */
   self?: boolean
+  /** a topic that was typed by itself */
+  topic?: boolean
 }
 
 function placeFor(s: Session, o: Ask, seen: Live | null): { d: ShotPlace; fresh: boolean } | null {
@@ -168,12 +170,17 @@ export function explain(o: Ask): void {
 function inCards(o: Ask): boolean {
   const { tell } = settings.get(), a = Aim.read(o.q ?? ''), brief = isBrief(), { q, turn, frag, whole } = o, s = session.get()!
   if (q && wantsEach(s, { q })) { explainAs({ q, turn, frag, tell: 'all' }); return true }
+  /* there is no text beside which a short answer could stand, and the page says its answer just as soon */
+  if (o.topic && q && tell === 'aim' && onePage()) { explainAs({ q, ...cardsFor(q, a), ...lengthOf(a.size, q) }); return true }
   if (brief && (!q || tell !== 'aim' || (a.as !== 'world' && a.size !== 'wide'))) return false
   if (!brief) { explainAs({ q, turn, frag, whole, ...usual(s, { q, turn, frag, whole }) }); return true }
   const x = !turn && !frag ? current() : null
   explainAs({ turn, frag, whole, q: x ? Shot.subject(q, x.api.card?.q, x.d.q) || q : q, ...(x ? { short: Shot.said(x.api.card) } : {}), ...cardsFor(q ?? '', a) })
   return true
 }
+/** How much somebody wants to read, when they have said so in the question. */
+const lengthOf = (size: string, q: string): Pick<Want, 'brief'> =>
+  (size === 'wide' ? { brief: { len: 'long' } } : /kr[oó]tk|w skr[oó]cie|zwi[eę][zź]l|\bbrief|in short|\bshort/i.test(q) ? { brief: { len: 'short' } } : {})
 const first = (o: Ask): object => {
   if (o.want) return { want: o.want, q: o.q ?? '', key: o.q && o.want !== 'real' ? 'point' : o.want, bare: !o.q }
   return o.whole && !o.q ? { want: 'sum', q: '', key: 'point', bare: false } : Shot.start(o.q)

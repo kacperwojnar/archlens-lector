@@ -24,6 +24,8 @@ export interface Spot {
   /** what was used for it is counted there; and what happens with the answer */
   counts?: (got: Answer, prompt: string) => void
   told?: (answer: string) => void
+  /** what else can be done with the words there; note: what was typed beside them */
+  tools?: { title: string; about: string; run: (words: string, note: string) => void }[]
   /** more than a few sentences: about the words (E), or about the last question. */
   more?: { run: (q: string, words: string) => void; last: string; about: string }
 }

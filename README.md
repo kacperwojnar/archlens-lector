@@ -70,7 +70,8 @@ search goes through every word said in them. When a reply is hard to follow, cho
 - **A plain question about a whole project**: "how does this work?", from **New**, from a conversation that has no words of its own, or on the map with nothing picked.
 - **Specifics**: which tools, commands, limits and prices there really are, by name, looked up on the web and in the project, without comparisons and invented scenes.
 - **Correct this**: a remark changes the explanation in its place, in the whole or in one card, and the earlier version is one key away.
-- **Straight**, for the whole matter: a deck of cards that you turn, stop and go back in, at three depths. A question gets its short answer over the card.
+- **Straight**, for the whole matter: a deck of cards that you turn, stop and go back in, at three depths. A question gets its short answer over the card. On the new page (`/next`) it is one page to scroll:
+  the answer and its picture first, then code explained at its lines, and every question answered under the part it is about.
 - **One by one**: ask about all 15 consumers and you get all 15, found in the code, each with what it does, receives, sends and answers for.
 - **A world with a turn**: the same events in an imagined place. Each scene has its own landmark, joined to the last one by *but* or *so*. The scene that settles the
   question stays covered until the clues are told.

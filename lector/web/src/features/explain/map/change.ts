@@ -37,7 +37,7 @@ function amend(s: Session, patches: Map<string, Patch>, quiet = false): void {
   }
   const change: Change = (doc) => ({
     ...doc, nodes: Object.fromEntries(Object.entries(doc.nodes).map(([id, n]) => [id, nodes.has(id) ? { ...n, ...nodes.get(id) } : n])),
-    shape: doc.shape?.map((r) => { const p = nodes.get(r[0]); return p ? [r[0], r[1], p.title ? short(p.title, 60) : r[2], r[3], p.mark ?? r[4], r[5], r[6]] : r }),
+    shape: doc.shape?.map((r) => { const p = nodes.get(r[0]); return p ? [r[0], r[1], p.title ? short(p.title, 60) : r[2], r[3], p.mark ?? r[4], ...r.slice(5)] as typeof r : r }),
   })
   /* while something is being written it is kept together with that. What nobody has done waits for the next change: written by itself, it could bring back
      a tree that was deleted in another browser */
@@ -84,7 +84,7 @@ export function cut(s: Session, which: string[]): () => void {
     drawn = drawingsOf(Object.values(nodes)), over = s.tree.places.filter((d) => ids.has(d.node ?? '') || which.includes(`nr:${d.id}`)), first = doc.nodes[rootId]
   const parts = s.tree.places.filter((d) => !over.includes(d) && d.cards.some((c) => which.includes(`nr:${d.id}:${c.key}`))).map((d) => ({ d, was: d.cards }))
   const tell = (node: typeof first, on: number): Change => (now) => ({ ...now, nodes: { ...now.nodes, [rootId]: node },
-    shape: now.shape?.map((r) => (r[0] === rootId ? [r[0], r[1], r[2], r[3], r[4], r[5], on] : r)) })
+    shape: now.shape?.map((r) => (r[0] === rootId ? [r[0], r[1], r[2], r[3], r[4], r[5], on, ...(on ? r.slice(7) : [])] as typeof r : r)) })
   offMap(drawn)
   takeAway(s, over)
   for (const { d } of parts) d.cards = d.cards.filter((c) => !which.includes(`nr:${d.id}:${c.key}`))

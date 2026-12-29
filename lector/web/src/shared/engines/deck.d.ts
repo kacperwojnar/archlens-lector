@@ -77,7 +77,10 @@ declare module 'lector:engine' {
 declare module 'lector:forms' {
   import type { Block } from 'lector:engine'
   /** A form that is drawn into a section, which then can do some things itself. */
-  export interface Drawn extends HTMLElement { go?: (j: number, move?: boolean) => void; pick?: (j: number) => void; say?: (j: number,
+  export interface Drawn extends HTMLElement { go?: (j: number, move?: boolean) => void;
+    /** all of a walk at once, with the number of the step at each thing; or how it stands at one step */ whole?: (j?: number) => void;
+    /** one step, with what comes later already in its place, pale */ ahead?: (j: number, move?: boolean) => void;
+    pick?: (j: number) => void; say?: (j: number,
     value: unknown) => void; value?: () => unknown; again?: () => void; fs?: import('archlens:stage').Frame[] }
   export const DeckForms: { DRAW: Record<string, ((box: Drawn, b: Block) => void) | undefined>; WIDE: Set<string>; LOOK: Record<string, number>; over(b: Block): boolean }
   export function dw(key: string, ...a: unknown[]): string

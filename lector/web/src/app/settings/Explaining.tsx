@@ -8,7 +8,7 @@ import { Choice, Switch } from '../../shared/ui/controls'
 import { Figure } from '../../shared/ui/FigureBox'
 import { Row } from '../../shared/ui/Row'
 import { note } from '../../shared/ui/toast'
-import { LessonSettings, moreTools, WayPick } from '../../features/explain'
+import { LessonSettings, moreTools, onePage, WayPick } from '../../features/explain'
 import { SETS } from './texts'
 
 type Name = keyof Settings & string
@@ -35,14 +35,17 @@ function Tools() {
 const SIZES = ['short', 'mid', 'long'] as const
 /** How the longer explanations are told, and how much stands in them. */
 export function Explaining() {
-  const t = useTexts(SETS), { wide, wish, amount } = useSettings(), long = wide === 'cards' ? 'cards' : 'learn', named = (k: string) => t[k as 'answer_auto'],
+  const t = useTexts(SETS), { wide, wish, amount, cards, long: big } = useSettings(), lesson = big === 'lesson', long = wide === 'cards' ? 'cards' : 'learn', named = (k: string) => t[k as 'answer_auto'],
     size = SIZES.find((x) => x === amount) ?? 'mid'
   return (
     <section className="st-sec">
+      <Row title={t.sView} about={cards ? t.sView_cards : t.sView_page} wide><Choice label={t.sView} now={cards ? 'cards' : 'page'} options={[['page', t.long_page], ['cards', t.view_cards]]} onChoose={(v) => choose('cards', v === 'cards')} /></Row>
       <Row title={t.sAmount} about={t[`amount_${size}D`]} wide><Choice label={t.sAmount} now={size} options={SIZES.map((k): [typeof k, string] => [k, t[`amount_${k}`]])} onChoose={(v) => choose('amount', v)} /></Row>
       <Row title={t.wayH} about={t.howMore} wide><WayPick label={t.wayH} /></Row>
-      <Row title={t.sWide} about={named(`sWide_${long}`)} wide><Choice label={t.sWide} now={long} options={['learn', 'cards'].map((k): [string, string] => [k,
-        named(`wide_${k}`)])} onChoose={(v) => choose('wide', v)} /></Row>
+      {onePage()
+        ? <Row title={t.sWide} about={lesson ? t.sLong_lesson : t.sLong_page} wide><Choice label={t.sWide} now={lesson ? 'lesson' : 'page'} options={[['page', t.long_page], ['lesson', t.wide_learn]]} onChoose={(v) => choose('long', v)} /></Row>
+        : <Row title={t.sWide} about={named(`sWide_${long}`)} wide><Choice label={t.sWide} now={long} options={['learn', 'cards'].map((k): [string, string] => [k,
+          named(`wide_${k}`)])} onChoose={(v) => choose('wide', v)} /></Row>}
       <Row title={t.sWish} about={t.sWishD} wide>
         <textarea key={String(wish)} className="fld st-wish" rows={2} maxLength={600} defaultValue={String(wish ?? '')} placeholder={t.sWishP} aria-label={t.sWish} onBlur={(e) => choose('wish', e.target.value.replace(/\s+/g, ' ').trim())} />
       </Row>

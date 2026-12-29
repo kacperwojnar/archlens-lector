@@ -10,7 +10,7 @@ import { about, aboutOf, guessNow, pick, type About } from './about'
 import { NEW } from './texts'
 
 /* What was pasted or typed becomes a conversation like any other, and its first explanation begins at once. */
-export type Way = '' | 'lesson' | 'dig' | 'slides' | 'keep' | 'real'
+export type Way = '' | 'lesson' | 'dig' | 'slides' | 'keep' | 'real' | 'short'
 export const MOST = 60_000 // letters
 const one = (role: Turn['role'], text: string): Turn[] => [{ id: 't0', n: 0, role, text, tools: [] } as Turn]
 const titleOf = (q: string) => short(q.split('\n')[0].replace(/[:;,\s]+$/, '') || q, 90)
@@ -26,7 +26,8 @@ export function askTopic(q: string, home: About | null, way: Way = ''): void {
     if (way === 'slides') makeSlides({ whole: true })
     else if (way === 'dig') digInto(q)
     else if (way === 'lesson') lesson({ q })
-    else explain({ q, ...(way ? { want: way } : {}) })
+    else if (way === 'short') explain({ q })
+    else explain({ q, topic: true, ...(way ? { want: way } : {}) })
   })
 }
 /** false when there is nothing to begin with. */

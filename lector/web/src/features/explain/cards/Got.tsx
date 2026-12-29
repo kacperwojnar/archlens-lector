@@ -5,6 +5,7 @@ import { useTexts } from '../../../shared/texts'
 import { mendWhole } from './again'
 import { cardsOf, making } from './nodes'
 import type { Panel } from './player'
+import { coded } from './Text'
 import { CARDS } from './texts'
 import type { DeckNode } from './types'
 
@@ -27,7 +28,7 @@ export function Got({ n, p }: { n: DeckNode; p: Panel }) {
           <textarea id="dkGot" name="got" rows={3} maxLength={500} defaultValue={got} autoFocus onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false) } }} />
           <div><button className="btn">{dw('gotGo')}</button><button type="button" className="tk-link" onClick={() => setOpen(false)}>{dw('cancel')}</button></div>
         </form>
-      ) : <p><b>{dw('gotK')}:</b> <span>{got}</span>{!making.has(n.id) && <> <button type="button" className="tk-link" title={dw('gotT')} onClick={() => setOpen(true)}>{dw('gotNo')}</button></>}</p>}
+      ) : <p><b>{dw('gotK')}:</b> <span>{coded(got)}</span>{!making.has(n.id) && <> <button type="button" className="tk-link" title={dw('gotT')} onClick={() => setOpen(true)}>{dw('gotNo')}</button></>}</p>}
     </div>
   )
 }

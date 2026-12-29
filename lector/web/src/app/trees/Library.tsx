@@ -41,7 +41,7 @@ function Line({ x, on, turn }: { x: Item; on: boolean; turn: () => void }) {
       <td><div className="lb-t">
         <span className="lb-pic" style={{ background: ink }}><Figure name={figure} size={36} /></span>
         <div>{names ? <Name x={x} onDone={() => setNames(false)} /> : <button type="button" className="lb-open" onClick={() => openItem(x)}>{x.title}</button>}
-          {x.about && <small>{x.about}</small>}</div>
+          {x.said && <p className="lb-said">{x.said.replaceAll('`', '')}</p>}{x.about && <small>{x.about}</small>}</div>
         {x.mark === 'back' && <em>{t.back}</em>}
       </div></td>
       <td className="lb-k">{t[`kind_${x.kind}`]}</td>

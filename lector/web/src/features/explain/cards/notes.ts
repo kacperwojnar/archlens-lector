@@ -7,7 +7,7 @@ import { MAP } from '../map/texts'
 import { woSaid } from './bridge'
 import { cardsOf, faceOf, isDeck } from './nodes'
 import { CARDS } from './texts'
-import type { DeckNode } from './types'
+import type { DeckCard, DeckNode } from './types'
 
 /* An explanation in Markdown, in the same words as on the old page: for the notes to keep, and for a model that is to write it again. */
 type Loose = Record<string, string>
@@ -57,11 +57,11 @@ const FORMS: Record<string, (b: Form) => string[]> = {
 }
 export const formNotes = (b: Block): string[] => [...(FORMS[b.block]?.(b as unknown as Form) ?? []), '']
 
-function cardNotes(n: DeckNode): string[] {
-  return cardsOf(n).cards.flatMap((c) => {
-    const x = faceOf(n, c)
-    return [`${c.re ? '#### ' : '### '}${x.h}`, '', `*${c.own || dw(c.a)}*`, '', ...(x.say ? [x.say, ''] : []), ...(x.b ? formNotes(x.b) : []), ...(x.more ? [x.more, ''] : [])]
-  })
+/** One card, with what its reader has written at it. */
+export function cardNotes(n: DeckNode, c: DeckCard): string[] {
+  const x = faceOf(n, c), marks = (Array.isArray(cardsOf(n).marks) ? (cardsOf(n).marks as { c: string; q: string; t: string }[]) : []).filter((m) => m.c === c.id)
+  return [`${c.re ? '#### ' : '### '}${x.h}`, '', `*${c.own || dw(c.a)}*`, '', ...(x.say ? [x.say, ''] : []), ...(x.b ? formNotes(x.b) : []), ...(x.more ? [x.more, ''] : []),
+    ...(marks.length ? [...marks.map((m) => `> ${m.q}${m.t ? `\n> — ${m.t}` : ''}\n`), ''] : [])]
 }
 /** The scenes of an imagined world, as the old page has made them. */
 function sceneNotes(n: DeckNode): string[] {
@@ -92,7 +92,7 @@ export function ownNotes(n: DeckNode, name: string, d: number): string[] {
   return [
     headline(d, `${name}${n.kind === 'question' && n.label ? ` — ${n.label}` : ''}`), '', ...markNotes(n.mark), ...(kick ? [`**${String(kick)}**`, ''] : []), ...(w?.gist ? [w.gist, ''] : []),
     ...(cast.length ? [...cast.map((c) => `- ${c.a} = ${c.r}`), ''] : []), ...(w?.limit ? [`*${t.limit}:* ${String(w.limit)}`, ''] : []), ...(map?.answer ? [map.answer, ''] : []),
-    ...(st ? [...st.came.map((c) => `- ${cards[`came_${c.k}` as 'came_done']}: ${c.t}`), '', ...cardNotes(n)] : []), ...sceneNotes(n), ...everyNotes(n),
+    ...(st ? [...st.came.map((c) => `- ${cards[`came_${c.k}` as 'came_done']}: ${c.t}`), '', ...cardsOf(n).cards.flatMap((c) => cardNotes(n, c))] : []), ...sceneNotes(n), ...everyNotes(n),
     ...(st?.rule ? [`*${t.rule}:* ${st.rule}`, ''] : []), ...(st?.not ? [`*${t.not}:* ${st.not}`, ''] : []),
     ...(st?.hook ? [`*${dw('hookK')}:* ${st.hook.t}`, ''] : []),
   ]

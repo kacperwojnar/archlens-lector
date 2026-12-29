@@ -66,6 +66,18 @@ def test_a_line_of_growth_keeps_its_points_and_its_ruler():
     assert walk("console.log(JSON.stringify(Deck.form(w)))", w={"block": "walk", "scene": {"items": [empty]}, "steps": [{"h": "Nic", "show": ["p"]}]}) is None
 
 
+def test_cells_say_by_their_numbers_how_each_of_them_stands():
+    """The places of a table, or the pairs of two loops: they are counted from 0, and what nobody has said anything about lies there quietly."""
+    item = {"id": "t", "k": "cells", "n": "sto pozycji", "cells": 100, "cols": 20, "off": ["0-49"], "at": [0, 0]}
+    got, again, seen = walk("""const b = Deck.form(w), i = b.scene.items[0], s = Walk.at(b, 1).text.t; console.log(JSON.stringify([[i.cells.length, i.cols], Deck.form(JSON.parse(JSON.stringify(b))), Walk.stand(100, s)]))""", w={
+        "block": "walk", "scene": {"items": [item]}, "steps": [{"h": "Połowa odpada", "show": ["t"]}, {"h": "I znowu", "set": {"t": {"on": [74], "off": ["0-49", "75-99", "nic", "5-"]}}}]})
+    assert got == [100, 20] and again["scene"]["items"][0]["cells"] == [""] * 100
+    assert [n for n, x in enumerate(seen) if x == "on"] == [74] and [n for n, x in enumerate(seen) if not x] == list(range(50, 74))
+    many = walk("console.log(JSON.stringify(Deck.form(w).scene.items[0].cells.length))", w={"block": "walk", "scene": {"items": [{**item, "cells": 5000}]}, "steps": [{"h": "Dużo", "show": ["t"]}]})
+    assert many == 400  # more of them cannot be told apart
+    assert walk("console.log(JSON.stringify(Deck.form(w)))", w={"block": "walk", "scene": {"items": [{**item, "cells": 1}]}, "steps": [{"h": "Jedna", "show": ["t"]}]}) is None
+
+
 @pytest.mark.parametrize("chosen, asked, out", [("mid", "", "mid"), ("long", "", "long"), ("long", "short", "short"), ("", "", "mid"), ("odd", "", "mid")])
 def test_the_question_counts_more_than_the_setting(chosen, asked, out):
     assert walk("cfg.amount = chosen; console.log(JSON.stringify(dkLen({ brief: asked ? { len: asked } : null })))", chosen=chosen, asked=asked) == out

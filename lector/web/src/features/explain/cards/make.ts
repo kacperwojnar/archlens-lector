@@ -2,6 +2,7 @@ import { brKnow, brOf, dgOn, dkLessonMore, dkLessonPrompt, dkMorePrompt, dkPromp
 import { dw } from 'lector:forms'
 import { Deck } from 'lector:engine'
 import { Shot } from '../../../shared/engines'
+import { settings } from '../../../shared/settings/settings'
 import { textsNow } from '../../../shared/texts'
 import { note } from '../../../shared/ui/toast'
 import { answerOf } from '../../conversations'
@@ -15,7 +16,7 @@ import { allNodes, cardsOf, changed, depthOf, faceOf, homeOf, isDeck, isLesson, 
 import { early, goToCard, here, nodeNow, openNode, speakOf, standAt } from './player'
 import { CARDS } from './texts'
 import type { DeckNode, Job, Want } from './types'
-import { keepVersion, snap } from './versions'
+import { keepVersion, snap, step } from './versions'
 import { lacking, meant } from './intent'
 import { grown, nameMade, takeCards, takeChapters, takeLesson, type Writing } from './write'
 
@@ -35,7 +36,7 @@ export function explainCards(o: Want): void {
   const s = session.get()
   if (!s) return
   const t = viewOfTree(s)
-  o = { ...o, tell: 'show', lean: o.lean ?? '' }
+  o = { ...o, tell: 'show', lean: o.lean ?? '', page: !settings.get().cards }
   const n = begin(s, t, o)
   if (!n) return
   speakOf(s, n, o.depth ?? depthOf(n))
@@ -105,7 +106,7 @@ export function stopFilling(n: DeckNode): void {
 /** What was asked for when this one was made. */
 export const origin = (s: Session, n: DeckNode): Want => ({
   whole: homeOf(n.id) === s.tree.doc.rootId || !!n.all, q: n.kind === 'question' ? n.label : '', frag: n.frag, turn: turnOfNode(s, n), parent: n.parent ?? undefined,
-    tell: tellOf(n), lean: n.world?.stage?.lean ?? '',
+    tell: tellOf(n), lean: n.world?.stage?.lean ?? '', page: !settings.get().cards,
   brief: brOf(n) ?? undefined, ...(n.joins ? { joins: n.joins } : {}), ...(typeof n.since === 'number' && n.since >= 0 ? { more: n.since } : {}),
 })
 export function another(n: DeckNode, lean: string): void {
@@ -159,7 +160,8 @@ function takePlace(n: DeckNode, j: Job, w: Writing): void {
   st.cards.splice(at, 0, ...more)
   j.first = old.id
   standAt(was, old.id)
-  note(md('done'))
+  const s = here()?.s
+  note(md('done'), s && { run: () => step(s, n, -1) })
 }
 
 /** What was missing goes to the card it belongs to. */

@@ -133,9 +133,10 @@ export function setDepth(d: Depth): boolean {
   changed()
   return st.cards.some((c) => !c.lv[d]) && !making.has(n.id)
 }
-/** Cards one by one, or all on one page: a reminder is read at a glance, unless somebody has chosen. */
+/** All of it on one page, which is the usual thing; cards one by one for who has chosen them, and then a reminder is still read at a glance. */
 export function viewOf(n: DeckNode): 'page' | 'slides' {
-  const { view } = settings.get()
+  const { view, cards } = settings.get()
+  if (!cards) return 'page'
   return view === 'page' || view === 'slides' ? view : n.world?.stage?.lean === 'recall' ? 'page' : 'slides'
 }
 /** What stands before it in the list, for the way up. */

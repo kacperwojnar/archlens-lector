@@ -7,7 +7,7 @@ import { choose, useSettings } from '../../../shared/settings/settings'
 import { useTexts } from '../../../shared/texts'
 import { Choice } from '../../../shared/ui/controls'
 import { DropMenu } from '../../../shared/ui/Menu'
-import { isBrief } from '../ever'
+import { isBrief, onePage } from '../ever'
 import { dkPlan } from './bridge'
 import { CARDS } from './texts'
 import type { Depth } from './types'
@@ -16,6 +16,9 @@ import type { Depth } from './types'
    stand
    behind it, each under its name. */
 const WAYS = ['aim', 'real', 'learn', 'quick', 'show', 'easy', 'see', 'facts', 'recall', 'deep', 'own', 'slides', 'world'] as const
+/* on one page: what comes right under the text, what opens a page of its own, and what is told in another way altogether */
+const GROUPS = [['', ['aim']], ['wayShort', ['quick', 'real']], ['wayPage', ['show', 'easy', 'see', 'facts', 'recall', 'deep', 'own']], ['wayOther', ['learn', 'slides', 'world']]] as const
+type Way = (typeof WAYS)[number]
 const DEPTH: Partial<Record<string, Depth>> = { easy: 'easy', deep: 'deep' }
 
 function Line({ name, about, children }: { name: string; about?: string; children: ReactNode }) {
@@ -48,11 +51,18 @@ function Crew() {
 }
 
 const setWay = (w: string) => { choose('tell', w); const d = DEPTH[w]; if (d) choose('depth', d) }
+/** The name of a way and what it does; some of them mean a page now, and cards for who has chosen those. */
+export function wayTexts(t: ReturnType<typeof useTexts<(typeof CARDS)['pl']>>, w: Way): [string, string] {
+  const one = onePage()
+  if (one && w === 'show') return [t.wayName_page, t.wayD_page]
+  if (one && w === 'aim') return [t.way_aim, t.wayD_aimPage]
+  return [t[`way_${w}`], one && w === 'quick' ? t.wayD_quickPage : t[`wayD_${w}`]]
+}
 /** Beside the question about a conversation: a list of all of them. */
 export function WayMenu({ label }: { label: string }) {
-  const t = useTexts(CARDS), now = String(useSettings().tell), name = t[`way_${now}` as 'way_aim']
-  return <DropMenu bare id="tkWayMenu" button="tkWay" look="sm" title={label} label={`${label}: ${name}`} name={`${name} ▾`} items={WAYS.map((w) => ({ title: t[`way_${w}`],
-    about: t[`wayD_${w}`], run: () => setWay(w), on: w === now }))} />
+  const t = useTexts(CARDS), now = String(useSettings().tell), [name] = wayTexts(t, now as Way)
+  return <DropMenu bare id="tkWayMenu" button="tkWay" look="sm" title={label} label={`${label}: ${name}`} name={`${name} ▾`} items={WAYS.map((w) => ({ title: wayTexts(t, w)[0],
+    about: wayTexts(t, w)[1], run: () => setWay(w), on: w === now }))} />
 }
 
 /** all: every way is shown at once. */
@@ -60,6 +70,17 @@ export function WayPick({ all = false, label }: { all?: boolean; label: string }
   const t = useTexts(CARDS), { tell } = useSettings(), now = String(tell), [every, setEvery] = useState(all), [tune, setTune] = useState(false), brief = isBrief(),
     more = every || !brief, or = t.wayOr
   const pick = (w: string) => { setWay(w); if (w === 'own') setTune(true) }
+  const one = (w: Way) => <button key={w} type="button" className="dk-a" title={wayTexts(t, w)[1]} aria-pressed={w === now} onClick={() => pick(w)}>{wayTexts(t, w)[0]}</button>
+  if (onePage()) {
+    return (
+      <div className="dk-pick wy">
+        <div className="wy-all" role="group" aria-label={label}>{GROUPS.map(([k, list]) => <div key={k} className="dk-ways">{k && <i>{t[k]}</i>}{list.map(one)}</div>)}</div>
+        <p>{wayTexts(t, now as Way)[1]}</p>
+        {now === 'slides' && <Crew />}
+        {now === 'own' && <Mixer way={now} />}
+      </div>
+    )
+  }
   return (
     <div className="dk-pick">
       <div className="dk-ways" role="group" aria-label={label}>
@@ -75,5 +96,5 @@ export function WayPick({ all = false, label }: { all?: boolean; label: string }
 export function WayNow({ how, change }: { how: string; change: string }) {
   const t = useTexts(CARDS), now = String(useSettings().tell), [open, setOpen] = useState(false)
   if (open) return <><h2>{how}</h2><WayPick all label={how} /></>
-  return <p><b>{t[`way_${now}` as 'way_aim']}. </b>{t[`wayD_${now}` as 'wayD_aim']} <button type="button" className="tk-link" onClick={() => setOpen(true)}>{change}</button></p>
+  return <p><b>{wayTexts(t, now as Way)[0]}. </b>{wayTexts(t, now as Way)[1]} <button type="button" className="tk-link" onClick={() => setOpen(true)}>{change}</button></p>
 }

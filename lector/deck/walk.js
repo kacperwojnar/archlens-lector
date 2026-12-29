@@ -5,15 +5,15 @@
    somebody may want to know beyond that waits behind a click ("more").
 
      { code:  { lang, at, lines: [] },
-       scene: { items: [{ id, k, n, t, f: an engraving, rows, at: [column, row], size: [w, h], tone }], links: [{ id, from, to, t, tone }] },
+       scene: { items: [{ id, k, n, t, f: an engraving, rows, cells, at: [column, row], size: [w, h], tone }], links: [{ id, from, to, t, tone }] },
        steps: [{ h, say, show, hide, on, set, lines: [first, last], note, more }] }
 
    The first half of this file is plain data and is tested without a browser; the second half draws it. It is copied into
    lector/index.html by lector/sync_press.py. */
 const Walk = (() => {
   const S = (x, n) => typeof x === 'string' || typeof x === 'number' && Number.isFinite(x) ? String(x).trim().slice(0, n) : '', A = x => Array.isArray(x) ? x : [], int = x => Number.isInteger(+x) && x !== null && x !== '' ? +x : NaN;
-  const KINDS = ['box', 'group', 'list', 'value', 'bars', 'plot', 'note'], TONES = ['main', 'good', 'bad', 'quiet'], tone = x => TONES.includes(x) ? x : '';
-  const COLS = 6, ROWS = 6, MOST = { items: 18, links: 18, steps: 12, lines: 34 };
+  const KINDS = ['box', 'group', 'list', 'value', 'cells', 'bars', 'plot', 'note'], TONES = ['main', 'good', 'bad', 'quiet'], tone = x => TONES.includes(x) ? x : '';
+  const COLS = 6, ROWS = 6, MOST = { items: 18, links: 18, steps: 12, lines: 34, cells: 400 };
 
   /* ---------- what a model wrote, made safe to draw ---------- */
   function codeOf(c) {
@@ -57,12 +57,25 @@ const Walk = (() => {
     });
     return out.map((a, i) => ({ ...a, key: a.from, bare: !see[i].length }));
   }
+  /* Things of one kind that are looked at one after another: the places of a table, the pairs of two loops. How each one stands is said by its
+     number, counted from 0, or by a stretch of numbers ("4-9"); what nobody has said anything about lies there quietly */
+  const HOW = ['on', 'good', 'bad', 'off'];
+  function cellsOf(v) { const n = int(v); return Array.isArray(v) ? v.slice(0, MOST.cells).map(x => S(x, 8)) : n > 0 ? Array(Math.min(MOST.cells, n)).fill('') : []; }
+  function howOf(v) {
+    const o = {}; if (!v || typeof v !== 'object' || Array.isArray(v)) return o;
+    HOW.forEach(k => { const l = (Array.isArray(v[k]) ? v[k] : v[k] === undefined ? [] : [v[k]]).map(x => S(x, 12)).filter(x => /^\d+(\s*-\s*\d+)?$/.test(x)).slice(0, MOST.cells); if (l.length) o[k] = l; }); return o;
+  }
+  /* the state of every cell, for the drawing */
+  function stand(n, how) {
+    const out = Array(n).fill(''); [...HOW].reverse().forEach(k => A(how && how[k]).forEach(x => { const [a, z] = String(x).split('-').map(Number); for (let i = a; i <= Math.min(n - 1, z === undefined ? a : z); i++) out[i] = k; })); return out;
+  }
   function itemOf(x) {
     const k = KINDS.includes(x.k) ? x.k : 'box', at = A(x.at), size = A(x.size), num = (v, lo, hi, or) => { const n = int(v); return Number.isNaN(n) ? or : Math.max(lo, Math.min(hi, n)); };
     const it = { id: S(x.id, 24), k, n: S(x.n, 48), t: S(x.t, 140), tone: tone(x.tone), f: k === 'box' ? S(x.f, 24) : '', at: [num(at[0], 0, COLS - 1, 0), num(at[1], 0, ROWS - 1, 0)], size: [num(size[0], 1, COLS, 1), num(size[1], 1, ROWS, 1)] };
     if (k === 'list') it.rows = rowsOf(x.rows); if (k === 'bars') { it.rows = barsOf(x.rows); it.u = S(x.u, 14); }
+    if (k === 'cells') { it.cells = cellsOf(x.cells); it.cols = num(x.cols, 1, 40, Math.min(20, it.cells.length)); it.how = howOf(x.how || x); }
     if (k === 'plot') { it.rows = plotOf(x.rows); it.x = A(x.x).slice(0, 24).map(v => S(v, 12)); it.xn = S(x.xn, 30); it.top = +x.top > 0 && Number.isFinite(+x.top) ? +x.top : 0; }
-    return it.id && (it.n || it.t) && !(k === 'bars' && it.rows.length < 2) && !(k === 'plot' && !it.rows.length) ? it : null;
+    return it.id && (it.n || it.t) && !(k === 'cells' && it.cells.length < 2) && !(k === 'bars' && it.rows.length < 2) && !(k === 'plot' && !it.rows.length) ? it : null;
   }
   function sceneOf(s) {
     if (!s || typeof s !== 'object') return null; const ids = new Set();
@@ -75,7 +88,7 @@ const Walk = (() => {
     const things = new Map(scene ? [...scene.items, ...scene.links].map(x => [x.id, x]) : []), ids = x => [...new Set(A(x).map(y => S(y, 24)).filter(y => things.has(y)))];
     const steps = A(b.steps).filter(x => x && typeof x === 'object' && (S(x.h, 130) || S(x.say, 900))).slice(0, MOST.steps).map(x => {
       const l = A(x.lines).map(int), n = code ? code.lines.length : 0, a = Math.min(l[0], l.length > 1 ? l[1] : l[0]), z = Math.max(l[0], l.length > 1 ? l[1] : l[0]), set = {};
-      if (x.set && typeof x.set === 'object') for (const [k, v] of Object.entries(x.set)) { const it = things.get(k); if (!it) continue; if (it.k === 'list' && Array.isArray(v)) set[k] = rowsOf(v); else if (S(v, 140)) set[k] = S(v, 140); }
+      if (x.set && typeof x.set === 'object') for (const [k, v] of Object.entries(x.set)) { const it = things.get(k); if (!it) continue; if (it.k === 'cells') { const h = howOf(v), c = v && cellsOf(v.cells); if (c && c.length === it.cells.length) h.cells = c; if (v && typeof v === 'object') set[k] = h; } else if (it.k === 'list' && Array.isArray(v)) set[k] = rowsOf(v); else if (S(v, 140)) set[k] = S(v, 140); }
       return { h: S(x.h, 130) || S(x.say, 900).split(/(?<=[.!?…])\s/)[0].slice(0, 130), say: S(x.say, 900), show: ids(x.show), hide: ids(x.hide), on: ids(x.on), set, lines: a >= 1 && a <= n ? [a, Math.min(z, n)] : null, note: S(x.note, 110), more: S(x.more, 900) };
     });
     if (!steps.length) return null;
@@ -127,6 +140,8 @@ const Walk = (() => {
     const { el, codeIn } = h, box = el('div', 'wk' + (b.code ? ' has-code' : '') + (b.scene ? ' has-scene' : '')), parts = new Map(); let now = 0, set = null, pane = null, list = null, grid = null, svg = null, state = at(b, 0); s.append(box);
     if (b.scene) {
       const host = el('div', 'wk-scene'); grid = el('div', 'wk-grid'); if (b.scene.links.some(l => l.t && across(l))) grid.classList.add('says');
+      /* the longest word in a box and at an arrow: a page may leave as much room as they need */
+      const longest = l => Math.max(1, ...l.flatMap(t => String(t || '').split(/\s+/)).map(w => w.length)); grid.style.setProperty('--iw', longest(b.scene.items.flatMap(x => x.size[0] > 1 ? [] : [x.n, x.t]))); grid.style.setProperty('--lw', longest(b.scene.links.filter(l => l.t && across(l)).map(l => l.t)));
       [...b.scene.items].sort((x, y) => (y.k === 'group') - (x.k === 'group')).forEach(x => { const e = el('div', `wk-i k-${x.k} ${x.tone}`); e.dataset.id = x.id; grid.append(e); parts.set(x.id, { x, e, was: null }); });
       svg = document.createElementNS(NS, 'svg'); svg.setAttribute('aria-hidden', 'true'); svg.classList.add('wk-links'); grid.append(svg); b.scene.links.forEach(l => { const g = document.createElementNS(NS, 'g'), p = document.createElementNS(NS, 'path'), tip = document.createElementNS(NS, 'path'), t = l.t ? codeIn(el('span', 'wk-t ' + l.tone), l.t) : null; g.setAttribute('class', l.tone); tip.setAttribute('class', 'tip'); g.append(p, tip); svg.append(g); if (t) grid.append(t); parts.set(l.id, { l, g, p, tip, t }); }); host.append(grid); box.append(host);
     }
@@ -166,18 +181,23 @@ const Walk = (() => {
       const { x, e } = p, v = state.text[x.id], key = JSON.stringify(v === undefined ? '' : v); if (p.was === key) return; const changed = p.was !== null; p.was = key; e.replaceChildren(); const said = typeof v === 'string' ? v : x.t, art = x.f && h.fig ? h.fig(x.f) : null; if (art) { e.classList.add('has-fig'); e.append(art); }
       if (x.n) e.append(codeIn(el(x.k === 'value' ? 'i' : 'b'), x.n)); if (x.k === 'value') e.append(codeIn(el('strong'), said || '?')); else if (said) e.append(codeIn(el('span'), said));
       if (x.k === 'list') { const o = el('ol'); (Array.isArray(v) ? v : x.rows).forEach(r => o.append(codeIn(el('li'), r))); e.append(o); }
+      if (x.k === 'cells') {
+        const o = el('div', 'wk-cells' + (x.cells.every(c => !c) ? ' bare' : '') + (x.cells.length > 120 ? ' many' : '')), now = v && v.cells || x.cells; o.style.setProperty('--cc', Math.min(x.cols, x.cells.length));
+        stand(now.length, v || x.how).forEach((k, i) => o.append(el('i', k, now[i]))); e.append(o);
+      }
       if (x.k === 'plot') e.append(plot(x));
       if (x.k === 'bars') { const top = Math.max(...x.rows.map(r => r.v)) || 1; x.rows.forEach(r => { const q = el('div', 'wk-bar ' + r.k), i = el('i'); i.style.width = Math.max(1.5, r.v / top * 100) + '%'; q.append(el('span', '', r.l), i, el('em', '', r.v.toLocaleString(h.lang) + (x.u ? '\u00a0' + x.u : ''))); e.append(q); }); }
       if (changed && !h.still) { e.classList.remove('turn'); void e.offsetWidth; e.classList.add('turn'); }
     }
+    let pale = new Set(); // what comes later and is there already, see ahead()
     const rect = id => { const { e } = parts.get(id); return { x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight }; };
     /* An arrow goes from edge to edge. When something stands between the two, it goes around it, and two that run between the same two things keep apart */
     function lay() {
       if (!grid || !grid.clientWidth) return; names(); const W = grid.scrollWidth, H = grid.scrollHeight; svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H);
       b.scene.links.forEach((l, k) => {
-        const q = parts.get(l.id); if (!state.seen.has(l.id)) return; const f = rect(l.from), t = rect(l.to), twins = b.scene.links.filter(o => o.from === l.from && o.to === l.to || o.from === l.to && o.to === l.from), off = twins.length > 1 ? (twins.indexOf(l) - (twins.length - 1) / 2) * 30 : 0;
+        const q = parts.get(l.id); if (!state.seen.has(l.id) && !pale.has(l.id)) return; const f = rect(l.from), t = rect(l.to), twins = b.scene.links.filter(o => o.from === l.from && o.to === l.to || o.from === l.to && o.to === l.from), off = twins.length > 1 ? (twins.indexOf(l) - (twins.length - 1) / 2) * 30 : 0;
         const mid = (a, n, c, m) => (Math.max(a, c) + Math.min(a + n, c + m)) / 2, row = f.y < t.y + t.h - 12 && t.y < f.y + f.h - 12, col = f.x < t.x + t.w - 12 && t.x < f.x + f.w - 12, gap = 5; let d, end, dir, lab;
-        const inside = p => p.x.k !== 'group' && p.x.id !== l.from && p.x.id !== l.to && state.seen.has(p.x.id), others = [...parts.values()].filter(p => p.x && inside(p)).map(p => rect(p.x.id));
+        const inside = p => p.x.k !== 'group' && p.x.id !== l.from && p.x.id !== l.to && (state.seen.has(p.x.id) || pale.has(p.x.id)), others = [...parts.values()].filter(p => p.x && inside(p)).map(p => rect(p.x.id));
         if (row && !col) {
           const right = t.x > f.x, y = mid(f.y, f.h, t.y, t.h) + off, x1 = right ? f.x + f.w + gap : f.x - gap, x2 = right ? t.x - gap : t.x + t.w + gap, wall = others.filter(o => o.y < y && o.y + o.h > y && o.x < Math.max(x1, x2) && o.x + o.w > Math.min(x1, x2));
           if (wall.length) { const low = Math.max(...wall.map(o => o.y + o.h), f.y + f.h, t.y + t.h) + 20, a = f.x + f.w / 2, z = t.x + t.w / 2; d = `M${a} ${f.y + f.h + gap}V${low - 8}Q${a} ${low} ${a + (right ? 8 : -8)} ${low}H${z - (right ? 8 : -8)}Q${z} ${low} ${z} ${low - 8}V${t.y + t.h + gap}`; end = [z, t.y + t.h + gap]; dir = -90; lab = [(a + z) / 2, low]; } else { d = `M${x1} ${y}H${x2}`; end = [x2, y]; dir = right ? 0 : 180; lab = [(x1 + x2) / 2, y, Math.abs(x2 - x1) + gap * 2 - 4]; }
@@ -187,6 +207,9 @@ const Walk = (() => {
         } else {
           /* neither beside nor below: out at the side, and in from above or from below */
           const right = t.x > f.x, down = t.y > f.y, x1 = right ? f.x + f.w + gap : f.x - gap, y1 = f.y + f.h / 2 + off / 2, x2 = t.x + t.w / 2 + off / 2, y2 = down ? t.y - gap : t.y + t.h + gap, r = Math.min(14, Math.abs(x2 - x1), Math.abs(y2 - y1)); d = `M${x1} ${y1}H${x2 - (right ? r : -r)}Q${x2} ${y1} ${x2} ${y1 + (down ? r : -r)}V${y2}`; end = [x2, y2]; dir = down ? 90 : -90; lab = [x2, (y1 + y2) / 2];
+          /* when something stands on that way: out from below or from above, and in at the side */
+          const hits = (ax, ay, bx, by) => others.some(o => o.x < Math.max(ax, bx) && o.x + o.w > Math.min(ax, bx) && o.y < Math.max(ay, by) && o.y + o.h > Math.min(ay, by)), a = f.x + f.w / 2 + off / 2, z = t.y + t.h / 2 + off / 2, a1 = down ? f.y + f.h + gap : f.y - gap, z2 = right ? t.x - gap : t.x + t.w + gap;
+          if ((hits(x1, y1 - 1, x2, y1 + 1) || hits(x2 - 1, y1, x2 + 1, y2)) && !hits(a - 1, a1, a + 1, z) && !hits(a, z - 1, z2, z + 1)) { const q = Math.min(14, Math.abs(z2 - a), Math.abs(z - a1)); d = `M${a} ${a1}V${z - (down ? q : -q)}Q${a} ${z} ${a + (right ? q : -q)} ${z}H${z2}`; end = [z2, z]; dir = right ? 0 : 180; lab = [(a + z2) / 2, z]; }
         }
         q.p.setAttribute('d', d); q.tip.setAttribute('d', 'M0 0L-11 -5.5L-11 5.5Z'); q.tip.setAttribute('transform', `translate(${end[0]} ${end[1]}) rotate(${dir})`); if (q.t) { q.t.style.left = lab[0] + 'px'; q.t.style.top = lab[1] + 'px'; q.t.classList.toggle('over', !!lab[2]); q.t.classList.toggle('beside', lab[3] > 0); q.t.style.maxWidth = lab[2] ? Math.max(44, lab[2]) + 'px' : lab[3] > 0 ? Math.max(70, Math.min(260, lab[3])) + 'px' : ''; } void k;
       });
@@ -201,8 +224,22 @@ const Walk = (() => {
       if (a && st.note) rows[z - 1].after(codeIn(el('li', 'wk-note'), st.note));
       if (a) { const top = rows[a - 1].offsetTop - 40, low = rows[z - 1].offsetTop + rows[z - 1].offsetHeight + 40; if (top < pane.scrollTop || low > pane.scrollTop + pane.clientHeight) pane.scrollTo({ top: Math.max(0, Math.min(top, low - pane.clientHeight / 2)), behavior: move && !h.still ? 'smooth' : 'auto' }); } else pane.scrollTop = 0;
     }
-    s.fs = frames(b); s.go = (j, move) => show(j, move !== false); show(0, false); if (grid && window.ResizeObserver) new ResizeObserver(() => lay()).observe(grid);
+    /* all of it at once, as it stands at the end: each thing has the number of the step that speaks of it first */
+    function whole(from) {
+      pale = new Set(); box.querySelectorAll('.later').forEach(e => e.classList.remove('later')); show(from === undefined ? b.steps.length - 1 : from, false); box.classList.add('whole'); if (!grid) return;
+      const first = new Map(); b.steps.forEach((st, i) => { const l = [...st.show, ...st.on].filter(id => parts.has(id)); (l.length ? l : Object.keys(st.set)).forEach(id => { if (!first.has(id)) first.set(id, i); }); });
+      parts.forEach((p, id) => { if (!p.x || !first.has(id) || b.steps.length < 2 || p.e.querySelector('.wk-no')) return; const no = el('u', 'wk-no', first.get(id) + 1); no.dataset.j = first.get(id); p.e.append(no); });
+    }
+    /* one step, with what comes later already in its place, pale: nobody has to look at an empty sheet and wait */
+    function ahead(j, move) {
+      box.classList.remove('whole'); show(j, move); if (!grid) return;
+      const over = (x, y) => y.k !== 'group' && x.k !== 'group' && x.at[0] < y.at[0] + y.size[0] && y.at[0] < x.at[0] + x.size[0] && x.at[1] < y.at[1] + y.size[1] && y.at[1] < x.at[1] + x.size[1], there = b.scene.items.filter(x => state.seen.has(x.id));
+      pale = new Set(); for (let i = now + 1; i < b.steps.length; i++) { const { seen } = at(b, i); b.scene.items.forEach(x => { if (seen.has(x.id) && !there.includes(x) && !there.some(y => over(x, y))) { there.push(x); pale.add(x.id); } }); }
+      const is = id => pale.has(id) || state.seen.has(id); b.scene.links.forEach(l => { if (!state.seen.has(l.id) && is(l.from) && is(l.to)) pale.add(l.id); });
+      parts.forEach((p, id) => (p.x ? [p.e] : [p.g, p.t]).forEach(e => { if (e) e.classList.toggle('later', pale.has(id)); })); lay();
+    }
+    s.whole = whole; s.ahead = ahead; s.fs = frames(b); s.go = (j, move) => { box.classList.remove('whole'); pale = new Set(); box.querySelectorAll('.later').forEach(e => e.classList.remove('later')); show(j, move !== false); }; show(0, false); if (grid && window.ResizeObserver) new ResizeObserver(() => lay()).observe(grid);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (s.isConnected) lay(); });
   }
-  return { clean, at, acts, born, frames, notes, tokens, draw, KINDS };
+  return { clean, at, acts, born, frames, notes, tokens, draw, stand, KINDS };
 })();

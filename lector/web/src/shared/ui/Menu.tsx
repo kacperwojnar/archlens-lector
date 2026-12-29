@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useKeys } from '../keys'
 import { Icon } from './Icon'
 
-export interface MenuItem { title: string; about: string; run: () => void; danger?: boolean; /** it holds now */ on?: boolean }
+export interface MenuItem { title: string; about: string; run: () => void; danger?: boolean; /** it holds now */ on?: boolean
+  /** what it belongs to; the name stands above the first of them */ group?: string }
 
 interface Shape { items: MenuItem[]; id?: string; /** the id of the button */ button?: string; look: string; title?: string; label?: string; name: ReactNode
   /** both lie straight in the line in which the button stands */ bare?: boolean }
@@ -32,10 +33,13 @@ export function DropMenu({ items, id, button: buttonId, look, title, label, name
     <>
       <button ref={button} type="button" id={buttonId} className={look} title={title} aria-label={label} aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(!open)}>{name}</button>
       <div className="menu" id={id} ref={list} hidden={!open}>
-        {items.map((it) => (
-          <button key={it.title} type="button" className={it.danger ? 'red' : it.on ? 'on' : undefined} onClick={() => { setOpen(false); it.run() }}>
-            <b>{it.title}</b><span>{it.about}</span>
-          </button>
+        {items.map((it, i) => (
+          <Fragment key={it.title}>
+            {it.group && (!i || it.group !== items[i - 1].group) && <p className="menu-of">{it.group}</p>}
+            <button type="button" className={it.danger ? 'red' : it.on ? 'on' : undefined} onClick={() => { setOpen(false); it.run() }}>
+              <b>{it.title}</b>{it.about && <span>{it.about}</span>}
+            </button>
+          </Fragment>
         ))}
       </div>
     </>

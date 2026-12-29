@@ -5,7 +5,7 @@ import { Stage } from '../../../shared/engines'
 import { short } from '../../../shared/words'
 import { blockOf, sentences, stepOf, worldOf } from './blocks'
 import { objectsIn } from './lines'
-import { cardsOf, isDeck, newId, runName, stageOf } from './nodes'
+import { cardsOf, isDeck, keyOfStage, newId, runName, stageOf } from './nodes'
 import type { Block, DeckCard, DeckNode, Want, World } from './types'
 
 /* Puts what a model is writing into an explanation, line by line and while a line is still growing. Each function says whether
@@ -53,8 +53,22 @@ function ending(w: Writing, x: Loose): void {
   st.not = Deck.print(text(x.not, 260))
   st.hook = Deck.hook(x.hook)
   if (x.ways) st.ways = brWay(x.ways)
+  if (w.o.page) more(w, x)
   w.n.world!.next = questions(x.next)
 }
+
+/** On the one page the reader gets the answer first, so what belongs to all of it comes with the last line. */
+function more(w: Writing, x: Loose): void {
+  const st = open(w), { n, o } = w, came = Stage.cameOf(x.came), world = n.world!
+  if (came.length) st.came = came
+  if (Array.isArray(x.words)) st.words = Stage.wordsOf(x.words)
+  if (Array.isArray(x.offer)) st.offer = Deck.offerOf(x.offer)
+  if (Array.isArray(x.links)) world.links = linksOf(o, n, x.links as Loose[])
+  world.todo = todoOf(came) || world.todo
+  if (x.goal || x.now) w.heard({ goal: x.goal, now: x.now, todo: world.todo })
+}
+const todoOf = (came: { k: string; t: string }[]) => came.filter((c) => c.k === 'you').map((c) => c.t.replace(/[.\s]+$/, '')).join('. ')
+const linksOf = (o: Want, n: DeckNode, list: Loose[]) => list.map((l) => ({ to: o.past?.[Number(l?.to) - 1] ?? '', how: text(l?.how, 60) })).filter((l) => l.to && l.to !== n.id && l.to !== n.of)
 
 /** One whole line of an answer in cards. */
 function line(w: Writing, x: Loose): boolean {
@@ -65,13 +79,13 @@ function line(w: Writing, x: Loose): boolean {
     if (x.for) tellReader(w, x.for)
     return true
   }
+  if (x.key && typeof x.key === 'object' && !x.a) { open(w).key = keyOfStage(x.key); return true }
   if (typeof x.gist === 'string') {
-    const came = Stage.cameOf(x.came), todo = came.filter((c) => c.k === 'you').map((c) => c.t.replace(/[.\s]+$/, '')).join('. ')
-    const links = (Array.isArray(x.links) ? (x.links as Loose[]) : []).map((l) => ({ to: o.past?.[Number(l?.to) - 1] ?? '', how: l?.how })).filter((l) => l.to && l.to !== n.id && l.to !== n.of)
+    const came = Stage.cameOf(x.came), todo = todoOf(came), links = linksOf(o, n, Array.isArray(x.links) ? (x.links as Loose[]) : [])
     if (!head(w, { ...(x.kick ? { kick: x.kick } : {}), title: x.title, gist: Deck.print(x.gist), todo, links, stage: { came, words: x.words, offer: x.offer } })) return false
     if (x.for && !o.whom) tellReader(w, x.for)
     named(w)
-    w.heard({ goal: x.goal, now: x.now, todo })
+    if (!o.page || x.goal || x.now) w.heard({ goal: x.goal, now: x.now, todo })
     return true
   }
   if (card(w, x)) return true
@@ -116,8 +130,9 @@ const cardFrom = (o: Want, x: Loose) => Deck.card({ ...x, re: o.job?.re ?? '', o
 /* a card is on the screen from its headline on and grows there. A form that says something only as a whole is announced and comes in one piece */
 const FORM: Record<string, string> = { sheet: 'terms', compare: 'table', asked: 'asked', do: 'steps', source: 'source', try: 'sim' }
 export function growing(w: Writing, tail: string): boolean {
-  const { n, o } = w, { job } = o, x = n.world || w.early.kick ? Deck.half(tail) : null
+  const { n, o } = w, { job } = o, x = n.world || w.early.kick || o.page ? Deck.half(tail) : null
   if (!x) return false
+  if (!n.world && typeof x.kick === 'string' && typeof x.gist !== 'string') { if (w.early.kick === Deck.print(x.kick)) return false; w.early = { kick: Deck.print(x.kick) }; return true }
   if (!n.world) { if (typeof x.title !== 'string' || typeof x.gist !== 'string' || !head(w, x)) return false; named(w); return true }
   if (x.card != null || x.level || job?.level || x.block === 'run' || Array.isArray(x.parts) || typeof x.a !== 'string' || typeof x.h !== 'string' || !x.h.trim()) return false
   let soon = ''

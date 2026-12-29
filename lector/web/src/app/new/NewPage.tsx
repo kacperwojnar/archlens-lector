@@ -11,7 +11,7 @@ import { IconButton } from '../../shared/ui/controls'
 import { Figure } from '../../shared/ui/FigureBox'
 import { Mic } from '../../shared/ui/Mic'
 import { ago } from '../../features/conversations'
-import { WayNow } from '../../features/explain'
+import { onePage, WayNow } from '../../features/explain'
 import { pick, useAbout, type About } from './about'
 import { askTopic, begin, MOST, readFiles, type Way } from './go'
 import { inbox, remove, start, type Waiting } from './inbox'
@@ -75,14 +75,17 @@ export function NewPage() {
           onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey || (!e.shiftKey && topic && !text.includes('\n')))) { e.preventDefault(); form.current?.requestSubmit() } }} />
         <Mic field={field} />
         <div className="nw-bar">
-          <p aria-live="polite"><strong id="nwKind">{long ? t.tooLong(MOST.toLocaleString(lang)) : topic && project.now ? t.isAbout(project.now.name) : kind && t[`k_${kind}`]}</strong> <span id="nwWhat">{long ? '' : t[`d_${kind || 'none'}`]}</span></p>
-          {(plain || kind === 'talk') && <button type="button" className="sm hard" id="nwReal" title={t.realAbout} onClick={() => as('real')}>{t.real}</button>}
-          {topic && <button type="button" className="sm" id="nwLesson" title={t.lessonAbout} onClick={() => as('lesson')}>{t.lesson}</button>}
-          {topic && <button type="button" className="sm" id="nwDig" title={dg('goT')} onClick={() => as('dig')}>{dg('go')}</button>}
-          {topic && <button type="button" className="tk-link" id="nwSlides" title={t.slidesAbout} onClick={() => as('slides')}>{t.slides}</button>}
-          {plain && text.trim().length >= 25 && text.length <= 6000 && <button type="button" className="sm" id="nwKeep" title={t.keepAbout} onClick={() => as('keep')}>{Shot.word(lang, 'keep')}</button>}
+          <p aria-live="polite"><strong id="nwKind">{long ? t.tooLong(MOST.toLocaleString(lang)) : topic && project.now ? t.isAbout(project.now.name) : kind && t[`k_${kind}`]}</strong> <span id="nwWhat">{long ? '' : topic && onePage() ? t.d_page : t[`d_${kind || 'none'}`]}</span></p>
           <button className="btn tk-go" id="nwGo" disabled={!kind || long}>{t.go}</button>
         </div>
+        {(plain || kind === 'talk') && !long && <div className="nw-or"><span>{t.orElse}</span>
+          {topic && onePage() && <button type="button" className="sm" id="nwShort" title={t.briefAbout} onClick={() => as('short')}>{t.brief}</button>}
+          {(plain || kind === 'talk') && <button type="button" className="sm" id="nwReal" title={t.realAbout} onClick={() => as('real')}>{t.real}</button>}
+          {topic && <button type="button" className="sm" id="nwLesson" title={t.lessonAbout} onClick={() => as('lesson')}>{t.lesson}</button>}
+          {topic && <button type="button" className="sm" id="nwDig" title={dg('goT')} onClick={() => as('dig')}>{dg('go')}</button>}
+          {topic && <button type="button" className="sm" id="nwSlides" title={t.slidesAbout} onClick={() => as('slides')}>{t.slides}</button>}
+          {plain && text.trim().length >= 25 && text.length <= 6000 && <button type="button" className="sm" id="nwKeep" title={t.keepAbout} onClick={() => as('keep')}>{Shot.word(lang, 'keep')}</button>}
+        </div>}
       </form>
       <Projects {...project} ask={(q, p) => askTopic(q, p)} />
       {kind !== 'diff' && <div className="nw-way" id="nwWay"><WayNow how={t.how} change={t.change} /></div>}

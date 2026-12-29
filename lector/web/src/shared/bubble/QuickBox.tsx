@@ -43,6 +43,7 @@ function Window({ it }: { it: Bubble }) {
       onSubmit={(e) => { e.preventDefault(); const q = ask(); if (q) void askQuick(q); else field.current?.focus() }}>
       <button type="button" className="btn" id="exQuick" title={`${t.about} (S)`} disabled={!!now} onClick={quick}>{t.quick}</button>
       {spot.more && !spot.wide && <button type="button" className="sm" id="goDeeper" title="E" onClick={() => more('')}>{t.deeper(`„${short(words, 24)}”`)}</button>}
+      {spot.tools?.map((x) => <button key={x.title} type="button" className="sm" title={x.about} onClick={() => { x.run(words, ask()); end() }}>{x.title}</button>)}
       <input id="fq" ref={field} autoComplete="off" placeholder={t.here} aria-label={t.here} onKeyDown={leaves(end)} />
       <Mic field={field} label={t.speak} done={() => quick()} lang={spot.lang} />
       <button className="sm" id="fqAsk">{t.ask}</button>

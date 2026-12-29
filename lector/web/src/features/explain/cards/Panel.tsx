@@ -35,7 +35,12 @@ import { Road } from './Road'
 import { LooseFoot } from './LooseFoot'
 import { Thread } from './Thread'
 import { CARDS } from './texts'
-import { Page } from './Page'
+import { Ask } from '../read/Ask'
+import { askHere } from '../read/edit'
+import { Reading } from '../read/Reading'
+import { onePage } from '../ever'
+import { Top } from '../read/Top'
+import { isTopic } from '../facts'
 import { Each } from '../ways/Each'
 import { Arrive, WholeWay } from '../ways/Place'
 import { Scene } from '../ways/Scene'
@@ -122,7 +127,7 @@ export function Panel() {
   useSettings()
   const n = p ? nodeOf(p.s, p.id) : undefined, deck = isDeck(n) ? n : undefined, list = n ? stopsOf(n) : [], s = list[p?.i ?? 0] as CardStop | undefined, card = s?.c
   const quote = s?.f?.s.q || card?.q || (n && isMap(n) ? n.frag : n && s?.k === 'scene' ? scenesOf(n)[p!.i - 1]?.q || n.frag : ''), turn = p && n ? turnOfNode(p.s,
-    n)?.id : undefined, page = !!deck && viewOf(deck) === 'page'
+    n)?.id : undefined, page = !!deck && viewOf(deck) === 'page', read = onePage() && !!n && !isMap(n) && tellOf(n) === 'show'
 
   useEffect(() => { lightUp(turn, quote, true); return () => lightUp(undefined, '', false) }, [turn, quote])
   useEffect(() => { if (turn) showMessage(turn) }, [turn, p?.id])
@@ -160,23 +165,24 @@ export function Panel() {
   const code = isMap(n) ? n : undefined
   const stage = code ? null : p.fail || !n || !s ? (n?.of || (n && isTemp(n))) && !p.fail && !making.has(n.id) ? <Unmade n={n} p={p} /> : <Waiting p={p} n={n} />
     : !deck ? <Told key={`${homeOf(n.id)}|${s.id}`} n={n} p={p} s={s} />
-    : page ? <Page key={p.id} n={deck} p={p} list={list} onWish={() => setWish(true)} />
+    : page ? <Reading key={p.id} n={deck} p={p} list={list} />
       : s.k === 'card' ? <Slide key={`${p.id}|${s.id}|${depthOf(deck)}`} n={deck} s={s} move={p.move} />
         : <Layer key={`${p.id}|${s.id}`} name={s.k === 'cover' ? `ds-cover${isLesson(deck) ? ' dk-learns' : ''}` : s.k === 'end' ? 'ds-end' : 'ds-waits gb'} move={p.move}>
             {s.k === 'cover' ? <Cover n={deck} p={p} /> : s.k === 'end' ? <End n={deck} p={p} onWish={() => setWish(true)} /> : <Wait n={deck} j={s.job!} />}
           </Layer>
   return (
     <>
-    <section className={p.full ? 'wo full' : 'wo'} id="wo" style={inks()}>
-      <Head p={p} n={n} />
-      {deck && s && <Bar n={deck} s={s} onWish={() => setWish(true)} />}
+    <section className={['wo', p.full && 'full', read && isTopic(p.s.turns) && 'alone'].filter(Boolean).join(' ')} id="wo" style={inks()}>
+      {read ? <Top p={p} n={n} name={nameIn(p, n, '')} /> : <Head p={p} n={n} />}
+      {deck && s && !read && <Bar n={deck} s={s} onWish={() => setWish(true)} />}
       {!code && <div className="wo-stage" id="woStage"
         onPointerDown={touched} onPointerUp={lifted}
         onPointerCancel={() => { finger.current = null }}>{stage}</div>}
       <CodeMap p={p} n={code} />
-      {code ? <MapFoot key={code.id} p={p} n={code} list={list} /> : n && s && <Foot key={homeOf(p.id)} p={p} n={n} list={list} wish={wish} setWish={setWish} />}
+      {code ? <MapFoot key={code.id} p={p} n={code} list={list} /> : read && deck && s ? <Ask key={homeOf(p.id)} p={p} n={deck} />
+        : n && s && <Foot key={homeOf(p.id)} p={p} n={n} list={list} wish={wish} setWish={setWish} />}
       {!code && n && !s && !p.fail && !making.has(n.id) && <LooseFoot p={p} n={n} />}
-      <TermBox onAsk={(q) => askOver(homeOf(p.id), q)} />
+      <TermBox onAsk={(q) => { if (read && deck) askHere(deck, q); else askOver(homeOf(p.id), q) }} />
     </section>
     <Thread on={!!turn && !!quote} at={`${p.id}|${p.i}`} />
     </>
