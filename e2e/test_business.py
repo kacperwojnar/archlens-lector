@@ -14,6 +14,7 @@ from test_levels import billing, level  # noqa: F401  the same project
 
 def described(page):
     """The level with everything written on it, whoever wrote it: this test or one before."""
+    page.wait_for_function("window.Archlens && Archlens.laid && Archlens.laid.then(() => true)", timeout=30000)  # the map prints its engravings in one go when it opens, and hears no click meanwhile
     page.locator("#lift").get_by_role("button", name="Co robi").click()
     level(page, "Co robi")
     page.wait_for_function("Business.has || document.querySelector('.bz-none')")
