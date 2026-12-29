@@ -9,7 +9,7 @@ interface Frame { key: string; src: string }
 export const frame = createStore<Frame | null>(null)
 let scope = '', ready: Promise<Archlens | null> | null = null, open: (it: Archlens | null) => void = () => {}
 
-/** Both pages lie on the same address, so archlens reads its look from the same browser. */
+/** The map lies on the same address as this page, so archlens reads its look from the same browser. */
 function lend(): void {
   try {
     localStorage.setItem('archlens.look', look.get())

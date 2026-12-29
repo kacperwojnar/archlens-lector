@@ -1,6 +1,6 @@
 import { texts } from '../../shared/texts'
 
-/* The words of the lesson player. Most of them are the words of the old page. */
+/* The words of the lesson player. */
 export const LESSONS = texts(
   {
     lesson: 'Lekcja', map: (n: number) => `Mapa myśli · ${n}`, more: 'Więcej', back: 'Wróć', backAbout: (s: string) => `Wróć do miejsca, z którego są te slajdy: ${s}`,

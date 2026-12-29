@@ -221,9 +221,9 @@ world is remembered longer, as the studies above suggest, has not been tested.
 | part | place |
 | --- | --- |
 | what somebody wants, from their words | [`aim.js`](../archlens/archlens/web/aim.js) |
-| the short answer, its tools and their limits | [`shot.js`](../archlens/archlens/web/shot.js), [`kit.js`](../archlens/archlens/web/kit.js); in Lector [`near.js`](../lector/deck/near.js), beside the map [`here.js`](../archlens/archlens/web/here.js) |
-| the shared rules for the model | `CRAFT` in [`lector/index.html`](../lector/index.html); the same rules in [`artist.py`](../archlens/archlens/artist.py) for drawings |
-| how an explanation is told | [`prompt.js`](../lector/deck/prompt.js): `WAY_RULES` are the ways to explain, `DK_ANGLES` what a card is for, `dkForms` what may stand on it; [`engine.js`](../lector/deck/engine.js) checks what comes back, [`forms.js`](../lector/deck/forms.js) and [`stage.js`](../archlens/archlens/web/stage.js) draw it |
-| what the code checks in an answer | `woGrow` in Lector; `_turn` in [`drawings.py`](../archlens/archlens/drawings.py) |
+| the short answer, its tools and their limits | [`shot.js`](../archlens/archlens/web/shot.js), [`kit.js`](../archlens/archlens/web/kit.js); in Lector [`features/explain`](../lector/web/src/features/explain), beside the map [`here.js`](../archlens/archlens/web/here.js) |
+| the shared rules for the model | `CRAFT` in [`ways.js`](../lector/web/deck/ways.js); the same rules in [`artist.py`](../archlens/archlens/artist.py) for drawings |
+| how an explanation is told | [`prompt.js`](../lector/web/deck/prompt.js): `WAY_RULES` are the ways to explain, `DK_ANGLES` what a card is for, `dkForms` what may stand on it; [`engine.js`](../lector/web/deck/engine.js) checks what comes back, [`forms.js`](../lector/web/deck/forms.js) and [`stage.js`](../archlens/archlens/web/stage.js) draw it |
+| what the code checks in an answer | [`engine.js`](../lector/web/deck/engine.js) for a card, [`blocks.ts`](../lector/web/src/features/explain/cards/blocks.ts) for an imagined place; `_turn` in [`drawings.py`](../archlens/archlens/drawings.py) |
 | the map of thoughts | [`mind.js`](../archlens/archlens/web/mind.js), used by both apps |
-| the covered scene and the covered card | `woVeil`, `woTear` in Lector; `hidden`, `reveal` in [`board.js`](../archlens/archlens/web/board.js) |
+| the covered scene and the covered card | [`veil.ts`](../lector/web/src/features/explain/ways/veil.ts) in Lector; `hidden`, `reveal` in [`board.js`](../archlens/archlens/web/board.js) |

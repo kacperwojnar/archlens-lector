@@ -60,7 +60,7 @@ function deeper({ old }: Want): string {
     + 'Go one level deeper than that: the mechanism step by step, why it was done this way and not another, what happens in the awkward cases, what it depends on.\n'
 }
 
-/** The conversation, what is asked about it and what was explained before. lector/deck/prompt.js puts it into its questions. */
+/** The conversation, what is asked about it and what was explained before. lector/web/deck/prompt.js puts it into its questions. */
 export function woAsk(t: TreeView, node: DeckNode, o: Want) {
   const { chat, turns } = now.session!, { lang, wish } = settings.get(), topic = isTopic(turns), par = o.parent && !o.tree ? t.nodes[o.parent] ?? null : null
   const known = Object.values(t.nodes).filter((x) => x !== node && x.id !== node.of && x.world).sort((a, b) => a.at - b.at)

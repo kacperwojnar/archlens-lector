@@ -119,15 +119,27 @@ TALKS = [
 
 
 def part(page, name) -> None:
-    """The new page has its settings in sections, one at a time. On the old one they stand under each other, and there is nothing to open."""
-    page.locator("#setsView").wait_for()
-    if page.locator(".st-menu").count():
-        page.locator(".st-menu").get_by_role("button", name=name, exact=True).click()
+    """The settings show one section at a time."""
+    page.locator(".st-menu").get_by_role("button", name=name, exact=True).click()
+
+
+def trees_view(page) -> None:
+    """Goes to the Library, as a link in the page does."""
+    page.evaluate("() => { const place = { lector: { v: 'trees' } }; history.pushState(place, ''); dispatchEvent(new PopStateEvent('popstate', { state: place })) }")
 
 
 def asks(prompt: str) -> bool:
-    """Whether an explanation is asked for. The new page also asks before one what a remark means, and after it whether all is there: test_next_intent.py looks at these."""
+    """Whether an explanation is asked for. The page also asks before one what a remark means, and after it whether all is there: test_intent.py looks at these."""
     return "WHAT DO THEY REALLY WANT\n" not in prompt and "IS EVERYTHING THERE\n" not in prompt
+
+
+def in_order(prompt: str, *words: str) -> list:
+    """The words that are not in a question to the model, or not after the ones before them. What is read last counts most, so the order is a part of what is asked."""
+    at, gone = 0, []
+    for w in words:
+        i = prompt.find(w, at)
+        gone, at = (gone + [w], at) if i < 0 else (gone, i + len(w))
+    return gone
 
 
 def free_port() -> int:

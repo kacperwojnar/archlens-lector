@@ -140,7 +140,7 @@ The options of a scope decide which change the tools see. [The 21 tools](api.md#
 | --- | --- |
 | `python lector/serve.py` | the local server on port 7331. It has no options; [environment variables](configuration.md#environment-variables) change what it does |
 | `python lector/conversations` | how many conversations each source gives and what could not be read. It prints no text of any of them |
-| `python lector/sync_press.py` | copies the shared parts and Lector's own parts into the page, [after an edit](development.md#the-shared-files) |
+| `npm run check` in `lector/web` | checks Lector's page and builds it, [after an edit](development.md#the-page-of-lector); needs Node 22 |
 
 ## Commands in Claude Code
 

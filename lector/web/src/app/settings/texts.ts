@@ -1,6 +1,6 @@
 import { plural, texts } from '../../shared/texts'
 
-/* The words of the settings, as on the old page. */
+/* The words of the settings. */
 export const SETS = texts(
   {
     pShort: 'Krótkie odpowiedzi', pVoice: 'Głos i czytanie', pModel: 'Model i konta', sTheme: 'Program', sThemeD: 'Listy, Biblioteka i ustawienia. Wygląd wyjaśnień wybierasz niżej osobno.', themeAuto: 'Jak w systemie', themeLight: 'Jasny', themeDark: 'Ciemny',

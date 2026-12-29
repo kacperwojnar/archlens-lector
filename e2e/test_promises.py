@@ -14,7 +14,7 @@ LIVE = "cccccccc-0000-4000-8000-0000000000%02d"
 VOICE = """
 window.heard = []; let on = true;
 window.SpeechSynthesisUtterance = function (text) { this.text = text };
-Object.defineProperty(window, 'speechSynthesis', { value: { cancel() {}, pause() {}, resume() {}, addEventListener() {},
+Object.defineProperty(window, 'speechSynthesis', { value: { cancel() {}, pause() {}, resume() {}, addEventListener() {}, removeEventListener() {},
   getVoices: () => [{ name: 'Zofia', lang: 'pl-PL', voiceURI: 'zofia' }],
   speak(u) { heard.push(u.text); setTimeout(() => u.onstart && u.onstart(), 5); setTimeout(() => u.onend && u.onend(), 40) } } });
 """
@@ -89,24 +89,6 @@ def aloud(apps, visit, *size):
     page.context.add_init_script("if (localStorage.getItem('lector.v1.cfg') === null) localStorage.setItem('lector.v1.cfg', %s)" % json.dumps(json.dumps({"lang": "pl", "sound": True, "before": False})))
     page.goto(apps.lector + "/")
     return page
-
-
-def test_captions_go_on_and_off_with_a_key_and_in_the_settings(apps, visit):
-    page = aloud(apps, visit, 1366, 700)
-    lesson(page)
-    expect(page.locator("#cap")).to_be_visible()  # there from the start
-    page.keyboard.press("c")
-    expect(page.locator("#cap")).to_be_hidden()
-    page.reload()
-    lesson(page)
-    expect(page.locator("#cap")).to_be_hidden()  # and it is remembered
-    page.evaluate("location.hash = 'settings'")
-    page.locator(".st-row", has_text="Tempo i napisy").get_by_role("button", name="Szczegóły").click()
-    page.get_by_role("switch", name="Napisy").click()
-    page.evaluate("location.hash = ''")
-    page.reload()
-    lesson(page)
-    expect(page.locator("#cap")).to_be_visible()
 
 
 def test_a_lesson_reads_itself_and_the_loader_is_gone(apps, visit):

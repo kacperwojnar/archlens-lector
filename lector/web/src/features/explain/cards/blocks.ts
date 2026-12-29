@@ -4,7 +4,7 @@ import { castOf, everyOf } from 'lector:ways'
 import { Plate, Stage, type Step } from '../../../shared/engines'
 import type { Block, World } from './types'
 
-/* What a model wrote for a card, made safe to draw. The newer forms are in lector/deck/engine.js; here are the older ones. */
+/* What a model wrote for a card, made safe to draw. The newer forms are in lector/web/deck/engine.js; here are the older ones. */
 const S = (x: unknown, n: number): string => Deck.S(x, n)
 type Loose = Record<string, unknown>
 const list = (x: unknown): Loose[] => (Array.isArray(x) ? (x as unknown[]).filter((y): y is Loose => !!y && typeof y === 'object') : [])

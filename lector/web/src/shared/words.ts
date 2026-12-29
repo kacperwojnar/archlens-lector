@@ -2,7 +2,7 @@ import { settings } from './settings/settings'
 import { textsNow } from './texts'
 import { COMMON } from './texts/common'
 
-/* Small helpers for text, the same as on the old page. */
+/* Small helpers for text. */
 export const short = (s: string, n: number): string => (s.length > n ? s.slice(0, n - 1) + '…' : s)
 /** Without case and accents, for comparing. */
 export const fold = (s: string): string => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/\u0142/g, 'l')

@@ -1,6 +1,6 @@
 /* Which version this page and its server are, and the way to the newest one. Both apps use it: the server says what it runs
    (version.py), start.py fetches and restarts, and this part says it in words and waits for the server to come back.
-   The same block lives in lector/index.html between the FRESH marks; a test keeps the two identical. */
+   Lector takes this very file when its page is built (npm run build in lector/web after an edit). */
 const Fresh = (() => {
 'use strict';
 const WORDS = {

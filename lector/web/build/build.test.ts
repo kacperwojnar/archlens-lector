@@ -13,7 +13,7 @@ test('a feature knows itself, what is shared, and the conversations', () => {
   expect(from('features/conversations/a.ts', '../days')).toContain('days')
   expect(from('features/days/a.ts', '../../app/open')).toContain('app')
   expect(from('shared/a.ts', '../features/days')).toContain('shared')
-  expect(from('shared/a.ts', '../../../deck/show.js')).toContain('outside')
+  expect(from('shared/a.ts', '../../../deck/engine.js')).toContain('outside')
   expect(from('app/App.tsx', '../features/days')).toBe('')
   expect(from('main.tsx', './app/App')).toBe('')
 })

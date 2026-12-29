@@ -10,6 +10,7 @@ import { hasVoice } from '../../shared/voice'
 import type { Lesson, Line, Slide } from '../../shared/lesson/types'
 import { openBubble } from '../../shared/bubble/quick'
 import { atSlide } from './ask'
+import { wordsShow } from './captions'
 import { hold, startAt, startPart, unveil } from './player'
 import { play, type Play } from './state'
 import { LESSONS } from './texts'
@@ -93,7 +94,7 @@ function Code({ t, s, p }: { t: Lesson; s: Slide; p: Play }) {
 /** What the narrator says. It is on the screen when somebody wants it, and always when nobody reads it aloud. */
 export function Caption({ t, s, p }: { t: Lesson; s: Slide; p: Play }) {
   const { cc, sound, lang, capk } = useSettings(), look = useLook(), box = useRef<HTMLParagraphElement>(null),
-    shown = cc !== false || !sound || t.lang !== lang || !hasVoice(t.lang)
+    shown = wordsShow({ chosen: cc !== false, sound, lesson: t.lang, page: lang, voice: hasVoice(t.lang) })
   useEffect(() => {
     const e = box.current, now = e?.children[p.line] as HTMLElement | undefined
     if (!e || !now || look !== 'kolaz') return

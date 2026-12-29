@@ -1,5 +1,5 @@
 /* The explanation beside the conversation: the panel, its head and foot, and the older forms of a card. The cards themselves are in
-   lector/deck/deck.css, which both pages use. */
+   lector/web/deck/deck.css. */
 .talk.wopen{grid-template-columns:clamp(300px,28.5vw,460px) minmax(0,1fr)}
 .wopen :is(.tk-acts,.tk-ask,.tk-strip){display:none}.wopen .tk-name h1{font-size:22px}.wopen .tk-head{padding:12px 24px}
 .wopen .tk-col{padding:20px 24px 60px 36px}

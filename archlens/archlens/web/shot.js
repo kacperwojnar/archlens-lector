@@ -19,7 +19,7 @@
          save(), close(), copy(text, button), fig(name, size), remove(), help()  the last one: what to do when the model is out of reach
 
    The limits stand here as code and not only in the prompt: a model that is told to be short still writes too much.
-   Works in archlens and, as a copy between two marks, in Lector (python lector/sync_press.py after an edit). */
+   Works in archlens and in Lector, which takes it from here when its page is built (npm run build in lector/web after an edit). */
 const Shot = (() => {
   'use strict';
   const TABS = ['point', 'example', 'simple', 'show', 'why', 'keep', 'real', 'story', 'like', 'brief'], MOST = 18; // the number of a tab is its key, so a new one comes last

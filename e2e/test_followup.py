@@ -1,10 +1,10 @@
 """What somebody asks next. It may be one word or half a page, it may leave the last question behind, and it always gets an answer of its own.
 And every answer can be found again among the trees."""
-import json
 
 import pytest
 from playwright.sync_api import expect
 
+from conftest import trees_view
 from test_shot import explain, talk, told
 
 LONG = ("Mam taki problem: zwrot idzie dwa razy, czasem leci błąd z sieci i sklep pyta jeszcze raz. Gdzie w takim razie mam trzymać numer, żeby przetrwał restart, "
@@ -87,7 +87,7 @@ def test_the_first_answer_said_again_is_not_an_answer(apps, visit):
 
 @pytest.mark.parametrize("wide, high", [(1440, 900), (390, 844)])
 def test_what_was_asked_in_place_grows_on_the_tree(apps, visit, wide, high):
-    page = talk(apps, visit, wide, high)
+    page = talk(apps, visit, wide, high, library="shelves")
     expect(page.locator("#tkTreeB")).to_be_hidden()  # nothing was explained yet
     shot = explain(page)
     expect(shot.locator("h3")).to_be_visible()
@@ -95,7 +95,7 @@ def test_what_was_asked_in_place_grows_on_the_tree(apps, visit, wide, high):
         shot.locator(".sx-ask textarea").fill(q)
         shot.locator(".sx-ask textarea").press("Enter")
         expect(shot.locator("h3")).to_contain_text(q[:18])
-    page.evaluate("setView('trees')")
+    trees_view(page)
     poster = page.locator("#treesView .poster", has_text="Dlaczego zwrot")
     expect(poster).to_contain_text("3 wyjaśnienia")
     page.locator("#trQ").fill("bank nie odpowie")  # found by what was asked, not only by the title of the conversation
@@ -111,23 +111,23 @@ def test_what_was_asked_in_place_grows_on_the_tree(apps, visit, wide, high):
     second.locator(".tr-open").click()
     expect(page.locator("#wo")).to_be_hidden()
     expect(page.locator("#tkTurns .sx h3")).to_contain_text("a co jeśli bank")
-    page.evaluate("setView('trees')")
+    trees_view(page)
     expect(poster).to_contain_text("1 do powrotu")
     page.reload()
-    page.evaluate("setView('trees')")
+    trees_view(page)
     expect(poster).to_contain_text("3 wyjaśnienia")
     expect(poster).to_contain_text("1 do powrotu")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
 def test_the_map_of_everything_leads_to_the_very_answer(apps, visit):
-    page = talk(apps, visit, trees="map")
+    page = talk(apps, visit, library="map")
     shot = explain(page)
     expect(shot.locator("h3")).to_be_visible()
     shot.locator(".sx-ask textarea").fill("kto czyści stare numery")
     shot.locator(".sx-ask textarea").press("Enter")
     expect(shot.locator("h3")).to_contain_text("kto czyści stare")
-    page.evaluate("setView('trees')")
+    trees_view(page)
     cards = page.locator("#treesView .tr-all .mi-n")
     expect(cards).to_have_count(8)  # all of it, two projects and all five conversations
     page.locator("#treesView").get_by_role("button", name="Wyjaśnione").click()
@@ -188,13 +188,3 @@ def test_the_buttons_belong_to_the_question_that_is_on_the_screen(apps, visit):
     expect(text).to_contain_text("Kto raz oddał")
     page.wait_for_timeout(300)
     assert len(asked) == count
-
-
-def test_a_long_exchange_keeps_its_first_answer(apps, visit):
-    page = talk(apps, visit)
-    few = page.evaluate("""() => { const c = [{key: 'point'}, {key: 'simple'}]; for (let i = 0; i < 12; i++) c.push({key: 'q:' + i}, {key: 'simple@q:' + i});
-        const S = window.Shot || null; return S && S.few(c, 'simple@q:3', S.MOST).map(x => x.key); }""")
-    if few is None:  # the page keeps its parts to itself: then as a person would, through the question field
-        few = page.evaluate("async () => { const t = await (await fetch('/')).text(), a = t.indexOf('  function few('), b = t.indexOf('\\n  }', a) + 4, h = t.slice(t.indexOf('  const tabOf = '), a), k = t.slice(t.indexOf('  const TABS = ['), t.indexOf(']', t.indexOf('  const TABS = [')) + 1) + ', MOST = 18;';"
-                            "const S = new Function(k + h + t.slice(a, b) + ';return {few, MOST}')(); const c = [{key: 'point'}, {key: 'simple'}]; for (let i = 0; i < 12; i++) c.push({key: 'q:' + i}, {key: 'simple@q:' + i}); return S.few(c, 'simple@q:3', S.MOST).map(x => x.key); }")
-    assert len(few) == 18 and few[0] == "point" and "simple@q:3" in few and "q:3" in few and all(f"q:{i}" in few for i in range(12))

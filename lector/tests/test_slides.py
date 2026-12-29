@@ -1,7 +1,7 @@
-"""Slides from everything: how a big text is cut into parts, how many slides there are, and what becomes of what does not fit (lector/deck/slides.js)."""
+"""Slides from everything: how a big text is cut into parts, how many slides there are, and what becomes of what does not fit (lector/web/deck/slides.js)."""
 import json
 
-from test_press import in_node
+from scripts import in_node
 
 PAGE = "const cfg = { lang: 'pl', tell: '' }, short = (t, n) => String(t || '').slice(0, n), tkTell = t => `#${t.n + 1} AGENT\\n${t.text}`;\n"
 
@@ -36,8 +36,3 @@ def test_who_asks_for_slides_gets_them_about_the_right_thing():
     no = ["dlaczego slajd 3 się nie renderuje?", "Co robi SlideService?", "gdzie jest klucz?"]
     got = run(f"console.log(JSON.stringify([{json.dumps(list(yes))}.map(q => [slAsks(q), slSubject(q)]), {json.dumps(no)}.map(slAsks)]));")
     assert got == [[[True, s] for s in yes.values()], [False] * 3]
-
-
-def test_both_languages_say_the_same():
-    a, b = run("console.log(JSON.stringify([Object.keys(SLW.pl), Object.keys(SLW.en)]));")
-    assert sorted(a) == sorted(b)

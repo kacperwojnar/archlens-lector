@@ -56,3 +56,15 @@ test('an older explanation, one run on a stage, opens as a card', () => {
   expect(cardsOf(n).cards).toHaveLength(1)
   expect(cardsOf(n).cards[0].lv.mid).toMatchObject({ h: 'Bez klucza', b: { block: 'run' } })
 })
+
+test('an explanation from before the cards opens as cards, and what nobody can draw keeps its words', () => {
+  const blocks = [{ block: 'text', h: 'Po co to', t: 'Regułę zmieniasz raz.' }, { block: 'steps', h: 'Jak', items: [{ t: 'Zapisz.', code: '', ok: '' }] }, { block: 'wymyślony' }]
+  const stage = {
+    blocks, parts: [{ id: 'a', n: 'sklep', is: 'prosi', f: 'stall', at: [0, 0] }, { id: 'b', n: 'bank', is: 'oddaje', f: 'bank', at: [1, 0] }], cases: [{ id: 'x', l: 'dziś', end: 'raz', ok: true }],
+    steps: [{ title: 'Sklep prosi', lines: [{ t: 'Bank oddaje.', s: 0 }], do: [{ go: ['a', 'b'], t: 'zwrot' }], in: ['x'] }],
+  }
+  const doc = { id: 't', topic: 'T', rootId: 'r', nodes: { r: { id: 'r' }, w1: { ...node(), world: { gist: 'Zwrot.', stage } } } } as unknown as TreeDoc
+  const s = { key: 'k', chat: { source: 'claude', id: '1' }, turns: [], tree: { doc, places: [], gone: new Set(), waits: [], queued: false } } as Session, { cards } = cardsOf(nodeOf(s, 'w1')!)
+  expect(cards.map((c) => [c.a, c.lv.mid!.b?.block ?? null])).toEqual([['core', null], ['do', 'steps'], ['how', 'run']])
+  expect([cards[0].lv.mid!.h, cards[0].lv.mid!.say, cards[1].lv.mid!.h]).toEqual(['Po co to', 'Regułę zmieniasz raz.', 'Jak'])
+})

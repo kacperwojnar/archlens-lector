@@ -47,7 +47,7 @@ def test_the_features_of_lector_import_only_what_they_may():
 
 
 def test_every_file_of_lector_belongs_to_a_feature():
-    assert {file.name for file in LECTOR.glob("*.py")} == {"serve.py", "beside.py", "sync_press.py", "conftest.py"}
+    assert {file.name for file in LECTOR.glob("*.py")} == {"serve.py", "beside.py", "conftest.py"}
     assert {folder.parent.name for folder in LECTOR.glob("*/__init__.py")} == set(MAY)
 
 

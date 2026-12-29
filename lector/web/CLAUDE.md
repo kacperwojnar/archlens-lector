@@ -1,14 +1,12 @@
-# The new page of Lector (lector/web)
+# The page of Lector (lector/web)
 
-React, TypeScript and Vite. It is shown under `/next` and can do all that `lector/index.html` can. Until the user
-switches, the old page, `lector/deck` and `lector/day` stay as they are.
+React, TypeScript and Vite. `python lector/serve.py` shows it under `/`, and the same file is what one publishes as an artifact.
 
 ## Before you finish
 
     npm ci            once
     npm run check     types, linter, quick tests, and the build (a few seconds)
-    python -m pytest -q e2e/test_next*.py -n auto     in the main folder, in a real browser
-    PYTHONPATH=e2e python -m pytest -q e2e -p next_page -n auto     the tests of the old page, on this one
+    python -m pytest -q e2e -n auto     in the main folder, in a real browser
 
 Commit `dist/index.html` together with the sources: a clone has to run without Node, and CI builds it again and compares.
 
@@ -19,7 +17,8 @@ Commit `dist/index.html` together with the sources: a clone has to run without N
 | `src/features/<name>` | one feature: page, state, texts, styles, tests. Others use only its `index.ts` |
 | `src/shared` | what more than one feature needs: `api`, `settings`, `texts`, `ui`, `look`, `engines`, `navigation`, `keys`, `voice` |
 | `src/app` | the frame that puts the features together |
-| `build` | the shared files of archlens as modules, and the rule about imports |
+| `deck` | what a model is asked for, how its answers are read, and the drawings that are made of them: plain scripts that need no page. They are imported as `lector:<name>`; `src/shared/engines/deck.d.ts` gives their types |
+| `build` | the shared files of archlens and those of `deck` as modules, and the rule about imports |
 
 `features/days` is the example to follow: `read.ts`, `prompt.ts`, `notes.ts` and `thoughts.ts` are plain functions, `store.ts` holds the state and the
 work that goes on while the page is closed, the `.tsx` files only show.
@@ -29,8 +28,8 @@ open one is handed to `ConversationPage` by `src/app` (`tools`), because this fe
 and decides which conversation is open.
 
 `features/explain` holds the short answers: under a message, at marked words, from the line below. `shot.js` draws one and leads it. `shots.ts` says where it
-stands and what it is asked, `know.ts` what the model is told, `quick.ts` the bubble. `tree.ts` writes the same tree as the old page: whatever this page does not
-know in it is carried along, and what the old page has written meanwhile is kept. `session.ts` holds the open conversation with its tree.
+stands and what it is asked, `know.ts` what the model is told, `quick.ts` the bubble. `tree.ts` keeps the tree: whatever this version does not
+know in it is carried along, and what another tab has written meanwhile is kept. `session.ts` holds the open conversation with its tree.
 
 `features/explain/read` is what an explanation looks like: one page, read from its answer down, unless somebody has chosen cards (`settings.cards`, `onePage()` in `ever.ts`). `Reading.tsx` puts the page together and
 takes the player along while it is scrolled, `First.tsx` is the answer with its picture and the list of parts, `Part.tsx` one part, `Last.tsx` what stays and where to go on. An answer that was told in small pictures (`strip.js` of archlens) stands at the top as it was (`Frames.tsx`), and each part says into which of them it goes (`of`). `shape.ts` decides from what a part holds how it is laid out:
@@ -40,25 +39,25 @@ message there is still the short answer first. A lesson in chapters comes only f
 
 `features/explain/cards` holds what is explained and how it is asked for, and shows it as cards and lessons. `make.ts` asks for them, `write.ts` puts what the model is writing into them,
 `nodes.ts` reads and keeps them, `player.ts` says which card somebody stands at, `Panel.tsx` and its neighbours only show. The rules of a card, most of its forms and
-the questions to the model are in `lector/deck`, and both pages use them from there (`lector:engine`, `lector:forms`, `lector:texts` in `build/shared-files.ts`).
-What those files take of the page is given by `bridge.ts`. They move into this folder when the old page goes. `again.ts` puts one card, all of it or the rest right after a remark, `versions.ts` keeps what stood there before, and
+the questions to the model are in `deck` (`lector:engine`, `lector:forms`, `lector:texts`).
+What those files take of the page is given by `bridge.ts`, under the names they know. `again.ts` puts one card, all of it or the rest right after a remark, `versions.ts` keeps what stood there before, and
 `brief.ts` is the choice and the plan before a lesson. `intent.ts` settles what a remark means before anything is written again, and looks afterwards whether all of it is there; `Got.tsx` shows it, to be corrected. `Walk.tsx` is
-the main form: code and a drawing that grow step by step (its rules are in `lector/deck/walk.js`). Which of these a typed line means is guessed by `lector/deck/mend.js`. `aloud.ts` reads the cards: it takes the sentences from the page itself and lights
+the main form: code and a drawing that grow step by step (its rules are in `deck/walk.js`). Which of these a typed line means is guessed by `deck/mend.js`. `aloud.ts` reads the cards: it takes the sentences from the page itself and lights
 them there, so nothing has to be written twice. `dig.ts` is the show of a whole field with its map of topics. The small moving
-pictures (`live`) are drawn by code inside the old page; `build/live.ts` reads it out of there. `menu.ts` is what stands behind the three dots. `begin.ts` is how every
+pictures (`live`) are drawn by `deck/live.js`, `plates.js` and `presets.js`. `menu.ts` is what stands behind the three dots. `begin.ts` is how every
 explanation begins and ends, whichever way it is told.
 
 `features/explain/ways` holds the two other ways of telling: an imagined place (`Place.tsx`, `Scene.tsx`) and all of them one after another (`Each.tsx`,
 `EachMap.tsx`). `write.ts` asks for them (`explainAs` takes any way), `piece.ts` puts one scene or one thing right, `tell.ts` goes from one way to another. A way
-that is only looked for or being made is a node of its own, `id*world`, until it joins the others in `alts` of the thought. The words for the model stand in the
-old page and are read out of it by `build/live.ts` (`lector:ways`).
+that is only looked for or being made is a node of its own, `id*world`, until it joins the others in `alts` of the thought. The words for the model are in
+`deck/ways.js`.
 
 `features/explain/map` is the map of thoughts: `thoughts.ts` turns the tree and the short answers into what `mind.js` draws, `change.ts` marks, moves and deletes
 branches (with undo), `ask.ts` holds the questions that start there, `notes.ts` the export. It lies over the conversation, which stays on the page under it.
-Whatever changes a tree does it with a `Change` given to `saveTree`, because the old page may have written the same file meanwhile.
+Whatever changes a tree does it with a `Change` given to `saveTree`, because another tab may have written the same file meanwhile.
 
 `features/projects` is a folder that somebody has added by hand, and its map. `code.ts` reads names and entry points out of the code without a model, `ask.ts` holds the
-questions (a model sees only that outline), `keep.ts` puts the maps where the old page keeps them; the code itself stays in the store of this browser. `lessons.ts` asks for
+questions (a model sees only that outline), `keep.ts` keeps the maps; the code itself stays in the store of this browser. `lessons.ts` asks for
 slides from an area, a file, a change or the way of one request.
 
 `features/explain/codemap` is the map of the code: archlens in a frame. `frame.ts` holds that page, `hear.ts` answers what is clicked in it, `info.ts` knows whether a
@@ -68,9 +67,8 @@ What is only looked at is a node with the id `look*…`, which is never saved.
 `features/explain/step.ts` makes what is open beside a conversation one step in the history. `whole.ts` tells a long conversation on from where it was left,
 `slides.ts` says what slides are made of.
 
-`features/lessons` holds slides with a voice: `make.ts` and `prepare.ts` have them written, `player.ts` leads through them, `coach.ts` asks between them, `keep.ts` saves them
-where the old page looks for them. Others know only `shared/lesson/ports.ts` ("make slides of this", "the way back"); `src/app/connect.ts` says who answers. The questions to a
-model stand in the old page and are read out of it by `build/live.ts` (`lector:slides`); they look at the open lesson through `shared/lesson/open.ts`.
+`features/lessons` holds slides with a voice: `make.ts` and `prepare.ts` have them written, `player.ts` leads through them, `coach.ts` asks between them, `keep.ts` saves them. Others know only `shared/lesson/ports.ts` ("make slides of this", "the way back"); `src/app/connect.ts` says who answers. The questions to a
+model are in `deck/slides.js`; they look at the open lesson through `shared/lesson/open.ts`.
 
 `src/app` holds the places that need several features: `new`, `trees`, `settings`, `gallery`, and `arch`, which joins the page with archlens on claude.ai.
 `app/trees` is the Library: every explanation stands there with its answer in one sentence (the eighth word of its line in `shape`), so it can be recalled without opening it. `items.ts` makes one list of all that there is and picks from it, `manage.ts` renames, marks, exports and deletes (with one undo), `Library.tsx` is the table;
@@ -92,4 +90,4 @@ stands in one of the boxes named in `looks.css` or has the class `shown`; everyt
 - Every text is there in Polish and English, in the `texts.ts` of its feature. Plain words, short sentences.
 - No `any`, no file over 300 lines, no new library without asking the user.
 - State that outlives a page: `createStore`. No effect that only copies one state into another.
-- Keep the class names and ids of the old page where the thing is the same; the browser tests look for them.
+- Class names and ids stay as they are; the browser tests look for them.

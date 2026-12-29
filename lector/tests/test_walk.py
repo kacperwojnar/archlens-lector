@@ -3,9 +3,8 @@ saved opens again as it was. Beside it, how much is told and what somebody means
 import json
 
 import pytest
-from test_press import in_node
+from scripts import DECK, in_node
 
-import sync_press
 
 CODE = {"lang": "C#", "at": "Checkout.cs", "text": "public class Checkout\n{\n    private readonly IDelivery _delivery;\n\n    public decimal Total(decimal kg)\n    {\n        return _delivery.Cost(kg);\n    }\n}"}
 SCENE = {"items": [{"id": "shop", "k": "box", "n": "Checkout", "at": [0, 0], "size": [1, 1]}, {"id": "way", "k": "box", "n": "IDelivery", "at": [1, 0], "size": [1, 1], "tone": "main"},
@@ -18,9 +17,7 @@ WALK = {"block": "walk", "code": CODE, "scene": SCENE, "steps": STEPS}
 
 def walk(script: str, **given):
     names = "".join(f"const {k} = {json.dumps(v, ensure_ascii=False)};\n" for k, v in given.items())
-    page = sync_press.PAGE.read_text(encoding="utf-8")
-    reader = page[page.index("function jsonRun(s,from){"):]  # it stands in the page itself, and reads what a model wrote line by line
-    return in_node("const cfg = { lang: 'pl' };\n" + reader[:reader.index("\nfunction sceneOfRaw")] + "\n" + names + script)
+    return in_node("const cfg = { lang: 'pl' };\n" + names + script)
 
 
 def test_a_walk_is_read_and_opens_again_as_it_was_saved():
@@ -88,39 +85,14 @@ def test_how_many_parts_there_are_is_left_to_the_question_until_a_length_is_chos
     assert walk(script) == ["", "short", "mid", "short"]
 
 
-DEAL = {"got": "Chcesz zobaczyć każdą klasę osobno.", "who": "easy", "lean": "", "len": "long", "goal": "nie wiadomo", "must": ["O(1) na kodzie", "", 7, "O(n) na kodzie"], "drop": ["historia"], "parts": ["O(1)", "O(n)"]}
-
-
-def test_what_was_understood_changes_what_was_chosen_before():
-    text = "Najpierw słowo.\n```json\n" + json.dumps(DEAL, ensure_ascii=False) + "\n```"
-    deal, o = walk("""const d = mdDeal(text), o = mdSettle({ refine: 'x', lean: 'deep', depth: 'deep', brief: { who: 'deep', len: 'short', own: 'krótko', plan: [{ t: 'stary plan' }] } }, d);
-      console.log(JSON.stringify([d, { depth: o.depth, lean: o.lean, brief: o.brief }]))""", text=text)
-    assert deal["must"] == ["O(1) na kodzie", "O(n) na kodzie"] and deal["goal"] == "" and deal["parts"] == ["O(1)", "O(n)"]
-    assert o["depth"] == "easy" and o["lean"] == "" and o["brief"]["who"] == "easy" and o["brief"]["len"] == "long"
-    assert not o["brief"].get("plan") and not o["brief"].get("own")
-
-
-def test_a_lesson_stays_a_lesson_and_words_that_say_nothing_change_nothing():
-    lean, none, same = walk("""const d = mdDeal(JSON.stringify(deal)), old = { lean: 'deep', depth: 'mid' };
-      console.log(JSON.stringify([mdSettle({ lean: 'learn' }, d).lean, ['Nie wiem.', '', '{"got":""}', '[1]'].map(mdDeal), mdSettle(old, null) === old]))""", deal=DEAL)
-    assert lean == "learn" and none == [None] * 4 and same is True
-
-
-def test_only_what_is_missing_comes_back_and_never_more_than_two():
-    lacks = {"lacks": [{"what": "", "after": 1}, {"what": "co po restarcie", "after": "2"}, {"what": "koszt", "after": None}, {"what": "trzecie", "after": 1}]}
-    got, none = walk("console.log(JSON.stringify([mdLacks(JSON.stringify(x)), [mdLacks('Nic nie brakuje.'), mdLacks('{\"lacks\":[]}')]]))", x=lacks)
-    assert got == [{"what": "co po restarcie", "after": 2}, {"what": "koszt", "after": 0}] and none == [[], []]
-
-
 def test_understanding_stands_above_every_other_rule():
     """Cards, lessons, what is added later, slides and guides through a field: each is told the same thing first."""
-    deck = {f: (sync_press.HERE / "deck" / f).read_text(encoding="utf-8") for f in ("prompt.js", "brief.js", "dig.js")}
+    deck = {f: (DECK / f).read_text(encoding="utf-8") for f in ("prompt.js", "brief.js", "dig.js")}
     assert deck["prompt.js"].count("${DK_FIRST}") >= 3 and "${DK_FIRST}" in deck["brief.js"] and "${DK_FIRST}" in deck["dig.js"]
     rules = walk("console.log(JSON.stringify([DK_FIRST, DK_HOOK]))")
     assert "ONE new thing" in rules[0] and "ONE strong hook" in rules[0] and "the mechanism itself can be seen" in rules[1]
-    page = sync_press.PAGE.read_text(encoding="utf-8")
-    craft = page[page.index("const CRAFT="):page.index("const TEACH=")]
-    assert "One gap at a time" in craft and "it is never made up" in craft and "surprising question" not in page
+    craft = walk("console.log(JSON.stringify(CRAFT))")
+    assert "One gap at a time" in craft and "it is never made up" in craft and not any("surprising question" in file.read_text(encoding="utf-8") for file in DECK.glob("*.js"))
 
 
 # two columns and three rows, as they stand in the narrow place beside a piece of code

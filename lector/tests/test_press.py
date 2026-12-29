@@ -1,54 +1,30 @@
-"""The Lector page carries a copy of the picture engine and of the map of thoughts; both must stay the same as the archlens files."""
-import json
+"""The picture engine and the map of thoughts, which both apps draw with, and what the built page of Lector has to be."""
 import shutil
 import subprocess
-import sys
-from pathlib import Path
 
 import pytest
+from scripts import BUILT, DECK, LECTOR, SHARED, in_node
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import sync_press
-
-
-@pytest.mark.parametrize("source, start, end", sync_press.PARTS + sync_press.STYLES, ids=lambda x: x.name if isinstance(x, Path) else "")
-def test_the_page_has_the_current_engines(source, start, end):
-    _, copy, _ = sync_press.split(sync_press.PAGE.read_text(encoding="utf-8"), start, end)
-    assert copy == source.read_text(encoding="utf-8"), "run: python lector/sync_press.py"
+SRC = LECTOR / "web" / "src"
 
 
 def test_collage_is_the_main_look():
-    page = sync_press.PAGE.read_text(encoding="utf-8")
-    assert '<html lang="en" data-look="kolaz">' in page
-    looks = page[page.index("const looks=["):]
-    looks = looks[:looks.index("]]")]
-    assert looks.index("'kolaz'") < looks.index("'grafit'") < looks.index("'current'")
-    assert "const look=id==='current'||LOOKS[id]?id:'kolaz'" in page  # nothing chosen, or a look that is gone
+    assert '<html lang="en" data-look="kolaz">' in BUILT.read_text(encoding="utf-8")
+    looks = (SRC / "app" / "settings" / "SettingsPage.tsx").read_text(encoding="utf-8").split("looks: [")[1]
+    assert looks.index("'kolaz'") < looks.index("'grafit'") < looks.index("'current'")  # what it is when nothing was chosen: look.test.ts beside look.ts
 
 
 def test_the_model_is_asked_for_drawings_the_press_can_print():
-    page = sync_press.PAGE.read_text(encoding="utf-8")
-    rules = page[page.index("const DIAGRAM="):]
-    rules = rules[:rules.index("`;")]
+    rules = in_node("console.log(JSON.stringify(DIAGRAM))")
     assert "cream paper" in rules and "Room for the engravings" in rules and "Never name a colour" in rules
+    page = BUILT.read_text(encoding="utf-8")
     assert "pure black" not in page and "watches slides on AR glasses" not in page
 
 
 def test_a_red_word_on_a_box_is_printed_in_ink():
-    engine = sync_press.SOURCE.read_text(encoding="utf-8")
+    engine = (SHARED / "press.js").read_text(encoding="utf-8")
     assert engine.count("classList.add('bad')") == 1
     assert "if (k === 'r' && !dk) e.classList.add('bad')" in engine
-
-
-def in_node(script: str):
-    """What the script prints, with both engines loaded; they need no page until something is drawn."""
-    node = shutil.which("node")
-    if not node:
-        pytest.skip("node is not installed")
-    code = "\n".join(source.read_text(encoding="utf-8") for source, _, _ in sync_press.PARTS)
-    out = subprocess.run([node, "-"], input=code + "\n" + script, capture_output=True, text=True, encoding="utf-8", timeout=30)
-    assert out.returncode == 0, out.stderr[-800:]
-    return json.loads(out.stdout)
 
 
 TREE = "const N = [{ id: 'r', title: 'Root' }, { id: 'a', parent: 'r', title: 'A' }, { id: 'b', parent: 'r', title: 'B' }, { id: 'c', parent: 'a', title: 'C' }];"
@@ -72,23 +48,18 @@ def test_every_thought_has_a_picture_of_its_own():
 
 
 def test_the_lesson_prompts_teach_with_the_same_craft():
-    page = sync_press.PAGE.read_text(encoding="utf-8")
-    assert "const CRAFT=" in page and page.count("${CRAFT}") >= 2
+    page = "\n".join(file.read_text(encoding="utf-8") for file in DECK.glob("*.js"))
+    assert "const CRAFT = " in page and page.count("${CRAFT}") >= 2
     for field in ("kick", "pull", "aha", "by"):
         assert f'"{field}"' in page
 
 
-@pytest.mark.parametrize("name", ["lector", "archlens"])
-def test_the_scripts_of_the_page_can_be_read(name, tmp_path):
-    """One word declared twice stops the whole page, and nothing else would notice before a browser does."""
+def test_the_scripts_of_archlens_can_be_read(tmp_path):
+    """One word declared twice stops the whole page, and nothing else would notice before a browser does. The page of Lector is built, and the build notices."""
     node = shutil.which("node")
     if not node:
         pytest.skip("node is not installed")
-    if name == "lector":
-        page = sync_press.PAGE.read_text(encoding="utf-8")
-        code = "\n;\n".join(part.split("</script>", 1)[0] for part in page.split("<script>")[1:])
-    else:
-        code = "\n;\n".join(sync_press.SOURCE.with_name(part + ".js").read_text(encoding="utf-8") for part in ("press", "mind", "fresh", "words", "board", "levels", "scene", "aim", "kit", "shot", "here", "app"))
+    code = "\n;\n".join((SHARED / f"{part}.js").read_text(encoding="utf-8") for part in ("press", "mind", "fresh", "words", "board", "levels", "scene", "aim", "kit", "shot", "here", "app"))
     (tmp_path / "page.js").write_text(code, encoding="utf-8")
     out = subprocess.run([node, "--check", str(tmp_path / "page.js")], capture_output=True, text=True, encoding="utf-8", timeout=30)
     assert out.returncode == 0, out.stderr[-800:]

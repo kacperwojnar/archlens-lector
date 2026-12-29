@@ -10,7 +10,7 @@
                 ! broken in two, * many, = two of the same, ~ again and again, ? waiting, - forbidden, ^ growing. 'WORD is a cut initial
 
    To add a figure: a function in FIG that draws on 400 x 400, and its line in LEX. e2e/test_figures.py checks that it prints and moves.
-   Works in archlens and, as a copy between two marks, in Lector (python lector/sync_press.py after an edit). */
+   Works in archlens and in Lector, which takes it from here when its page is built (npm run build in lector/web after an edit). */
 (() => {
   'use strict';
   const { T, V, TAU, each, dip, blob, oval, bar, bow, paint, tint, fill, bare, lit, put, wire, cuts, join, turn, right, down, ground, puffs, flame, drop, wave, mini, wv1, shadeX, ball, rr, clip, shape, star, letter, pen, line, circle, poly, erase, burin, clamp, mix, smooth, hash, rng } = Press.hand, FIG = Press.FIG;

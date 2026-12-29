@@ -6,7 +6,7 @@ import { keepPicture, sceneFrom, scenesOf } from './scenes'
 
 const LINE = { h: 'Kwit wraca', say: 'Kwit wraca drugi raz. Wieszak jest pusty.', r: 'To samo żądanie.', k: 'Powtórka', by: 'But', aha: true, who: [0, 'x', 99], v: { svg: '<svg onload="hurt()"></svg>' } }
 
-test('a scene is kept as the old page keeps it, without a drawing that a model wrote itself', () => {
+test('a scene is kept in the form that saved ones have, without a drawing that a model wrote itself', () => {
   const raw = sceneFrom(LINE)!, n = { slides: [raw, { title: 'bez słów' }, null] } as unknown as DeckNode
   expect(raw).toMatchObject({ title: 'Kwit wraca', points: ['To samo żądanie.'], real: 'Powtórka', by: 'but', aha: true, who: [0], lines: [{ t: 'Kwit wraca drugi raz.', s: 0 }, { t: 'Wieszak jest pusty.', s: 0 }] })
   expect(sceneFrom({ h: 'Nic' })).toBeNull()

@@ -29,8 +29,7 @@ from conversations import cloud, exports
 from explain import answers
 from projects import known
 
-INDEX = Path(__file__).resolve().parent / "index.html"
-NEXT = INDEX.parent / "web" / "dist" / "index.html"  # the page that is being written anew in lector/web, beside the old one until it can do all of it
+INDEX = Path(__file__).resolve().parent / "web" / "dist" / "index.html"  # built from lector/web/src, and kept in the repository: nobody needs Node to run it
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("LECTOR_PORT") or "7331")
 
@@ -44,8 +43,12 @@ def the_page(page) -> None:
     page.send_bytes(200, INDEX.read_bytes(), "text/html; charset=utf-8")
 
 
-def the_new_page(page) -> None:
-    page.send_bytes(200, NEXT.read_bytes(), "text/html; charset=utf-8")
+def moved(page) -> None:
+    """The page was shown under /next while it was being written, and somebody may have kept that address. The browser carries what follows # along."""
+    page.send_response(302)
+    page.send_header("Location", "/")
+    page.send_header("Content-Length", "0")
+    page.end_headers()
 
 
 def show_settings(page) -> None:
@@ -75,7 +78,7 @@ def update(page) -> None:
     page.send_json(200, {"ok": True})
 
 
-OWN = ({"/": the_page, "/index.html": the_page, "/next": the_new_page, "/api/settings": show_settings, "/api/version": show_version}, {"/api/settings": save_settings, "/api/update": update})
+OWN = ({"/": the_page, "/index.html": the_page, "/next": moved, "/api/settings": show_settings, "/api/version": show_version}, {"/api/settings": save_settings, "/api/update": update})
 PARTS = (conversations.routes, days.routes, projects.routes, explain.routes)
 
 

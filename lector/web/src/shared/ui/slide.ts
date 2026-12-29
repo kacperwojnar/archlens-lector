@@ -4,7 +4,7 @@ import { Press } from '../engines'
 import { look } from '../settings/look'
 import { settings } from '../settings/settings'
 
-/* The drawings of a slide, each in a root of its own. What a model has drawn goes through DOMPurify first, with the same rules as on the old page: shapes and letters
+/* The drawings of a slide, each in a root of its own. What a model has drawn goes through DOMPurify first: shapes and letters
    only, no styles, no pictures from elsewhere, no scripts; a sign may only be one of ours. The Collage look prints them, the others paint them in their colours. */
 DOMPurify.addHook('uponSanitizeAttribute', (node, data) => {
   if (node.nodeName?.toLowerCase() !== 'use' || !/href$/i.test(data.attrName)) return

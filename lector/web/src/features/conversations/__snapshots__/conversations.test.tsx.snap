@@ -1,0 +1,79 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`a reply is read into its blocks: "# One\\n## Two\\n#### Four ##\\n\\nText with **bold**, *slanted*, __bold__ and _slanted_, ~~gone~~, \`code\` and \`\`a \` b\`\`.\\nThe next line.\\n---\\n***" 1`] = `"<h2>One</h2><h3>Two</h3><h4>Four</h4><p>Text with <strong>bold</strong>, <em>slanted</em>, <strong>bold</strong> and <em>slanted</em>, <del>gone</del>, <code>code</code> and <code>a \` b</code>. The next line.</p><hr><hr>"`;
+
+exports[`a reply is read into its blocks: "> quoted\\n> > twice\\n> - item\\n\\nafter" 1`] = `"<blockquote><p>quoted</p><blockquote><p>twice</p></blockquote><ul><li>item</li></ul></blockquote><p>after</p>"`;
+
+exports[`a reply is read into its blocks: "[bad](javascript:alert(1)) <script>alert(1)</script> &amp; &lt;" 1`] = `"<p><span title="javascript:alert(1">bad</span>) &lt;script&gt;alert(1)&lt;/script&gt; &amp;amp; &amp;lt;</p>"`;
+
+exports[`a reply is read into its blocks: "[page](https://example.com/a_b \\"t\\"), [file](src/a.ts:3), ![pic](https://example.com/p.png), https://example.com/x. And <img src=x onerror=alert(1)>" 1`] = `"<p><a href="https://example.com/a_b" target="_blank" rel="noopener noreferrer">page</a>, <span title="src/a.ts:3">file</span>, <a href="https://example.com/p.png" target="_blank" rel="noopener noreferrer">pic</a>, <a href="https://example.com/x" target="_blank" rel="noopener noreferrer">https://example.com/x</a>. And &lt;img src=x onerror=alert(1)&gt;</p>"`;
+
+exports[`a reply is read into its blocks: "\`\`\`python\\nprint(\\"<b>\\")\\n\\n# not a head\\n\`\`\`\\nafter" 1`] = `
+"<pre data-lang="python"><code>print("&lt;b&gt;")
+
+# not a head</code></pre><p>after</p>"
+`;
+
+exports[`a reply is read into its blocks: "| a | b |\\n|---|:-:|\\n| 1 | x \\\\| y |\\n| \`c\` | **d** |\\n\\nnot | a table" 1`] = `"<p>| a | b | |---|:-:| | 1 | x | y | | <code>c</code> | <strong>d</strong> |</p><p>not | a table</p>"`;
+
+exports[`a reply is read into its blocks: "~~~\\nopen to the end" 1`] = `"<pre><code>open to the end</code></pre>"`;
+
+exports[`a reply is read into its blocks: "- a\\n\\n  paragraph in it\\n- b\\n# head\\n- c\\n| x | y |\\n|---|---|\\n| 1 | 2 |" 1`] = `"<ul><li>a<p>paragraph in it</p></li><li>b</li></ul><h2>head</h2><ul><li>c</li></ul><table><tr><th>x</th><th>y</th></tr><tr><td>1</td><td>2</td></tr></table>"`;
+
+exports[`a reply is read into its blocks: "- one\\n- two\\n  - under two\\n    more of it\\n  - next\\n\\n- after a gap\\n\\nend" 1`] = `"<ul><li>one</li><li>two<ul><li>under two more of it</li><li>next</li></ul></li><li>after a gap</li></ul><p>end</p>"`;
+
+exports[`a reply is read into its blocks: "1) one\\n2) two\\n\\n\\n* star\\n+ plus\\n• dot" 1`] = `"<ol><li>one</li><li>two</li></ol><ul><li>star</li><li>plus</li><li>dot</li></ul>"`;
+
+exports[`a reply is read into its blocks: "3. three\\n4. four\\n   \`\`\`js\\n   let a = 1\\n   \`\`\`\\n5. five\\n- [ ] open\\n- [x] done **well**" 1`] = `"<ol start="3"><li>three</li><li>four<pre data-lang="js"><code>let a = 1</code></pre></li><li>five</li></ol><ul><li>☐ open</li><li>☑ done <strong>well</strong></li></ul>"`;
+
+exports[`a reply is read into its blocks: "First:\\nsecond line\\nthird.\\nfourth" 1`] = `"<p>First:<br>second line third.<br>fourth</p>"`;
+
+exports[`a reply is read into its blocks: "snake_case_name and 2*3*4 and a*b, \\\\*not slanted\\\\*" 1`] = `"<p>snake_case_name and 2*3*4 and a*b, *not slanted*</p>"`;
+
+exports[`a word finds its other forms, by the rules that the search of the server has too > czujniki 1`] = `null`;
+
+exports[`a word finds its other forms, by the rules that the search of the server has too > kolejek 1`] = `
+[
+  4,
+  7,
+]
+`;
+
+exports[`a word finds its other forms, by the rules that the search of the server has too > kolejka 1`] = `
+[
+  4,
+  7,
+]
+`;
+
+exports[`a word finds its other forms, by the rules that the search of the server has too > order 1`] = `
+[
+  78,
+  5,
+]
+`;
+
+exports[`a word finds its other forms, by the rules that the search of the server has too > pieniadze 1`] = `null`;
+
+exports[`a word finds its other forms, by the rules that the search of the server has too > reading 1`] = `
+[
+  66,
+  7,
+]
+`;
+
+exports[`a word finds its other forms, by the rules that the search of the server has too > wiadomosc 1`] = `
+[
+  12,
+  9,
+]
+`;
+
+exports[`a word finds its other forms, by the rules that the search of the server has too > xx 1`] = `null`;
+
+exports[`a word finds its other forms, by the rules that the search of the server has too > zwroty 1`] = `
+[
+  36,
+  7,
+]
+`;

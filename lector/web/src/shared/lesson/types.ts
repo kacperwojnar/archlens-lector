@@ -1,4 +1,4 @@
-/* A lesson: slides that a narrator tells, and the branches that have grown from them. The names are those of the old page, because both pages read the same files. */
+/* A lesson: slides that a narrator tells, and the branches that have grown from them. The names are those of the saved files. */
 export interface Line { t: string; /** the part of the drawing and the bullet it is about, from 1 */ s: number; k?: string; n?: string; c?: [number, number]; v?: Record<string,
   unknown> }
 export interface Bet { q: string; options: string[]; answer: number; why: string }

@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { expect, test } from 'vitest'
 import type { ShotPlace } from '../../shared/engines'
 import type { Turn } from '../conversations'
@@ -10,18 +8,13 @@ import { written, type Tree, type TreeDoc } from './tree'
 const turn = (n: number, role: Turn['role'], text: string): Turn => ({ id: `t${n}`, n, role, text })
 const long = Array.from({ length: 90 }, (_, n) => turn(n, n % 2 ? 'assistant' : 'user', `Wiadomość ${n}. ${'Zdanie o kolejce i zwrotach. '.repeat(3 + (n * 7) % 60)}`))
 
-/** The functions of the old page itself, cut out of it. */
-function old(): { tkTell: (t: Turn, n: number) => string; tkWhole: (max: number) => string } {
-  const page = readFileSync(resolve('../index.html'), 'utf8')
-  const cut = (a: string, b: string) => { const i = page.indexOf(a); return page.slice(i, page.indexOf(b, i)) }
-  const code = `const short=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;\n${cut('const tkClean=', 'const tkTool=')}\n${cut('const tkSafe=', 'function tkContext')}`
-  return new Function('tk', `${code}\nreturn {tkTell,tkWhole}`)({ turns: long }) as ReturnType<typeof old>
-}
-
-test('a conversation is told to the model as the old page tells it', () => {
-  const { tkTell, tkWhole } = old()
-  for (const t of long.slice(0, 12)) expect(tell(t, 700)).toBe(tkTell(t, 700))
-  for (const room of [6000, 14500, 1e6]) expect(tellWhole(long, room)).toBe(tkWhole(room))
+test('a conversation is told to the model with its beginning, its newest messages, and only as much as there is room for', () => {
+  expect(long.slice(0, 5).map((t) => tell(t, 200))).toMatchSnapshot()
+  for (const room of [6000, 14500, 1e6]) {
+    const said = tellWhole(long, room)
+    expect(said.length).toBeLessThanOrEqual(room)
+    expect([said.length, said.split('\n').map((l) => l.slice(0, 40).trim() + (l.length > 40 ? ` (${l.length})` : ''))]).toMatchSnapshot(`room for ${room}`)
+  }
 })
 
 test('keys and passwords do not go to the model', () => {

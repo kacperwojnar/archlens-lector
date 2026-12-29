@@ -4,7 +4,7 @@ import { useSettings } from '../../../shared/settings/settings'
 import { coded, explained } from './Text'
 import type { Block, DeckCard } from './types'
 
-/* A card that takes code and a drawing apart, one step at a time. The drawing is made by lector/deck/walk.js; here are the words. */
+/* A card that takes code and a drawing apart, one step at a time. The drawing is made by lector/web/deck/walk.js; here are the words. */
 export const isWalk = (b: Block | null | undefined): boolean => b?.block === 'walk'
 
 /** What somebody may want to know beyond the card. It waits behind a click, and the voice does not read it. */

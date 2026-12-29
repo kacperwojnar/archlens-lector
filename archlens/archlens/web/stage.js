@@ -4,8 +4,8 @@
    A stage:  { parts: [{ id, n, is, f, at: [column, row], s, has }], cases: [{ id, l, end, ok }], knob, words, came }
    A step:   { in: [case ids], do: [{ go | stop: [from, to], t, k } | { set, t, k } | { put | take, t }], … }
 
-   Everything above "on the page" is plain arithmetic on these two and is tested without a browser. The block is copied into
-   lector/index.html by lector/sync_press.py. */
+   Everything above "on the page" is plain arithmetic on these two and is tested without a browser. Lector takes this
+   very file when its page is built (npm run build in lector/web after an edit). */
 const Stage = (() => {
   const S = (x, n) => typeof x === 'string' || typeof x === 'number' ? String(x).trim().slice(0, n) : '', A = x => Array.isArray(x) ? x : [], clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const KINDS = ['wait', 'good', 'bad', 'off'], kind = k => KINDS.includes(k) ? k : '', CAME = ['done', 'said', 'open', 'you'];

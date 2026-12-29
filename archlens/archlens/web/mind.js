@@ -2,7 +2,7 @@
    A thought keeps the place it was given, because the place is what brings it back: a new one looks for free room near the
    one it grew from and never pushes another away. Solid threads say what grew from what. Dotted threads join thoughts that
    share something in different branches, and say what it is. A dashed slip is a question nobody has followed yet.
-   Works in archlens and, as a copy between two marks, in Lector (python lector/sync_press.py after an edit). */
+   Works in archlens and in Lector, which takes it from here when its page is built (npm run build in lector/web after an edit). */
 const Mind = (() => {
   'use strict';
   const NS = 'http://www.w3.org/2000/svg';

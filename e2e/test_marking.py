@@ -69,11 +69,11 @@ def test_marked_words_in_an_explanation_are_asked_about_at_once(apps, visit, tel
     if step:
         page.locator("#woNextB").click()
         page.wait_for_timeout(700)
-    was, count = branches(page), page.locator("#woCount").inner_text()
+    was, count = branches(page), step and page.locator("#woCount").inner_text()  # a list has one page, so nothing counts them
     marked = word(page, box)
     said = ask(page, box, marked, "do czego to jest?")
     assert "An explanation that was made for them" in said and "Dlaczego zwrot" in said
-    assert branches(page) == was and page.locator("#woCount").inner_text() == count  # nothing grew, and nobody was moved
+    assert branches(page) == was and (step and page.locator("#woCount").inner_text()) == count  # nothing grew, and nobody was moved
     b = page.locator("#explain").bounding_box()
     assert b["x"] >= 0 and b["x"] + b["width"] <= wide and b["y"] >= 0 and b["y"] + b["height"] <= high
     page.keyboard.press("Escape")  # closes the bubble, and not the explanation

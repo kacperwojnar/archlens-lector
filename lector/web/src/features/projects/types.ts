@@ -1,4 +1,4 @@
-/* A folder with code that somebody has shown to Lector, and its map. The form is that of the old page and of archlens (archlens/lector.py). */
+/* A folder with code that somebody has shown to Lector, and its map. The form is that of the saved maps and of archlens (archlens/lector.py). */
 export interface Area { id: string; name: string; role: string; files: string[] }
 export interface Flow { from: string; to: string; label: string }
 export interface Entry { name: string; kind: string; file: string; line: number; what: string; changed?: string; /** the files on its way,

@@ -1,7 +1,7 @@
 """The large picture that every explanation carries: data in one line, drawn from the engravings (archlens/web/plate.js)."""
 import json
 
-from test_press import in_node
+from scripts import in_node
 
 WAY = {"kind": "way", "items": [{"f": "envelope", "n": "zlecenie", "v": "nr 77"}, {"f": "clock", "n": "zegar"}, {"f": "house", "n": "adres"}]}
 

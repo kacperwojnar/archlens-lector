@@ -4,14 +4,14 @@ import { choose, readSettings, settings } from './settings'
 beforeEach(() => localStorage.clear())
 const lies = () => JSON.parse(localStorage.getItem('lector.v1.cfg') ?? 'null')
 
-test('a choice keeps everything the old page has written, also what this page does not know', () => {
+test('a choice keeps everything that an older version has written, also what this one does not know', () => {
   localStorage.setItem('lector.v1.cfg', JSON.stringify({ aim: 1, lang: 'en', tell: 'deep', worlds: ['port'], somethingNew: { a: 1 }, voice: { pl: 'x' } }))
   choose('sound', false)
   expect(lies()).toMatchObject({ aim: 1, lang: 'en', tell: 'deep', worlds: ['port'], somethingNew: { a: 1 }, voice: { pl: 'x', en: '' }, sound: false })
   expect(settings.get().sound).toBe(false)
 })
 
-test('a choice made on the other page meanwhile is not undone', () => {
+test('a choice made in another tab meanwhile is not undone', () => {
   choose('lang', 'pl')
   localStorage.setItem('lector.v1.cfg', JSON.stringify({ ...lies(), lang: 'en' }))
   choose('sound', false)

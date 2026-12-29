@@ -53,7 +53,7 @@ Beside this page: [settings, files and variables](../docs/configuration.md) · [
 
 ## Running it
 
-Lector is one file, [`index.html`](index.html), meant to run as a **Claude artifact**. Inside Claude it asks the
+Lector's page is one file, [`web/dist/index.html`](web/dist/index.html), built from [`web/src`](web/src) and meant to run as a **Claude artifact**. Inside Claude it asks the
 page runtime for its capabilities with `claude.use(...)`:
 
 | capability | used for |
@@ -67,7 +67,7 @@ page runtime for its capabilities with `claude.use(...)`:
 | `ui` | the page's own controls |
 
 To publish your own copy, ask Claude (on claude.ai, or in Claude Code with the artifacts connector) to publish
-`index.html` as a new artifact and declare:
+`lector/web/dist/index.html` as a new artifact and declare:
 
 ```json
 {
@@ -212,7 +212,7 @@ The answer stands under the words it is about. No panel opens, and there are no 
    explanation. The number of a picture stands at the words of the message that it is about: press either to get to the other;
 3. **your move**, when something waits for you.
 
-**Go into it** under a picture takes this one apart, with its code, right under the row, so you still see the whole. **Listen** (on the new page) reads them to you one after another and lights the picture and the words of the message. A yes, a number
+**Go into it** under a picture takes this one apart, with its code, right under the row, so you still see the whole. **Listen** reads them to you one after another and lights the picture and the words of the message. A yes, a number
 or a command to run comes without pictures.
 
 `Esc` or **Back to work** folds it into one line, which stays with the conversation. In our last runs the first sentence came after about
@@ -222,7 +222,7 @@ or a command to run comes without pictures.
   **Conversation in short**.
 - **One key further**: `1` the point, `2` an example, `3` simpler, `4` show me, `5` why, `6` remember. The example is written together with the
   first answer, so it is there at once.
-- **Go deeper** makes a deck of cards of it, on the new page one page to scroll. It starts from what the short answer already said: the new page begins with the same pictures, at once, and each part says into which of them it goes.
+- **Go deeper** makes one page of it to scroll, or a deck of cards when you have chosen that. It starts from what the short answer already said: the page begins with the same pictures, at once, and each part says into which of them it goes.
 - **Nothing is explained by itself**, unless you switch on *Settings → The point without asking*: then a longer reply of the agent comes with its point.
   It uses your plan, so it is off.
 

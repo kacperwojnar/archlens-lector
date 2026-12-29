@@ -18,7 +18,7 @@
    What takes part has one ink through all the pictures and in the sentences under them. Red and green are nobody's: they only judge.
 
    Everything up to "on the page" is plain data and is tested without a browser. plate.js reads and draws a strip where a picture may stand.
-   Works in archlens and, as a copy between two marks, in Lector (python lector/sync_press.py after an edit). */
+   Works in archlens and in Lector, which takes it from here when its page is built (npm run build in lector/web after an edit). */
 const Strip = (() => {
   'use strict';
   const KINDS = ['act', 'rows', 'time', 'much', 'code', 'fork', 'loop', 'list'], MARKS = ['bad', 'good', 'wait', 'off'], INKS = ['yellow', 'blue', 'orange', 'lilac', 'mint', 'rose'], MOST = 4;

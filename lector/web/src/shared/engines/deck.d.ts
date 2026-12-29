@@ -1,4 +1,4 @@
-/* The parts of lector/deck that this page calls (build/shared-files.ts). */
+/* What the files of lector/web/deck give to the rest of the page (build/shared-files.ts). */
 declare module 'archlens:plate' {
   export const Plate: {
     clean(x: unknown): object | null
@@ -168,7 +168,7 @@ declare module 'lector:texts' {
   export function dgDate(day: string): string
   export function dgSame(topic: string): string
 }
-/** what a model is asked for a list of all of them and for an imagined place, and how both are read; out of the old page too */
+/** what a model is asked for a list of all of them and for an imagined place, and how both are read */
 declare module 'lector:ways' {
   export interface Wire { m: string; via?: string; by: { n: string; s: string }[] | null }
   export interface EachItem { n: string; path: string; line: number; s: string; of: string; ep: string[]; from: Wire[]; to: Wire[]
@@ -187,7 +187,7 @@ declare module 'lector:ways' {
   /** the small moving pictures that a model may ask for */
   export const WOPIC: string
 }
-/** what a model is asked for a drawing on the map of the code; out of the old page too */
+/** what a model is asked for a drawing on the map of the code */
 declare module 'lector:codemap' {
   /** a step takes the figure of what it brings in */
   export function mapFigs(d: object): string[]
@@ -197,7 +197,7 @@ declare module 'lector:codemap' {
 }
 /** which forms of the cards a short answer may take, and for what */
 declare module 'lector:near' { export const NRMORE: Record<string, string[]> }
-/** what a pasted text is; out of the old page too */
+/** what a pasted text is */
 declare module 'lector:new' {
   export type Kind = '' | 'talk' | 'code' | 'diff' | 'reply' | 'topic'
   export function nwKind(text: string): Kind
@@ -206,7 +206,7 @@ declare module 'lector:new' {
   /** words that mean "this project", and those that only look like it */
   export const NWPROJ: RegExp, NWNOT: RegExp
 }
-/** what a model is asked for slides and how a slide is read; out of the old page too */
+/** what a model is asked for slides and how a slide is read */
 declare module 'lector:slides' {
   import type { Bet, Check, Left, Lesson, LessonNode, Material, Plan, Recall, Said, Slide } from '@lesson'
   type Raw = Record<string, unknown>
@@ -257,7 +257,7 @@ declare module 'lector:slides' {
   export function shortPrompt(t: Lesson, x: { focus: string; material: string }): string
   export type { Bet, Check }
 }
-/** the small moving pictures, read out of the old page (build/live.ts) */
+/** the small moving pictures */
 declare module 'lector:live' {
   /** what a model wrote, made safe to draw; null when nothing can be drawn */
   export function liveOf(v: unknown): Record<string, unknown> | null

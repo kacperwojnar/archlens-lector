@@ -1,7 +1,7 @@
 """An explanation in a few pictures that are read from left to right (archlens/web/strip.js): what a model wrote is read with care, line by line."""
 import json
 
-from test_press import in_node
+from scripts import in_node
 
 WHO = {"who": [{"k": "R", "n": "RabbitMQ", "is": "kolejka", "f": "mailbox"}, {"k": "P", "n": "program faktur", "f": "robot"}], "n": 3}
 LATE = {"h": "Za wolno", "x": "bad", "say": "Program faktur robi PDF 34 s, a RabbitMQ czeka 30 s.", "q": "przed upływem `consumer_timeout`",

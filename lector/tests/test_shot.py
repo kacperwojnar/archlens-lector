@@ -5,8 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from sync_press import PAGE
-from test_press import in_node
+from scripts import in_node
 
 CASES = json.loads(Path(__file__).with_name("kit_cases.json").read_text(encoding="utf-8"))
 
@@ -159,14 +158,6 @@ def test_a_word_of_the_trade_is_no_wish_and_a_small_question_opens_no_lesson():
 def test_a_table_of_a_database_is_not_a_form():
     texts = ["w której tabeli leżą zamówienia", "co jest w tabeli orders", "czy tabela ma klucz", "porównaj w tabeli", "pokaż w tabeli różnice między TCP i UDP", "zrób tabelkę", "daj w tabelce", "in a table"]
     assert [r["form"] for r in in_node("console.log(JSON.stringify(%s.map(x => Aim.read(x))));" % json.dumps(texts, ensure_ascii=False))] == ["", "", ""] + ["table"] * 5
-
-
-def test_a_list_with_a_line_for_each_is_only_for_who_asks_about_each():
-    page = PAGE.read_text(encoding="utf-8")
-    code = page[page.index("const evWords="):page.index("/* a message is told one by one")]
-    yes = ["wytłumacz mi wszystkich 15 consumerów", "co robi każdy consumer", "jakie są endpointy", "opisz te 5 endpointów", "opisz moduły", "podsumuj każdy moduł", "explain the 4 workers", "opisz te trzy opcje", "każda pozycja z rachunku po kolei", "wyjaśnij te cztery przyczyny", "wytłumacz każdą decyzję", "describe the three causes"]
-    no = ["co robi linia 42 w pliku orders", "co znaczy 500 z endpointu refunds", "podsumuj wszystkie zmiany", "wszystkie zmiany w skrócie", "porównaj 2 opcje", "która z 3 opcji lepsza", "wszystkie testy przechodzą?", "dlaczego wszystkie testy padają", "która z trzech opcji lepsza", "porównaj trzy podejścia", "jaki jest koszt NAT", "co było przyczyną błędu", "problem z trzema testami"]
-    assert in_node(code + "console.log(JSON.stringify([%s.filter(x => !asksAll(x)), %s.filter(asksAll)]));" % (json.dumps(yes, ensure_ascii=False), json.dumps(no, ensure_ascii=False))) == [[], []]
 
 
 def test_a_wish_about_the_form_is_about_what_is_on_the_screen():
@@ -453,3 +444,8 @@ def test_each_by_itself_is_read_from_the_words():
     got = in_node("console.log(JSON.stringify(%s.map(x => Aim.each(x))));" % json.dumps([w[0] for w in APART], ensure_ascii=False))
     assert [(g or {}).get("n") for g in got] == [w[1] for w in APART] and [(g or {}).get("sure") for g in got] == [w[2] for w in APART]
     assert in_node("console.log(JSON.stringify(%s.map(x => Aim.each(x))));" % json.dumps(TOGETHER, ensure_ascii=False)) == [None] * len(TOGETHER)
+
+
+def test_a_long_exchange_keeps_its_first_answer():
+    few = in_node("const c = [{key: 'point'}, {key: 'simple'}]; for (let i = 0; i < 12; i++) c.push({key: 'q:' + i}, {key: 'simple@q:' + i}); console.log(JSON.stringify(Shot.few(c, 'simple@q:3', Shot.MOST).map(x => x.key)));")
+    assert len(few) == 18 and few[0] == "point" and "simple@q:3" in few and "q:3" in few and all(f"q:{i}" in few for i in range(12))

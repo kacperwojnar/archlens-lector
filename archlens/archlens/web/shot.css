@@ -1,4 +1,4 @@
-/* the shot (sx-) and the tools it shows (kt-). Shared by archlens and Lector; python lector/sync_press.py copies it.
+/* the shot (sx-) and the tools it shows (kt-). Shared by archlens and Lector; the page of Lector is built with it (npm run build in lector/web).
    Both applications have their own names for colours and letters; the page maps them on .sx:
    --ink --bg --sheet --field --edge --mute --red --td (titles) --tr (text) --tc (small italics) --tm (code), and, where frames are
    thin and round, --sx-line and --sx-round */
