@@ -3,7 +3,7 @@ import json
 import re
 
 import pytest
-from conftest import part
+from conftest import part, steps
 from playwright.sync_api import expect
 
 
@@ -199,10 +199,12 @@ def test_slides_with_a_voice_are_settled_the_same_way(apps, visit):
     box.get_by_role("button", name="Od zera").click()
     expect(box.locator("ol textarea")).to_have_count(5)
     before = len(page.asked)
-    with page.expect_request(lambda r: r.url.endswith("/api/generate") and "They have seen this plan" in r.post_data_json["prompt"]) as sent:
+    with page.expect_request(lambda r: r.url.endswith("/api/generate") and '"ways"' in r.post_data_json["prompt"] and "slide lines" in r.post_data_json["prompt"]):
         box.get_by_role("button", name="Przygotuj slajdy według planu").click()
-    asked = sent.value.post_data_json["prompt"]
-    assert "- Level: EASY" in asked and "1. Punkt 1, wykład" in asked and '"ways"' in asked and len(page.asked) >= before
+    plan, slides = page.asked[before:]
+    assert steps([plan, slides]) == ["plan", "slides"]
+    assert all("- Level: EASY" in x and "1. Punkt 1, wykład" in x and "They have seen this plan" in x for x in (plan, slides))  # who plans the slides and who writes them know the same
+    assert '"ways"' not in plan and '"ways"' in slides  # where to go on is said once, at the end
 
 
 def test_the_level_of_every_field_stands_in_the_settings(apps, visit):
