@@ -112,11 +112,11 @@
 .rd.skim :is(.rd-say,.rd-w p,.dk-more,.dk-got,.rd-tools){display:none}.rd.skim .dk-sec{padding-top:18px;padding-bottom:14px}.rd.skim .rd-piece+.rd-piece{margin-top:10px}
 
 /* the one line below */
-.rd-foot{padding:8px clamp(14px,3cqw,26px) 12px;gap:6px}.rd-foot .wo-ask{max-width:900px;width:100%;margin:0 auto}.rd-foot #woQgo{width:42px;height:38px;padding:0;display:grid;place-items:center}
+.rd-foot{padding:8px clamp(14px,3cqw,26px) 12px;gap:6px}.rd-foot .wo-ask{max-width:900px;width:100%;margin:0 auto}.rd-foot #woQgo{width:42px;padding:0;display:grid;place-items:center}
 .rd-aim{display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:900px;width:100%;margin:0 auto;justify-content:flex-start}#wo>.rd-foot>#woAim{grid-column:1/-1;justify-self:stretch;max-width:900px;margin:0 auto}.rd-aim button{height:30px;padding:0 12px;border:1px solid var(--line);border-radius:99px;background:none;color:var(--mute);font:550 13px/1 var(--tr);cursor:pointer}.rd-aim button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .rd-aim span{flex:1;min-width:8em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:450 13px/1.3 var(--tr);color:var(--mute)}
 @media(hover:none){.rd-h .rd-tools{opacity:1}}
-@media(max-width:900px){.rd-band>.fg{display:none}.rd-top{padding:4px 6px 4px 14px;min-height:48px}.rd-b span,.rd-top .more:has(>.lvl){display:none}.rd-b{padding:0 9px}.rd-foot{padding:7px 12px 10px}.rd-foot .wo-ask{flex-wrap:nowrap;gap:8px}.rd-foot .wo-ask textarea{flex:1;order:0}.rd-foot .wo-mark{display:none}.rd-aim span{display:none}.rd-keep{display:block;padding:18px 16px}.rd-keep>.fg{float:right;width:112px!important;height:112px!important;margin:-4px -4px 6px 12px}}
+@media(max-width:900px){.rd-band>.fg{display:none}.rd-top{padding:4px 6px 4px 14px;min-height:48px}.rd-b span,.rd-top .more:has(>.lvl){display:none}.rd-b{padding:0 9px}.rd-foot{padding:7px 12px 10px}.rd-foot .wo-mark{display:none}.rd-aim span{display:none}.rd-keep{display:block;padding:18px 16px}.rd-keep>.fg{float:right;width:112px!important;height:112px!important;margin:-4px -4px 6px 12px}}
 @media print{.rd-top,.rd-foot,.rd-tools,.rd-next,.rd-clear{display:none!important}}
 
 /* the ways of explaining, in the settings and beside a question */

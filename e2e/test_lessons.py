@@ -4,6 +4,7 @@ import json
 import pytest
 from playwright.sync_api import expect
 from conftest import part
+from test_fields import check
 from test_slides_places import CFG
 from test_talks import shot
 from test_promises import VOICE
@@ -89,6 +90,8 @@ def test_a_question_stands_before_the_answer_and_comes_back_another_day(apps, vi
     page.locator("#treesView").get_by_role("button", name="Do powrotu").first.click()
     page.locator("#treesView").get_by_role("button", name="Zacznij powtórkę").click()
     expect(page.locator("#ckQ")).to_have_text("Co robi klucz?")
+    check(page.locator("#ckA"))  # an answer may be a long one too
+    shot(page, "review-field")
     page.locator("#ckShow").click()
     expect(page.locator("#ckModel")).to_contain_text("Rozpoznaje powtórkę.")
     shot(page, "review")

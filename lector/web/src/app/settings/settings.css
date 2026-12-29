@@ -2,18 +2,16 @@
 .chip{height:42px;padding:0 18px;border-radius:var(--r);border:1px solid var(--edge);background:transparent;color:inherit;font-weight:500;font-size:15px;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:9px;white-space:nowrap}
 .chip{height:36px;padding:0 14px;font-size:14px}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.fld{height:38px;padding:0 12px;border-radius:var(--r);border:1px solid var(--line);background:var(--field);color:var(--ink);font-size:15px;min-width:0}
 #setsB.due::after{content:'';width:9px;height:9px;border-radius:50%;background:var(--red)}
 @media(min-width:901px){
   body.slim:not(.drawer) #setsB{order:4}
 }
-.pg-top .fld{flex:0 1 260px}
-.st-wish{display:block;width:100%;max-width:640px;resize:vertical;field-sizing:content;min-height:58px;max-height:180px}
+.pg-top .fld{flex:1 1 220px;max-width:640px}
 .st-two{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:0 36px}
 .st-two.even{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 48px}
 .st-chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .st-own{display:flex;gap:8px;align-items:center}
-.st-own .fld{width:170px;height:36px;font-size:14.5px}
+.st-own .fld{width:260px;height:36px}
 .st-ctl{display:flex;gap:6px;align-items:center;flex:none}
 .st-ctl select{max-width:180px}
 .st-ctl.wrap{flex-wrap:wrap;gap:8px}
@@ -41,7 +39,6 @@
 .signin a{color:inherit;font-weight:700}
 .signin form{display:flex;gap:8px;flex-wrap:wrap}
 .signin input{flex:1 1 200px}
-.signin input{height:42px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink);font-size:16px}
 :is(.sd-logo,.tr-open b,.poster b,.nw-item b,.st-see h3,.tk-stamp b){font-weight:700}
 :is(.tr-card,.nw-box,.signin,#explain,#toast){border-radius:14px}
 .nr-tools .dk-a{height:34px;font-size:14px;padding:0 13px}

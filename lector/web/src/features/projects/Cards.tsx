@@ -3,6 +3,7 @@ import { useTexts } from '../../shared/texts'
 import { why } from '../../shared/texts/errors'
 import { Button } from '../../shared/ui/controls'
 import { Mic } from '../../shared/ui/Mic'
+import { Composer } from '../../shared/ui/Write'
 import type { Found } from './ask'
 import { openFile, where } from './store'
 import { traceLesson } from './lessons'
@@ -38,8 +39,7 @@ export function Entries({ p, atlas }: { p: Project; atlas: Atlas | null }) {
 }
 
 export function Where({ p }: { p: Project }) {
-  const t = useTexts(PROJECTS), [q, setQ] = useState(''), [found, setFound] = useState<Found | null>(null), [said, setSaid] = useState(''), form = useRef<HTMLFormElement>(null),
-    field = useRef<HTMLInputElement>(null)
+  const t = useTexts(PROJECTS), [q, setQ] = useState(''), [found, setFound] = useState<Found | null>(null), [said, setSaid] = useState(''), field = useRef<HTMLTextAreaElement>(null)
   const send = (e: FormEvent) => {
     e.preventDefault()
     if (!q.trim() || said === t.searching) return
@@ -49,7 +49,7 @@ export function Where({ p }: { p: Project }) {
   }
   return (
     <Card title={t.where}>
-      <form className="pj-ask" ref={form} onSubmit={send}><input id="whereIn" value={q} placeholder={t.whereAbout} aria-label={t.where} autoComplete="off" onChange={(e) => setQ(e.target.value)} ref={field} /><Mic field={field} clear done={() => form.current?.requestSubmit()} /><button className="btn">{t.ask}</button></form>
+      <Composer onSend={send} field={field} id="whereIn" label={t.where} hint={t.whereAbout} onText={setQ} mic={<Mic field={field} clear done={() => field.current?.form?.requestSubmit()} />} send={<button className="btn">{t.ask}</button>} />
       {said && <p className="pj-mute" role="status">{said}</p>}
       {found && <div className="pj-list" id="whereRes"><p>{found.answer}</p>{found.places.map((x) => {
         const near = p.files?.get(x.path)?.split('\n').slice(Math.max(0, x.line - 2), x.line + 2).join('\n')
@@ -63,7 +63,7 @@ export function Files({ p }: { p: Project }) {
     field = useRef<HTMLInputElement>(null)
   return (
     <Card title={t.fileList}>
-      <div className="pj-ask"><input id="fileQ" value={q} placeholder={t.filter} aria-label={t.filter} autoComplete="off" onChange={(e) => setQ(e.target.value)} ref={field} /><Mic field={field} /></div>
+      <div className="pj-ask"><input className="fld" id="fileQ" value={q} placeholder={t.filter} aria-label={t.filter} autoComplete="off" onChange={(e) => setQ(e.target.value)} ref={field} /><Mic field={field} /></div>
       <div className="pj-list scroll">{list.map((x) => <Row key={x} project={p} path={x}>{x}</Row>)}</div>
     </Card>
   )

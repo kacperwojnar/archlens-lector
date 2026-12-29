@@ -84,7 +84,7 @@ export function ConversationList({ onOpen }: { onOpen: () => void }) {
   return (
     <>
       <div className="sd-find">
-        <input id="chatQ" autoComplete="off" placeholder={t.search} aria-label={t.search} value={a.text} onFocus={beginSearch} onChange={(e) => ask1(e.target.value)} onKeyDown={key} />
+        <input className="fld" id="chatQ" autoComplete="off" placeholder={t.search} aria-label={t.search} value={a.text} onFocus={beginSearch} onChange={(e) => ask1(e.target.value)} onKeyDown={key} />
         <button type="button" id="tkFilt" className={a.source || a.project || a.since ? 'q on' : 'q'} title={t.filters} aria-label={t.filters} aria-expanded={filters}
           onClick={() => { if (filters) ask({ ...NO_FILTER, text: a.text }); setFilters(!filters) }}><Icon name="filter" /></button>
       </div>

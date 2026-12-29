@@ -195,7 +195,7 @@ def test_marked_words_are_asked_about_at_once(apps, visit, wide, high):
     asked = told(page)
     for box, words, seen in (("#tkTurns", "PaymentGateway.refund", "Their conversation with a coding agent"), ("#tkTurns .sx", "drugi zwrot", "The explanation on their screen")):
         assert page.evaluate(MARK, [box, words])
-        for part in ("#tkPop", "#tkPopGo", "#tkPopQ", "#tkPopAsk button"):
+        for part in ("#tkPop", "#tkPopGo", "#tkPopQ", "#tkPopAsk button:not(.micb)"):
             expect(page.locator(part)).to_be_visible()
             b = page.locator(part).bounding_box()
             assert b["x"] >= 0 and b["x"] + b["width"] <= wide and b["y"] >= 0 and b["y"] + b["height"] <= high, part

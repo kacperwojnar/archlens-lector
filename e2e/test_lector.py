@@ -174,7 +174,7 @@ def test_an_open_explanation_is_one_step_and_a_followed_conversation_is_none(app
 
 @pytest.mark.parametrize("lang, spaced", [("pl", False), ("en", False), ("en", True)])
 @pytest.mark.parametrize("wide", [360, 390])
-def test_the_question_takes_two_lines_on_a_phone(apps, visit, lang, spaced, wide):
+def test_the_words_have_a_line_of_their_own_on_a_phone_and_the_buttons_two_at_most(apps, visit, lang, spaced, wide):
     page = visit(apps.lector + "/", wide, 800, storage=PL)
     page.route("**/api/settings*", lambda route: route.abort())  # both apps share the language, and the other tests speak Polish
     page.evaluate("lang => localStorage.setItem('lector.v1.cfg', JSON.stringify({lang}))", lang)
@@ -183,8 +183,10 @@ def test_the_question_takes_two_lines_on_a_phone(apps, visit, lang, spaced, wide
     if spaced:  # not every computer has the same letters, and some are wider
         page.add_style_tag(content="#tkAsk * { letter-spacing: .12em !important }")
     expect(page.locator("#tkWhole")).to_be_visible()
-    rows = page.evaluate("[...document.querySelectorAll('#tkAsk > :not([hidden], .menu)')].map(e => { const r = e.getBoundingClientRect(); return Math.round((r.top + r.height / 2) / 12) }).filter((y, i, a) => a.indexOf(y) === i).length")
-    assert rows == 2 and page.evaluate("document.querySelector('#tkWhole').scrollWidth <= document.querySelector('#tkWhole').clientWidth + 1")
+    at = page.evaluate("[...document.querySelectorAll('#tkAsk button')].filter(e => e.offsetParent && !e.closest('.menu')).map(e => { const r = e.getBoundingClientRect(); return { top: Math.round(r.top), left: r.left, right: r.right } })")
+    words, bar = page.locator("#tkQ").bounding_box(), page.locator("#tkAsk").bounding_box()
+    assert words["width"] > bar["width"] * .9 and all(b["top"] >= words["y"] + words["height"] - 1 and b["left"] >= bar["x"] and b["right"] <= bar["x"] + bar["width"] for b in at)
+    assert len({b["top"] for b in at}) <= (3 if spaced else 2) and page.evaluate("document.querySelector('#tkWhole').scrollWidth <= document.querySelector('#tkWhole').clientWidth + 1")
 
 
 def test_another_form_of_a_word_finds_the_conversation_and_is_marked_there(apps, visit):

@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { dw } from 'lector:forms'
 import { md, mdGuess, type Aimed } from 'lector:texts'
-import { Shot } from '../../../shared/engines'
 import { speakInto } from '../../../shared/dictation'
 import { useKeys } from '../../../shared/keys'
 import { useStore } from '../../../shared/store'
 import { textsNow, useTexts } from '../../../shared/texts'
-import { Mic } from '../../../shared/ui/Mic'
+import { Composer } from '../../../shared/ui/Write'
 import { short } from '../../../shared/words'
 import { Answer } from '../Answer'
 import { places } from '../live'
@@ -57,7 +56,7 @@ export function Foot({ p, n, list, wish, setWish }: { p: Open; n: DeckNode; list
   const { button, bar, marker } = useMarker((q) => askOver(home, q))
   useStore(places)
   const over = overCards(home), aim = (q: string): Aimed => (held && (held !== 'piece' || piece) ? held : mdGuess(q, piece, 'wo')), now = aim(typed)
-  useEffect(() => { if (field.current) Shot.grows(field.current); return () => aimed.set('') }, [])
+  useEffect(() => () => aimed.set(''), [])
   useEffect(() => { if (wish) field.current?.focus() }, [wish])
   useKeys((e) => {
     if (e.key === 'Escape' && marker.current?.on) { marker.current.clear(); return true }
@@ -105,13 +104,10 @@ export function Foot({ p, n, list, wish, setWish }: { p: Open; n: DeckNode; list
       </div>
       {!wish && !n.of && <Aims p={p} n={n} now={now} spot={piece} busy={busy} />}
       <div className="wo-marks" ref={bar} />
-      <form className="wo-ask" id="woAsk" onSubmit={send}>
-        <span className="wo-mark" ref={button} />
-        <textarea id="woQ" ref={field} rows={1} placeholder={holder} aria-label={holder} onInput={(e) => setTyped(e.currentTarget.value.trim())} onKeyDown={(e) => { if (e.key === 'Escape') setWish(false) }} />
-        <Mic field={field} />
-        {!wish && now === 'ask' && <button type="button" className="sm hard" id="woReal" title={shot.realAbout} onClick={concretes}>{shot.real}</button>}
-        <button className="btn" id="woQgo">{wish ? dw('wishGo') : now === 'ask' ? t.askMore : md('go')}</button>
-      </form>
+      <Composer form="woAsk" formClass="wo-ask" onSend={send} field={field} id="woQ" label={holder} foot draft={wish ? undefined : `about:${n.id}`} onText={(q) => setTyped(q.trim())}
+        onKeyDown={(e) => { if (e.key === 'Escape') setWish(false) }} tools={<span className="wo-mark" ref={button} />}
+        more={!wish && now === 'ask' && <button type="button" className="sm hard" id="woReal" title={shot.realAbout} onClick={concretes}>{shot.real}</button>}
+        send={<button className="btn" id="woQgo">{wish ? dw('wishGo') : now === 'ask' ? t.askMore : md('go')}</button>} />
     </div>
   )
 }

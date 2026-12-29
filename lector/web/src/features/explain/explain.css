@@ -19,22 +19,17 @@ html:not([data-look="kolaz"]) .sx :is(.kt-sets,.kt-win,.kt-two){overflow:hidden}
 .tk-star[hidden]{display:none}
 .tk-lit{background:linear-gradient(var(--tint),var(--tint)) no-repeat -8px 0/calc(100% + 8px) 100%;box-shadow:-8px 0 0 var(--tint)}
 
-/* the line for questions under the messages */
-.tk-ask{position:relative;display:flex;gap:8px;align-items:center;padding:10px clamp(16px,2.4vw,32px) 12px;border-top:1px solid var(--edge)}
+/* where questions are written, under the messages */
+.tk-foot{padding:10px clamp(16px,2.4vw,32px) 14px;border-top:1px solid var(--edge)}
 #tkWayMenu{right:auto;left:14px;top:auto;bottom:calc(100% - 6px);width:min(400px,calc(100vw - 28px))}#tkWay{flex:none}
-.tk-ask #tkWhole{flex:none}
-.tk-ask textarea{flex:1;min-height:38px;padding:8px 12px;line-height:1.4;resize:none;display:block;font-family:inherit;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink);font-size:16px;min-width:0}
-.tk-ask textarea::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* at marked words */
-.tk-pop{position:fixed;z-index:30;display:flex;flex-wrap:wrap;max-width:min(660px,94vw);align-items:center;gap:6px;padding:6px;background:var(--field);border:1px solid var(--line);box-shadow:0 14px 34px #0003}
-.tk-pop form{flex:1 1 100%;display:flex;gap:6px}
-.tk-pop input{flex:1 1 0;min-width:0}
+.tk-pop{position:fixed;z-index:30;display:flex;flex-wrap:wrap;width:min(640px,94vw);align-items:center;gap:6px;padding:6px;background:var(--field);border:1px solid var(--line);box-shadow:0 14px 34px #0003}
 #tkPopGo{display:inline-flex;gap:9px;align-items:center}
 #tkPopCopy{display:contents}
-:is(#fq,#tkPopQ){height:42px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink);font-size:16px}
 #explain.wide>:not(#exAns){display:none}
-#explain{position:fixed;z-index:30;display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--field);border:1px solid var(--line);color:var(--ink);padding:8px;max-width:min(580px,94vw)}
+#explain{position:fixed;z-index:30;display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--field);border:1px solid var(--line);color:var(--ink);padding:8px;width:min(640px,94vw)}
+#explain.wide{width:auto;max-width:min(640px,94vw)}
 #goDeeper{max-width:250px;overflow:hidden;text-overflow:ellipsis;display:inline-block}
 #exAns{flex:1 1 100%;margin:4px 6px 2px;font-size:18px;line-height:1.45;max-height:40vh;overflow:auto;color:var(--ink)}
 #exAns.loading{color:var(--mute)}
@@ -42,20 +37,13 @@ html:not([data-look="kolaz"]) .sx :is(.kt-sets,.kt-win,.kt-two){overflow:hidden}
 #exAns>:first-child .xq{margin-top:0}
 #exAns .xa{display:block}
 #exAns .xmore{margin-top:8px}
-#fq{flex:1 1 260px;min-width:0}
 #explain{border-radius:14px}
 .tk-pop{border-radius:12px;border-width:1px}
 
-/* lines to write on */
 
 @media(max-width:900px){
 .tk-star{display:none}
-.tk-ask{flex-wrap:wrap;gap:6px;padding:8px 14px 10px}
-.tk-ask #tkWhole{flex:1 1 26%;order:-2;min-width:min-content;justify-content:center;padding:0 8px;gap:7px;white-space:normal;line-height:1.1;font-size:clamp(13px,3.7vw,15px)}
-.tk-ask #tkWhole::before{display:none}
-.tk-ask #tkReal{order:-1;padding:0 11px;font-size:clamp(13px,3.6vw,15px)}
-.tk-ask #tkWay{order:-2;flex:3 1 64px;min-width:64px;max-width:max(36vw,64px);padding:0 11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;font-size:clamp(13px,3.6vw,15px)}
-.tk-ask #tkQ{flex:1 1 50%}
-.tk-ask #tkQ:is(:focus,:not(:placeholder-shown)){flex:1 1 100%;order:-1}
+.tk-foot{padding:8px 14px 10px}
+#tkAsk #tkWhole::before,#tkAsk:has(#tkQ:not(:placeholder-shown)) #tkWhole{display:none}
 }
-@media(max-width:560px){#fq{flex-basis:calc(100% - 126px)}}
+@media(max-width:560px){.tk-pop,#explain{width:94vw}}

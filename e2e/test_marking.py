@@ -114,7 +114,7 @@ def test_marked_words_of_a_conversation_and_of_a_short_answer(apps, visit, wide,
         assert page.evaluate(MARK, [box, words])
         expect(page.locator("#tkPop")).to_be_visible()
         expect(page.locator("#tkPopGo")).to_be_visible()  # what was there before is still there
-        for part in ("#tkPop", "#tkPopQ", "#tkPopAsk button"):
+        for part in ("#tkPop", "#tkPopQ", "#tkPopAsk button:not(.micb)"):
             b = page.locator(part).bounding_box()
             assert b["x"] >= 0 and b["x"] + b["width"] <= wide and b["y"] >= 0 and b["y"] + b["height"] <= high, part
         before = len(page.asked)

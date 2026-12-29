@@ -25,7 +25,7 @@ function Sign() {
   return (
     <div className="signin" id="signBox" ref={box} role="status">
       <p id="signText">{saysOf(now.step)}</p>{url && <p><a id="signLink" href={url} target="_blank" rel="noopener">{t.openSign}</a></p>}
-      {now.step.needsCode && <form id="signCode" onSubmit={send}><input id="signCodeIn" ref={code} autoComplete="off" placeholder={t.pasteCode} aria-label={t.pasteCode} /><button className="btn">{t.sendCode}</button></form>}
+      {now.step.needsCode && <form id="signCode" onSubmit={send}><input className="fld" id="signCodeIn" ref={code} autoComplete="off" placeholder={t.pasteCode} aria-label={t.pasteCode} /><button className="btn">{t.sendCode}</button></form>}
     </div>
   )
 }

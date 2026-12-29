@@ -8,6 +8,7 @@ import { Choice, Switch } from '../../shared/ui/controls'
 import { Figure } from '../../shared/ui/FigureBox'
 import { Row } from '../../shared/ui/Row'
 import { note } from '../../shared/ui/toast'
+import { Write } from '../../shared/ui/Write'
 import { LessonSettings, moreTools, onePage, WayPick } from '../../features/explain'
 import { SETS } from './texts'
 
@@ -47,7 +48,7 @@ export function Explaining() {
         : <Row title={t.sWide} about={named(`sWide_${long}`)} wide><Choice label={t.sWide} now={long} options={['learn', 'cards'].map((k): [string, string] => [k,
           named(`wide_${k}`)])} onChoose={(v) => choose('wide', v)} /></Row>}
       <Row title={t.sWish} about={t.sWishD} wide>
-        <textarea key={String(wish)} className="fld st-wish" rows={2} maxLength={600} defaultValue={String(wish ?? '')} placeholder={t.sWishP} aria-label={t.sWish} onBlur={(e) => choose('wish', e.target.value.replace(/\s+/g, ' ').trim())} />
+        <Write className="st-wish" label={t.sWish} hint={t.sWishP} lines={4} most={600} text={String(wish ?? '')} onDone={(words) => choose('wish', words.replace(/\s+/g, ' ').trim())} />
       </Row>
       <LessonSettings />
     </section>
