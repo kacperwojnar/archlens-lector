@@ -6,7 +6,7 @@ import { useKeys } from '../../../shared/keys'
 import { useStore } from '../../../shared/store'
 import { useTexts } from '../../../shared/texts'
 import { Icon } from '../../../shared/ui/Icon'
-import { Mic } from '../../../shared/ui/Mic'
+import { Composer } from '../../../shared/ui/Write'
 import { Answer } from '../Answer'
 import { places } from '../live'
 import { overCards } from '../shots'
@@ -63,12 +63,9 @@ export function Ask({ p, n }: { p: Panel; n: DeckNode }) {
         {c && now !== 'whole' && <span>{coded(faceOf(n, c).h)}</span>}
       </div>}
       <div className="wo-marks" ref={bar} />
-      <form className="wo-ask" id="woAsk" onSubmit={send}>
-        <span className="wo-mark" ref={button} />
-        <textarea id="woQ" ref={field} rows={1} placeholder={innerWidth < 700 ? t.askS : no ? t.askAt(no) : t.askAll} aria-label={t.askAll} onInput={(e) => setTyped(e.currentTarget.value.trim())} />
-        <Mic field={field} />
-        <button className="btn" id="woQgo" aria-label={t.send} title={t.send}><Icon name="up" /></button>
-      </form>
+      <Composer form="woAsk" formClass="wo-ask" onSend={send} field={field} id="woQ" label={t.askAll} hint={innerWidth < 700 ? t.askS : no ? t.askAt(no) : t.askAll} foot draft={`about:${n.id}`}
+        onText={(q) => setTyped(q.trim())} tools={<span className="wo-mark" ref={button} />}
+        send={<button className="btn" id="woQgo" aria-label={t.send} title={t.send}><Icon name="up" /></button>} />
     </div>
   )
 }

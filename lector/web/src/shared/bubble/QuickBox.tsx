@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useStore } from '../store'
 import { useTexts } from '../texts'
 import { Mic } from '../ui/Mic'
+import { Write } from '../ui/Write'
 import { short } from '../words'
 import { leaves, stand, useTyping } from './place'
 import { askQuick, bubble, closeBubble, type Bubble } from './quick'
@@ -13,7 +14,7 @@ export function Quick() {
   return it && <Window it={it} />
 }
 function Window({ it }: { it: Bubble }) {
-  const t = useTexts(BUBBLE), box = useRef<HTMLFormElement>(null), field = useRef<HTMLInputElement>(null), told = useRef<HTMLParagraphElement>(null)
+  const t = useTexts(BUBBLE), box = useRef<HTMLFormElement>(null), field = useRef<HTMLTextAreaElement>(null), told = useRef<HTMLParagraphElement>(null)
   const { words, spot, thread, now } = it, last = now ? null : thread.at(-1), end = () => { getSelection()?.removeAllRanges(); closeBubble() }
   useLayoutEffect(() => stand(box.current, it.at)) // it grows with the answer
   useEffect(() => { told.current?.scrollTo({ top: told.current.scrollHeight }) }, [thread, now])
@@ -44,7 +45,7 @@ function Window({ it }: { it: Bubble }) {
       <button type="button" className="btn" id="exQuick" title={`${t.about} (S)`} disabled={!!now} onClick={quick}>{t.quick}</button>
       {spot.more && !spot.wide && <button type="button" className="sm" id="goDeeper" title="E" onClick={() => more('')}>{t.deeper(`„${short(words, 24)}”`)}</button>}
       {spot.tools?.map((x) => <button key={x.title} type="button" className="sm" title={x.about} onClick={() => { x.run(words, ask()); end() }}>{x.title}</button>)}
-      <input id="fq" ref={field} autoComplete="off" placeholder={t.here} aria-label={t.here} onKeyDown={leaves(end)} />
+      <Write id="fq" field={field} label={t.here} onKeyDown={leaves(end)} onText={() => stand(box.current, it.at)} />
       <Mic field={field} label={t.speak} done={() => quick()} lang={spot.lang} />
       <button className="sm" id="fqAsk">{t.ask}</button>
       {(thread.length > 0 || now) && (

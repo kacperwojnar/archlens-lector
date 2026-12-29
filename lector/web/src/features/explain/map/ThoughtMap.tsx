@@ -1,5 +1,4 @@
-import { useEffect, useRef, type FormEvent } from 'react'
-import { Shot } from '../../../shared/engines'
+import { useRef, type FormEvent } from 'react'
 import { speakInto } from '../../../shared/dictation'
 import { useKeys } from '../../../shared/keys'
 import { choose, useSettings } from '../../../shared/settings/settings'
@@ -9,7 +8,7 @@ import { COMMON } from '../../../shared/texts/common'
 import { Choice, IconButton } from '../../../shared/ui/controls'
 import { showNotes } from '../../../shared/ui/export'
 import { Icon } from '../../../shared/ui/Icon'
-import { Mic } from '../../../shared/ui/Mic'
+import { Composer } from '../../../shared/ui/Write'
 import { Menu } from '../../../shared/ui/Menu'
 import { fileName, short } from '../../../shared/words'
 import { answerOf } from '../../conversations'
@@ -46,7 +45,6 @@ export function MapButton() {
 function Ask({ s, from }: { s: Session; from: string }) {
   const t = useTexts(MAP), shot = useTexts(EXPLAIN), field = useRef<HTMLTextAreaElement>(null), n = from ? branchOf(s, from) : undefined,
     turn = from && !n ? s.turns.find((x) => x.id === from) : undefined
-  useEffect(() => { if (field.current) Shot.grows(field.current) }, [])
   useKeys((e) => {
     const key = e.key.toLowerCase(), f = field.current
     if (!f || (key !== 'q' && key !== 'v')) return false
@@ -75,12 +73,8 @@ function Ask({ s, from }: { s: Session; from: string }) {
           {toldCount(s) > 0 && [t.tree1, t.tree2, t.tree3].map((q) => <button key={q} type="button" className="ask" onClick={() => askFromMap(s, q)}>{q}</button>)}
         </div>
       )}
-      <form className="wo-ask" id="woAsk" onSubmit={send}>
-        <textarea id="woQ" ref={field} rows={1} placeholder={holder} aria-label={holder} />
-        <Mic field={field} />
-        <button type="button" className="sm hard" id="woReal" title={shot.realAbout} onClick={concretes}>{shot.real}</button>
-        <button className="btn" id="woQgo">{t.ask}</button>
-      </form>
+      <Composer form="woAsk" formClass="wo-ask" onSend={send} field={field} id="woQ" label={holder} foot
+        more={<button type="button" className="sm hard" id="woReal" title={shot.realAbout} onClick={concretes}>{shot.real}</button>} send={<button className="btn" id="woQgo">{t.ask}</button>} />
     </div>
   )
 }

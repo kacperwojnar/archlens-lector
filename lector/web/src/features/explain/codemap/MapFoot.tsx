@@ -1,10 +1,9 @@
-import { useEffect, useRef, type FormEvent } from 'react'
+import { useRef, type FormEvent } from 'react'
 import { md } from 'lector:texts'
-import { Shot } from '../../../shared/engines'
 import { speakInto } from '../../../shared/dictation'
 import { useKeys } from '../../../shared/keys'
 import { useTexts } from '../../../shared/texts'
-import { Mic } from '../../../shared/ui/Mic'
+import { Composer } from '../../../shared/ui/Write'
 import { short } from '../../../shared/words'
 import { stopReading, toggleReading } from '../cards/aloud'
 import { Clear } from '../cards/Clear'
@@ -28,7 +27,6 @@ export function MapFoot({ p, n, list }: { p: Panel; n: DeckNode; list: CardStop[
   const t = useTexts(CODEMAP), cards = useTexts(CARDS), shot = useTexts(EXPLAIN), field = useRef<HTMLTextAreaElement>(null), { s } = p, busy = making.has(n.id), kept = !isTemp(n)
   useStore(places)
   const over = overCards(homeOn(s, n))
-  useEffect(() => { if (field.current) Shot.grows(field.current) }, [])
   useKeys((e) => {
     const key = e.key.toLowerCase()
     if (key === ' ' && list.length && !(e.target as Element).closest('button,a')) { toggleReading(); return true }
@@ -60,12 +58,8 @@ export function MapFoot({ p, n, list }: { p: Panel; n: DeckNode; list: CardStop[
         {(n.world?.next ?? []).filter((q) => !kids.some((x) => x.label === q)).map((q) => <button key={q} type="button" className="ask" onClick={() => ask(q)}>{q}</button>)}
         {kids.map((x) => <button key={x.id} type="button" className="kid" onClick={() => openNode(x.id)}>{short(x.title, 60)}</button>)}
       </div>
-      <form className="wo-ask" id="woAsk" onSubmit={send}>
-        <textarea id="woQ" ref={field} rows={1} placeholder={t.ask} aria-label={t.ask} />
-        <Mic field={field} />
-        <button type="button" className="sm hard" id="woReal" title={shot.realAbout} onClick={concretes}>{shot.real}</button>
-        <button className="btn" id="woQgo">{cards.askMore}</button>
-      </form>
+      <Composer form="woAsk" formClass="wo-ask" onSend={send} field={field} id="woQ" label={t.ask} foot
+        more={<button type="button" className="sm hard" id="woReal" title={shot.realAbout} onClick={concretes}>{shot.real}</button>} send={<button className="btn" id="woQgo">{cards.askMore}</button>} />
     </div>
   )
 }

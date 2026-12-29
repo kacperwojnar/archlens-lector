@@ -12,13 +12,13 @@ export function stand(e: HTMLElement | null, at: DOMRect, gap = 10): void {
 }
 
 /** Writes into a field that is not led by React. */
-function write(f: HTMLInputElement | null, text: string): void {
+function write(f: HTMLTextAreaElement | null, text: string): void {
   if (!f) return
   f.value += text
   f.focus({ preventScroll: true })
 }
 /** Whoever marks something and simply begins to write is asking about it, so the letters go into the field. */
-export function useTyping(field: RefObject<HTMLInputElement | null>, held: Record<string, () => void>, close: () => void) {
+export function useTyping(field: RefObject<HTMLTextAreaElement | null>, held: Record<string, () => void>, close: () => void) {
   const waits = useRef<{ key: string; timer: ReturnType<typeof setTimeout> } | null>(null)
   useEffect(() => () => clearTimeout(waits.current?.timer), [])
   useKeys((e) => {
