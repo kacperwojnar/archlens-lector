@@ -22,7 +22,7 @@ Start with the [main README](../README.md): what the two apps are, how they look
 
 | page | what is in it |
 | --- | --- |
-| [Interfaces](api.md) | the MCP server and its 21 tools, the HTTP addresses of both servers, the formats of notes, drawings, packs and the model |
+| [Interfaces](api.md) | the MCP server and its 23 tools, the HTTP addresses of both servers, the formats of notes, drawings, packs and the model |
 | [Architecture findings](eval-review.md) | the 13 findings that need no model, when each one speaks, and how they were measured |
 
 ## I want to change it

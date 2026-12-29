@@ -6,6 +6,7 @@ the formats of notes and drawings are the ones meant for others.
 - [The tools of the map (MCP)](#the-tools-of-the-map)
 - [Notes](#notes)
 - [Drawings](#drawings)
+- [Use cases](#use-cases)
 - [Packs](#packs)
 - [The model](#the-model)
 - [HTTP: archlens](#http-archlens)
@@ -14,7 +15,7 @@ the formats of notes and drawings are the ones meant for others.
 ## The tools of the map
 
 `archlens mcp <repo>` speaks the Model Context Protocol (version 2025-06-18) over standard input and output; the running map speaks it over HTTP under `/p/<key>/mcp`. [How to register it](cli.md#archlens-mcp).
-All tools only read, except `draw_on_map`. One answer has at most 24,000 characters.
+All tools only read, except `draw_on_map` and `describe_use_cases`. One answer has at most 24,000 characters.
 
 An `id` can be a full id, a name such as `InvoiceService`, or `InvoiceService.Cancel`.
 
@@ -37,6 +38,8 @@ An `id` can be a full id, a name such as `InvoiceService`, or `InvoiceService.Ca
 | `list_lenses`, `get_lens` | `id`, for example `states:InvoiceSaga`, `events`, `roles`, `object:Invoice`, `change` | [lenses](../archlens/README.md#lenses-and-drawings-any-level-of-abstraction-on-the-same-map), each with its places and proof |
 | `list_drawings`, `get_drawing` | `id` | drawings that are on the map already |
 | `draw_on_map` | [a drawing](#drawings) | draws it, and answers what the code does not confirm, so that the agent can correct it |
+| `get_use_cases` | `id` of a case or an area, `lang` | what the product does for the people who use it: steps, rules, failures, and the place in the code of each |
+| `describe_use_cases` | [use cases](#use-cases) | writes or renews them on the level above the map, and answers what the code does not show |
 
 ### The five tools for one question
 
@@ -125,6 +128,46 @@ archlens looks every part up and answers with its **proof**:
 
 A drawing is one file in `.git/archlens/drawings` and is checked again each time it is read, so one that the code has left behind shows it by itself.
 
+## Use cases
+
+What the product does for the people who use it, on the level above the map. `describe_use_cases` takes one object with the things that are new or different; what has a known `id` is replaced, the rest stays, and `gone` takes ids away.
+
+```json
+{
+  "lang": "en",
+  "title": "Invoicing",
+  "kick": "The office sends invoices and gets the money in.",
+  "who": [{ "id": "office", "n": "Office", "is": "sends invoices and looks after payments" }],
+  "areas": [{ "id": "invoices", "n": "Invoices", "is": "from the draft to the payment" }],
+  "cases": [
+    {
+      "id": "cancel", "area": "invoices", "who": ["office"], "n": "Cancel an invoice", "gain": "A mistake does not have to be paid.",
+      "start": "They notice a wrong amount.",
+      "steps": [
+        { "by": "person", "t": "Presses Cancel on the invoice" },
+        { "by": "system", "t": "Marks the invoice as cancelled", "at": ["InvoiceService.Cancel"], "quote": "invoice.Status = InvoiceStatus.Cancelled;" }
+      ],
+      "rules": [{ "t": "Only an unpaid invoice can be cancelled", "at": ["InvoiceService.Cancel"] }],
+      "fails": [{ "t": "A paid invoice stays as it is, and a message says why", "at": ["InvoiceService.Cancel"] }],
+      "end": "Nobody asks for the money any more.",
+      "next": ["submit"]
+    }
+  ],
+  "parts": { "src/Billing": { "say": "Keeps the invoices and their payments." } },
+  "gone": []
+}
+```
+
+| field | what it is |
+| --- | --- |
+| `by` of a step | `person`, `system` or `outside` (another program, the post, a bank) |
+| `at`, `quote` | where the code does it, as in a [drawing](#drawings); a step of a person needs none |
+| `f` | the figure that is printed beside a thing |
+| `parts` | one sentence for a part of the code, shown on its poster in the level **System** |
+
+At most 10 people, 10 areas and 44 cases, each with 9 steps, 6 rules and 5 failures. archlens answers with a `proof` for each step, rule and failure: `line`, `place`, or `none` when the code does not show it. It is kept in
+`.git/archlens/business-<lang>.json` with the version before.
+
 ## Packs
 
 What archlens hands to Lector: one JSON file each in `~/.archlens/outbox`.
@@ -169,11 +212,12 @@ A change is chosen with `scope`, `pr`, `base` and `head`, the language of texts 
 | `/` | the page |
 | `/api/info` | the repository: name, folder, branch, branches, pull requests |
 | `/api/model` | [the model](#the-model) |
-| `/api/stamp` | changes when the files, the notes or the drawings change; the page asks for it to follow your edits |
+| `/api/stamp` | changes when the files, the notes, the drawings or the use cases change; the page asks for it to follow your edits |
 | `/api/scenes`, `/api/scene?id=` | what can be shown moving; one scene |
 | `/api/understand?q=&at=` | the scenes a question can mean, the best first |
 | `/api/lenses`, `/api/lens?id=` | the lenses of this repository; one of them |
 | `/api/drawings`, `/api/drawing?id=` | the drawings, checked against the code as it is now |
+| `/api/business?lang=` | the use cases, checked against the code as it is now; whether they are being written; whether there is an earlier version |
 | `/api/brief?q=&short=` | the whole project in a few pages |
 | `/api/projects` | the projects on the list. Only for this computer |
 | `/api/outbox?id=` | whether a pack still waits |
@@ -186,6 +230,8 @@ A change is chosen with `scope`, `pr`, `base` and `head`, the language of texts 
 | `/mcp` | [the tools](#the-tools-of-the-map), one call or a list of them |
 | `/api/shot` | a short answer: `prompt`, `provider`, `tier` (`standard`, `best`), `look`, `web`. A stream of JSON lines: `text`, `see` and `look` (what it looks at and searches for), then `done` with `read`, or `error` |
 | `/api/draw` | an agent draws: `question`, `scope`, `lang`, `provider`, `tier`, `picks`, `context`, `start`. A stream of JSON lines: `step`, `draft`, `drawing`, `retry`, then `done`, or `error` |
+| `/api/business` | a model writes the use cases: `lang`, `scope`, `provider`, `tier`, `remark` (what should be different), `again` (from the beginning). A stream of JSON lines: `see` (what it looks at), `add` with `item` for each thing as it is written, then `done`, `stopped` or `error` |
+| `/api/business/stop`, `/api/business/back` | stop writing; take back the version before, and with the next call the newer one again |
 | `/api/chat` | an answer in words from the facts of the model: `question`, `provider`. Without a provider, the facts alone |
 | `/api/drawings`, `/api/drawings/check`, `/api/drawings/remove` | keep a drawing, only check it, remove it |
 | `/api/outbox`, `/api/lector` | leave a [pack](#packs); start Lector when it is closed |

@@ -120,6 +120,16 @@ Add it to the list in `agent_tools.py`: a name, a description for the model, the
 The small drawings, sliders and lists inside an answer are in `web/kit.js`. Each says what it is `for`, how the model has to write it (`spec`), how that is cleaned (`clean`) and how it is drawn. Add a case to `lector/tests/kit_cases.json`: it is read by the
 quick tests and tried in the browser.
 
+### A tool for slides
+
+A slide can use most of the tools for answers, and has some of its own in `lector/web/deck/slidekit.js`. For one of its own write there what it is `for`, its `spec`, its `clean` and how much `room` it needs, and draw it in
+`lector/web/src/features/lessons/stage/tools.ts`. For a tool of the answers say in `THEIRS` where its parts are, so that the narrator can point at them; `parts.test.ts` counts whether they are all found. The key `at` always is
+the place of the element. Put the tool into the invented set in `e2e/decks.py`: the browser tests draw it in every look and on a phone.
+
+### A wish instead of a switch
+
+What a model can work out is a text and not a setting. The matters are listed in `TOPICS` in `archlens/shared/settings.py` and in `web/guide.js`; `settings.guide("map")` on the server and `Guide.text(sets, 'slides')` in the page give the lines for a question.
+
 ### A figure, a mechanism, a staging
 
 See [Adding to it](collage.md#adding-to-it) in the page about the look.

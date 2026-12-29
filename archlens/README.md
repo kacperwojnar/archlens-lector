@@ -120,13 +120,14 @@ On the map, **Back** and **Next**, or the arrow keys, show one step at a time an
 with that brief only. Each note can carry `before` and `after`, so the map and the description say what
 changed instead of listing symbols.
 
-## From the system to the code
+## From what it does to the code
 
-The map has four levels, and one camera goes through all of them. Click a poster or a card, turn the wheel, use the switch
-at the bottom or the keys `1` to `4`; `Backspace` goes one level up, and the path at the top always says where you are.
+The map has five levels, and one camera goes through all of them. Click a poster or a card, turn the wheel, use the switch
+at the bottom or the keys `0` to `4`; `Backspace` goes one level up, and the path at the top always says where you are.
 
 | level | shows | answers |
 | --- | --- | --- |
+| **What it does** | the use cases: who comes, what for, what happens step by step, what is allowed, and what one meets when it does not work | what is this for? |
 | **System** | a poster for each part, one sentence about it, and what the parts send each other | what is this made of? |
 | **Parts** | the classes of each part by name | what is inside? |
 | **Details** | the members of each class | what can it do? |
@@ -138,6 +139,24 @@ The sentence on a poster comes from the first line of the part's own documentati
 does: which screens it shows, how many requests it takes, which messages it announces or reacts to, whether it stores data.
 A module that is most of the project is split into its folders. In a very large project only the strongest links are drawn, pointing at a part shows
 all of its links, and a part opens without the rest of the project.
+
+### What the product does: the use cases above the map
+
+The highest level speaks about the product and not about its code. A use case is a card in an area of the product: "Submit an invoice", with the person who does it, the steps, the rules with their numbers and
+what happens when something goes wrong. No parser can read that out of code, so a model writes it. Until somebody asks for it the level is empty, and one button fills it; the cards appear one after another while they are written.
+
+The code stays the measure. Every step that the program carries out names its place, and archlens looks there:
+
+- a step whose line or place is there leads into the code, and a step that the code does not show says so;
+- between two steps the way is looked up that the code takes from one to the other;
+- when the code changes, the steps that it has left behind show it by themselves, and with a change in scope the steps it touches are marked;
+- ways into the program that no use case speaks of are listed, and one click has them described too.
+
+**Coming closer leads into the code.** From afar a card is a name. Nearer it shows its steps, nearer still the lines that carry them out, and through a step the camera goes on into the map, to the member that does it.
+The path at the top leads back to the same step.
+
+Say in the field what should be different, for example "the accountant's view only", and that is rewritten; the version before can be taken back. The cards are kept for each language in the git directory of the project
+(`.git/archlens/business-<lang>.json`), so they never appear as a change. Your own agent reads and renews them with `get_use_cases` and `describe_use_cases`.
 
 ## Scenes: what moves through the code
 
@@ -212,17 +231,18 @@ quote a conversation.
 
 ## Settings
 
-**Settings**, at the bottom left, has seven things: the language, the look, whose plan answers, how carefully, what to always keep in mind, the accounts and the version.
+**Settings**, at the bottom left, has eight things: the language, the look, whose plan answers, how carefully, how you want it in your own words, what to always keep in mind, the accounts and the version.
 
 | setting | what it does |
 | --- | --- |
 | Whose plan | Claude (through the signed-in Claude Code) or Cursor (Grok 4.7, effort low, context 256k, or the nearest model that your Cursor CLI offers). *Same as the conversation* means Claude here, or Cursor when only Cursor is connected |
 | Quality | *Choose for me* and *More precise* draw with the stronger model, *Faster* with the standard one |
+| In your own words | what a model can work out has no switch here. Say how you want it, for example "more diagrams, less text", and a model puts it where it belongs: the pictures, the slides, the map, the use cases. Each of these is a text that you can read, change and empty; an empty one means that the model decides. All of them together can be kept under a name and taken back later |
 | Always keep in mind | your own wishes for every explanation, for example "Examples in Python". "From now on always…" in a question lands here by itself |
 | Accounts | shows who is signed in; **Connect** installs the program if needed and opens its sign-in in the browser |
 | Version | which version runs; **Update** fetches a newer one and starts both apps again |
 
-The first five are shared with [Lector](../lector/): both apps keep them in `~/.archlens/settings.json` (or
+All but the last two are shared with [Lector](../lector/): both apps keep them in `~/.archlens/settings.json` (or
 `$ARCHLENS_SETTINGS`), so a change in one shows in the other. The page waits until the program itself says that you are
 signed in, and shows the address in case no browser opened. Signing in by hand (`agent login`, `claude auth login`) works
 too: the page notices it when you come back. A `CURSOR_API_KEY` or `ANTHROPIC_API_KEY` in the environment is used when there
@@ -236,8 +256,8 @@ claude mcp add archlens -- C:\path\to\archlens\.venv\Scripts\archlens mcp C:\pat
 
 or the same command in `.cursor/mcp.json` or a project's `.mcp.json`; nothing else has to be installed. Then ask in chat:
 "who consumes OrderPlaced?", "what breaks if I change Pricing.Total?", "show me on the map what you have just changed".
-21 tools read the exact model (symbols, code, callers, consumers, message flow, paths, impact, entry points, changes,
-lenses), and `draw_on_map` draws. The drawing appears on the open map of that repository, in archlens and in Lector.
+23 tools read the exact model (symbols, code, callers, consumers, message flow, paths, impact, entry points, changes,
+lenses, use cases), `draw_on_map` draws, and `describe_use_cases` keeps the [use cases](#what-the-product-does-the-use-cases-above-the-map) true. The drawing appears on the open map of that repository, in archlens and in Lector.
 
 ## Architecture-aware review
 

@@ -85,7 +85,7 @@ archlens export C:\path\to\repo --scope branch -o review.html
 ```
 
 The file holds the viewer, the layout engine, the model **with the source code of the project's files**, the lenses and the scenes. It works offline and can be attached to a pull request. The folder of the repository on your disk is left out.
-Drawings are added only with `--drawings`, because they may quote a conversation.
+Drawings and the use cases that a model wrote are added only with `--drawings`, because they may quote a conversation.
 
 > **Look at the change before you share the file.** It also holds the whole text of changed files that are not code, such as configuration. A new `.env` that git does not ignore is a changed file too, and its
 > content would be in the export. `git status` shows what counts as changed.
@@ -132,7 +132,7 @@ For Cursor, or for a whole team, the same command in `.cursor/mcp.json` or `.mcp
 }
 ```
 
-The options of a scope decide which change the tools see. [The 21 tools](api.md#the-tools-of-the-map).
+The options of a scope decide which change the tools see. [The 23 tools](api.md#the-tools-of-the-map).
 
 ## Lector
 

@@ -59,8 +59,8 @@ flowchart TB
     parse --> model["analyzer.py<br/>names resolved, base and head compared"]
     model --> enrich["enrich.py<br/>goal, clusters, findings, walk, notes"]
     enrich --> ws["workspace.py<br/>one repository, models kept by their stamp"]
-    ws --> views["lenses.py · scenes.py · intent.py · drawings.py"]
-    ws --> tools["agent_tools.py · query.py<br/>21 tools"]
+    ws --> views["lenses.py · scenes.py · intent.py · drawings.py · business.py"]
+    ws --> tools["agent_tools.py · query.py<br/>23 tools"]
     ws --> text["review.py · explain.py · describe.py<br/>notes.py (digest) · lector.py"]
     views --> server["server.py"]
     tools --> server
@@ -182,7 +182,7 @@ flowchart TB
 - **Looking into the code** (`seek.py`): `search_code`, `read_file`, `list_files`, `search_conversation`, `read_message`. At most 18 looks for one
   question, 14,000 characters for each, 150,000 together. They only read, stay inside the project, and pass over private files and files that git ignores. A
   token opens them for this one question and is then forgotten.
-- **Drawing on the map** (`artist.py`): the agent gets the 21 tools of the map under `/mcp?run=<token>`. When the tools stay silent for 25
+- **Drawing on the map** (`artist.py`): the agent gets the tools of the map under `/mcp?run=<token>`, without the one that writes use cases. When the tools stay silent for 25
   seconds, or the program has none, it gets the facts in the question instead and one round of corrections.
 - **Usage** is added up for each app and each account, from what the program reports.
 
@@ -209,7 +209,7 @@ the page of archlens themselves (`lector/web/build/shared-files.ts` gives each o
 | kind | files | how Lector gets them |
 | --- | --- | --- |
 | server | `shared/`: `signin.py`, `models.py`, `settings.py`, `hosts.py`, `version.py`, `brief.py`, `seek.py` | imports them: `from archlens.shared import …` |
-| page | `web/`: `press.js`, `prints.js`, `mind.js`, `stage.js`, `fresh.js`, `aim.js`, `kit.js`, `strip.js`, `plate.js`, `real.js`, `shot.js`, `shot.css` | imports them: `import { Mind } from 'archlens:mind'` |
+| page | `web/`: `press.js`, `prints.js`, `mind.js`, `stage.js`, `fresh.js`, `aim.js`, `guide.js`, `kit.js`, `strip.js`, `plate.js`, `real.js`, `shot.js`, `shot.css` | imports them: `import { Mind } from 'archlens:mind'` |
 
 The built page, `lector/web/dist/index.html`, is in the repository, so that a clone runs without Node. **Never edit it**: change the sources and run `npm run build` in `lector/web`.
 
@@ -233,6 +233,8 @@ The built page, `lector/web/dist/index.html`, is in the repository, so that a cl
 | `query.py` | callers, callees, impact, message flow, paths |
 | `lenses.py` | states, events, roles, objects, the change, as ready drawings |
 | `scenes.py`, `intent.py` | what moves through the code, and which scene a question means |
+| `business.py` | the use cases: what a model is asked for, how its lines are read, checked against the code and kept, one file for each language with the one before it |
+| `facts.py` | what that model is told about the code: ways in, screens, texts, rules, states, messages |
 | `drawings.py` | the format of a drawing, its check against the code, where it is kept |
 | `notes.py` | the digest for an AI, the notes it writes, the outbox |
 | `review.py`, `explain.py`, `describe.py` | the review pack, the short brief, the description for a pull request |
@@ -252,9 +254,11 @@ The built page, `lector/web/dist/index.html`, is in the repository, so that a cl
 | --- | --- |
 | `index.html`, `app.js`, `app.css` | the viewer: layout, cards, panel, code and diffs, flow |
 | `levels.js` | the system from far, and the camera down to the code |
+| `business.js` | the use cases on a sheet of their own above the system, and the flight through a step into the code and back |
 | `scene.js` | scenes on the map, and the field that understands a question |
 | `board.js` | lenses and drawings over the map |
 | `here.js` | the short answer beside the map |
+| `guide.js` | what somebody wants, in their own words: which matters there are, how a model puts a wish where it belongs, how sets are kept |
 | `aim.js` | what somebody wants, read from how they ask |
 | `kit.js`, `shot.js`, `shot.css` | the tools an answer is shown with, and the short answer |
 | `strip.js` | the answer in small pictures, and the marks at the words that they are about |
@@ -305,6 +309,8 @@ React and TypeScript, built by Vite into one file. The rules and the way it is l
 | `deck/walk.js` | the walk: code and a freely arranged drawing that grow step by step with the words that are read. `cells` are things that can be counted (the places of a table, the pairs of two loops); `whole` and `ahead` show all of it at once; `way` finds for each arrow a way that goes over no box, `spot` a place for its words |
 | `deck/ways.js`, `codemap.js` | what a model is asked for an imagined place, for all things of a kind, and for a drawing on the map of the code |
 | `deck/slides.js` | what a model is asked for slides from anything, how they are read, and when a question comes back |
+| `deck/board.js` | slides in two steps: what the director is asked for, how its plan is read and handed to the writer, and what stands in both questions |
+| `deck/slidekit.js` | the stage of a slide: its grid, the tools a model can put on it, how what it wrote is made safe, how places are put right and a graph is laid out |
 | `deck/live.js`, `plates.js`, `presets.js` | the moving pictures, from a mechanism and its words |
 | `deck/near.js`, `new.js` | which tools fit a form; what a pasted text is |
 | `build/` | how the files of archlens and of `deck/` become modules, and the rule about who may import whom |

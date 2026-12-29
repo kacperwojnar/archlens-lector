@@ -16,7 +16,7 @@ has just told you. They run on your computer, on the Claude or Cursor plan you a
 | see what a branch or a pull request really changes | archlens | the map with the scope *branch* or *pull request* |
 | find your way in a repository you do not know | archlens | "where are the invoices" in the field under the map |
 | check a change before the review | archlens | `archlens review`: findings with file and line, no model needed |
-| give your own agent the exact architecture | archlens | `archlens mcp`: 21 tools |
+| give your own agent the exact architecture | archlens | `archlens mcp`: 23 tools |
 | learn a topic, or have code explained aloud | Lector | **New** |
 
 **[Quick start](#quick-start)** · **[Documentation](docs/README.md)** · [Commands](docs/cli.md) · [Configuration](docs/configuration.md) · [Security and privacy](docs/security.md) ·
@@ -45,6 +45,7 @@ slides rarely look alike.
 - **Projects**: an atlas of a whole application, with entry points you can trace through the code.
 - **Chats**: `/tolearn` sends a chat to Lector as a lesson.
 - **Slides from everything**: an explanation, a conversation or a day becomes slides with a voice.
+- **Planned before they are written**: a model first decides what every slide makes clear, what stands on it and where. You can read that plan and change it in your own words.
 - **Days**: what you worked on each day in all conversations, and [a map of the day](lector/README.md#days-what-you-worked-on-and-a-map-of-the-day): achieved, thought, open, and what follows from it.
 - **Your plan**: lessons run on your Claude plan or your Cursor plan.
 - **Check questions**, optional: guess first, predictions, recall questions, spaced review.
@@ -123,6 +124,8 @@ The change is on every level: green added, yellow modified, red removed, a lilac
   type, the field shows what it can mean and why; `Enter` shows it, one click picks another meaning.
 - **Things move through the code.** An invoice travels through every place that handles it, envelopes fly to those who listen and fall
   when nobody does, a request passes the gate and brings the answer back, a stamp hops from state to state, a bell rings where a change is felt.
+- **What the product does**: one level above the system stand the use cases, in the words of the people who use it. Come closer to a step, and you are in the code that carries it out
+  ([more](archlens/README.md#what-the-product-does-the-use-cases-above-the-map)).
 - **In steps and in plain words**: every scene starts with one sentence that sums it up, and can be told aloud.
 
 ![Where the invoices are: the parts that show, accept, change, store and announce an invoice, and the invoice travelling between them](docs/images/archlens-scene.jpg)
@@ -132,7 +135,7 @@ The change is on every level: green added, yellow modified, red removed, a lilac
 - **Flow**: what a method calls and publishes, and which consumers handle the message.
 - **Ideas**: the notes, the drawings, what is worth checking and the open questions of a change as one map of thoughts.
 - **Review**: goal, blast radius and rule findings, for example a message nobody consumes or a missing migration.
-- **Questions**: ask on the map, also about the whole project with nothing picked, or from any chat through the MCP server with 21 tools.
+- **Questions**: ask on the map, also about the whole project with nothing picked, or from any chat through the MCP server with 23 tools.
 - **To share**: one self-contained HTML file, a pull-request description, or a short brief for chat.
 - **Languages**: C#, TypeScript and JavaScript, Python, Java, Go.
 
@@ -245,10 +248,11 @@ archlens/                 the map: Python backend (tree-sitter, git) + vanilla J
     notes.py, describe.py, explain.py    the notes on a change, the digest for an agent, the short brief and the description of a pull request
     query.py              callers, flows, paths and the reach of a change
     lenses.py             ready ways to look: states, events, roles, one object, the change
+    business.py, facts.py    what the product does: the use cases a model writes, each step checked against the code, and what the model is told about it
     scenes.py             what moves through the code, told in steps: a thing, a life, a request, messages, a change
     intent.py             what somebody wants to see, from a question in their own words
     drawings.py, look.py  drawings on the map, each node and arrow checked against the code
-    agent_tools.py        21 tools for an agent; mcp_server.py: over standard input and output; artist.py: the agent that archlens starts to draw
+    agent_tools.py        23 tools for an agent; mcp_server.py: over standard input and output; artist.py: the agent that archlens starts to draw
     server.py             the page and its addresses; projects.py: the projects it can switch between, and the default one
     shot.py, usage.py     the answers in the page, and the plan they run on
     export.py             the map as one HTML file
@@ -263,10 +267,12 @@ archlens/                 the map: Python backend (tree-sitter, git) + vanilla J
     words.js              every text of the page in Polish and English
     board.js              lenses and drawings over the map
     levels.js             the system seen from far, and the camera from there down to the code
+    business.js           the use cases above it, and the way from a step into the code
     scene.js              the scenes on the map, and the field that understands a question
     aim.js                what somebody wants, read from how they ask: the size, the form, the language, in both apps
     kit.js, shot.js       small tools to show one thing with, and the short answer that uses one of them, in both apps
     here.js               that answer beside the map
+    guide.js              what somebody wants, kept as text for a model, in both apps
     press.js, prints.js   the printing press of Collage: 358 figures, 12 inks, printed diagrams
     plate.js, real.js     the picture that stands in an answer, and the answer with concrete things and where they were found
     mind.js               the map of thoughts, for a change in archlens and for a conversation in Lector

@@ -43,11 +43,15 @@ Shared by both apps, in `~/.archlens/settings.json`. A setting that nobody touch
 | `plan` | `talk`, `claude`, `cursor` | whose plan answers; `talk` is *Same as the conversation* |
 | `quality` | `fast`, `auto`, `best` | *Faster*, *Choose for me*, *More precise* |
 | `wish` | text, 600 characters | *Always keep in mind*: goes with every question |
+| `guides` | texts by matter, 2,000 characters each: `pictures`, `slides`, `map`, `cases` | *In your own words*: how somebody wants the pictures, the slides, the map and the use cases. Goes with the questions of that matter; without one the model decides |
+| `saved` | up to 12 sets of `n` (a name), `wish` and `guides` | these texts, kept under a name to be taken back at once |
 | `answer` | `auto`, `text`, `tools` | whether a short answer is words, a ready tool, or the model's choice |
 | `draw` | `true`, `false` | whether an answer gets a picture |
 | `web` | `true`, `false` | whether the web may be searched |
 | `memo` | `auto`, `scene`, `places`, `word`, `story`, `groups` | how the picture to remember hangs together |
 | `toolsOff` | list of names | tools of an answer that you have switched off |
+
+What a model can work out by itself is a text and not a switch. You can write such a text by hand, or say in one sentence how it should be and let a model put it where it belongs; both are in *Settings → In your own words*.
 
 Everything else (voice, captions, what the list shows, …) belongs to one page and is kept in the browser.
 
@@ -105,6 +109,7 @@ Nothing is ever written into the working tree of a project that you open, and no
 | --- | --- |
 | `notes-<scope>.json` | the explanations of a change |
 | `drawings/` | the drawings on its map |
+| `business-<lang>.json` | the use cases, with the version before |
 
 They are inside `.git`, so they never appear as a change and are never pushed.
 
@@ -144,6 +149,7 @@ Set them before the server starts. All of them are optional.
 | `ARCHLENS_USAGE` | `~/.archlens/usage.json` | the count of tokens |
 | `ARCHLENS_SHOT_SECONDS` | `120` | the longest wait for a short answer; twice as long when it may look into the code or the web |
 | `ARCHLENS_TOOLS_SECONDS` | `25` | how long an agent that draws may stay silent before it is started without tools |
+| `ARCHLENS_BUSINESS_SECONDS` | `420` | the longest wait for the use cases of a project |
 | `ARCHLENS_RETRY_AFTER` | `1.5` | seconds before the one more try |
 
 ### Lector
