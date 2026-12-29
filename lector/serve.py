@@ -58,7 +58,7 @@ def show_settings(page) -> None:
 
 def save_settings(page) -> None:
     try:
-        now = settings.save(page.read_json(4000))
+        now = settings.save(page.read_json(400_000))  # with the kept texts for the model
     except (ValueError, OSError) as exc:
         page.send_json(400, {"error": str(exc)})
         return

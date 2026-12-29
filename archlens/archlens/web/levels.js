@@ -1,5 +1,6 @@
 /* Levels: the same project from far and from near, one step at a time.
 
+   -1 What it does   the use cases of the product, on a sheet of their own (business.js)
    0 System   every part of the project as a poster: what it is for, in a sentence, and what the parts send each other
    1 Parts    the classes of a part, by name
    2 Details  the members of a class
@@ -11,7 +12,7 @@
 const Levels = (() => {
 'use strict';
 const { tr, count } = Words;
-const NAMES = ['System', 'Parts', 'Details', 'Code'], TIPS = ['The parts of the project and what they send each other', 'The classes of a part', 'What a class can do', 'The lines that say the most'];
+const NAMES = [['What it does', 'What people do with this program, and the code behind each step'], ['System', 'The parts of the project and what they send each other'], ['Parts', 'The classes of a part'], ['Details', 'What a class can do'], ['Code', 'The lines that say the most']]; // the first one is level -1
 const PARTS = .58, CODE = 1.75, FAR = .04, NEAR = 5; // where the camera passes from one level to the next, and how far it goes
 const W = 366, H0 = 256, GX = 150, GY = 92, SMALL = .5; // a poster, the room between posters, and where only the names can be read
 const L = { on: false, units: [], edges: [], byId: new Map(), of: new Map(), box: new Map(), size: { w: 0, h: 0 }, tf: { x: 0, y: 0, k: 1 }, fitK: 1, now: -1, el: {}, cards: new Map(), requests: [], seq: 0, flying: 0 };
@@ -55,6 +56,8 @@ function folders(mod, types) {
 }
 const groupName = (key, mod) => (key === '.' || key === '(global)' ? mod.name : key.startsWith(mod.name + '.') ? key.slice(mod.name.length + 1) : key.split('/').pop());
 
+/* in the words of a model when somebody has had the product described, else from what its code does */
+const said = u => (Business.partOf(u) || {}).say || purpose(u);
 /* what a part is for, said from what its code does: who sees it, who it lets in, what it says and what it keeps */
 function purpose(u) {
   const S = H.S, has = s => u.types.filter(t => (t.stereo || []).includes(s) && t.status !== 'removed'), ms = u.types.flatMap(t => S.ix.typeMembers.get(t.id) || []).filter(m => m.status !== 'removed');
@@ -111,7 +114,7 @@ async function build() {
   for (const t of S.model.types) if (!L.of.has(t.id)) { const u = L.units.find(x => x.modules.includes(t.module) && (!x.home || x.sub === H.groupKey(t))); if (u) L.of.set(t.id, u.id); }
   L.edges = wiring();
   if (L.units.length < 2) { L.el.sys.innerHTML = ''; L.cards.clear(); if (L.on) land(false); mark(); return; }
-  for (const u of L.units) { u.say = purpose(u); u.heart = heart(u); u.changed = u.types.filter(t => t.status); }
+  for (const u of L.units) { u.say = said(u); u.heart = heart(u); u.changed = u.types.filter(t => t.status); }
   const cells = seats(L.units, L.edges); if (seq !== L.seq) return;
   L.box = new Map(L.units.map((u, i) => [u.id, { x: cells[i][0] * (W + GX), y: cells[i][1] * (H0 + GY), w: W, h: H0 }]));
   const x0 = Math.min(...[...L.box.values()].map(b => b.x)), y0 = Math.min(...[...L.box.values()].map(b => b.y)); for (const b of L.box.values()) { b.x -= x0; b.y -= y0; }
@@ -193,7 +196,7 @@ function draw() {
   }
   const sheets = svg('svg', { class: 'edges sheets px' }); let sheet = '', stand = '';
   if (print) {
-    const inks = new Map(), figs = new Set(), pics = P.parts(L.units.map(u => u.name), L.units.map(u => u.sub + ' ' + u.heart.join(' ')));
+    const inks = new Map(), figs = new Set(), pics = P.parts(L.units.map(u => u.name), L.units.map(u => u.sub + ' ' + u.heart.join(' '))).map((f, i) => { const own = Business.partOf(L.units[i]); return own && P.has(own.f) ? own.f : f; });
     for (const u of L.units) {
       const b = L.box.get(u.id), color = H.sheetInk(u.modules[0], u.home ? L.units.indexOf(u) : 0), seed = P.hash(u.id), pid = 'sys' + color.slice(1), d = P.cut(P.box(b.x, b.y, b.w, b.h), seed, 1.6, 16), hot = u.changed.length;
       inks.set(pid, color);
@@ -272,6 +275,7 @@ function land(on) {
 }
 /* fly to a place of the detailed map, from wherever the camera is */
 async function fly(to, ms = 760, through = null) {
+  Business.off();
   const my = ++L.flying; if (L.next === 0) { L.next = null; L.on = true; } // it was on its way up and turns back
   if (!L.on) return H.animate(to, ms);
   const port = H.port(), here = { x: (port.width / 2 - to.x) / to.k, y: (port.height / 2 - to.y) / to.k };
@@ -285,6 +289,7 @@ async function fly(to, ms = 760, through = null) {
 }
 /* back up: the part in the middle of the screen shrinks into its poster */
 async function rise(ms = 760) {
+  Business.forget(); if (Business.on) { if (L.units.length > 1) return Business.down(); Business.off(); }
   if (L.on) return fitSystem();
   if (L.units.length < 2) return H.fit();
   const my = ++L.flying, port = H.port(), T = H.S.tf, c0 = { x: (port.width / 2 - T.x) / T.k, y: (port.height / 2 - T.y) / T.k }, away = b => Math.hypot(Math.max(b.x - c0.x, 0, c0.x - b.x - b.w), Math.max(b.y - c0.y, 0, c0.y - b.y - b.h));
@@ -307,12 +312,14 @@ async function dive(id) {
   const b = place(u); if (!b) return;
   H.said('dive', u); await fly(H.frameFor(b, { left: 40, right: 40, top: 54, bottom: 74 }, 1), 760, u);
 }
+/* out of the way of the use cases, which have a sheet and a camera of their own */
+function hide() { L.flying++; H.halt(); L.on = false; L.next = null; document.body.classList.remove('flying', 'at-system'); L.el.sys.hidden = true; L.el.sys.classList.remove('leaving'); L.el.world.classList.add('away'); mark(); }
 /* leave the system without a flight, for something that brings its own camera */
-function drop() { if (L.on || L.next === 0) { L.flying++; land(false); } }
+function drop() { Business.off(); if (L.on || L.next === 0) { L.flying++; land(false); } }
 
 // ---------------------------------------------------------------------------------------------------------
 // which level it is, the switch that shows it, and the path to where the camera stands
-const level = () => (L.next === 0 || L.on ? 0 : H.S.tf.k < PARTS ? 1 : H.S.tf.k < CODE ? 2 : 3);
+const level = () => (Business.on ? -1 : L.next === 0 || L.on ? 0 : H.S.tf.k < PARTS ? 1 : H.S.tf.k < CODE ? 2 : 3);
 function moved() {
   const now = level(), k = H.S.tf.k, w = L.el.world;
   if (now !== L.now) { L.now = now; mark(); w.classList.toggle('lod-low', now <= 1); w.classList.toggle('lod-code', now === 3); H.said('level', now); }
@@ -323,7 +330,7 @@ function mark() {
   const { lift } = L.el; if (!lift) return;
   const now = level(), has = L.units.length > 1;
   lift.hidden = !H.S.model || H.embed;
-  lift.querySelectorAll('button').forEach((b, i) => { b.setAttribute('aria-pressed', String(i === now)); b.hidden = i === 0 && !has; });
+  lift.querySelectorAll('button').forEach(b => { const n = +b.dataset.level; b.setAttribute('aria-pressed', String(n === now)); b.hidden = n === 0 && !has || n < 0 && !Business.can; });
   const on = lift.querySelector('[aria-pressed=true]'), pin = lift.querySelector('.lift-pin'); if (on && on.offsetWidth) Object.assign(pin.style, { width: on.offsetWidth + 'px', transform: `translateX(${on.offsetLeft}px)` });
 }
 /* the card in the middle of the screen, or the one that is selected */
@@ -336,7 +343,7 @@ function focus() {
 async function go(n) {
   const S = H.S; if (!S.model) return;
   H.said('go', n);
-  if (n === 0) return rise();
+  if (n < 0) return Business.show(); if (Business.on) return Business.go(n); if (n === 0) return rise();
   if (n === 1) { // all the parts with their classes when they can be read together, else the part in front of the eyes
     const all = H.frameFor({ x: 0, y: 0, w: S.bounds.w, h: S.bounds.h }, H.pad(), PARTS * .97); if (all.k > .3 && !S.sel.type && !(L.on && !S.dom.cards.size)) return fly(all);
   }
@@ -355,7 +362,7 @@ async function go(n) {
 /* repository › part › class › member: where the camera stands, and the way back up */
 function path() {
   const box = L.el.crumbs, S = H.S; if (!box || !S.model || H.embed) return;
-  const now = level(), items = [['up', S.model.meta.repo, '']];
+  const now = level(), from = Business.back(), items = now < 0 ? Business.crumbs() : [['up', S.model.meta.repo, '']];
   if (now > 0) {
     const f = focus(), t = f && S.ix.types.get(f.id), in1 = f && (() => { const p = H.port(), x = (p.width / 2 - S.tf.x) / S.tf.k, y = (p.height / 2 - S.tf.y) / S.tf.k; return S.sel.type || x >= f.b.x - 160 && x <= f.b.x + f.b.w + 160 && y >= f.b.y - 160 && y <= f.b.y + f.b.h + 160; })();
     const m = t && S.ix.modules.get(t.module), whole = m && S.boxes.get(m.id), alone = whole && (whole.w * S.tf.k > H.port().width * .45 || whole.h * S.tf.k > H.port().height * .6 || S.sel.type);
@@ -364,7 +371,7 @@ function path() {
     if (t && in1 && (now >= 2 || S.sel.type) && (alone || S.sel.type)) items.push(['t', H.nameOf(t.id), t.id]);
     const mem = S.sel.member && S.ix.members.get(S.sel.member); if (mem && t && mem.t === t.id) items.push(['x', H.short(mem.name, 34), mem.id]);
   }
-  const html = items.map(([k, name, id], i) => `<button type="button" data-c="${k}" data-id="${H.esc(id)}"${i === items.length - 1 ? ' aria-current="true"' : ''}>${H.esc(name)}</button>`).join('<i aria-hidden="true">›</i>');
+  const html = items.map(([k, name, id], i) => `<button type="button" data-c="${k}" data-id="${H.esc(id)}"${i === items.length - 1 ? ' aria-current="true"' : ''}>${H.esc(name)}</button>`).join('<i aria-hidden="true">›</i>') + (from && now > 0 ? `<button type="button" class="from" data-c="b" data-id="">${H.esc(tr('Back to: {0}', H.short(from.name, 40)))}</button>` : '');
   if (box._html !== html) { box._html = html; box.innerHTML = html; }
 }
 /* near enough, a row opens and shows the lines of the code that say the most; only for the cards on the screen */
@@ -383,32 +390,34 @@ function peek() {
   }
 }
 function wheel(from) {
+  if (Business.on) return Business.wheel(from);
   // further in than a poster can go is the part itself; further out than the whole map is the system
-  if (L.on) { if (from.in && L.tf.k > Math.max(L.fitK * 1.55, L.fitK + .32)) { const x = (from.x - L.tf.x) / L.tf.k, y = (from.y - L.tf.y) / L.tf.k, u = L.units.map(v => [v, L.box.get(v.id)]).map(([v, b]) => [v, Math.hypot(Math.max(b.x - x, 0, x - b.x - b.w), Math.max(b.y - y, 0, y - b.y - b.h))]).sort((a, b) => a[1] - b[1])[0]; if (u && u[1] < 90) { dive(u[0].id); return true; } } return false; }
+  if (L.on) { if (from.in && L.tf.k > Math.max(L.fitK * 1.55, L.fitK + .32)) { const x = (from.x - L.tf.x) / L.tf.k, y = (from.y - L.tf.y) / L.tf.k, u = L.units.map(v => [v, L.box.get(v.id)]).map(([v, b]) => [v, Math.hypot(Math.max(b.x - x, 0, x - b.x - b.w), Math.max(b.y - y, 0, y - b.y - b.h))]).sort((a, b) => a[1] - b[1])[0]; if (u && u[1] < 90) { dive(u[0].id); return true; } } if (!from.in && Business.has && L.tf.k < L.fitK * .62) { Business.show(); return true; } return false; }
   if (!from.in && L.units.length > 1 && !H.busyMap() && H.S.bounds) { const port = H.port(), all = Math.min(port.width / H.S.bounds.w, port.height / H.S.bounds.h); if (H.S.tf.k < Math.min(all * .72, PARTS * .8)) { rise(); return true; } }
   return false;
 }
 function key(ev) {
+  if (ev.key === '0' && Business.can) { go(-1); return true; }
   if (ev.key >= '1' && ev.key <= '4' && !(ev.key === '1' && L.units.length < 2)) { go(+ev.key - 1); return true; }
   if (ev.key === 'Backspace') { up(); return true; }
   return false;
 }
 /* one step out */
-function up() { const n = level(); if (n === 0) return; const list = [...L.el.crumbs.querySelectorAll('button')], to = list[list.length - 2]; if (to && n > 1) to.click(); else go(L.units.length > 1 ? n - 1 : Math.max(1, n - 1)); }
+function up() { const n = level(); if (n === 0 && Business.has) Business.show(); if (n <= 0) { if (n < 0) Business.fit(); return; } const list = [...L.el.crumbs.querySelectorAll('button')], to = list[list.length - 2]; if (to && n > 1) to.click(); else go(L.units.length > 1 ? n - 1 : Math.max(1, n - 1)); }
 function mount(host) {
   H = host; const E = L.el; E.world = document.querySelector('#world'); E.sys = document.querySelector('#sys'); E.crumbs = document.querySelector('#crumbs'); E.lift = document.querySelector('#lift');
   E.lift.addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) go(+b.dataset.level); });
   E.crumbs.addEventListener('click', ev => {
     const b = ev.target.closest('button'); if (!b) return; const { c, id } = b.dataset, S = H.S;
-    if (c === 'up') { H.said('go', 0); H.clear(); if (L.units.length > 1) rise(); else H.fit(); } else if (c === 'u') { H.clear(); dive(id); } else if (c === 'm') { H.clear(); const r = S.boxes.get(id); if (r) fly(H.frameFor(r, { left: 40, right: 40, top: 54, bottom: 74 }, 1)); } else if (c === 't') { H.select(id); H.center(id); } else H.center(S.sel.type);
+    if (c === 'b') Business.show(); else if (c === 'ba') Business.goArea(id); else if (c === 'bc') Business.goCase(id); else if (c === 'up') { if (Business.on) { rise(); return; } H.said('go', 0); H.clear(); if (L.units.length > 1) rise(); else H.fit(); } else if (c === 'u') { H.clear(); dive(id); } else if (c === 'm') { H.clear(); const r = S.boxes.get(id); if (r) fly(H.frameFor(r, { left: 40, right: 40, top: 54, bottom: 74 }, 1)); } else if (c === 't') { H.select(id); H.center(id); } else H.center(S.sel.type);
   });
-  words(); Words.changed(() => { words(); if (H.S.model && L.units.length > 1) { for (const u of L.units) u.say = purpose(u); draw(); } mark(); });
+  words(); Words.changed(() => { words(); if (H.S.model && L.units.length > 1) { for (const u of L.units) u.say = said(u); draw(); } mark(); });
   if (H.embed) { E.lift.hidden = true; E.crumbs.hidden = true; }
 }
 function words() {
-  L.el.lift.innerHTML = '<i class="lift-pin" aria-hidden="true"></i>' + NAMES.map((n, i) => `<button type="button" data-level="${i}" aria-pressed="false" title="${H.esc(tr(TIPS[i]))} (${i + 1})">${H.esc(tr(n))}</button>`).join('');
+  L.el.lift.innerHTML = '<i class="lift-pin" aria-hidden="true"></i>' + NAMES.map(([n, tip], i) => `<button type="button" data-level="${i - 1}" aria-pressed="false" title="${H.esc(tr(tip))} (${i})">${H.esc(tr(n))}</button>`).join('');
 }
-return { mount, build, fly, rise, dive, drop, go, up, key, wheel, moved, mark, route, at, apply, bigName, pieces, place, fitSystem, draw: () => L.units.length > 1 && draw(), PARTS, CODE, FAR, NEAR,
+return { mount, build, fly, rise, dive, drop, go, hide, land, asWorld, asSystem, parts: () => L.units.map(u => ({ id: u.id, name: u.name, has: u.types.slice(0, 14).map(t => H.nameOf(t.id)).join(', ') })), said: () => { if (L.units.length > 1) { for (const u of L.units) u.say = said(u); draw(); } }, up, key, wheel, moved, mark, route, at, apply, bigName, pieces, place, fitSystem, draw: () => L.units.length > 1 && draw(), PARTS, CODE, FAR, NEAR,
   get on() { return L.on; }, get level() { return level(); }, get tf() { return L.tf; }, get many() { return L.units.length > 1; }, get state() { return L; }, unitOf: tid => L.of.get(tid), rect: uid => L.box.get(uid), card: uid => L.cards.get(uid),
   open: () => { L.on = true; const to = fitTf(); L.fitK = to.k; L.tf = to; land(true); apply(); }, requests: list => { L.requests = list || []; } };
 })();

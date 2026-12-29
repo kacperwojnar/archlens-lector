@@ -38,6 +38,25 @@ def test_how_somebody_likes_things_explained_holds_in_both_apps(file):
     assert len(settings.save({"wish": "a" * 5000})["wish"]) == settings.WISH
 
 
+def test_what_a_model_can_work_out_is_told_to_it_in_words(file):
+    assert settings.guide("slides") == ""
+    settings.save({"guides": {"slides": "  One thought\n\n\n\non a slide. ", "weather": "rain", "pictures": 7}})
+    assert settings.load() == {"guides": {"slides": "One thought\n\non a slide."}}
+    settings.save({"guides": {"pictures": "Ships."}, "wish": "Short."})
+    assert settings.load()["guides"] == {"slides": "One thought\n\non a slide.", "pictures": "Ships."}
+    assert "One thought" in settings.guide("slides") and "Short." in settings.guide("slides") and "Ships" not in settings.guide("slides")
+    assert settings.guide("map").endswith("Short.")
+    assert settings.save({"guides": {"slides": ""}})["guides"] == {"pictures": "Ships."}
+    assert len(settings.save({"guides": {"map": "a" * 9000}})["guides"]["map"]) == settings.GUIDE
+
+
+def test_a_set_of_texts_is_kept_under_its_name(file):
+    settings.save({"saved": [{"n": "For the board", "guides": {"slides": "Few numbers."}}, {"n": ""}, "x", {"n": "For the board", "wish": "Short.", "guides": {"slides": "", "x": "y"}}]})
+    assert settings.load()["saved"] == [{"n": "For the board", "wish": "Short.", "guides": {}}]
+    assert len(settings.save({"saved": [{"n": f"set {i}"} for i in range(40)]})["saved"]) == settings.SAVED
+    assert settings.save({"saved": []})["saved"] == []
+
+
 def test_a_broken_file_is_no_choice(file):
     file.parent.mkdir()
     file.write_text('{"lang": "pl"', encoding="utf-8")

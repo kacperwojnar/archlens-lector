@@ -19,7 +19,7 @@ def _script(code: str) -> str:
 
 def export_board(model: dict, root: str = "") -> dict:
     """The lenses of a model with their drawings, ready for a file that has no server to ask; with root, the kept drawings too."""
-    from . import drawings
+    from . import business, drawings
     from .lenses import catalog, lens
     from .look import Look
 
@@ -29,6 +29,8 @@ def export_board(model: dict, root: str = "") -> dict:
         out["views"][lang] = {x["id"]: lens(look, x["id"], lang) for x in out["lenses"][lang]}
     out["show"] = export_scenes(look)
     if root:
+        kept = {lang: business.load(root, lang, other=False) for lang in ("en", "pl")}
+        out["business"] = {lang: business.check(look, book) for lang, book in kept.items() if book}
         out["drawings"] = [{k: v for k, v in drawings.check(look, d).items() if k != "chat"} for d in drawings.load(root)]
     return out
 
@@ -75,8 +77,10 @@ def render_html(model: dict, board: dict | None = None) -> str:
         '<script src="real.js"></script>': _script(_read("real.js")),
         '<script src="mind.js"></script>': _script(_read("mind.js")),
         '<script src="fresh.js"></script>': _script(_read("fresh.js")),
+        '<script src="guide.js"></script>': _script(_read("guide.js")),
         '<script src="words.js"></script>': _script(_read("words.js")),
         '<script src="board.js"></script>': _script(_read("board.js")),
+        '<script src="business.js"></script>': _script(_read("business.js")),
         '<script src="levels.js"></script>': _script(_read("levels.js")),
         '<script src="scene.js"></script>': _script(_read("scene.js")),
         '<script src="aim.js"></script>': _script(_read("aim.js")),

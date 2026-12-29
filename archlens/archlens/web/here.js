@@ -84,7 +84,7 @@ const keyOf = s => s.kind + ':' + (s.kind === 'change' || s.kind === 'none' ? ''
 const print = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return s.length + '.' + h; };
 function make(s, key, sum) {
   const d = { id: 'h' + Date.now().toString(36), q: '', cards: [], now: '', shut: false }, x = { d, key, sum, kind: s.kind, items: new Map(s.items), name: s.label };
-  x.api = Shot.mount(d, { lang: H.lang(), say: { wait: H.tr('Reading the code for the point…'), wide: H.tr('Draw on the map'), wide_t: H.tr('The whole matter, step by step, on the map') }, material: r => material(x, r), run, get wish() { return H.sets().wish; }, get memo() { return H.sets().memo; }, get off() { return H.sets().toolsOff; }, get how() { return H.sets().answer; }, get draws() { return H.sets().draw !== false; }, get web() { return H.sets().web !== false && H.provider() === 'claude'; }, always: q => H.ever(q),
+  x.api = Shot.mount(d, { lang: H.lang(), say: { wait: H.tr('Reading the code for the point…'), wide: H.tr('Draw on the map'), wide_t: H.tr('The whole matter, step by step, on the map') }, material: r => material(x, r), run, get wish() { return Guide.words(H.sets(), ['map', 'pictures']); }, get memo() { return H.sets().memo; }, get off() { return H.sets().toolsOff; }, get how() { return H.sets().answer; }, get draws() { return H.sets().draw !== false; }, get web() { return H.sets().web !== false && H.provider() === 'claude'; }, always: q => H.ever(q),
     art: (f, size, i) => { const e = document.createElement('span'); e.setAttribute('aria-hidden', 'true'); e.innerHTML = `<svg viewBox="0 0 ${size} ${size}" width="100%" height="100%" style="display:block;overflow:visible">${Press.figure(f, size / 2, size / 2, size * .94, { color: Object.values(Press.INK)[[1, 5, 2, 0][i % 4]], res: 1.6 })}</svg>`; return e; },
     copy: s2 => H.copy(s2), help: () => H.help(), wide: r => { const c = r.card; hide(); H.wide(Shot.subject(r.q, c && c.q, d.q) || c && c.key !== 'point' && c.got || '', r.as || '', [...x.items.values()]); }, close: () => { if (!d.cards.length) made.delete(key); hide(); }, ...(H.slides ? { slides: r => { const c = r.card; H.slides(Shot.subject(r.q, c && c.q, d.q) || c && c.key !== 'point' && c.got || '', Shot.said(c)); } } : {}) });
   made.set(key, x); while (made.size > MOST) { const [k, old] = made.entries().next().value; if (old === on) break; old.api.drop(); made.delete(k); } return x;
@@ -106,5 +106,5 @@ function ask(q = '', want = '') {
 /* somebody picked another place by themselves: the answer steps aside. When they came there through the answer, it stays */
 function moved() { if (on && !lead && keyOf(H.subject()) !== on.key) hide(); }
 function drop() { hide(); made.forEach(x => x.api.drop()); made.clear(); }
-return { mount, ask, hide, moved, drop, place, spoken, whole, project, get open() { return !!on; }, get lead() { return lead; }, shut() { if (on) on.api.shut(); } };
+return { mount, ask, run, hide, moved, drop, place, spoken, whole, project, get open() { return !!on; }, get lead() { return lead; }, shut() { if (on) on.api.shut(); } };
 })();

@@ -3,6 +3,52 @@
 const Words = (() => {
 'use strict';
 const PL = {
+  'What the model is told': 'Co dokładnie dostaje model',
+  // what the product does (business.js)
+  'What it does': 'Co robi',
+  'What people do with this program, and the code behind each step': 'Co ludzie robią w tym programie i jaki kod stoi za każdym krokiem',
+  'What the product does has been written: {0}.': 'Opis tego, co robi program, jest gotowy: {0}.',
+  'Show it': 'Pokaż',
+  'The connection broke off.': 'Połączenie się urwało.',
+  'Nothing had to be changed.': 'Nic nie trzeba było zmieniać.',
+  'No way in the code is seen from the steps before to this one.': 'Mapa nie widzi w kodzie drogi z poprzednich kroków do tego.',
+  'Both begin at {0}': 'Oba zaczynają się w {0}',
+  'Called in {0}': 'Wywołane w {0}',
+  'The way in the code: {0}': 'Droga w kodzie: {0}',
+  'The code does not show this.': 'Kod tego nie pokazuje.',
+  'Open the code: {0}': 'Otwórz kod: {0}',
+  'What holds': 'Co obowiązuje',
+  'When it does not work': 'Gdy się nie uda',
+  'Then': 'Potem',
+  'the person': 'człowiek',
+  'the program': 'program',
+  'something outside': 'coś z zewnątrz',
+  'Ways into the program that no use case speaks of': 'Wejścia do programu, o których nie mówi żaden przypadek',
+  'Describe them too': 'Opisz też te',
+  'The map does not show this place.': 'Mapa nie pokazuje tego miejsca.',
+  'Back to: {0}': 'Wróć do: {0}',
+  'Reading: {0}': 'Czyta: {0}',
+  'Writing: {0}': 'Pisze: {0}',
+  'Reading the code and thinking about who uses this…': 'Czyta kod i zastanawia się, kto z tego korzysta…',
+  'Who does it': 'Kto to robi',
+  'What does this program do for people?': 'Co ten program robi dla ludzi?',
+  'A model reads the code and describes it from the side of the people who use it: who comes, what for, what happens step by step and what is not allowed. Each step leads into the code that carries it out.': 'Model czyta kod i opisuje go od strony ludzi, którzy z niego korzystają: kto przychodzi, po co, co dzieje się krok po kroku i czego nie wolno. Z każdego kroku wchodzisz prosto w kod, który go wykonuje.',
+  'What should it know? e.g. customers are called guests': 'Co ma wiedzieć? Np. klient to u nas gość',
+  'Describe it': 'Opisz',
+  'It takes a minute or two and uses your plan.': 'Trwa to minutę lub dwie i korzysta z Twojego planu.',
+  'Not in the code: {0}': 'Nie ma w kodzie: {0}',
+  'The code does not show these sentences. It may have changed since they were written.': 'Kod nie potwierdza tych zdań. Mógł się zmienić, odkąd powstały.',
+  'Change it with words': 'Zmień słowami',
+  'What should be different?': 'Co ma być inaczej?',
+  'e.g. Join the two cases about payments. Refunds are missing.': 'np. Połącz dwa przypadki o płatnościach. Brakuje zwrotów.',
+  'Compare with the code again': 'Porównaj z kodem od nowa',
+  'Write it anew': 'Napisz od nowa',
+  'Back to the one before': 'Wróć do poprzedniej wersji',
+  'What always holds': 'Co obowiązuje zawsze',
+  'The model gets these words every time. Empty means: it decides by itself.': 'Model dostaje te słowa za każdym razem. Puste pole znaczy: decyduje sam.',
+  'e.g. Customers are called guests. Leave out the screens of the administrators.': 'np. Klientów nazywaj gośćmi. Pomiń ekrany administratorów.',
+  '{0} in {1}. Sentences about the code: {2}. Proved by a line: {3}, by a place: {4}, not found: {5}.': '{0}, {1}. Zdań o kodzie: {2}. Potwierdza je linia: {3}, miejsce: {4}, nie znaleziono: {5}.',
+  'What people do with it': 'Co ludzie z tym robią',
   // the left side
   'Project': 'Projekt', 'Beside this one': 'Obok tego projektu', 'Another folder…': 'Inny folder…', 'Path to the folder, then Enter': 'Ścieżka do folderu i Enter', 'Default project': 'Domyślny projekt',
   'archlens opens this project first.': 'archlens otworzy najpierw ten projekt.', 'No project is the default one now.': 'Żaden projekt nie jest teraz domyślny.', 'The project could not be opened: {0}': 'Nie udało się otworzyć projektu: {0}',
@@ -93,8 +139,8 @@ const SAID = [
   [/^Usage limit reached\. It starts again (.+)\.$/, 'Usage limit reached. It starts again {0}.', 'Plan doszedł do limitu. Ruszy znowu: {0}.'], [/^Usage limit reached\. Try again in a while\.$/, 'Usage limit reached. Try again in a while.', 'Plan doszedł do limitu. Spróbuj za jakiś czas.'], [/^This is too long for the model\. .*$/, 'This is too long for the model. Ask about a smaller part.', 'To za długie dla modelu. Zapytaj o mniejszy fragment.'], [/^The model has too much to do right now\. .*$/, 'The model has too much to do right now. Try again in a minute.', 'Model ma teraz za dużo pracy. Spróbuj za minutę.'], [/^The model could not be reached\. .*$/, 'The model could not be reached. Check the internet connection.', 'Nie ma połączenia z modelem. Sprawdź internet.'], [/^(Claude Code|Cursor CLI) exited with (-?\d+)\.$/, '{0} stopped with the code {1} and did not say why.', '{0} zakończył się kodem {1} i nie powiedział dlaczego.'], [/^Cursor is not signed in\..*$/, 'Cursor is not signed in.', 'Cursor nie jest połączony.'],
   [/^uncommitted changes$/, 'Unsaved changes', 'Niezapisane zmiany'], [/^staged changes$/, 'Staged changes', 'Zmiany w staged'],
 ];
-const COUNT = { en: { change: ['change', 'changes'], type: ['type', 'types'], step: ['step', 'steps'], ctor: ['constructor', 'constructors'], method: ['method', 'methods'], function: ['function', 'functions'], field: ['field', 'fields'], property: ['property', 'properties'], event: ['event', 'events'], enum: ['value', 'values'], endpoint: ['address', 'addresses'], component: ['component', 'components'], operator: ['operator', 'operators'], indexer: ['indexer', 'indexers'], main: ['start of the program', 'starts of the program'], screen: ['screen', 'screens'], 'way in': ['way in', 'ways in'], message: ['message', 'messages'], request: ['request', 'requests'], time: ['time', 'times'] },
-  pl: { change: ['zmiana', 'zmiany', 'zmian'], type: ['typ', 'typy', 'typów'], step: ['krok', 'kroki', 'kroków'], ctor: ['konstruktor', 'konstruktory', 'konstruktorów'], method: ['metoda', 'metody', 'metod'], function: ['funkcja', 'funkcje', 'funkcji'], field: ['pole', 'pola', 'pól'], property: ['właściwość', 'właściwości', 'właściwości'], event: ['zdarzenie', 'zdarzenia', 'zdarzeń'], enum: ['wartość', 'wartości', 'wartości'], endpoint: ['adres', 'adresy', 'adresów'], component: ['komponent', 'komponenty', 'komponentów'], operator: ['operator', 'operatory', 'operatorów'], indexer: ['indekser', 'indeksery', 'indekserów'], main: ['start programu', 'starty programu', 'startów programu'], screen: ['ekran', 'ekrany', 'ekranów'], 'way in': ['wejście', 'wejścia', 'wejść'], message: ['wiadomość', 'wiadomości', 'wiadomości'], request: ['zapytanie', 'zapytania', 'zapytań'], time: ['raz', 'razy', 'razy'] } };
+const COUNT = { en: { change: ['change', 'changes'], type: ['type', 'types'], step: ['step', 'steps'], ctor: ['constructor', 'constructors'], method: ['method', 'methods'], function: ['function', 'functions'], field: ['field', 'fields'], property: ['property', 'properties'], event: ['event', 'events'], enum: ['value', 'values'], endpoint: ['address', 'addresses'], case: ['use case', 'use cases'], area: ['area', 'areas'], component: ['component', 'components'], operator: ['operator', 'operators'], indexer: ['indexer', 'indexers'], main: ['start of the program', 'starts of the program'], screen: ['screen', 'screens'], 'way in': ['way in', 'ways in'], message: ['message', 'messages'], request: ['request', 'requests'], time: ['time', 'times'] },
+  pl: { change: ['zmiana', 'zmiany', 'zmian'], case: ['przypadek użycia', 'przypadki użycia', 'przypadków użycia'], area: ['obszar', 'obszary', 'obszarów'], type: ['typ', 'typy', 'typów'], step: ['krok', 'kroki', 'kroków'], ctor: ['konstruktor', 'konstruktory', 'konstruktorów'], method: ['metoda', 'metody', 'metod'], function: ['funkcja', 'funkcje', 'funkcji'], field: ['pole', 'pola', 'pól'], property: ['właściwość', 'właściwości', 'właściwości'], event: ['zdarzenie', 'zdarzenia', 'zdarzeń'], enum: ['wartość', 'wartości', 'wartości'], endpoint: ['adres', 'adresy', 'adresów'], component: ['komponent', 'komponenty', 'komponentów'], operator: ['operator', 'operatory', 'operatorów'], indexer: ['indekser', 'indeksery', 'indekserów'], main: ['start programu', 'starty programu', 'startów programu'], screen: ['ekran', 'ekrany', 'ekranów'], 'way in': ['wejście', 'wejścia', 'wejść'], message: ['wiadomość', 'wiadomości', 'wiadomości'], request: ['zapytanie', 'zapytania', 'zapytań'], time: ['raz', 'razy', 'razy'] } };
 const EMBED = /[?&]embed=1/.test(location.search), known = l => l === 'pl' || l === 'en', told = [];
 let lang = (navigator.language || 'en').slice(0, 2);
 try { lang = localStorage.getItem('archlens.lang') || lang; } catch (_) { /* no storage */ }

@@ -295,6 +295,8 @@ function printPaper() {
   root.setProperty('--ink-band', `url("${Press.tile(Press.INK.orange, { holes: .022 })}")`);
   if (!$('#pressCss')) { const st = el('style'); st.id = 'pressCss'; st.textContent = Press.css; document.head.appendChild(st); }
 }
+/* the sheets alone, when a figure on them has changed */
+function reprint() { const old = $('#world > .sheets'); if (old && collage() && S.bounds) old.replaceWith(printSheets()); }
 function sheetInk(id) {
   const order = S.model.modules.map(m => m.id), i = Math.max(0, order.indexOf(id));
   return Press.INK[SHEET_INKS[(i + Press.hash(S.model.meta.repo || 'repo')) % SHEET_INKS.length]];
@@ -318,7 +320,7 @@ function printSheets() {
   svg.classList.add('sheets', 'px');
   svg.setAttribute('width', S.bounds.w + 400); svg.setAttribute('height', S.bounds.h + 400);
   const used = new Map(), out = [], stand = [], mods = [...S.boxes].filter(([, b]) => b.kind === 'module').map(([id]) => S.ix.modules.get(id));
-  const pics = Press.parts(mods.map(m => m.name), mods.map(m => (m.path || '') + ' ' + m.kind)), figs = new Map(mods.map((m, i) => [m.id, pics[i]]));
+  const pics = Press.parts(mods.map(m => m.name), mods.map(m => (m.path || '') + ' ' + m.kind)).map((f, i) => { const own = Business.partOf({ id: mods[i].id, modules: [mods[i].id] }); return own && Press.has(own.f) ? own.f : f; }), figs = new Map(mods.map((m, i) => [m.id, pics[i]]));
   let n = 0;
   for (const [id, b] of S.boxes) {
     if (b.kind !== 'module') continue;
@@ -788,7 +790,7 @@ function centerOn(id, minK = 0.75) {
   const b = S.boxes.get(id);
   if (!b) return Promise.resolve();
   const port = $('#viewport').getBoundingClientRect(), p = Scenes.pad();
-  const k = Math.max(Levels.on ? 0 : Math.min(S.tf.k, 1.6), minK);
+  const k = Math.max(Levels.on || Business.on ? 0 : Math.min(S.tf.k, 1.6), minK);
   const h = Math.min(b.h, port.height / k * 0.6);
   return goTo({ k, x: (port.width + p.left) / 2 - (b.x + b.w / 2) * k, y: port.height / 2 - (b.y + h / 2) * k });
 }
@@ -1004,6 +1006,7 @@ function renderInspector() {
   if (derived.length) h += sec(tr(t.kind === 'interface' ? 'Implemented by' : 'Extended by'), derived.map(id => chip(id)).join(''));
   const eps = (ix.typeMembers.get(t.id) || []).flatMap(m => (m.ep || []).map(e => ({ e, m })));
   if (eps.length) h += sec(tr('Addresses ({0})', eps.length), eps.map(({ e, m }) => `<div class="call res" data-member="${esc(m.id)}"><span class="verb ${esc(e[0])}">${esc(e[0])}</span>${esc(e[1])}${memberStatus(m) ? ' <span class="dot ' + memberStatus(m) + '"></span>' : ''}</div>`).join(''), 'calls-list');
+  const does = Business.casesOf(t.id); if (does.length) h += sec(tr('What people do with it'), does.map(c => `<button type="button" class="chip link" data-case="${esc(c.id)}">${esc(c.n)}</button>`).join(''));
   const cons = t.consumes || [];
   if (cons.length) h += sec(tr('Listens to messages'), cons.map(([name, id]) => msgChip(name, id)).join(''));
   const pubs = [...new Map((ix.typeMembers.get(t.id) || []).flatMap(m => m.pub || []).map(p => [p[0], p])).values()];
@@ -1120,6 +1123,7 @@ function wireInspector() {
     const t = ev.target;
     const go = t.closest('[data-goto]'); if (go) { const id = go.dataset.goto; if (S.ix.types.has(id)) selectType(id, { center: S.view === 'map' }); return; }
     const mem = t.closest('[data-member]'); if (mem) { selectMember(mem.dataset.member, { center: S.view === 'map' }); return; }
+    const own = t.closest('[data-case]'); if (own) { Business.show(own.dataset.case); return; }
     const mod = t.closest('[data-module]'); if (mod) { selectModule(mod.dataset.module); return; }
     const copy = t.closest('[data-copy]'); if (copy) { navigator.clipboard && navigator.clipboard.writeText(copy.dataset.copy); toast(tr('Copied: {0}', copy.dataset.copy), '', 1500); return; }
     const mode = t.closest('[data-mode]'); if (mode) { S.codeMode.set(mode.dataset.mid, mode.dataset.mode); rerenderMember(mode.dataset.mid); return; }
@@ -1880,7 +1884,7 @@ function svgEl(tag, attrs) {
 function renderNotes() {
   N.raf = 0;
   const layer = $('#notes'), svg = $('#notesSvg');
-  const show = !!(S.view === 'map' && N.data && N.data.notes.length && S.boxes.size && !Board.open && !Levels.on && !Scenes.open);
+  const show = !!(S.view === 'map' && N.data && N.data.notes.length && S.boxes.size && !Board.open && !Levels.on && !Business.on && !Scenes.open);
   layer.hidden = !show;
   $('#center').style.setProperty('--notes', COL_W + 'px'); // the zoom buttons stand beside the callouts
   $('#world').classList.toggle('annotated', show);
@@ -2303,7 +2307,7 @@ async function answerHere(want = '') {
   $('#askQ').value = ''; Here.ask(q, want === 'real' ? want : '');
 }
 let beside = ''; // where the map stood after it had made room for an answer
-const standsAt = () => { const t = Levels.on ? Levels.tf : S.tf; return Levels.on + '|' + [t.x, t.y, t.k].map(n => Math.round(n * 100)).join('|'); };
+const standsAt = () => { const t = Business.on ? Business.tf : Levels.on ? Levels.tf : S.tf; return Business.on + '|' + Levels.on + '|' + [t.x, t.y, t.k].map(n => Math.round(n * 100)).join('|'); };
 const fitted = () => Promise.resolve(fitAll()).then(() => { beside = $('#right').hidden ? '' : standsAt(); });
 function mountHere() {
   Here.mount({ box: $('#say'), tr, said, subject: () => { const s = subject(), list = [...s.items.values()]; return { ...s, label: s.name || (list.length ? list.slice(0, 3).map(pickLabel).join(', ') + (list.length > 3 ? ' +' + (list.length - 3) : '') : S.model.meta.repo) }; },
@@ -2548,7 +2552,7 @@ function setModel(model, keepView = false) {
   if (S.sel.type || S.sel.module) renderInspector();
   if (S.view === 'flow') layoutFlow(); drawIdeas();
   const first = !keepView && !Board.embed && !S.opts.notes, system = Levels.build().then(() => { if (first && Levels.many && S.view === 'map' && !Scenes.open) Levels.open(); });
-  S.laid = system.then(layoutMap).then(() => { Scenes.load(); return Board.load(); });
+  S.laid = system.then(layoutMap).then(() => { Scenes.load(); Business.load(); return Board.load(); });
   if (onMap) { const go = onMap; onMap = null; S.laid.catch(() => {}).then(() => go(true)); }
   showWhen();
 }
@@ -2558,9 +2562,9 @@ async function pollStamp() {
   try {
     const res = await fetch('api/stamp?' + new URLSearchParams(S.scope));
     if (!res.ok) return;
-    const { stamp, drawings } = await res.json();
+    const { stamp, drawings, business } = await res.json();
     if (S.stamp && stamp && stamp !== S.stamp && sameScope(S.scope, S.asked)) { S.stamp = stamp; await loadScope(S.scope, { keepView: true, quiet: true }); }
-    Board.poll(drawings);
+    Board.poll(drawings); Business.poll(business);
   } catch (_) { /* server gone */ }
 }
 
@@ -2639,11 +2643,11 @@ async function chooseLook(id) {
   await layoutMap();
   if (S.view === 'flow') { S.flow.tf = null; await layoutFlow(); } if (S.view === 'ideas') drawIdeas();
   if (!$('#right').hidden) renderInspector();
-  await Board.relook(); Scenes.relook();
+  await Board.relook(); Scenes.relook(); Business.redraw();
 }
-const fitAll = () => { Scenes.touched(); return Levels.on ? Levels.fitSystem() : fit(); };
+const fitAll = () => { Scenes.touched(); return Business.on ? Business.fit() : Levels.on ? Levels.fitSystem() : fit(); };
 function wire() {
-  attachPanZoom($('#viewport'), () => (Levels.on ? Levels.tf : S.tf), () => (Levels.on ? Levels.apply() : applyTransform()), { far: Levels.FAR, near: Board.embed ? 3 : Levels.NEAR, beyond: Board.embed ? null : Levels.wheel, halt: () => { if (document.body.classList.contains('flying')) return false; halt(); Scenes.touched(); } });
+  attachPanZoom($('#viewport'), () => (Business.on ? Business.tf : Levels.on ? Levels.tf : S.tf), () => { if (Business.on) { Business.touched(); Business.apply(); } else if (Levels.on) Levels.apply(); else applyTransform(); }, { far: Levels.FAR, near: Board.embed ? 3 : Levels.NEAR, beyond: Board.embed ? null : Levels.wheel, halt: () => { if (document.body.classList.contains('flying')) return false; halt(); Scenes.touched(); } });
   attachPanZoom($('#flowview'), () => S.flow.tf || (S.flow.tf = { x: 0, y: 0, k: 1 }), applyFlowTransform);
   $('#viewport').addEventListener('click', ev => { if (ev.target.closest('.card, .module-head')) return; clearSelection(); });
   $('#zoomIn').addEventListener('click', () => zoomBy(1.25));
@@ -2682,7 +2686,7 @@ function wire() {
     else if (ev.key === 'ArrowLeft' && N.story) { ev.preventDefault(); N.story.querySelector('.prev').click(); }
     else if (ev.key === 'Escape') { if (Play.on) stopPlay(); else if (S.view !== 'map') setView('map'); else { S.storyStep = null; N.items.forEach(it => it.el.classList.remove('dimstep')); clearSelection(); scheduleNotes(); } }
   });
-  window.addEventListener('resize', () => { N.placedK = null; if (S.view === 'map') { if (Levels.on) Levels.fitSystem(false); else if (!S.sel.type && !Board.open && !Scenes.open) fit(null, false); Levels.mark(); Scenes.resized(); } scheduleNotes(); });
+  window.addEventListener('resize', () => { N.placedK = null; if (S.view === 'map') { if (Business.on) Business.resized(); else if (Levels.on) Levels.fitSystem(false); else if (!S.sel.type && !Board.open && !Scenes.open) fit(null, false); Levels.mark(); Scenes.resized(); } scheduleNotes(); });
   wireInspector(); wireLeft(); wireSearch(); wireView(); wireAsk(); wireSets();
   applyLook(lookNow()); applyView();
   Words.fill(document.documentElement);
@@ -2714,7 +2718,7 @@ const provider = () => (Sets.plan !== 'talk' ? Sets.plan : !planReady('claude') 
 async function useSets(got) {
   if (['talk', 'claude', 'cursor'].includes(got.plan)) Sets.plan = got.plan;
   if (['fast', 'auto', 'best'].includes(got.quality)) Sets.quality = got.quality;
-  for (const k of ['memo', 'wish', 'toolsOff', 'answer', 'draw', 'web']) if (k in got) Sets[k] = got[k];
+  for (const k of ['memo', 'wish', 'toolsOff', 'answer', 'draw', 'web', 'guides', 'saved']) if (k in got) Sets[k] = got[k];
   if (got.look && got.look !== lookNow()) await chooseLook(got.look);
   if (got.lang && got.lang !== Words.lang) await Board.setLang(got.lang);
   if ($('#sets').open) renderSets();
@@ -2723,8 +2727,8 @@ async function readSets() {
   if (!SERVER || Board.embed) return;
   try { const got = await (await fetch('api/settings', { cache: 'no-store' })).json(); await useSets(got.settings || {}); } catch (_) { /* the page keeps what it has */ }
 }
-async function putSet(key, value) {
-  await useSets({ [key]: value });
+async function putSet(key, value, quiet = false) {
+  if (quiet) Sets[key] = value; else await useSets({ [key]: value }); // quiet: somebody is writing in the next field, so nothing is drawn anew under their hands
   if (!SERVER) return;
   try {
     const r = await fetch('api/settings', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ [key]: value }) });
@@ -2751,13 +2755,32 @@ function renderSets() {
       + row('Quality', provider() === 'cursor' ? tr('Cursor answers with its own model: {0}.', ((Sets.cfg && Sets.cfg.providers && Sets.cfg.providers.cursor) || {}).label || 'Cursor') : tr(QUALITY[Sets.quality]), segment('quality', 'Quality', [['fast', 'Faster'], ['auto', 'Choose for me'], ['best', 'More precise']], Sets.quality))
       + row('A short answer', tr(ANSWERS[Sets.answer] || ANSWERS.auto), segment('answer', 'A short answer', [['auto', 'Choose for me'], ['text', 'Words only'], ['tools', 'Diagrams']], Sets.answer))
       + row('Pictures of the matter', tr('They are drawn by themselves beside an answer. Each one costs as much as a short question.'), `<button type="button" class="switch" role="switch" aria-checked="${Sets.draw !== false}" aria-label="${esc(tr('Pictures of the matter'))}" data-act="draw"></button>`)
-      + row('Always keep in mind', '', `<input class="line" id="setWish" data-act="wish" maxlength="600" value="${esc(Sets.wish)}" placeholder="${esc(tr('e.g. Examples in Python'))}" aria-label="${esc(tr('Always keep in mind'))}">`)
+      + guideBox()
       + row('Accounts', '', `<div class="accs">${account('claude')}${account('cursor')}</div>`) + signBox(typed)
       + (Fresh.state() ? row('Version', Fresh.text(), Fresh.button() ? `<button type="button" class="pill sm k" data-act="fresh">${esc(Fresh.button())}</button>` : '') : '')
       + `<footer><p>${esc(tr('These settings are shared with Lector.'))}</p><button type="button" class="pill sm" data-act="lector">${esc(tr('All settings in Lector'))}</button></footer>` : ''}`;
   const same = [...box.querySelectorAll('button, input')].find(b => (at.seg && b.dataset.seg === at.seg && b.dataset.v === at.v) || (at.act && b.dataset.act === at.act && b.dataset.p === at.p) || (at.code && b.dataset.code));
   if (same) same.focus();
 }
+/* what a model can work out is a text here and not a switch: said in one field, put where it belongs by a model, and open to be read and changed */
+const Own = { open: false, busy: false, said: '', draft: '', back: null };
+function guideBox() {
+  const g = Guide.ui(Words.lang), all = Guide.guides(Sets), saved = Guide.saved(Sets), now = Guide.holds(Sets);
+  const field = (k, name, about, hint, most, value) => `<label class="own"><b>${esc(name)}</b><small>${esc(about)}</small><textarea class="line" rows="1" data-act="own" data-p="${k}" maxlength="${most}" placeholder="${esc(hint)}">${esc(value)}</textarea></label>`;
+  return `<div class="set wide" id="setOwn"><h3>${esc(g.h)}</h3><p>${esc(g.about)}</p>
+    <form class="own-say"><textarea class="line" id="setSay" rows="1" maxlength="6000" placeholder="${esc(g.sayP)}" aria-label="${esc(g.say)}"${Own.busy ? ' disabled' : ''}>${esc(Own.draft)}</textarea><button class="pill sm k"${Own.busy ? ' disabled' : ''}>${esc(Own.busy ? g.busy : g.go)}</button></form>
+    ${Own.said ? `<p class="own-done" role="status">${esc(Own.said)}${Own.back ? ` <button type="button" class="link" data-act="own-undo">${esc(g.undo)}</button>` : ''}</p>` : ''}
+    ${saved.length ? `<div class="own-sets">${saved.map(x => `<span class="own-set"><button type="button" class="pill sm" data-act="own-take" data-p="${esc(x.n)}" aria-pressed="${x.n === now}" title="${esc(g.use(x.n))}">${esc(x.n)}</button><button type="button" class="ib small" data-act="own-drop" data-p="${esc(x.n)}" aria-label="${esc(g.drop(x.n))}" title="${esc(g.drop(x.n))}">${icon('close')}</button></span>`).join('')}</div>` : ''}
+    <details${Own.open ? ' open' : ''}><summary>${esc(tr('What the model is told'))}</summary>${field('wish', g.wish, g.wishD, g.wishP, Guide.WISH, Sets.wish || '')}${Guide.TOPICS.map(k => Guide.topic(k, Words.lang)).map(t => field(t.k, t.name, t.about, t.hint, Guide.MOST, all[t.k])).join('')}
+      <form class="own-keep"><input class="line" id="setName" maxlength="60" placeholder="${esc(g.name)}" aria-label="${esc(g.name)}"><button class="pill sm">${esc(g.keep)}</button><button type="button" class="pill sm" data-act="own-copy">${esc(g.copy)}</button></form></details></div>`;
+}
+async function setOwn(set, said) { const { next, back } = Guide.join(Sets, set); for (const [k, v] of Object.entries(next)) await putSet(k, v); if (Object.keys(next).length) Own.back = back; Own.said = said; renderSets(); }
+async function sayOwn(said) {
+  Own.draft = said; if (!said || Own.busy || !await planOk()) return; const g = Guide.ui(Words.lang); Own.busy = true; Own.said = ''; Own.back = null; renderSets();
+  try { const got = Guide.read(await Here.run(Guide.ask({ said, sets: { ...Sets, look: lookNow(), lang: Words.lang }, lang: Words.lang }), { kind: 'ask' })); Own.busy = false; if (got) Own.draft = ''; await setOwn(got ? got.set : {}, got && got.say || g.none); }
+  catch (e) { Own.busy = false; Own.said = said_(e.message); renderSets(); }
+}
+const said_ = text => said(String(text || ''));
 function signBox(typed) {
   const s = Sign.view; if (!s) return '';
   return `<div class="sign"><p role="status">${esc(said(s.detail))}</p>${s.url && Sign.on ? `<a href="${esc(s.url)}" target="_blank" rel="noreferrer">${esc(tr('Open the sign-in page'))}</a>` : ''}
@@ -2775,9 +2798,19 @@ function wireSets() {
     else if (act === 'lector') { box.close(); openLector('#settings'); }
     else if (act === 'sign') startSignIn(p);
     else if (act === 'fresh') Fresh.act();
+    else if (act === 'own-undo') { const back = Own.back; Own.back = null; setOwn(back, '').then(() => { Own.back = null; }); }
+    else if (act === 'own-take') setOwn(Guide.take(Guide.saved(Sets).find(x => x.n === p)), Guide.ui(Words.lang).now(p));
+    else if (act === 'own-drop') { const was = Sets.saved; putSet('saved', Guide.drop(Sets, p)).then(() => { Own.back = { saved: was }; }); }
+    else if (act === 'own-copy') navigator.clipboard.writeText(Guide.text(Sets, Words.lang)).then(() => { Own.said = Guide.ui(Words.lang).copied; Own.back = null; renderSets(); }, () => {});
   });
-  box.addEventListener('change', ev => { if (ev.target.id === 'setWish') putSet('wish', ev.target.value.trim()); });
-  box.addEventListener('submit', ev => { ev.preventDefault(); const code = $('#signCode').value.trim(); if (code) { postJson('api/login', { provider: Sign.on, code }).catch(err => setsNote(err.message)); $('#signCode').value = ''; } });
+  box.addEventListener('toggle', ev => { if (ev.target.closest('#setOwn')) Own.open = ev.target.open; }, true);
+  box.addEventListener('input', ev => { if (ev.target.id === 'setSay') Own.draft = ev.target.value; });
+  box.addEventListener('change', ev => { const { act, p } = ev.target.dataset; if (act !== 'own') return; const text = ev.target.value.trim();
+    if (p === 'wish') putSet('wish', text, true); else putSet('guides', { ...Guide.guides(Sets), [p]: text }, true);
+    const now = Guide.holds(Sets); box.querySelectorAll('[data-act=own-take]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === now)));
+  });
+  box.addEventListener('keydown', ev => { if (ev.target.id === 'setSay' && ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); ev.target.form.requestSubmit(); } });
+  box.addEventListener('submit', ev => { ev.preventDefault(); if (ev.target.matches('.own-say')) { sayOwn($('#setSay').value.trim()); return; } if (ev.target.matches('.own-keep')) { const name = $('#setName').value.trim(), all = Guide.keep(Sets, name); if (all) putSet('saved', all).then(() => { Own.back = null; Own.said = Guide.ui(Words.lang).kept(name); renderSets(); }); return; } const code = $('#signCode').value.trim(); if (code) { postJson('api/login', { provider: Sign.on, code }).catch(err => setsNote(err.message)); $('#signCode').value = ''; } });
 }
 const postJson = (path, body) => fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.error || r.statusText); return d; });
 function showCfg(cfg) {
@@ -2860,6 +2893,16 @@ function mountLevels() {
     said: (what, v) => Scenes.level(what, v),
     lines: (m, n) => { // the lines a member is worth reading for: what the change did to it, else what it does
       const got = excerpt(m.status ? m : { ...m, status: 'added' }, n), lang = langOf(m.file); return got.map(([st, text]) => ({ st: m.status ? st : '', html: highlight(text, lang, {}) }));
+    },
+    run: (ms, each) => new Promise(done => { const t0 = performance.now(), step = now => { const p = clamp((now - t0) / ms, 0, 1); each(p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2); if (p < 1) requestAnimationFrame(step); else done(); }; requestAnimationFrame(step); }) });
+  Business.mount({ ...shared, server: !!SERVER && !Board.embed, toast, said, inkPattern, split: splitName, short, scope: () => S.scope || {}, setView, planOk, provider, tier: () => (Sets.quality === 'fast' ? 'standard' : 'best'),
+    clear: clearSelection, select: selectType, selectMember, moved: () => { Levels.moved(); Scenes.moved(); }, leave: () => { Scenes.close(true); if (Board.open) Board.close(); popup(null); },
+    guide: () => (Sets.guides || {}).cases || '', setGuide: text => putSet('guides', { ...(Sets.guides || {}), cases: text }), redress: () => { Levels.said(); reprint(); },
+    rowRect: p => { const b = S.boxes.get(p.t), r = p.m && S.dom.rows.get(p.m); return r && r.offsetHeight ? { x: b.x + 2, y: b.y + r.offsetTop, w: b.w - 4, h: r.offsetHeight } : { x: b.x, y: b.y, w: b.w, h: Math.min(b.h, 200) }; },
+    code: (p, n, line) => { // the line that proves it with what stands around it, or what the member does
+      const m = S.ix.members.get(p.m), all = linesOf(p.file) || [], lang = langOf(p.file), plain = !line && m && excerpt(m.status ? m : { ...m, status: 'added' }, n); if (plain && plain.length) return plain.map(([st, text]) => ({ st: m.status ? st : '', html: highlight(text, lang, {}) }));
+      const first = m && m.line || 1, last = m && m.end || all.length, at = clamp(p.line - 1, first, Math.max(first, last - n + 1)), rows = all.slice(at - 1, at - 1 + n).filter(x => x.trim()), off = Math.min(...rows.map(x => /^\s*/.exec(x)[0].length));
+      return rows.map(x => ({ st: x === all[p.line - 1] ? 'hot' : '', html: highlight(x.slice(off, off + 96), lang, {}) }));
     },
     run: (ms, each) => new Promise(done => { const t0 = performance.now(), step = now => { const p = clamp((now - t0) / ms, 0, 1); each(p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2); if (p < 1) requestAnimationFrame(step); else done(); }; requestAnimationFrame(step); }) });
   Scenes.mount({ ...shared, server: !!SERVER, icon, toast, said, scope: () => S.scope || {}, go: goTo, rect: targetRect, whole: () => S.bounds ? { x: 0, y: 0, w: S.bounds.w, h: S.bounds.h } : null, setView, selectType, selectMember, speak: (text, run) => { Play.run = run; return speak(text, Words.lang, run); }, hush: () => { if (window.speechSynthesis) speechSynthesis.cancel(); },

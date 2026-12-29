@@ -1,5 +1,5 @@
 import { host, NAMES, providerFor } from '../../shared/api'
-import { Aim, Press, Shot, type Page, type Request, type ShotPlace } from '../../shared/engines'
+import { Aim, Guide, Press, Shot, type Page, type Request, type ShotPlace } from '../../shared/engines'
 import { go } from '../../shared/navigation'
 import { look } from '../../shared/settings/look'
 import { settings } from '../../shared/settings/settings'
@@ -64,7 +64,7 @@ function pageOf(x: Live): Page {
     get how() { return settings.get().answer },
     get draws() { return settings.get().draw !== false },
     get web() { return canSearch(s) },
-    get wish() { return settings.get().wish },
+    get wish() { return Guide.words(settings.get(), ['pictures']) },
     get memo() { return settings.get().memo },
     get adapt() { return settings.get().tell === 'aim' },
     always,

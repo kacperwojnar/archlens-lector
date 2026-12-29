@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { dw } from 'lector:forms'
+import { Stage } from '../../../shared/engines'
 import { useSettings } from '../../../shared/settings/settings'
 import { useStore } from '../../../shared/store'
 import { useTexts } from '../../../shared/texts'
@@ -10,7 +11,7 @@ import { Form } from '../cards/Form'
 import { drop, jobName, retry } from '../cards/make'
 import { faceOf, jobsOf, making, stopsOf } from '../cards/nodes'
 import { BigPicture, Drawing, picData } from '../cards/Pictures'
-import { explained, Paragraphs, Rich } from '../cards/Text'
+import { coded, explained, Paragraphs, Rich } from '../cards/Text'
 import { SourceLine } from '../cards/Topics'
 import type { DeckCard, DeckNode, Job } from '../cards/types'
 import { isWalk, More } from '../cards/Walk'
@@ -29,6 +30,7 @@ function Run({ n, c }: { n: DeckNode; c: DeckCard }) {
     <>
       <RunWords n={n} c={c} f={f} value={value} />
       <Form b={x.b} drawn={drawn} />
+      <p className="df-now" aria-live="polite"><b>{coded(Stage.fill(f.s.title, value))}</b></p>
       <div className="df-steps"><button type="button" className="df-b" aria-label={dw('prevOne')} disabled={!j} onClick={() => setJ(j - 1)}>‹</button><button type="button" className="df-n" disabled={j + 1 >= frames.length} onClick={() => setJ(j + 1)}>{dw('nextOne')}</button><span>{dw('stepOf', j + 1, frames.length)}</span></div>
     </>
   )

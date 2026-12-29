@@ -486,6 +486,22 @@ def put_right(text: str, asked: str) -> str:
     return "\n".join(out) + "\n"
 
 
+def use_cases(asked: str) -> str:
+    """What the billing project of the tests does for people; after a remark only the case that it is about."""
+    submit = {"id": "submit", "area": "invoices", "who": ["accountant"], "n": "Wyślij fakturę do akceptacji", "gain": "Kierownik może ją przejrzeć i nikt jej po drodze nie zmieni.", "f": "quill", "start": "Szkic jest gotowy.",
+              "steps": [{"by": "person", "t": "Otwiera fakturę i naciska Wyślij."}, {"by": "system", "t": "Wpuszcza tylko księgowość.", "at": ["InvoicesController.Submit"], "quote": '[Authorize(Roles = "Accountant")]'},
+                        {"by": "system", "t": "Sprawdza, że to nadal szkic, i oznacza fakturę jako wysłaną.", "at": ["Invoice.Submit"], "quote": "Status = InvoiceStatus.Submitted;"}],
+              "rules": [{"t": "Wysłać można tylko szkic.", "at": ["Invoice.Submit"]}, {"t": "Najwyżej dziesięć dziennie.", "at": ["DailyLimit.Check"]}], "fails": [], "end": "Faktura czeka na kierownika.", "next": ["approve"]}
+    if "THESE USE CASES EXIST ALREADY" in asked:
+        return lines({"case": {**submit, "n": "Oddaj fakturę kierownikowi", "rules": submit["rules"][:1]}}) if "kierownik" in asked.lower().split("REMARK".lower())[-1] else lines()
+    return lines({"app": {"title": "Faktury", "kick": "Faktura wychodzi, ktoś ją zatwierdza, a pieniądze przychodzą na czas.", "for": "Dla małych firm"}},
+                 {"who": {"id": "accountant", "n": "Księgowość", "is": "Przygotowuje faktury"}}, {"who": {"id": "manager", "n": "Kierownik", "is": "Zgadza się albo nie"}},
+                 {"area": {"id": "invoices", "n": "Obieg faktury", "is": "Od szkicu do zgody.", "f": "scroll"}}, {"area": {"id": "money", "n": "Pieniądze", "is": "Wpłaty i przypomnienia.", "f": "chest"}}, {"case": submit},
+                 {"case": {"id": "approve", "area": "invoices", "who": ["manager"], "n": "Zatwierdź fakturę", "gain": "Klient dostaje fakturę, a czas na zapłatę rusza.", "f": "seal", "steps": [{"by": "person", "t": "Czyta fakturę i zgadza się."}, {"by": "system", "t": "Oznacza ją jako zatwierdzoną.", "at": ["Invoice.Approve"]}], "next": ["pay"]}},
+                 {"case": {"id": "pay", "area": "money", "who": ["accountant"], "n": "Rozlicz wpłatę", "gain": "Sprawa jest zamknięta.", "f": "battery", "steps": [{"by": "outside", "t": "Bank zgłasza wpłatę.", "at": ["InvoicesController.Paid"]}, {"by": "system", "t": "Kończy czekanie.", "at": ["InvoiceSaga"]}]}},
+                 {"part": {"id": "Billing.Domain", "say": "Pilnuje, co wolno zrobić z fakturą.", "f": "scales"}})
+
+
 def main() -> None:
     args = sys.argv[1:]
     if args[:2] == ["auth", "status"]:
@@ -498,6 +514,10 @@ def main() -> None:
     asked = sys.stdin.read()
     if any(x in asked for x in ("into slides with a narrator", "and write down what matters in it, for a colleague", "You check it against the code, so that the slides", "You are the editor of a set of")):
         text = slides(asked)
+    elif asked.startswith("SETTINGS\n") or "\nSETTINGS\nSomebody uses a program" in asked:
+        text = json.dumps({"say": "To nie jest ustawienie."} if "pogoda" in asked else {"set": {"answer": "tools"}, "guides": {"pictures": "Raczej schematy niż ryciny."}, "say": "Od teraz raczej schematy."}, ensure_ascii=False)
+    elif "You describe what a product does" in asked:
+        text = use_cases(asked)
     elif "WHAT DO THEY REALLY WANT\n" in asked:
         text = meant(asked)
     elif "IS EVERYTHING THERE\n" in asked:

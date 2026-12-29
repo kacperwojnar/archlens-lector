@@ -16,6 +16,7 @@ export const SHARED: Record<string, { gives?: string; needs?: string[] }> = {
   mind: { gives: 'Mind', needs: ['press', 'prints'] },
   stage: { gives: 'Stage' },
   fresh: { gives: 'Fresh' },
+  guide: { gives: 'Guide' },
   aim: { gives: 'Aim' },
   kit: { gives: 'Kit', needs: ['press', 'prints', 'aim'] },
   strip: { gives: 'Strip', needs: ['press', 'prints'] },

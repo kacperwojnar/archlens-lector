@@ -8,7 +8,6 @@ import { Choice, Switch } from '../../shared/ui/controls'
 import { Figure } from '../../shared/ui/FigureBox'
 import { Row } from '../../shared/ui/Row'
 import { note } from '../../shared/ui/toast'
-import { Write } from '../../shared/ui/Write'
 import { LessonSettings, moreTools, onePage, WayPick } from '../../features/explain'
 import { SETS } from './texts'
 
@@ -36,7 +35,7 @@ function Tools() {
 const SIZES = ['short', 'mid', 'long'] as const
 /** How the longer explanations are told, and how much stands in them. */
 export function Explaining() {
-  const t = useTexts(SETS), { wide, wish, amount, cards, long: big } = useSettings(), lesson = big === 'lesson', long = wide === 'cards' ? 'cards' : 'learn', named = (k: string) => t[k as 'answer_auto'],
+  const t = useTexts(SETS), { wide, amount, cards, long: big } = useSettings(), lesson = big === 'lesson', long = wide === 'cards' ? 'cards' : 'learn', named = (k: string) => t[k as 'answer_auto'],
     size = SIZES.find((x) => x === amount) ?? 'mid'
   return (
     <section className="st-sec">
@@ -47,9 +46,6 @@ export function Explaining() {
         ? <Row title={t.sWide} about={lesson ? t.sLong_lesson : t.sLong_page} wide><Choice label={t.sWide} now={lesson ? 'lesson' : 'page'} options={[['page', t.long_page], ['lesson', t.wide_learn]]} onChoose={(v) => choose('long', v)} /></Row>
         : <Row title={t.sWide} about={named(`sWide_${long}`)} wide><Choice label={t.sWide} now={long} options={['learn', 'cards'].map((k): [string, string] => [k,
           named(`wide_${k}`)])} onChoose={(v) => choose('wide', v)} /></Row>}
-      <Row title={t.sWish} about={t.sWishD} wide>
-        <Write className="st-wish" label={t.sWish} hint={t.sWishP} lines={4} most={600} text={String(wish ?? '')} onDone={(words) => choose('wish', words.replace(/\s+/g, ' ').trim())} />
-      </Row>
       <LessonSettings />
     </section>
   )

@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Fresh } from 'archlens:fresh'
 import { useHost } from '../../shared/api'
+import { Guide } from '../../shared/engines'
 import { shareLook } from '../../shared/api/common-settings'
 import { go } from '../../shared/navigation'
 import { chooseLook, useLook, type Look } from '../../shared/settings/look'
@@ -17,6 +18,7 @@ import { Model } from './Model'
 import { Narrator } from './Narrator'
 import { SETS } from './texts'
 import { version } from './version'
+import { Words } from './Words'
 import './settings.css'
 
 function Bell() {
@@ -61,18 +63,18 @@ function Version() {
   return <section className="st-sec" data-n={n}><div id="verRow"><Row title={t.both} about={Fresh.text()} wide={!!Fresh.trouble}>{name && <Button look="btn" onClick={() => void Fresh.act()}>{name}</Button>}</Row></div></section>
 }
 
-const PARTS = ['explain', 'short', 'imagine', 'voice', 'talks', 'model', 'look', 'version'] as const
+const PARTS = ['explain', 'words', 'short', 'imagine', 'voice', 'talks', 'model', 'look', 'version'] as const
 type Part = (typeof PARTS)[number]
 const BODY: Record<Part, () => ReactNode> = {
-  explain: Explaining, short: ShortAnswers, imagine: Imagination, voice: Narrator, talks: Talks, model: Model, look: LookAndLanguage, version: Version,
+  explain: Explaining, words: Words, short: ShortAnswers, imagine: Imagination, voice: Narrator, talks: Talks, model: Model, look: LookAndLanguage, version: Version,
 }
 
 /** The settings, one matter at a time. The place remembers which one, so that another page can lead right to it. */
 export function SettingsPage({ part }: { part: string }) {
-  const t = useTexts(SETS), app = useTexts(APP), common = useTexts(COMMON), box = useRef<HTMLElement>(null)
+  const t = useTexts(SETS), app = useTexts(APP), common = useTexts(COMMON), { lang } = useSettings(), box = useRef<HTMLElement>(null)
   useStore(version)
   const names: Record<Part, string> = {
-    explain: t.sTellH, short: t.pShort, imagine: t.sImag, voice: t.pVoice, talks: common.talks, model: t.pModel, look: app.lookAndLang, version: t.version,
+    explain: t.sTellH, words: Guide.ui(lang).h, short: t.pShort, imagine: t.sImag, voice: t.pVoice, talks: common.talks, model: t.pModel, look: app.lookAndLang, version: t.version,
   }
   const shown = PARTS.filter((x) => x !== 'version' || Fresh.state()), at = shown.find((x) => x === part) ?? 'explain', Body = BODY[at]
   useEffect(() => { box.current?.querySelector('.st-menu [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }, [at])

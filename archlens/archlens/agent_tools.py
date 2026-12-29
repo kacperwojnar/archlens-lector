@@ -10,6 +10,7 @@ import json
 import re
 import sys
 
+from . import business
 from .drawings import FORMAT, report
 from .query import (callees, callers, changes, consumers, entry_points, find, impact, member_info, message_flow, overview,
                     path, publishers, type_info)
@@ -22,10 +23,14 @@ with the current change laid over it. Use its tools to answer from the exact mod
 When you explain code or a change you made, you can also draw on the map with draw_on_map: choose any level of abstraction that makes the
 matter clear (the states of a saga, events, what each kind of user may do, the life of one domain object, money, time, trust, or your own idea),
 point every node at its place in the code, and the person sees it over the map at once, with your narration. archlens checks each node and
-arrow against the code and tells you which ones it does not confirm."""
+arrow against the code and tells you which ones it does not confirm.
+Above the map lies what the product does for the people who use it: get_use_cases reads it, and when your change adds or alters something they do, describe_use_cases keeps it true."""
 
 S = {"type": "string"}
 N = {"type": "integer"}
+
+
+WRITES = ("draw_on_map", "describe_use_cases")
 
 
 def _schema(props: dict, *required: str) -> dict:
@@ -76,7 +81,14 @@ class Tools:
              lambda a: slim(self.ws.drawing(self.scope, a["id"]) or {"error": "no such drawing"})),
             ("draw_on_map", "Draw your own view over the architecture map and narrate it. The person sees it at once. Every node and arrow is checked against the code; "
              "the answer lists what the code does not confirm, so you can correct it and draw again with the same id.\nFormat:\n" + FORMAT, DRAW_SCHEMA, self._draw),
+            ("get_use_cases", "What the product does, told by the people who use it: areas, use cases with their steps, rules and failures, and the place in the code of each.",
+             _schema({"id": {**S, "description": "only this case, or the cases of this area"}, "lang": S}), self._cases),
+            ("describe_use_cases", "Write or renew use cases on the level above the map. A case with a known id is replaced, the others stay; \"gone\" takes ids away. "
+             "The answer lists what the code does not show. Send one object {\"lang\", \"title\", \"kick\", \"for\", \"who\": [], \"areas\": [], \"cases\": [], \"parts\": {module: {\"say\", \"f\"}}, \"gone\": []}, "
+             "whose things have the forms after \"app\", \"who\", \"area\", \"case\" and \"part\" here:\n" + business.FORMAT, CASES_SCHEMA, self._describe),
         ]
+        if on_draw:  # an agent that was asked for one drawing changes nothing else
+            self.list = [x for x in self.list if x[0] != "describe_use_cases"]
         self.by_name = {name: run for name, _, _, run in self.list}
 
     def model(self) -> dict:
@@ -132,6 +144,19 @@ class Tools:
             self.on_draw(got)
         return report(got)
 
+    def _cases(self, a: dict):
+        got = business.slim(business.view(self.ws, self.scope, str(a.get("lang") or self.fixed.get("lang") or "en"))["business"])
+        if a.get("id"):
+            return [c for c in got["cases"] if a["id"] in (c["id"], c.get("area"))] or {"error": "no such case", "ids": [c["id"] for c in got["cases"]]}
+        if len(json.dumps(got, ensure_ascii=False)) > LIMIT:
+            got["cases"] = [{k: c[k] for k in ("id", "area", "n", "gain") if k in c} for c in got["cases"]]
+            got["note"] = "Ask with the id of a case or of an area for its steps, rules and failures."
+        return got
+
+    def _describe(self, a: dict):
+        book = business.save(self.ws.root, business.merge(self.ws.root, a), "agent")
+        return business.report(business.check(self.ws.look(self.scope), book))
+
     # --- the protocol --------------------------------------------------------------------------------------
     def call(self, name: str, arguments: dict) -> tuple[str, bool]:
         run = self.by_name.get(name)
@@ -161,7 +186,7 @@ class Tools:
         elif method == "ping":
             result = {}
         elif method == "tools/list":
-            result = {"tools": [{"name": n, "description": d, "inputSchema": s, "annotations": {"readOnlyHint": n != "draw_on_map"}} for n, d, s, _ in self.list]}
+            result = {"tools": [{"name": n, "description": d, "inputSchema": s, "annotations": {"readOnlyHint": n not in WRITES}} for n, d, s, _ in self.list]}
         elif method == "tools/call":
             text, failed = self.call(str(params.get("name")), params.get("arguments") if isinstance(params.get("arguments"), dict) else {})
             result = {"content": [{"type": "text", "text": text}], "isError": failed}
@@ -183,6 +208,10 @@ def slim(d: dict) -> dict:
 
 
 _ITEM = {"type": "object", "additionalProperties": True}
+CASES_SCHEMA = {
+    "type": "object", "properties": {"lang": S, "title": S, "kick": S, "for": S, "parts": {"type": "object", "additionalProperties": True}, "gone": {"type": "array", "items": S},
+                                     **{key: {"type": "array", "items": {"type": "object", "additionalProperties": True}} for key in ("who", "areas", "cases")}}, "required": ["cases"]}
+
 DRAW_SCHEMA = {
     "type": "object",
     "properties": {

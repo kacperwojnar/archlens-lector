@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import contextlib
 import os
+import threading
 
 from . import usage
 from .shared import models, seek
@@ -17,15 +18,15 @@ MOST = 90_000  # characters of a question; the page keeps far below it
 PATIENCE = float(os.environ.get("ARCHLENS_SHOT_SECONDS") or 120)
 
 
-def answer(provider: str, tier: str, prompt: str, send, web: bool = False, eyes: seek.Look | None = None, url: str = "") -> str:
+def answer(provider: str, tier: str, prompt: str, send, web: bool = False, eyes: seek.Look | None = None, url: str = "", effort: str = "low", patience: float = 0, cancelled: threading.Event | None = None) -> str:
     """The text of the answer. send(dict) gets {"text": what is new} and {"look": what is searched for}, and raises OSError when nobody listens any more.
-    eyes: what it may look up in the project, at the address url; {"see"} says what it looks at."""
+    eyes: what it may look up in the project, at the address url; {"see"} says what it looks at. patience: seconds for the whole answer, when it is no short one; cancelled: ends it."""
     if not prompt.strip():
         raise ValueError("an empty question")
     if len(prompt) > MOST:
         raise ValueError("the question is too long")
     if provider == "claude" and usage.claude_status().get("signedIn"):
-        text, spent = written(tier, prompt, send, web, eyes, url)
+        text, spent = written(tier, prompt, send, web, eyes, url, effort, patience, cancelled)
     elif eyes:
         said: list[str] = []
 
@@ -43,11 +44,12 @@ def answer(provider: str, tier: str, prompt: str, send, web: bool = False, eyes:
     return text
 
 
-def written(tier: str, prompt: str, send, web: bool = False, eyes: seek.Look | None = None, url: str = "") -> tuple[str, dict]:
+def written(tier: str, prompt: str, send, web: bool = False, eyes: seek.Look | None = None, url: str = "", effort: str = "low", patience: float = 0,
+            cancelled: threading.Event | None = None) -> tuple[str, dict]:
     """The answer of Claude Code, sent while it is written."""
-    return models.claude(prompt, usage.MODELS.get(tier) or usage.MODELS["standard"], "archlens", lambda piece: send({"text": piece}), web=web,
+    return models.claude(prompt, usage.MODELS.get(tier) or usage.MODELS["standard"], "archlens", lambda piece: send({"text": piece}), web=web, effort=effort, cancelled=cancelled,
                          looked=lambda kind, what, _: send({"look" if kind == "search" else "see": what}), tools=(lambda work: seek.options(url, work, web)) if eyes else None,
-                         limits=models.Limits(whole=PATIENCE * (2 if web or eyes else 1), late="The answer took too long and was cut off. Ask again."))
+                         limits=models.Limits(whole=patience or PATIENCE * (2 if web or eyes else 1), late="The answer took too long and was cut off. Ask again."))
 
 
 def run(item: dict, send, root: str = "", base: str = "") -> None:

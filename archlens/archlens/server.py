@@ -2,6 +2,7 @@
 change, and exposes a cheap stamp the page polls so the map follows local edits while you work."""
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import time
@@ -10,7 +11,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlparse
 
-from . import drawings, open_lector, projects, shot
+from . import business, drawings, open_lector, projects, shot
 from .agent_tools import Tools
 from .artist import Cancelled, Run
 from .gitscope import GitError, list_branches, list_prs, repo_info
@@ -22,7 +23,7 @@ from .usage import UsageError
 from .workspace import LIVE_SCOPES, Workspace, scope_of, worktree_stamp  # noqa: F401  (worktree_stamp and LIVE_SCOPES are imported from here)
 
 WEB = os.path.join(os.path.dirname(__file__), "web")
-STATIC = {"/app.js": "application/javascript", "/board.js": "application/javascript", "/press.js": "application/javascript", "/prints.js": "application/javascript", "/strip.js": "application/javascript", "/plate.js": "application/javascript", "/real.js": "application/javascript", "/mind.js": "application/javascript", "/fresh.js": "application/javascript", "/words.js": "application/javascript", "/levels.js": "application/javascript", "/scene.js": "application/javascript",
+STATIC = {"/app.js": "application/javascript", "/board.js": "application/javascript", "/press.js": "application/javascript", "/prints.js": "application/javascript", "/strip.js": "application/javascript", "/plate.js": "application/javascript", "/real.js": "application/javascript", "/mind.js": "application/javascript", "/fresh.js": "application/javascript", "/guide.js": "application/javascript", "/words.js": "application/javascript", "/levels.js": "application/javascript", "/business.js": "application/javascript", "/scene.js": "application/javascript",
           "/aim.js": "application/javascript", "/kit.js": "application/javascript", "/shot.js": "application/javascript", "/here.js": "application/javascript", "/app.css": "text/css", "/looks.css": "text/css", "/shot.css": "text/css",
           "/vendor/elk.bundled.js": "application/javascript"}
 MAX_BODY = 2_000_000
@@ -110,7 +111,9 @@ class App:
         if path == "/api/model":
             return 200, self.model(p), "application/json"
         if path == "/api/stamp":
-            return as_json(200, {"stamp": self.ws.full_stamp(p), "drawings": drawings.stamp(self.ws.root)})
+            return as_json(200, {"stamp": self.ws.full_stamp(p), "drawings": drawings.stamp(self.ws.root), "business": business.stamp(self.ws.root)})
+        if path == "/api/business":  # what the product does, as somebody had it written
+            return as_json(200, business.view(self.ws, p, first("lang", "en")))
         if path == "/api/lenses":
             return as_json(200, {"lenses": self.ws.lenses(p, first("lang", "en"))})
         if path == "/api/lens":
@@ -159,6 +162,11 @@ class App:
             return as_json(200, self.ws.draw(scope_of(item.get("scope") if isinstance(item.get("scope"), dict) else None), raw, "person"))
         if path == "/api/drawings/check":  # a drawing somebody keeps elsewhere, checked against the code as it is now
             return as_json(200, drawings.check(self.ws.look(scope_of(item.get("scope") if isinstance(item.get("scope"), dict) else None)), item.get("drawing")))
+        if path == "/api/business/stop":
+            return as_json(200, {"stopped": business.stop(self.ws.root, str(item.get("lang") or "en"))})
+        if path == "/api/business/back":  # the one before; asked once more, the newer one again
+            business.back(self.ws.root, str(item.get("lang") or "en"))
+            return as_json(200, business.view(self.ws, item.get("scope") if isinstance(item.get("scope"), dict) else None, str(item.get("lang") or "en")))
         if path == "/api/drawings/remove":
             return as_json(200, {"removed": drawings.remove(self.ws.root, str(item.get("id") or ""))})
         if path == "/api/outbox":
@@ -205,6 +213,17 @@ class App:
         except UsageError as exc:
             return as_json(200, {"answer": facts, "kind": kind, "provider": provider, "note": str(exc)})
         return as_json(200, {"answer": text, "kind": "model", "provider": provider})
+
+    # --- a model writes the use cases ----------------------------------------------------------------------
+    def describe(self, item: dict, send, base: str) -> None:
+        try:
+            business.run(self.ws, item, send, base)
+        except Exception as exc:  # a bug in reading the code: the page would otherwise wait and then say nothing
+            import traceback
+
+            traceback.print_exc()
+            with contextlib.suppress(OSError):
+                send({"error": f"{type(exc).__name__}: {exc}"})
 
     # --- an agent draws ----------------------------------------------------------------------------------
     def draw(self, item: dict, mcp_url: str, send) -> None:
@@ -257,7 +276,7 @@ def serve_post(handler: BaseHTTPRequestHandler, app: App, path: str, q: dict[str
     raw = handler.rfile.read(size)
     try:
         item = json.loads(raw or b"{}")
-        if path not in ("/api/draw", "/api/shot"):
+        if path not in ("/api/draw", "/api/shot", "/api/business"):
             return app.post(path, q, item)
     except (ValueError, RuntimeError, GitError) as exc:
         return as_json(400, {"error": str(exc)})
@@ -279,6 +298,9 @@ def serve_post(handler: BaseHTTPRequestHandler, app: App, path: str, q: dict[str
     base = f"http://{host}:{port}{prefix}"
     if path == "/api/shot":
         shot.run(item, send, app.info.root, base)
+        return None
+    if path == "/api/business":
+        app.describe(item, send, base)
         return None
     app.draw(item, f"{base}/mcp", send)
     return None

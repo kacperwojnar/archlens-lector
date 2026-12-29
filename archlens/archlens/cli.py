@@ -64,7 +64,7 @@ def main(argv: list[str] | None = None) -> int:
     export = sub.add_parser("export", help="write a self-contained HTML file")
     _scope_args(export)
     export.add_argument("-o", "--output", default="archlens.html")
-    export.add_argument("--drawings", action="store_true", help="include the drawings agents made on this map (they may quote a conversation)")
+    export.add_argument("--drawings", action="store_true", help="include the drawings agents made on this map and the use cases a model wrote (they may quote a conversation)")
 
     model = sub.add_parser("model", help="write the model as JSON")
     _scope_args(model)

@@ -91,6 +91,35 @@ declare module 'archlens:aim' {
   }
 }
 declare module 'archlens:kit' { export const Kit: { NAMES: string[]; title(name: string, lang: string): string } }
+declare module 'archlens:guide' {
+  export type GuideTopic = 'pictures' | 'slides' | 'map' | 'cases'
+  /** what of the settings is a text for the model */
+  export interface Own { wish?: unknown; guides?: unknown; saved?: unknown }
+  export interface Kept { n: string; wish: string; guides: Partial<Record<GuideTopic, string>> }
+  export type More = Record<string, { is: string; of: Record<string, string> }>
+  export const Guide: {
+    TOPICS: GuideTopic[]; MOST: number; WISH: number
+    topic(k: GuideTopic, lang: string): { k: GuideTopic; name: string; about: string; hint: string }
+    ui(lang: string): Record<'h' | 'about' | 'say' | 'sayP' | 'go' | 'busy' | 'wish' | 'wishD' | 'wishP' | 'saved' | 'savedD' | 'name' | 'keep' | 'undo' | 'none' | 'copy' | 'copied', string>
+      & Record<'use' | 'drop' | 'now' | 'kept', (name: string) => string>
+    /** what goes with a question about these matters */
+    words(sets: Own, topics?: GuideTopic[]): string
+    /** all the texts as one, to be copied */
+    text(sets: Own, lang: string): string
+    /** a wish in somebody's words becomes settings: the question, and what is taken of the answer */
+    ask(o: { said: string; sets: Own; lang: string; more?: More }): string
+    read(text: string, o?: { more?: More }): { set: Record<string, unknown>; say: string } | null
+    /** what really changes, and what brings the old values back */
+    join(sets: Own, set: object): { next: Record<string, unknown>; back: Record<string, unknown> }
+    guides(sets: Own): Record<GuideTopic, string>
+    saved(sets: Own): Kept[]
+    keep(sets: Own, name: string): Kept[] | null
+    drop(sets: Own, name: string): Kept[]
+    take(one: Kept): { wish: string; guides: Record<GuideTopic, string> }
+    /** the name of the kept set that holds now */
+    holds(sets: Own): string
+  }
+}
 declare module 'archlens:fresh' {
   /** which version runs, in words, and what the button beside it does */
   export const Fresh: { state(): string; text(): string; button(): string; act(): void; due(): boolean; readonly trouble: string

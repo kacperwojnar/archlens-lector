@@ -26,8 +26,8 @@ const Kit = (() => {
   const t = (tag, cls, s) => tx(h(tag, cls), s);
   const btn = (cls, s, go) => { const b = h('button', cls, s); b.type = 'button'; b.onclick = go; return b; };
   const W = {
-    pl: { cover: 'Zakryj nazwy', uncover: 'Odkryj', left: n => 'Nazwij je po kolei. Zakryte: ' + n, allseen: 'Masz wszystkie.', large: 'Cały ekran', out: 'Wychodzi', step: (a, b) => a + ' z ' + b, next: 'Dalej', back: 'Wstecz', again: 'Od początku', print: 'wypisuje', gain: 'Zyskujesz', pay: 'Płacisz', now: 'Teraz', can: 'Co może się stać:', end: 'Stąd nie ma dalszej drogi.', both: 'Wspólne', only: n => 'Tylko ' + n, take: 'Weź', unless: 'Chyba że', limit: 'Tu podobieństwo się kończy:', seems: 'Wydaje się', really: 'Naprawdę', copy: 'Kopiuj', copied: 'Skopiowane', ok: 'Udało się, gdy', yes: 'tak', no: 'nie', done: 'zrobione', said: 'agent tak mówi', open: 'otwarte', you: 'Twój ruch', flip: 'Przełącz i zobacz:', press: 'Kliknij podkreślone słowa.', cut: 'tu przerwij', breaks: 'tu się psuje', tap: 'Kliknij przycisk w okienku.', undo: 'Cofnij', from_talk: 'Liczby z rozmowy', from_code: 'Z kodu projektu', from_sum: 'Policzone z podanych liczb', from_memory: 'Z pamięci modelu, sprawdź przed decyzją', from_made: 'Liczby przykładowe', hole: 'Co wpisać w lukę?', all: 'Razem' },
-    en: { cover: 'Cover the names', uncover: 'Uncover', left: n => 'Name them one by one. Covered: ' + n, allseen: 'You have them all.', large: 'Full screen', out: 'Result', step: (a, b) => a + ' of ' + b, next: 'Next', back: 'Back', again: 'From the start', print: 'prints', gain: 'You gain', pay: 'You pay', now: 'Now', can: 'What can happen:', end: 'There is no way on from here.', both: 'Shared', only: n => 'Only ' + n, take: 'Take', unless: 'Unless', limit: 'Here the likeness ends:', seems: 'It seems', really: 'In fact', copy: 'Copy', copied: 'Copied', ok: 'It worked when', yes: 'yes', no: 'no', done: 'done', said: 'the agent says so', open: 'open', you: 'your move', flip: 'Switch and see:', press: 'Click the underlined words.', cut: 'cut it here', breaks: 'it breaks here', tap: 'Click the button in the window.', undo: 'Undo', from_talk: 'Numbers from the conversation', from_code: 'From the code of the project', from_sum: 'Worked out from the given numbers', from_memory: 'From the memory of the model, check it before you decide', from_made: 'Example numbers', hole: 'What goes into the gap?', all: 'Together' }
+    pl: { cover: 'Zakryj nazwy', uncover: 'Odkryj', left: n => 'Nazwij je po kolei. Zakryte: ' + n, allseen: 'Masz wszystkie.', large: 'Cały ekran', out: 'Wychodzi', step: (a, b) => a + ' z ' + b, whole: n => 'Całość, kroków: ' + n, next: 'Dalej', back: 'Wstecz', again: 'Od początku', print: 'wypisuje', gain: 'Zyskujesz', pay: 'Płacisz', now: 'Teraz', can: 'Co może się stać:', end: 'Stąd nie ma dalszej drogi.', both: 'Wspólne', only: n => 'Tylko ' + n, take: 'Weź', unless: 'Chyba że', limit: 'Tu podobieństwo się kończy:', seems: 'Wydaje się', really: 'Naprawdę', copy: 'Kopiuj', copied: 'Skopiowane', ok: 'Udało się, gdy', yes: 'tak', no: 'nie', done: 'zrobione', said: 'agent tak mówi', open: 'otwarte', you: 'Twój ruch', flip: 'Przełącz i zobacz:', press: 'Kliknij podkreślone słowa.', cut: 'tu przerwij', breaks: 'tu się psuje', tap: 'Kliknij przycisk w okienku.', undo: 'Cofnij', from_talk: 'Liczby z rozmowy', from_code: 'Z kodu projektu', from_sum: 'Policzone z podanych liczb', from_memory: 'Z pamięci modelu, sprawdź przed decyzją', from_made: 'Liczby przykładowe', hole: 'Co wpisać w lukę?', all: 'Razem' },
+    en: { cover: 'Cover the names', uncover: 'Uncover', left: n => 'Name them one by one. Covered: ' + n, allseen: 'You have them all.', large: 'Full screen', out: 'Result', step: (a, b) => a + ' of ' + b, whole: n => 'All of it, steps: ' + n, next: 'Next', back: 'Back', again: 'From the start', print: 'prints', gain: 'You gain', pay: 'You pay', now: 'Now', can: 'What can happen:', end: 'There is no way on from here.', both: 'Shared', only: n => 'Only ' + n, take: 'Take', unless: 'Unless', limit: 'Here the likeness ends:', seems: 'It seems', really: 'In fact', copy: 'Copy', copied: 'Copied', ok: 'It worked when', yes: 'yes', no: 'no', done: 'done', said: 'the agent says so', open: 'open', you: 'your move', flip: 'Switch and see:', press: 'Click the underlined words.', cut: 'cut it here', breaks: 'it breaks here', tap: 'Click the button in the window.', undo: 'Undo', from_talk: 'Numbers from the conversation', from_code: 'From the code of the project', from_sum: 'Worked out from the given numbers', from_memory: 'From the memory of the model, check it before you decide', from_made: 'Example numbers', hole: 'What goes into the gap?', all: 'Together' }
   };
   /* what the settings call them, also those that only Lector has */
   const TITLE = {
@@ -50,10 +50,12 @@ const Kit = (() => {
     });
     return box;
   }
-  /* something that is read in an order: one button goes on, one goes back, and nothing moves by itself */
-  function walk(s, n, show) {
+  /* something that is read in an order: one button goes on, one goes back, and nothing moves by itself. words: what is said at a step; it stands right above the
+     button, because a step without a word is a riddle. whole: before the first step all of it is there */
+  function walk(s, n, show, words, whole) {
+    const now = h('p', 'kt-what'); now.setAttribute('aria-live', 'polite'); if (words) s.append(now); if (whole) n++;
     let at = 0; const bar = h('div', 'kt-walk'), count = h('span', ''), back = btn('kt-b', '‹', () => go(at - 1)), on = btn('kt-b kt-on', '', () => go(at + 1 >= n ? 0 : at + 1)); back.setAttribute('aria-label', w('back'));
-    const go = v => { at = Math.max(0, Math.min(n - 1, v)); show(at); count.textContent = w('step', at + 1, n); back.disabled = !at; on.textContent = at + 1 >= n ? '↺ ' + w('again') : w('next') + ' ›'; };
+    const go = v => { at = Math.max(0, Math.min(n - 1, v)); show(at); if (words) { now.replaceChildren(); const say = whole && !at ? '' : words(whole ? at - 1 : at); if (say) tx(now, say); now.hidden = !say; } count.textContent = whole ? at ? w('step', at, n - 1) : w('whole', n - 1) : w('step', at + 1, n); back.disabled = !at; on.textContent = at + 1 >= n ? '↺ ' + w('again') : w('next') + ' ›'; };
     bar.append(back, on, count); s.append(bar); s.walk = { n, go, at: () => at }; go(0); return go;
   }
 
@@ -124,13 +126,12 @@ const Kit = (() => {
         return steps.length > 1 && steps.some(x => Object.keys(x.v).length || x.out) ? { code: c, steps } : null;
       },
       draw(s, b) {
-        const box = h('div', 'kt-two'), src = lines(b.code), side = h('div', 'kt-vals'), what = h('p', 'kt-what'); what.setAttribute('aria-live', 'polite'); box.append(src, side); s.append(box, what);
+        const box = h('div', 'kt-two'), src = lines(b.code), side = h('div', 'kt-vals'), rows = b.code.split('\n'); box.append(src, side); s.append(box);
         walk(s, b.steps.length, at => {
           const now = {}, was = {}; let out = ''; b.steps.slice(0, at + 1).forEach((x, i) => { if (i < at) Object.assign(was, x.v); Object.assign(now, x.v); if (x.out) out += (out ? '\n' : '') + x.out; });
           [...src.children].forEach((r, i) => { r.classList.toggle('on', i === b.steps[at].l); r.classList.toggle('past', b.steps.slice(0, at).some(x => x.l === i)); });
           side.replaceChildren(...Object.entries(now).map(([k, v]) => { const r = h('div', k in was && was[k] === v ? '' : 'new', h('code', '', k), h('b', '', v)); if (k in was && was[k] !== v) r.insertBefore(h('s', '', was[k]), r.lastChild); return r; }), ...(out ? [h('div', 'kt-out', h('i', '', w('print')), h('pre', '', out))] : []));
-          what.replaceChildren(); tx(what, b.steps[at].t);
-        });
+        }, at => b.steps[at].t || '`' + rows[b.steps[at].l].trim() + '`');
       }
     },
     io: {
@@ -215,7 +216,7 @@ const Kit = (() => {
     lanes: {
       for: ['why', 'how', 'example', 'risk', 'show'], spec: 'two or three that act at the same time, when their order is the point: a race, a retry, a wait. {"who":["2 or 3 names"],"items":[{"w":index of who acts,"t":"what it does, with the values, at most 9 words","at":"the moment, or empty","k":"bad where it goes wrong, good where it is saved, otherwise empty"}]} 3 to 8 in the order of time',
       clean(b) { const who = A(b.who).map(x => S(x, 34)).filter(Boolean).slice(0, 3), items = A(b.items).filter(x => x && Number.isInteger(x.w) && who[x.w] && S(x.t, 110)).slice(0, 9).map(x => ({ w: x.w, t: S(x.t, 110), at: S(x.at, 16), k: K(x.k) })); return who.length > 1 && items.length > 2 && new Set(items.map(x => x.w)).size > 1 ? { who, items } : null; },
-      draw(s, b) { const g = h('div', 'kt-lanes n' + b.who.length); g.style.setProperty('--n', b.who.length); b.who.forEach(x => g.append(t('b', '', x))); b.items.forEach((x, i) => { const c = say('div', '', x.t, x.k); c.style.gridColumn = x.w + 1; c.style.gridRow = i + 2; if (x.at) c.prepend(h('time', '', x.at)); g.append(c); }); s.append(g); walk(s, b.items.length + 1, at => { [...g.querySelectorAll(':scope>div')].forEach((c, i) => { c.classList.toggle('on', at && i === at - 1); c.classList.toggle('later', !!at && i >= at); }); }); }
+      draw(s, b) { const g = h('div', 'kt-lanes n' + b.who.length); g.style.setProperty('--n', b.who.length); b.who.forEach(x => g.append(t('b', '', x))); b.items.forEach((x, i) => { const c = say('div', '', x.t, x.k); c.style.gridColumn = x.w + 1; c.style.gridRow = i + 2; if (x.at) c.prepend(h('time', '', x.at)); g.append(c); }); s.append(g); walk(s, b.items.length, at => { [...g.querySelectorAll(':scope>div')].forEach((c, i) => { c.classList.toggle('on', at && i === at - 1); c.classList.toggle('later', !!at && i >= at); }); }, k => b.who[b.items[k].w] + ': ' + b.items[k].t, true); }
     },
     talk: {
       for: ['how', 'show', 'example'], spec: 'who says what to whom, in order: a request, a protocol, a handover. {"who":["2 to 4 names"],"items":[{"from":index,"to":index,"t":"what is said, at most 6 words","k":"good, bad, lost when it never arrives, or empty"}]} 2 to 7',
@@ -320,5 +321,5 @@ const Kit = (() => {
   /* the names of the tools that serve a wish. A wish that is known gets only its own; without one everything is open */
   function serve(want, more = {}, off = []) { return Object.entries({ ...TOOLS, ...more }).filter(([n, x]) => !off.includes(n) && (want ? x.for.includes(want) : !x.asked)).map(([n]) => n); }
   const specOf = (n, more = {}) => { const s = (has(n) ? TOOLS[n] : more[n]).spec; return typeof s === 'function' ? s() : s; };
-  return { TOOLS, clean, draw, serve, specOf, rule, NAMES: Object.keys(TOOLS), words: W, title: (n, l) => (TITLE[l] || TITLE.en)[n] || n };
+  return { TOOLS, clean, draw, serve, specOf, rule, shelf, NAMES: Object.keys(TOOLS), words: W, title: (n, l) => (TITLE[l] || TITLE.en)[n] || n };
 })();

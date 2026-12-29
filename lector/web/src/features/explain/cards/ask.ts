@@ -1,6 +1,6 @@
 import { brAgain, brAsk, brRoad, mdSaid, mdTold } from 'lector:texts'
 import { Deck } from 'lector:engine'
-import { Shot } from '../../../shared/engines'
+import { Guide, Shot } from '../../../shared/engines'
 import { settings } from '../../../shared/settings/settings'
 import { langName, short, withoutSecrets } from '../../../shared/words'
 import { answerOf, noteKeyOf } from '../../conversations'
@@ -62,7 +62,7 @@ function deeper({ old }: Want): string {
 
 /** The conversation, what is asked about it and what was explained before. lector/web/deck/prompt.js puts it into its questions. */
 export function woAsk(t: TreeView, node: DeckNode, o: Want) {
-  const { chat, turns } = now.session!, { lang, wish } = settings.get(), topic = isTopic(turns), par = o.parent && !o.tree ? t.nodes[o.parent] ?? null : null
+  const { chat, turns } = now.session!, { lang } = settings.get(), wish = Guide.words(settings.get(), ['pictures']), topic = isTopic(turns), par = o.parent && !o.tree ? t.nodes[o.parent] ?? null : null
   const known = Object.values(t.nodes).filter((x) => x !== node && x.id !== node.of && x.world).sort((a, b) => a.at - b.at)
   const past = known.filter((x, i) => i >= known.length - (o.tree ? 40 : 14) || o.joins?.includes(x.id)), asked = answered(t as unknown as TreeDoc)
   o.past = past.map((x) => x.id)
@@ -78,7 +78,7 @@ CONVERSATION>>>
 ${CODE}`
   const ask = `${grasp}${what(t, o, par)}
 ${o.short ? `\nThey have just read this short answer and now want the whole matter. It says what they are stuck on: begin where it leaves them, and do not tell it again as if it were new.${o.strip ? ' Its pictures stand at the top of the page that you write.' : ''}\n<<<SHORT\n${withoutSecrets(o.short)}\nSHORT>>>\n` : ''}`
-    + (wish ? `\nWhat they always want, whatever is explained: ${withoutSecrets(String(wish))}\n` : '')
+    + (wish ? `\nWhat they always want, whatever is explained: ${withoutSecrets(wish)}\n` : '')
     + (past.length ? `\nAlready explained in this conversation, so build on it and do not repeat it. The numbers are for "links":\n${past.map(seenLine).join('\n')}\n` : '')
     + (asked.length ? `\nThey have asked these before and read a short answer to each. Do not tell it again:\n${withoutSecrets(asked.slice(-10).join('\n'))}\n` : '')
     + (o.joins ? `\nThe person has put two of these explanations next to each other and wants to see what connects them: [${o.joins.map((id) => past.findIndex((x) => x.id === id) + 1).join('] and [')}]. `
