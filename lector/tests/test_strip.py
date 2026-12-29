@@ -98,3 +98,32 @@ def test_an_order_without_a_unit_prints_no_numbers():
     plain, seconds = js("console.log(JSON.stringify(%s.map(p => Strip.told(Strip.clean({ kind: 'strip', panels: [p] })))))" % json.dumps([order, timed], ensure_ascii=False))
     assert plain.endswith("[zamówienie A; zamówienie B; A kończy]") and "2" not in plain and "0" not in plain  # they say only what comes before what
     assert "zamówienie B: 2\u00a0s-4\u00a0s" in seconds
+
+
+def test_a_head_in_two_pieces_leaves_nothing_in_the_words():
+    text = "Zdanie.\n" + "\n".join([line({"who": WHO["who"]}), '{"n":3}', line({"p": LATE}), line({"p": ROWS})]) + "\n\n**Co zrobić:** Wdróż."
+    got = js("const c = Strip.cut(%s); console.log(JSON.stringify([c.text, c.pic.n, c.pic.panels.length]));" % json.dumps(text))
+    assert "{" not in got[0] and "Zdanie." in got[0] and got[0].strip().endswith("**Co zrobić:** Wdróż.") and got[1:] == [3, 2]
+    alone = 'Odpowiedź serwera:\n{"n":3}\n'
+    assert js("console.log(JSON.stringify(Strip.cut(%s)))" % json.dumps(alone)) is None  # without pictures it is what somebody wrote
+
+
+def test_a_time_that_only_the_model_has_worked_out_is_not_printed():
+    start = {"h": "Za wcześnie", "x": "bad", "say": "Nowa kopia wstaje 45 s.", "time": {"u": "s", "b": [{"n": "nowa kopia wstaje", "a": 0, "b": 45}, {"n": "nowa kopia odpowiada", "a": 45, "b": 60}], "at": [{"q": 0, "n": "klienci już wchodzą"}]}}
+    show = "const o = Strip.clean({ kind: 'strip', panels: [%s] }); Strip.sure(o, %s); const again = Strip.clean(o); console.log(JSON.stringify([Strip.told(o), Strip.told(again), !!o.panels[0].time.b[1].no]));"
+    said, kept, hidden = js(show % (json.dumps(start), json.dumps("aplikacja wstaje ok. 45 s, a przez minutę leci 502")))
+    assert "nowa kopia wstaje: 0\u00a0s-45\u00a0s" in said and "nowa kopia odpowiada;" in said and "60" not in said and hidden
+    assert kept == said  # and it stays so when it is read again
+    for known in ("wstaje 45 s, odpowiada po 15 s", ""):  # it is told, or nobody knows what was told
+        assert js(show % (json.dumps(start), json.dumps(known)))[2] is False
+    example = {**start, "h": "Przykład"}
+    assert js(show % (json.dumps(example), json.dumps("wstaje 45 s")))[2] is False  # an example that says it is one
+
+
+def test_an_hour_is_known_when_somebody_has_named_it():
+    day = {"h": "Piątek", "say": "Zadanie rusza za wcześnie.", "time": {"b": [{"n": "kopia bazy", "a": "2:00", "b": "3:30"}, {"n": "raport", "a": "3:00", "b": "4:00"}]}}
+    said = js("const o = Strip.clean({ kind: 'strip', panels: [%s] }); console.log(JSON.stringify(Strip.told(Strip.sure(o, 'kopia 2:00-3:30, raport o 3:00'))));" % json.dumps(day))
+    assert "kopia bazy: 2:00-3:30" in said and "4:00" not in said
+    made_up = {**day, "time": {"b": [{"n": "przepustka", "a": "10:00", "b": "10:15"}, {"n": "wniosek", "a": "10:05", "b": "10:25"}]}}
+    said = js("const o = Strip.sure(Strip.clean({ kind: 'strip', panels: [%s] }), 'wylogowuje co 15 minut'); console.log(JSON.stringify([Strip.told(o), Strip.told(Strip.clean(o))]));" % json.dumps(made_up))
+    assert "przepustka: 15\u00a0min; wniosek]" in said[0] and "10:" not in said[0] and said[0] == said[1]

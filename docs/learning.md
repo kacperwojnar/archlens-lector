@@ -153,13 +153,17 @@ summary, so treat its number as a pointer, not as a fact we checked.
   the words of the message carry the number of the picture that is about them. The page for the whole matter begins with the same strip.
 - **Our own measurement**, `evals/look.py`. A model that had never seen the matter got only the message, or only a photograph of the answer, and told a colleague what it was about. Another one counted which of 31 facts from eight invented replies were in it.
 
-  | what it saw | facts of 31 | words on it |
-  | --- | --- | --- |
-  | the message of the agent (four runs) | 20, 20, 21, 22 | 86 |
-  | the answer before, one drawing under the words | 28 | 187 |
-  | its drawing alone | 23 | 62 |
-  | the answer in small pictures (three runs) | 28, 28, 28 | 150, 153, 142 |
-  | its pictures alone, every sentence covered | 27, 26, 24 | 48, 46, 50 |
+  | what it saw | facts of 31 | false conclusions | words on it |
+  | --- | --- | --- | --- |
+  | the message of the agent (five runs) | 20, 20, 21, 22, 22 | 3 to 6 | 86 |
+  | the answer before, one drawing under the words | 28 | 3 | 187 |
+  | its drawing alone | 23 | 4 | 62 |
+  | the answer in small pictures (four runs) | 28, 28, 28, 29 | 2, 5, 5, 4 | 150, 153, 142, 141 |
+  | its pictures alone, every sentence covered | 27, 26, 24, 24 | 1, 4, 5, 5 | 48, 46, 50, 47 |
+
+  The pictures tell more with fewer words, but the reader drew as many false conclusions from them as before. Most were "nobody says why", where the answer had left something out because the person had said it themselves. A few were
+  the fault of the pictures: a time that the model had worked out itself stood on a bar as if somebody had measured it. To forbid it
+  in the prompt changed nothing, so the page compares: a time that stands nowhere in what the model was told keeps its bar and loses its number (`Strip.sure`). This was measured before that.
 
   The words on the answer are its sentences and also the labels in the pictures, about a third of all.
 

@@ -522,7 +522,7 @@ def main() -> None:
         text = lines(*FURTHER)
     elif "Go INTO this one picture" in asked:
         text = told(INSIDE, {"draw": "dwie prośby naraz na jednej osi", "next": []})
-    elif "kadrami" in asked and "THE PICTURES" in asked and "SHOT\n" in asked:
+    elif "kadrami" in asked and "THE PICTURES" in asked and "SHOT\n" in asked and not any(f"want {sign}" in asked for sign in SHOTS if sign):
         text = told("Bramka pamięta numer, więc drugi zwrot nie wychodzi.\n\n" + lines(*STRIP) + "\n\n**Do decyzji:** gdzie trzymać numery po restarcie.", {"draw": "", "next": ["Co po restarcie?"]})
     elif "chcę to wypróbować" in asked and "SHOT\n" in asked:
         text = told("Ten sam numer drugi raz nic nie wysyła.\n\nPoślij go dwa razy i zobacz.", {"draw": "refund dostaje 1042 dwa razy, pierwszy raz wysyła zwrot, drugi raz nic", "with": "io", "next": []})

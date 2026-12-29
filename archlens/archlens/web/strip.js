@@ -46,8 +46,8 @@ const Strip = (() => {
         return r.length ? { t, f: some(d.f, t), head: head.some(Boolean) ? head : [], r } : null;
       },
       time(d) {
-        const b = A(d.b).map(x => x && { n: P(x.n, 40), a: num(x.a) || 0, b: num(x.b), x: mark(x.x), f: some(x.f, P(x.n, 40)) }).filter(x => x && x.n && x.b != null && x.b > x.a).slice(0, 4), at = A(d.at).map(x => x && { q: num(x.q), n: P(x.n, 40) }).filter(x => x && x.q != null).slice(0, 2);
-        return b.length ? { u: P(d.u, 8), hour: d.hour === true || A(d.b).some(x => x && /^\d{1,2}:\d\d/.test(String(x.b))), b, at } : null;
+        const b = A(d.b).map(x => x && { n: P(x.n, 40), a: num(x.a) || 0, b: num(x.b), x: mark(x.x), f: some(x.f, P(x.n, 40)), ...(x.no ? { no: x.no === 2 ? 2 : 1 } : {}) }).filter(x => x && x.n && x.b != null && x.b > x.a).slice(0, 4), at = A(d.at).map(x => x && { q: num(x.q), n: P(x.n, 40) }).filter(x => x && x.q != null).slice(0, 2);
+        return b.length ? { u: P(d.u, 8), hour: d.hour === true || A(d.b).some(x => x && /^\d{1,2}:\d\d/.test(String(x.b))), b, at, ...(A(d.no).length ? { no: A(d.no).filter(Number.isFinite) } : {}) } : null;
       },
       much(d) { const b = A(d.b).map(x => x && { n: P(x.n, 44), q: num(x.q), x: mark(x.x), f: some(x.f, P(x.n, 44)) }).filter(x => x && x.n && x.q != null && x.q >= 0).slice(0, 4); return b.length && b.some(x => x.q > 0) ? { u: P(d.u, 12), b } : null; },
       code(d) { const l = A(Array.isArray(d) ? d : d.l).map(x => (typeof x === 'string' ? { c: x } : x || {})).map(x => ({ c: String(x.c == null ? '' : x.c).replace(/\t/g, '  ').replace(/\s+$/, '').slice(0, 64), x: mark(x.x), t: P(x.t, 60) })).filter(x => x.c.trim()).slice(0, 8); return l.length ? l : null; },
@@ -63,8 +63,22 @@ const Strip = (() => {
     return panels.length ? { kind: 'strip', who, n: Math.max(panels.length, Math.min(MOST, Math.round(+raw.n) || 0)), panels } : null;
   }
 
+  /* A time that stands nowhere in what the model was told is one that it has worked out: its bar stays, drawn to scale, and no number says that it was measured.
+     An example that says it is one keeps its numbers. Of hours that were made up the minutes between them stay, when those are known. */
+  function sure(o, told) {
+    if (!o || !o.panels || !told) return o; const has = new Set([0]), s = String(told).replace(/(\d)[\u00a0\u202f ](?=\d{3}(?!\d))/g, '$1');
+    for (const m of s.match(/\d+(?:[.,]\d+)?/g) || []) has.add(+m.replace(',', '.')); const hours = new Set([...s.matchAll(/(\d{1,2})[:.](\d\d)(?!\d)/g)].map(m => m[1] * 60 + +m[2]));
+    for (const p of o.panels) {
+      const d = p.time; if (!d || /przykład|np\.|example|e\.g\./i.test([p.h, p.say, ...d.b.map(b => b.n), ...d.at.map(a => a.n)].join(' '))) continue;
+      const ok = v => (d.hour ? hours.has(v) || v % 60 === 0 && has.has(v / 60) : has.has(+v.toFixed(3))), no = v => { if (!ok(v)) d.no = [...new Set([...(d.no || []), v])]; };
+      d.b.forEach(b => { if (d.hour ? !(ok(b.a) && ok(b.b)) : !ok(b.b - b.a)) b.no = d.hour && has.has(b.b - b.a) ? 2 : 1; no(b.a); no(b.b); }); d.at.forEach(a => no(a.q));
+    }
+    return o;
+  }
+
   /* What was written so far, without the lines of the pictures: { text, pic: the raw data or null, open: one of them is being written } */
   const BEGIN = /(?:^|\n)[ \t]*(?:```(?:json)?[ \t]*\n[ \t]*)?\{\s*"(?:who|p)"\s*:/, HALF = /(?:^|\n)[ \t]*(?:```(?:json)?[ \t]*\n?[ \t]*)?\{\s*(?:"(?:w(?:ho?)?|p)?"?\s*)?$/;
+  const COUNT = /(?:^|\n)[ \t]*\{\s*"n"\s*:\s*(\d+)\s*\}[ \t]*(?=\n|$)/;
   const parse = s => { for (const t of [s, s.replace(/,\s*([}\]])/g, '$1')]) try { return JSON.parse(t); } catch (e) { /* the next way */ } return null; };
   function end(text, a) { let deep = 0, inq = false; for (let i = a; i < text.length; i++) { const c = text[i]; if (inq) { if (c === '\\') i++; else if (c === '"') inq = false; } else if (c === '"') inq = true; else if (c === '{') deep++; else if (c === '}' && !--deep) return i + 1; } return -1; }
   function cut(text) {
@@ -76,6 +90,7 @@ const Strip = (() => {
       else { const x = parse(rest.slice(a, z)); if (x && Array.isArray(x.who)) { raw.who = x.who; raw.n = +x.n || 0; } else if (x && x.p) raw.panels.push(x.p); after = rest.slice(z).replace(/^[ \t]*\n[ \t]*```(?=\s|$)/, ''); }
       rest = before + (/^\s*\n/.test(after) || !after ? '' : '\n') + after;
     }
+    if (found) rest = rest.replace(COUNT, (_, n) => { raw.n = raw.n || +n; return ''; }); // how many come, on a line of its own
     if (found && !open && HALF.test(rest)) { rest = rest.replace(HALF, ''); open = true; }
     return found ? { text: rest, pic: raw.panels.length ? raw : null, open } : null;
   }
@@ -104,7 +119,7 @@ ${o.form || `You give only data, one line of JSON for each picture:
 - "who": only those who take part in "act", or whom several pictures name: 0 to 4, {"k":"one letter","n":"what it is, in one to three everyday words","is":"its name in the code, or what it does","f":"figure"}. Each keeps this name in every sentence, bar and row: the page gives it one colour everywhere by it.
 - "q": 3 to 12 words copied exactly, letter by letter, out of the message that this picture explains: the hard ones, over which they stumbled. The page marks them there. Empty when there is no message.
 - "f": the figure that shows what the thing IS, in the plain sense; empty when none fits. Only these: ${o.names || ''}
-- True: real names and values. Where there are none, an ordinary example with small ones, and "t" or "h" says that it is one. Never a measured number that nobody has measured.
+- True: real names and values. Where there are none, a small ordinary example, and "t" or "h" says so. Never a bar or number that you only worked out, as if it were measured.
 - ${o.lone || 'No pictures at all when a sentence is quicker: a yes or a no, one number, one command to run, one word to translate.'}
 The whole form of a picture: ${o.form ? '' : '{"p":'}{"h":"…","x":"…","say":"…","q":"…","rows, time, much, act, code, fork, loop or list":…}${o.form ? '' : '}'}`;
 
@@ -112,7 +127,7 @@ The whole form of a picture: ${o.form ? '' : '{"p":'}{"h":"…","x":"…","say":
   const TOLD = {
     act: (d, w) => [...d.in.map(s => [w(s.k), s.t].filter(Boolean).join(': ')), ...d.go.map(g => `${w(g.a)} → ${w(g.b)}${g.n ? ': ' + g.n : ''}${g.x === 'bad' ? ' ✗' : ''}`)],
     rows: d => [d.t, ...d.r.map(r => r.c.filter(Boolean).join(' | ') + (r.x === 'bad' ? ' ✗' : r.x === 'good' ? ' ✓' : '') + (r.t ? ` (${r.t})` : ''))],
-    time: d => (d.u || d.hour ? [...d.b.map(b => `${b.n}: ${show(b.a, d)}-${show(b.b, d)}`), ...d.at.map(a => `${a.n}: ${show(a.q, d)}`)] : [...d.b, ...d.at].map(x => x.n)), much: d => d.b.map(b => `${b.n}: ${number(b.q)} ${d.u}`.trim()),
+    time: d => (d.u || d.hour ? [...d.b.map(b => (b.no ? b.n + (b.no === 2 ? `: ${number(b.b - b.a)}\u00a0min` : '') : `${b.n}: ${show(b.a, d)}-${show(b.b, d)}`)), ...d.at.map(a => ((d.no || []).includes(a.q) ? a.n : `${a.n}: ${show(a.q, d)}`))] : [...d.b, ...d.at].map(x => x.n)), much: d => d.b.map(b => `${b.n}: ${number(b.q)} ${d.u}`.trim()),
     code: l => l.map(x => x.c + (x.t ? `  (${x.t})` : '')), fork: d => [d.q, `${d.a.on}: ${d.a.n}`, `${d.b.on}: ${d.b.n}`], loop: d => [d.l.map(x => x.n).join(' → ') + ' → …', d.mid], list: l => l.map(x => `${x.x === 'good' ? '✓' : x.x === 'bad' ? '✗' : '○'} ${x.n}${x.t ? ', ' + x.t : ''}`)
   };
   let comma = false; // Polish writes 0,9
@@ -161,13 +176,13 @@ The whole form of a picture: ${o.form ? '' : '{"p":'}{"h":"…","x":"…","say":
             const g = go.find(q => i < n - 1 && [q.a, q.b].every(k => [t.k, d.in[i + 1].k].includes(k))); if (i < n - 1) { if (g) { const G = lines(g.n, F.i(13.5), W - tx - 6, 2), up = g.a !== t.k; s += arrow(up ? [z / 2 + 6, y + 38] : [z / 2 + 6, y + 6], up ? [z / 2 + 6, y + 6] : [z / 2 + 6, y + 38], g.x) + put(G, tx, y + 27 - (G.length - 1) * 8, F.i, 13.5, { a: 'start', c: g.x === 'bad' ? '#b23a1c' : ink }); y += 44; } else y += 12; } });
           return { s, h: y + 6 };
         }
-        const z = n === 1 ? Math.min(132, W * .46) : n === 2 ? Math.min(112, W * .3) : Math.min(108, W * .17), cw = W / n, far = go.some(g => Math.abs(d.in.findIndex(t => t.k === g.a) - d.in.findIndex(t => t.k === g.b)) > 1), pairs = {}; go.forEach(g => { const k = [g.a, g.b].sort().join('|'); (pairs[k] = pairs[k] || []).push(g); });
-        const two = Object.values(pairs).some(l => l.length > 1), pad = n === 2 ? z / 2 + 8 : 0, gap = (n === 2 ? W - 2 * pad : cw) - z, GL = g => lines(g.n, F.i(13.5), Math.max(64, gap - 2), 3), top = far ? 54 : two ? Math.max(8, ...Object.values(pairs).filter(l => l.length > 1).map(l => GL(l[0]).length * 16.7 + 32 - z / 2)) : 8, cy = top + z / 2; let h = 0;
+        const z = n === 1 ? Math.min(132, W * .46) : n === 2 ? Math.min(112, W * .3) : Math.min(108, W * .17), cw = W / n, far = go.find(g => Math.abs(d.in.findIndex(t => t.k === g.a) - d.in.findIndex(t => t.k === g.b)) > 1 && g.x === 'bad') || go.find(g => Math.abs(d.in.findIndex(t => t.k === g.a) - d.in.findIndex(t => t.k === g.b)) > 1), pairs = {}; go.forEach(g => { const k = [g.a, g.b].sort().join('|'); (pairs[k] = pairs[k] || []).push(g); });
+        const two = Object.values(pairs).some(l => l.length > 1), pad = n === 2 ? z / 2 + 8 : 0, gap = (n === 2 ? W - 2 * pad : cw) - z, GL = g => lines(g.n, F.i(13.5), Math.max(64, gap - 2), 3), top = far ? (far.x === 'bad' ? 66 : 54) : two ? Math.max(8, ...Object.values(pairs).filter(l => l.length > 1).map(l => GL(l[0]).length * 16.7 + 32 - z / 2)) : 8, cy = top + z / 2; let h = 0;
         /* the names stand below what is written between the two */
         const low1 = Math.max(top + z + 20, ...Object.values(pairs).filter(l => Math.abs(d.in.findIndex(t => t.k === l[0].a) - d.in.findIndex(t => t.k === l[0].b)) === 1).map(l => { const g = l[1] || l[0], y = l[1] ? cy + 40 : cy + (g.f ? 33 : -40); return y + (GL(g).length - 1) * 16.7 + 24; }));
         d.in.forEach((t, i) => { const x = n === 2 ? (i ? W - pad : pad) : cw * (i + .5), w = of(t.k), tw = n === 1 ? W - 16 : n === 2 ? W / 2 - 12 : cw - 12, nx = n === 2 ? (i ? W - W / 4 : W / 4) : x, N = named(w.n, nx, low1, tw, INK(w.c)), L = lines(t.t || (n === 1 ? w.is : ''), F.t(13.5), tw, 3); X[t.k] = x; s += face(t, x, cy, z) + N.s + put(L, nx, low1 + N.h, F.t, 13.5); h = Math.max(h, low1 - 8 + N.h + L.length * 17); });
         for (const l of Object.values(pairs)) l.slice(0, 2).forEach((g, j) => { const a = X[g.a], b = X[g.b], dir = b > a ? 1 : -1, r = z / 2 + 5, near = Math.abs(d.in.findIndex(t => t.k === g.a) - d.in.findIndex(t => t.k === g.b)) === 1, room = Math.abs(b - a) - z - 6, c = g.x === 'bad' ? '#b23a1c' : ink, mx = (a + b) / 2;
-          if (!near) { const G = lines(g.n, F.i(13.5), W * .4, 1); s += arrow([a + dir * z * .3, top - 2], [b - dir * z * .3, top - 2], g.x, [mx, top - 62]) + put(G, mx, top - 38, F.i, 13.5, { c }); return; }
+          if (!near) { const G = lines(g.n, F.i(13.5), W * .4, 1); s += arrow([a + dir * z * .3, top - 2], [b - dir * z * .3, top - 2], g.x, [mx, top - 62]) + put(G, mx, top - (g.x === 'bad' ? 50 : 41), F.i, 13.5, { c }); return; } // above the arrow, and above its cross
           const y = l.length > 1 ? cy + (j ? 20 : -20) : cy + (g.f ? 12 : 0), G = GL(g); s += arrow([a + dir * r, y], [b - dir * r, y], g.x);
           if (l.length === 1 && g.f) s += fig(g.f, mx, y - 27, Math.min(44, room), Press.INK.kraft, g.x === 'bad' ? 'bad' : '') + put(G, mx, y + 21, F.i, 13.5, { c }); else s += j ? put(G, mx, y + 20, F.i, 13.5, { c }) : put(G, mx, y - (g.x === 'bad' ? 14 : 9) - (G.length - 1) * 16.7, F.i, 13.5, { c }); });
         return { s, h: h + 8 };
@@ -188,11 +203,11 @@ The whole form of a picture: ${o.form ? '' : '{"p":'}{"h":"…","x":"…","say":
         d.at.forEach((a, i) => { const L = lines(a.n, F.b(13), W * .62, 2), x = X(a.q), left = x > W * .5; flags.push({ x, y, h: L.length * 16.5 }); s += put(L, left ? x - 9 : x + 9, y + 12, F.b, 13, { a: left ? 'end' : 'start', c: '#b23a1c' }); y += L.length * 16.5 + 5; }); y += d.at.length ? 4 : 0;
         /* without a unit the numbers say only what comes before what, so none of them is printed; the line of a moment stops where a name stands */
         const plain = !d.u && !d.hour, names = []; let bars = ''; d.b.forEach((b, i) => {
-          const w = o.who.find(q => low(b.n).includes(low(q.n))), f = b.f || (w && w.f[0] !== "'" ? w.f : ''), c = b.x === 'good' ? GREEN : b.x === 'wait' ? YEL : inkOf(b.n), fz = f ? 34 : 0, v = plain ? '' : d.hour ? `${show(b.a, d)}–${show(b.b, d)}` : show(b.b - b.a, d), vw = plain ? 0 : wide(v, F.v(20)), tx = x0 + (fz ? fz + 6 : 0), L = lines(b.n, F.b(14), W - tx - 8, 2), last = wide(L[L.length - 1], F.b(14)), beside = plain || tx + last + 10 + vw < W - 4, rows = L.length * 17 + (beside ? 0 : 20), h = Math.max(fz, rows + 4), t0 = y + (h - rows) / 2, a = X(b.a), e = X(b.b), over = b.x === 'bad' && lim != null && b.b > lim && b.a < lim;
-          if (fz) bars += fig(f, x0 + fz / 2, y + h / 2, fz, c); bars += put(L, tx, t0 + 14, F.b, 14, { a: 'start', h: 1 }) + put(plain ? [] : [v], beside ? tx + last + 10 : tx, t0 + (beside ? L.length * 17 - 2 : L.length * 17 + 16), F.v, 20, { a: 'start', c: b.x === 'bad' ? '#b23a1c' : ink, h: 1 }); names.push([y - 3, y + h + 1, Math.max(...L.map(t => wide(t, F.b(14))), beside ? last + 10 + vw : vw) + tx + 4]); y += h + 5;
+          const w = o.who.find(q => low(b.n).includes(low(q.n))), f = b.f || (w && w.f[0] !== "'" ? w.f : ''), c = b.x === 'good' ? GREEN : b.x === 'wait' ? YEL : inkOf(b.n), fz = f ? 34 : 0, v = b.no === 2 ? `${number(b.b - b.a)}\u00a0min` : plain || b.no ? '' : d.hour ? `${show(b.a, d)}–${show(b.b, d)}` : show(b.b - b.a, d), vw = v ? wide(v, F.v(20)) : 0, tx = x0 + (fz ? fz + 6 : 0), L = lines(b.n, F.b(14), W - tx - 8, 2), last = wide(L[L.length - 1], F.b(14)), beside = !v || tx + last + 10 + vw < W - 4, rows = L.length * 17 + (beside ? 0 : 20), h = Math.max(fz, rows + 4), t0 = y + (h - rows) / 2, a = X(b.a), e = X(b.b), over = b.x === 'bad' && lim != null && b.b > lim && b.a < lim;
+          if (fz) bars += fig(f, x0 + fz / 2, y + h / 2, fz, c); bars += put(L, tx, t0 + 14, F.b, 14, { a: 'start', h: 1 }) + put(v ? [v] : [], beside ? tx + last + 10 : tx, t0 + (beside ? L.length * 17 - 2 : L.length * 17 + 16), F.v, 20, { a: 'start', c: b.x === 'bad' ? '#b23a1c' : ink, h: 1 }); names.push([y - 3, y + h + 1, Math.max(...L.map(t => wide(t, F.b(14))), beside ? last + 10 + vw : vw) + tx + 4]); y += h + 5;
           /* what goes past the limit is red, what was in time is not */
           s += over ? paper(a, y, X(lim) - a, 22, tile(c), i + 2) + paper(X(lim), y, e - X(lim), 22, tile(RED), i + 6) : paper(a, y, Math.max(4, e - a), 22, tile(b.x === 'bad' ? RED : c), i + 2); y += 22 + 13; });
-        flags.forEach(f => { let from = f.y, line = ''; names.filter(q => q[2] > f.x).forEach(q => { if (q[0] - from > 3) line += `M${n1(f.x)} ${n1(from)}V${n1(q[0])}`; from = q[1]; }); s += `<path d='${line}M${n1(f.x)} ${n1(from)}V${n1(y)}' stroke='#b23a1c' stroke-width='2.4' stroke-dasharray='5 4'/>`; }); s += bars + `<path d='M${x0} ${n1(y)}H${n1(X(max))}' stroke='${ink}' stroke-width='1.8'/>`; const ticks = plain ? [] : [min, ...d.at.map(a => a.q), max].filter((v, i, l) => l.indexOf(v) === i), at = []; ticks.sort((a, b) => (d.at.some(q => q.q === b) ? 1 : 0) - (d.at.some(q => q.q === a) ? 1 : 0)).forEach(v => { const t = show(v, d), w = wide(t, F.t(12.5)), x = Math.max(x0 + w / 2 - 4, Math.min(W - w / 2 - 6, X(v))); if (at.some(q => Math.abs(q[0] - x) < (q[1] + w) / 2 + 8)) return; at.push([x, w]); s += `<path d='M${n1(X(v))} ${n1(y - 4)}v8' stroke='${ink}' stroke-width='1.8'/>` + put([t], x, y + 18, F.t, 12.5); });
+        flags.forEach(f => { let from = f.y, line = ''; names.filter(q => q[2] > f.x).forEach(q => { if (q[0] - from > 3) line += `M${n1(f.x)} ${n1(from)}V${n1(q[0])}`; from = q[1]; }); s += `<path d='${line}M${n1(f.x)} ${n1(from)}V${n1(y)}' stroke='#b23a1c' stroke-width='2.4' stroke-dasharray='5 4'/>`; }); s += bars + `<path d='M${x0} ${n1(y)}H${n1(X(max))}' stroke='${ink}' stroke-width='1.8'/>`; const ticks = plain ? [] : [min, ...d.at.map(a => a.q), max].filter((v, i, l) => l.indexOf(v) === i && !(d.no || []).includes(v)), at = []; ticks.sort((a, b) => (d.at.some(q => q.q === b) ? 1 : 0) - (d.at.some(q => q.q === a) ? 1 : 0)).forEach(v => { const t = show(v, d), w = wide(t, F.t(12.5)), x = Math.max(x0 + w / 2 - 4, Math.min(W - w / 2 - 6, X(v))); if (at.some(q => Math.abs(q[0] - x) < (q[1] + w) / 2 + 8)) return; at.push([x, w]); s += `<path d='M${n1(X(v))} ${n1(y - 4)}v8' stroke='${ink}' stroke-width='1.8'/>` + put([t], x, y + 18, F.t, 12.5); });
         return { s, h: y + (plain ? 10 : 26) };
       },
       much(d) {
@@ -299,5 +314,5 @@ The whole form of a picture: ${o.form ? '' : '{"p":'}{"h":"…","x":"…","say":
   }
   function dim(key) { const x = LIT.get(key); if (!x) return; x.layer.remove(); if (x.watch) x.watch.disconnect(); LIT.delete(key); paint(); }
 
-  return { KINDS, clean, cut, ask, told, words, svg, places, draw, saying, light, dim, type: { wide, lines } };
+  return { KINDS, clean, cut, sure, ask, told, words, svg, places, draw, saying, light, dim, type: { wide, lines } };
 })();

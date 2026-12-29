@@ -14,6 +14,13 @@ import { keyOf, type Chat, type ChatNews, type Cloud, type Export, type Problem,
 export interface ListState { chats: Chat[]; whole: boolean; problems: Problem[]; cloud: Cloud | null; off: boolean }
 export const list = createStore<ListState>({ chats: [], whole: false, problems: [], cloud: null, off: false })
 
+/** Settled as soon as all of them are known, or nobody can say, or somebody has waited long enough. */
+export const allListed = (most = 2000): Promise<void> => new Promise((done) => {
+  const known = () => !local || list.get().whole || list.get().off
+  if (known()) { done(); return }
+  const end = () => { clearTimeout(late); stop(); done() }, late = setTimeout(end, most), stop = list.subscribe(() => { if (known()) end() })
+})
+
 /** The open one. got: its turns have come. gone: it is not on this computer any more. */
 export interface TalkState { chat: Chat | null; turns: Turn[]; got: boolean; gone: boolean }
 const NOTHING: TalkState = { chat: null, turns: [], got: false, gone: false }

@@ -105,6 +105,32 @@ def test_a_broad_question_below_a_topic_and_the_same_words_to_the_model(apps, vi
         assert b == a
 
 
+HOLD = """window.held = [];
+const add = EventSource.prototype.addEventListener;
+EventSource.prototype.addEventListener = function (name, heard, ...more) {
+  return add.call(this, name, name === 'chats' ? e => (window.held ? window.held.push(() => heard(e)) : heard(e)) : heard, ...more);
+};"""
+
+
+def test_what_they_work_on_is_told_even_when_the_list_of_conversations_comes_later_than_the_question(apps, visit):
+    page = old(apps, visit)
+    typed(page, "Zwroty w sklepie internetowym")
+    page.wait_for_timeout(900)
+    settled(page)
+    page.add_init_script(HOLD)
+    page.goto(apps.lector + "/next")
+    page.locator("#tkList .tk-row").filter(has_text="Zwroty w sklepie").first.click()
+    page.asked.clear()
+    page.locator("#tkQ").fill(BROAD)
+    page.locator("#tkQ").press("Enter")
+    page.wait_for_function("window.held.length > 0")
+    page.wait_for_timeout(600)
+    page.evaluate("() => { const l = window.held; window.held = null; l.forEach(f => f()); }")
+    written(page, 4)
+    said = [a["prompt"] for a in page.asked if "WHAT YOU SHOW\n" in a["prompt"]]
+    assert len(said) == 1 and "<<<WORK" in said[0]
+
+
 def test_an_overview_can_be_chosen_before_a_lesson(apps, visit):
     page, box = lesson(apps, visit, now=False)
     box.get_by_role("button", name="Przegląd tematu").click()

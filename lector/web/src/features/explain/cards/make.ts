@@ -5,7 +5,7 @@ import { Shot } from '../../../shared/engines'
 import { settings } from '../../../shared/settings/settings'
 import { textsNow } from '../../../shared/texts'
 import { note } from '../../../shared/ui/toast'
-import { answerOf } from '../../conversations'
+import { allListed, answerOf } from '../../conversations'
 import { factsForCards, isTopic, projectOf } from '../facts'
 import type { Session } from '../know'
 import { askModel, canSearch, keepNote } from '../model'
@@ -47,7 +47,7 @@ export function explainCards(o: Want): void {
 }
 
 async function write(s: Session, view: TreeView, n: DeckNode, o: Want, promptOf: () => string, found: Promise<string>): Promise<void> {
-  const first = o.refine && !o.brow ? '' : promptOf(), t = textsNow(CARDS), seen = seenTo(s, o), stop = new AbortController()
+  const mends = !!o.refine && !o.brow, first = mends || dgOn(o) ? '' : promptOf(), t = textsNow(CARDS), seen = seenTo(s, o), stop = new AbortController()
   const w: Writing = { n, o, early: {}, seen: 0, source: '', heard: (x) => { if (seen != null) keepNote(s, x, seen) } }
   if (o.strip && o.page && o.lean !== 'learn' && !o.refine) { fromStrip(w); changed() }
   const tell = (x: { kick?: string; eye?: string }) => early.set((was) => ({ ...was, [n.id]: { ...was[n.id], ...x } }))
@@ -61,7 +61,8 @@ async function write(s: Session, view: TreeView, n: DeckNode, o: Want, promptOf:
   let failed = ''
   try {
     const code = await found
-    if (!first) await meant(s, view, n, o, code, stop.signal)
+    if (mends) await meant(s, view, n, o, code, stop.signal)
+    if (dgOn(o)) await allListed() // a show of a whole field is chosen by what they work on
     speakOf(s, n, o.depth ?? depthOf(n))
     const prompt = first || promptOf(), full = prompt.split(CODE).join(code) + (looks(s, o) && !dgOn(o) ? `\n${Shot.looks}` : '')
     w.source = `${prompt.split(CODE)[0].split('<<<CONVERSATION').slice(1).join('')}${code}\n${o.q ?? ''}`
