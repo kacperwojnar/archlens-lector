@@ -138,6 +138,17 @@ def test_a_drawing_shows_all_of_it_and_the_step_that_is_picked(apps, visit):
     expect(it.locator(".rd-aside .later")).to_have_count(0)
 
 
+def test_a_step_that_is_picked_right_after_scrolling_stays_picked(apps, visit):
+    """The page reads a moment later where it was scrolled to, and a step near the edge is then not the one that stands where one reads."""
+    page = topic(apps, visit)
+    it = part(page, 1)
+    for n in (4, 3):
+        it.locator(".rd-no").nth(n).evaluate("e => { const b = e.closest('.pg'), r = b.getBoundingClientRect(); b.scrollTo(0, b.scrollTop + e.getBoundingClientRect().top - r.top - r.height * .8); e.click() }")
+        expect(it.locator(".rd-w.on .rd-no")).to_have_text(str(n + 1))
+        page.wait_for_timeout(300)
+        expect(it.locator(".rd-w.on .rd-no")).to_have_text(str(n + 1))
+
+
 def test_growth_can_be_counted_on_the_picture(apps, visit):
     """Each class has as many cells lit as its code takes steps, and every state is seen at once."""
     page = topic(apps, visit, "bigo")
