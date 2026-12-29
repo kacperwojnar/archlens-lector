@@ -8,6 +8,7 @@ import { IconButton } from '../../shared/ui/controls'
 import { Icon } from '../../shared/ui/Icon'
 import { DropMenu } from '../../shared/ui/Menu'
 import { Mic } from '../../shared/ui/Mic'
+import { Composer } from '../../shared/ui/Write'
 import { short } from '../../shared/words'
 import { origins } from '../../shared/lesson/ports'
 import type { Lesson, LessonNode, Slide } from '../../shared/lesson/types'
@@ -57,7 +58,7 @@ function Doors({ t, n, s, p }: { t: Lesson; n: LessonNode; s: Slide; p: Play }) 
 }
 
 export function Foot({ t, n, s, p }: { t: Lesson; n: LessonNode; s: Slide | undefined; p: Play }) {
-  const w = useTexts(LESSONS), { rate, sound, lang } = useSettings(), field = useRef<HTMLInputElement>(null), box = useRef<HTMLElement>(null), [typed, setTyped] = useState(''), held = useStore(aimed)
+  const w = useTexts(LESSONS), { rate, sound, lang } = useSettings(), field = useRef<HTMLTextAreaElement>(null), box = useRef<HTMLElement>(null), [typed, setTyped] = useState(''), held = useStore(aimed)
   const count = n.slides.length, writes = growing.has(n), on = p.playing && !p.paused, whole = count > 0 && !writes && !t.sample, now = whole ? aimOf(typed, held) : 'ask', holder = now === 'ask' ? w.askHere : md(`${now}P`)
   useEffect(() => () => aimed.set(''), [])
   const ask = (e: FormEvent) => {
@@ -90,11 +91,9 @@ export function Foot({ t, n, s, p }: { t: Lesson; n: LessonNode; s: Slide | unde
         {s && <Doors t={t} n={n} s={s} p={p} />}
       </div>
       {whole && <Aims n={n} now={now} />}
-      <form className="wo-ask" id="ask" onSubmit={ask}>
-        <input id="q" ref={field} autoComplete="off" placeholder={holder} aria-label={holder} onInput={(e) => setTyped(e.currentTarget.value.trim())} />
-        <Mic field={field} id="mic" label={w.dictate} lang={t.lang} before={hold} done={() => field.current?.form?.requestSubmit()} />
-        <button className="btn" id="askBtn" disabled={p.asking}>{p.asking ? w.wait : now === 'ask' ? w.ask : md('go')}</button>
-      </form>
+      <Composer form="ask" formClass="wo-ask" onSend={ask} field={field} id="q" label={holder} foot onText={(q) => setTyped(q.trim())}
+        mic={<Mic field={field} id="mic" label={w.dictate} lang={t.lang} before={hold} done={() => field.current?.form?.requestSubmit()} />}
+        send={<button className="btn" id="askBtn" disabled={p.asking}>{p.asking ? w.wait : now === 'ask' ? w.ask : md('go')}</button>} />
     </footer>
   )
 }

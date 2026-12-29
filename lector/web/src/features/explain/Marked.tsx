@@ -7,6 +7,7 @@ import { useSettings } from '../../shared/settings/settings'
 import { useStore } from '../../shared/store'
 import { useTexts } from '../../shared/texts'
 import { COMMON } from '../../shared/texts/common'
+import { Composer } from '../../shared/ui/Write'
 import { IconButton } from '../../shared/ui/controls'
 import { copyText } from '../../shared/ui/copy'
 import { short } from '../../shared/words'
@@ -52,9 +53,9 @@ function cardIn(s: Selection): Spot | null {
 /** At words of a conversation. */
 function Pop({ mark, close }: { mark: Mark; close: () => void }) {
   const t = useTexts(EXPLAIN), cards = useTexts(CARDS), common = useTexts(COMMON), code = useTexts(CODEMAP), has = useHasMap(), { lang } = useSettings()
-  const box = useRef<HTMLDivElement>(null), field = useRef<HTMLInputElement>(null)
+  const box = useRef<HTMLDivElement>(null), field = useRef<HTMLTextAreaElement>(null), gap = matchMedia('(pointer: coarse)').matches ? 26 : 10
   const { turn, frag, points, near } = mark, end = () => { unmark(); close() }
-  useLayoutEffect(() => stand(box.current, mark.at, matchMedia('(pointer: coarse)').matches ? 26 : 10))
+  useLayoutEffect(() => stand(box.current, mark.at, gap))
   const go = () => { end(); if (near) askInside(near, t.means(short(frag, 300))); else explain({ turn, frag, points }) }
   const keep = () => { end(); if (near) askInside(near, `${Shot.word(lang, 'keep')}: «${frag.replace(/[«»]/g, '')}»`); else explain({ turn, frag, points, want: 'keep' }) }
   const ask = (e: FormEvent) => {
@@ -73,10 +74,8 @@ function Pop({ mark, close }: { mark: Mark; close: () => void }) {
       <button type="button" className="sm" id="tkPopKeep" title={t.keepAbout} onClick={keep}>{Shot.word(lang, 'keep')}</button>
       {has && !near && <button type="button" className="sm" id="tkPopMap" title={code.on} onClick={() => { end(); showSpots({ turn: turn.id, frag }) }}>{code.map}</button>}
       <span id="tkPopCopy"><IconButton icon="copy" label={common.copy} onClick={() => void copyText(frag)} /></span>
-      <form id="tkPopAsk" onSubmit={ask}>
-        <input id="tkPopQ" ref={field} autoComplete="off" placeholder={t.here} aria-label={t.here} onKeyDown={leaves(end)} />
-        <button className="sm">{t.askGo}</button>
-      </form>
+      <Composer form="tkPopAsk" onSend={ask} field={field} id="tkPopQ" label={t.here} onKeyDown={leaves(end)} onText={() => stand(box.current, mark.at, gap)}
+        send={<button className="btn">{t.askGo}</button>} />
     </div>
   )
 }

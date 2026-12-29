@@ -169,7 +169,7 @@ declare module 'archlens:shot' {
     whole(where: string): string
     GRASP: string
     looks: string
-    grows(f: HTMLTextAreaElement): HTMLTextAreaElement
+    grows(f: HTMLTextAreaElement, most?: number): HTMLTextAreaElement
     word(lang: string, key: string): string
     marker(o: { word: (key: string) => string; hosts: () => HTMLElement[]; go: (q: string) => void }): Marker
     MOST: number

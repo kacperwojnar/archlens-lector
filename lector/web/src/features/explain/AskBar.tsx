@@ -1,12 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Shot } from '../../shared/engines'
+import { useRef, useState, type FormEvent } from 'react'
 import { useKeys } from '../../shared/keys'
 import { useStore } from '../../shared/store'
 import { speakInto } from '../../shared/dictation'
 import { useTexts } from '../../shared/texts'
-import { Mic } from '../../shared/ui/Mic'
+import { Composer } from '../../shared/ui/Write'
 import { copyText } from '../../shared/ui/copy'
-import { talk } from '../conversations'
+import { keyOf, talk } from '../conversations'
 import { answerKey, concretes, explain } from './shots'
 import { useSettings } from '../../shared/settings/settings'
 import { news } from './cards/nodes'
@@ -22,7 +21,6 @@ export function AskBar() {
   const s = useStore(session), now = wholeNow(s)
   useStore(news)
   useSettings()
-  useEffect(() => { if (field.current) Shot.grows(field.current) }, [])
 
   useKeys((e) => {
     const key = e.key.toLowerCase()
@@ -49,14 +47,17 @@ export function AskBar() {
     explain({ q })
   }
   return (
-    <form className="tk-ask" id="tkAsk" onSubmit={ask}>
-      {turns.some((x) => x.role === 'assistant') && <button type="button" className="btn tk-go" id="tkWhole" onClick={() => tellTheWhole(s)}>{isBrief() && now.k !== 'wholeBack' ? t.wholeShort : t[now.k]}</button>}
-      <WayMenu label={t.wayHow} />
-      <textarea id="tkQ" rows={1} ref={field} placeholder={t.ask} aria-label={t.ask} onInput={(e) => setTyped(!!e.currentTarget.value.trim())} />
-      <Mic field={field} />
-      {typed && <button type="button" className="sm" id="tkQcopy" title={t.toAgentAbout} onClick={() => void copyText(take())}>{t.toAgent}</button>}
-      <button type="button" className="sm hard" id="tkReal" title={t.realAbout} onClick={() => concretes(take())}>{t.real}</button>
-      <button className="sm" id="tkQgo">{t.askGo}</button>
-    </form>
+    <div className="tk-foot">
+      <Composer form="tkAsk" formClass="tk-ask" onSend={ask} field={field} id="tkQ" label={t.ask} foot draft={chat ? `talk:${keyOf(chat)}` : undefined} onText={(q) => setTyped(!!q.trim())}
+        tools={<>
+          {turns.some((x) => x.role === 'assistant') && <button type="button" className={typed ? 'sm' : 'btn tk-go'} id="tkWhole" onClick={() => tellTheWhole(s)}>{isBrief() && now.k !== 'wholeBack' ? t.wholeShort : t[now.k]}</button>}
+          <WayMenu label={t.wayHow} />
+        </>}
+        more={<>
+          {typed && <button type="button" className="sm" id="tkQcopy" title={t.toAgentAbout} onClick={() => void copyText(take())}>{t.toAgent}</button>}
+          <button type="button" className="sm hard" id="tkReal" title={t.realAbout} onClick={() => concretes(take())}>{t.real}</button>
+        </>}
+        send={<button className={typed ? 'btn' : 'sm hard'} id="tkQgo">{t.askGo}</button>} />
+    </div>
   )
 }
