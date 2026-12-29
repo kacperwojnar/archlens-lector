@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
+from conftest import part
 from playwright.sync_api import expect
 
 CASES = json.loads((Path(__file__).resolve().parents[1] / "lector" / "tests" / "kit_cases.json").read_text(encoding="utf-8"))
@@ -144,6 +145,7 @@ def test_a_topic_without_a_conversation_gets_its_answer_too(apps, visit):
 def test_the_settings_say_which_tools_there_are_and_a_tool_can_be_left_out(apps, visit):
     page = talk(apps, visit)
     page.locator("#setsB").click()
+    part(page, "Krótkie odpowiedzi")
     expect(page.get_by_role("heading", name="Narzędzia: 46")).to_be_visible()
     page.locator(".st-row", has_text="Narzędzia: 46").get_by_role("button", name="Szczegóły").click()
     page.get_by_role("button", name="Droga i miejsce awarii").click()
@@ -259,6 +261,7 @@ def test_the_form_of_a_short_answer_can_be_chosen(apps, visit, how, drawn):
 def test_pictures_that_come_by_themselves_can_be_switched_off(apps, visit):
     page = talk(apps, visit)
     page.locator("#setsB").click()
+    part(page, "Krótkie odpowiedzi")
     page.locator("#setsView").get_by_role("switch", name="Rysunki na temat").click()
     page.go_back()
     sketches = told(page, sketches=True)

@@ -5,6 +5,7 @@ import { kept } from '../../shared/settings/storage'
 import { createStore } from '../../shared/store'
 import { textsNow } from '../../shared/texts'
 import { heardExport } from './exportFile'
+import { findAgain } from './lost'
 import { TALKS } from './texts'
 import { merged } from './turns'
 import { keyOf, type Chat, type ChatNews, type Cloud, type Export, type Problem, type State, type Turn } from './types'
@@ -40,10 +41,18 @@ function open(source: string, id: string): void {
   if (openKey() === keyOf({ source, id })) return
   if (source === 'paste') {
     const it = pastedTalks().find((x) => x.id === id)
-    talk.set(it ? { chat: { ...it, source, state: 'done', turns: undefined }, turns: it.turns, got: true, gone: false } : { ...NOTHING, chat: { source, id }, got: true,
-      gone: true })
+    talk.set(it ? { chat: { ...it, source, state: 'done', turns: undefined }, turns: it.turns, got: true, gone: false } : { ...NOTHING, chat: { source, id } })
+    if (!it) void bringBack(id)
   } else talk.set({ ...NOTHING, chat: list.get().chats.find((c) => keyOf(c) === keyOf({ source, id })) ?? { source, id, state: '' } })
   stream()
+}
+
+/** A pasted one that this browser does not hold any more. */
+async function bringBack(id: string): Promise<void> {
+  const it = await findAgain(id), chat = { source: 'paste', id }
+  if (openKey() !== keyOf(chat)) return
+  talk.set(it ? { chat: { ...chat, title: it.title, updated: it.updated, state: 'done', lost: it.lost }, turns: it.turns, got: true, gone: false }
+    : { ...NOTHING, chat, got: true, gone: true })
 }
 
 function follow(): void {

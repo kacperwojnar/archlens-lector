@@ -55,6 +55,15 @@ PARTS = page(
     {"a": "picture", "block": "list", "h": "Każdy przypadek osobno", "items": [{"n": "pierwszy zwrot", "in": "", "t": "Idzie do banku.", "at": "shop/payments.py", "k": "good"}, {"n": "powtórka", "in": "", "t": "Kończy się od razu.", "at": "", "k": ""}]},
     {"a": "core", "block": "wymyślony", "h": "Nie ma takiej formy"})
 
+WALKED = page(
+    {"a": "how", "h": "Jeden numer, jeden zwrot", "say": "Skąd bramka wie, że to powtórka?", "block": "walk",
+     "code": {"lang": "Python", "at": "shop/payments.py", "text": "class PaymentGateway:\n    def refund(self, order):\n        if order.id in self.done:\n            return\n        self.bank.pay(order)\n        self.done.add(order.id)"},
+     "scene": {"items": [{"id": "shop", "k": "box", "n": "sklep", "at": [0, 0], "size": [1, 1]}, {"id": "gate", "k": "box", "n": "bramka", "at": [1, 0], "size": [1, 1], "tone": "main"},
+                         {"id": "done", "k": "list", "n": "self.done", "rows": [], "at": [1, 1], "size": [1, 1]}],
+               "links": [{"id": "ask", "from": "shop", "to": "gate", "t": "zwrot 1042"}]},
+     "steps": [{"h": "Sklep prosi bramkę o zwrot", "say": "Prośba niesie numer zamówienia.", "show": ["shop", "gate", "ask"], "on": ["ask"], "lines": None, "note": ""},
+               {"h": "Bramka zapisuje numer", "say": "Najpierw płaci bank. Potem numer trafia do zbioru.", "show": ["done"], "set": {"done": ["1042"]}, "lines": [5, 6], "note": "tu numer zostaje", "more": "Między tymi liniami program może się zatrzymać."},
+               {"h": "Powtórka kończy się od razu", "say": "Numer 1042 już tam jest, więc bank nic nie dostaje.", "on": ["done"], "lines": [3, 4]}]})
 GAIN = page(
     {"a": "core", "h": "Czego nie musisz już robić", "say": "Regułę zmieniasz raz, nieco wcześniej."},
     {"a": "example", "block": "pair", "h": "Ta sama wypłata", "task": "Wypłać 200 zł z konta, na którym jest 100 zł", "sides": [
@@ -399,6 +408,14 @@ def slides(asked: str) -> str:
     return lines({"plan": {"title": "Zwrot idzie raz", "kick": "Bramka pamięta numer 1042 i drugi raz nie płaci.", "left": [{"t": "Restart serwera nie był sprawdzony", "n": [ns[0]]}] if ns[0] else []}}, *told)
 
 
+def meant(asked: str) -> str:
+    """What a remark means, before anything is written again. Only words that a test looks for are understood; otherwise nothing that can be read comes back."""
+    if "prosto, na kodzie" not in asked.split("<<<REMARK\n")[1]:
+        return "Nie wiem."
+    return lines({"got": "Chcesz zrozumieć, skąd brał się drugi zwrot, krótko i na kodzie bramki.", "who": "easy", "lean": "", "len": "short", "goal": "",
+                  "must": ["kod metody refund z numerem 1042", "co się dzieje z numerem po restarcie"], "drop": ["historia zmian"], "parts": []})
+
+
 def apart(text: str, asked: str, n: int) -> str:
     """Each thing by itself, as many as they speak of; what shape it has is read from what is asked for."""
     names = [f"Element {i}" for i in range(1, n + 1)]
@@ -456,6 +473,10 @@ def main() -> None:
     asked = sys.stdin.read()
     if any(x in asked for x in ("into slides with a narrator", "and write down what matters in it, for a colleague", "You check it against the code, so that the slides", "You are the editor of a set of")):
         text = slides(asked)
+    elif "WHAT DO THEY REALLY WANT\n" in asked:
+        text = meant(asked)
+    elif "IS EVERYTHING THERE\n" in asked:
+        text = lines({"lacks": [{"what": "co się dzieje z numerem po restarcie", "after": 1}]})
     elif asked.startswith("PLAN\n") or "\nPLAN\nSomebody is about to get" in asked:
         text = plan(asked)
     elif "Now they say what the rest should be like, and you write the rest again." in asked:
@@ -490,7 +511,7 @@ def main() -> None:
     elif "You add to it." in asked:
         text = deeper(asked) if "wants these cards at another depth" in asked else MORE
     elif "That decides the cards" in asked:
-        text = next((t for sign, t in (("ASKS: Gdzie trzymać", CHOICE), ("ASKS: Z czego", PARTS), ("has chosen REMIND ME", RECALL), ("has chosen HARD DATA", HARD), ("has chosen SIMPLE", GAIN), ("There is no reply", GAIN)) if sign in asked), MODEL)
+        text = next((t for sign, t in (("ASKS: Gdzie trzymać", CHOICE), ("ASKS: Z czego", PARTS), ("ASKS: Pokaż na kodzie", WALKED), ("has chosen REMIND ME", RECALL), ("has chosen HARD DATA", HARD), ("has chosen SIMPLE", GAIN), ("There is no reply", GAIN)) if sign in asked), MODEL)
     else:
         text = WORLD if "taken to an imagined place" in asked else "Invented answer."
     if asked.startswith("CONCRETES\n") or "\nCONCRETES\n" in asked:
@@ -512,7 +533,7 @@ def main() -> None:
             said = look(args, "read_message", {"number": 1}) if "<conversation>" in asked else ""
             time.sleep(1)
             text = f"Kod już przejrzany, piszę odpowiedź.\n\nZapisuje to `{line.split(': ', 1)[1].strip()}`.\n\nNa początku stało: {said.splitlines()[-1] if said else 'nic'}"
-    if "<<<REMARK" in asked and "HOW THE PAGE LOOKS" not in asked:
+    if "<<<REMARK" in asked and "HOW THE PAGE LOOKS" not in asked and "WHAT DO THEY REALLY WANT\n" not in asked:
         text = put_right(text, asked)
     if '{"note":{"goal":"what they are after' in asked and "has lost the thread" not in asked:  # what has been understood stands before the first answer about a conversation
         wrong = {"wrong": ["Agent pisze, że numer zostaje na zawsze. `self.done` to pamięć programu, więc znika po restarcie."], "missing": ["Ile to kosztuje, nikt nie policzył."]} if "pomyłka" in asked else {"wrong": [], "missing": []}

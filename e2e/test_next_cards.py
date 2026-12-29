@@ -23,7 +23,7 @@ FORMS = [
     {"block": "live", "v": {"pipe": {"stages": ["sklep", "bramka", "bank"], "item": "zwrot"}}},
     {"block": "terms", "items": [{"n": "klucz", "is": "numer, po którym poznaje się powtórkę"}, {"n": "powtórka", "is": "to samo żądanie jeszcze raz"}]},
     {"block": "sim", "in": [{"k": "n", "t": "ile prób", "u": "", "min": 1, "max": 9, "at": 2}], "out": [{"k": "y", "t": "ile oddano", "f": "n * 250", "u": "zł"}], "means": [{"if": "", "t": "Każda próba kosztuje."}]},
-    {"block": "quiz", "ask": "Co zatrzyma powtórkę?", "options": [{"t": "klucz", "ok": True, "why": "Tak."}, {"t": "czekanie", "ok": False, "why": "Nie."}]},
+    {"block": "quiz", "ask": "Co zatrzyma powtórkę?", "code": "if key in self.done:\n    return", "options": [{"t": "klucz", "ok": True, "why": "Tak."}, {"t": "czekanie", "ok": False, "why": "Nie."}]},
     {"block": "talk", "who": ["sklep", "bank"], "items": [{"from": 0, "to": 1, "t": "oddaj 250 zł"}, {"from": 1, "to": 0, "t": "oddane", "k": "lost"}]},
     {"block": "cycle", "items": [{"n": "pyta", "is": "o zwrot"}, {"n": "czeka", "is": "na odpowiedź"}, {"n": "ponawia", "is": "gdy cisza"}]},
     {"block": "quad", "x": ["tanio", "drogo"], "y": ["rzadko", "często"], "items": [{"n": "klucz", "x": 0.2, "y": 0.8, "is": "prosty"}, {"n": "ręcznie", "x": 0.9, "y": 0.1, "is": "wolno"}]},

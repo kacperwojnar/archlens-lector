@@ -9,6 +9,7 @@ import { CODE, graspAsk, type TreeView } from '../cards/ask'
 import { begin, during, giveUp, noted, seenTo, settle } from '../cards/begin'
 import { worldOf } from '../cards/blocks'
 import { objectsIn } from '../cards/lines'
+import { meant } from '../cards/intent'
 import { explainCards, factsOf, looks, origin, typed, viewOfTree } from '../cards/make'
 import { changed, isEach, making } from '../cards/nodes'
 import { early, openNode, speakOf } from '../cards/player'
@@ -64,6 +65,7 @@ function named(s: Session, n: DeckNode): void {
 
 /* ---- in an imagined place ---- */
 async function story(s: Session, t: TreeView, n: DeckNode, o: Want): Promise<void> {
+  if (o.refine && !o.brow) { await meant(s, t, n, o, await factsOf(s, o), new AbortController().signal); speakOf(s, n) }
   const prompt = woPrompt(t, n, o) + mdEnd(o, mdPart(o)) + graspAsk(s.tree.doc, o), seen = seenTo(s, o)
   let at = 0, first: Loose = {}, failed = ''
   const head = (x: Loose) => {

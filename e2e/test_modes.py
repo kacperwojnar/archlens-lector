@@ -5,6 +5,7 @@ import json
 import re
 
 import pytest
+from conftest import asks
 from playwright.sync_api import expect
 
 LAST = "Popraw to w kodzie"
@@ -292,7 +293,7 @@ def test_parts_joined_and_an_original_with_notes_and_what_does_not_fit_is_left_o
 def told(page) -> list:
     """What the model was asked, one text for each explanation."""
     asked = []
-    page.on("request", lambda r: asked.append(json.loads(r.post_data)["prompt"]) if r.url.endswith("/api/generate") else None)
+    page.on("request", lambda r: asked.append(json.loads(r.post_data)["prompt"]) if r.url.endswith("/api/generate") and asks(json.loads(r.post_data)["prompt"]) else None)
     return asked
 
 

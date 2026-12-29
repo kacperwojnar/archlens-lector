@@ -30,7 +30,7 @@ export function placeKey(e: KeyboardEvent): boolean {
     choose('sound', on)
     note(on ? t.soundOn : t.soundOff)
   } else if (key === 'escape' && view === 'atlas') go(place.get()?.d ? { v: 'atlas' } : { v: 'trees' })
-  else if (key === 'escape' && view === 'patterns') go({ v: 'sets' })
+  else if (key === 'escape' && view === 'patterns') go({ v: 'sets', d: 'look' })
   else if (key === 'escape' && view === 'review') go({ v: 'trees' })
   else if (key === 'escape' && view !== 'chats') go({ v: 'chats' })
   else return false

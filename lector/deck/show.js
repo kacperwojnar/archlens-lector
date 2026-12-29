@@ -65,7 +65,7 @@ function dkStep(n, i) { const s = dkStops(n)[i]; if (!s) return null; if (s.k !=
 const dkName = (n, s) => s.k === 'cover' ? tt('inOne') : s.k === 'end' ? dw('stays') : s.k === 'wait' ? dw('makingA', dkJobName(s.job)) : dkAt(s.c).h;
 const dkJobName = j => j.wish || (j.a ? dw(j.a) : dw(j.how || 'another'));
 function dkLines(n, i) {
-  const s = dkStops(n)[i], w = n.world, st = w.stage, kick = w.kick || w.title || n.title; if (!s) return []; if (s.k === 'cover') return [kick, ...(w.gist === kick ? [] : sents(w.gist))]; if (s.k === 'end') return [st.rule || kick, ...(st.not ? [st.not] : [])]; if (s.k === 'wait') return [];
+  const s = dkStops(n)[i], w = n.world, st = w.stage, kick = w.kick || w.title || n.title; if (!s) return []; if (s.k === 'cover') return [kick, ...(w.gist === kick ? [] : sents(w.gist))]; if (s.k === 'end') return [st.rule || kick, ...(st.not ? [st.not] : []), ...(st.hook ? [st.hook.t] : [])]; if (s.k === 'wait') return [];
   if (s.f) { const l = woSheetEl(), x = l && l.run && l.run.value ? l.run.value() : null; return [Stage.fill(s.f.s.title, x), ...s.f.s.lines.map(y => Stage.fill(y.t, x)), ...dkOver(s.f, s.c)]; } const x = dkAt(s.c); if (x.rich) return [x.h, ...dkTold(x.say).lines]; return [x.h, ...x.say.split(/\n+/).filter(y => y.trim()).flatMap(sents)];
 }
 /* after the words the eye gets its time; what waits for an answer stops the player */
@@ -137,7 +137,11 @@ function dkActs(n, c, sec) {
   const d = el('div', 'dk-acts'), put = (k, f) => { const b = btn(dw(k), f, 'dk-act'); b.title = dw(k + 'T'); d.append(b); }; if (n.temp || c.story) return d; if (dkLearns(n)) put('simple', () => dkWant({ re: c.id, how: 'simple' })); put('another', () => dkWant({ re: c.id, how: 'another' })); put('ex', () => dkWant({ re: c.id, how: 'ex', a: 'example' })); put('draw', () => dkWant({ re: c.id, how: 'draw', a: 'picture' })); put('whyQ', () => dkWant({ re: c.id, how: 'whyQ', a: 'why' })); return d;
 }
 /* one thought has the whole screen, so what is small is set larger until the screen is used, and what is a little too long, smaller */
-const DKOWN = new Set(['pic', 'run', 'map', 'live', 'cycle', 'quad']);
+/* a card that is told step by step: a case that runs, or code and a drawing taken apart */
+const dkSteps = b => !!b && (b.block === 'run' || b.block === 'walk');
+/* what somebody may want to know beyond the card waits behind a click */
+const dkMoreIn = (box, t) => { if (!t) return; const d = el('details', 'dk-more'), p = el('div'); t.split(/\n+/).filter(x => x.trim()).forEach(x => p.append(codeIn(el('p'), x))); d.append(el('summary', '', dw('moreK')), p); box.append(d); };
+const DKOWN = new Set(['walk', 'pic', 'run', 'map', 'live', 'cycle', 'quad']);
 function dkFit(r, s) {
   let was = ''; const fit = () => { if (!r.isConnected || !r.clientHeight) return; const k = r.clientWidth + 'x' + r.clientHeight; if (k === was) return; was = k; s.style.zoom = ''; if (getComputedStyle(r).overflowY === 'visible') return; for (const z of [1.34, 1.26, 1.18, 1.1, 1, .94, .88]) { s.style.zoom = z; if (r.scrollHeight <= r.clientHeight + 1 && s.scrollWidth <= s.clientWidth + 1) return; } s.style.zoom = ''; };
   if (window.ResizeObserver) new ResizeObserver(fit).observe(r); fit();
@@ -152,11 +156,11 @@ function dkShow(n, i, how) {
   if (s.c && (s.c.rich || dkPicData(s.c))) { dkRead(n, s.c, l0, sig, how); woQuote(true); dkPens(n); return; }
   if (s.k === 'cover') dkCover(n, dkLayer('ds-cover', how)); else if (s.k === 'end') dkEnd(n, dkLayer('ds-end', how)); else if (s.k === 'wait') dkWaitCard(n, s.job, dkLayer('ds-waits gb', how));
   else {
-    const c = s.c, x = dkAt(c), b = x.b, soon = !b && c.grows, l = dkLayer((!b && !soon ? 'ds-only' : dkLearns(n) || DeckForms.WIDE.has(b ? b.block : soon) || b && b.block === 'run' && Math.max(...b.parts.map(p => p.at[0])) > 2 ? 'ds-over' : 'ds-side') + (b ? ' f-' + b.block : '') + (c.grows ? ' grows' : '') + ' ' + (Object.keys(Deck.ANGLES).indexOf(c.a) % 2 ? 'gb' : 'ga'), how), left = el('div', 'dk-l'), text = el('div', 'dk-t'), h = el('h2'), say = el('div', 'dk-say');
+    const c = s.c, x = dkAt(c), b = x.b, soon = !b && c.grows, l = dkLayer((!b && !soon ? 'ds-only' : dkLearns(n) || (b ? DeckForms.over(b) : DeckForms.WIDE.has(soon)) || b && b.block === 'run' && Math.max(...b.parts.map(p => p.at[0])) > 2 ? 'ds-over' : 'ds-side') + (b ? ' f-' + b.block + (b.block === 'walk' && b.code && b.scene ? ' two' : '') : '') + (c.grows ? ' grows' : '') + ' ' + (Object.keys(Deck.ANGLES).indexOf(c.a) % 2 ? 'gb' : 'ga'), how), left = el('div', 'dk-l'), text = el('div', 'dk-t'), h = el('h2'), say = el('div', 'dk-say');
     left.append(dkHead(c)); h.style.setProperty('--n', x.h.length); text.append(h, say); left.append(text); const miss = dkMissing(n, c, x), foot = el('div', 'dk-foot'); if (c.at) foot.append(el('p', 'wo-loc', c.at)); foot.append(dkActs(n, c)); if (miss) text.append(miss); left.append(foot); l.append(left);
-    if (b) { const r = el('div', 'dk-r'); l.append(r); const sec = dkDraw(r, b, n); if (!DKOWN.has(b.block) && !c.grows) dkFit(r, sec); if (b.block === 'run' && s.f) { l.run = sec; const fill = (j, v) => dkRunSay(n, sec.fs[j], v, h, say, c); sec.say = fill; sec.pick = j => { woPause(); const k = dkStops(n).findIndex(q => q.id === c.id && q.j === j); if (k >= 0) { wo.i = wo.last = k; wo.shown = n.id + '|' + k; dkMark(n, k); sec.go(j, true); woAll(); woBar(); woQuote(true); } }; sec.go(s.j, how !== 'fresh'); } }
+    if (b) { const r = el('div', 'dk-r'); l.append(r); const sec = dkDraw(r, b, n); if (!DKOWN.has(b.block) && !c.grows) dkFit(r, sec); if (dkSteps(b) && s.f) { l.run = sec; const fill = (j, v) => dkRunSay(n, sec.fs[j], v, h, say, c); sec.say = fill; sec.pick = j => { woPause(); const k = dkStops(n).findIndex(q => q.id === c.id && q.j === j); if (k >= 0) { wo.i = wo.last = k; wo.shown = n.id + '|' + k; dkMark(n, k); sec.go(j, true); woAll(); woBar(); woQuote(true); } }; sec.go(s.j, how !== 'fresh'); } }
     else if (soon) l.append(dkSoon()); else if (kolaz()) { const art = el('div', 'dk-art'); art.append(figEl(Press.named(x.h) || Press.pick(x.h, null, Press.hash(c.id)), { size: 260, move: true, color: tkInks(wo.t)[1] })); l.append(art); }
-    if (!(b && b.block === 'run' && s.f)) { shText(h, [x.h]); if (x.say) dkSayIn(say, x.say, x.rich); shWords(left, n); }
+    if (!(dkSteps(b) && s.f)) { shText(h, [x.h]); if (x.say) dkSayIn(say, x.say, x.rich); shWords(left, n); dkMoreIn(text, x.more); }
   }
   const l = woSheetEl(); l.dk = true; l.dataset.sig = sig; l.dataset.card = s.c ? s.c.id : ''; woQuote(true); if (dkLearns(n)) dkPens(n);
 }
@@ -243,7 +247,7 @@ function dkLearn(t, node, text, o, how, end) {
   }
   if (dkChapters(node, x.cards, o)) woNews(t, node);
   const e = x.tail; if (!e || o.ended) return; o.ended = true; const st = dkOf(node), S = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '', q = e.quiz && Deck.card({ a: 'check', block: 'quiz', h: dw('quizH'), ask: e.quiz.ask, options: e.quiz.options, id: '' }, dkBlock, o.depth || 'mid', 'c' + shortId());
-  if (q) st.cards.push(q); st.words = Stage.wordsOf(e.words); st.rule = Deck.print(S(e.rule, 200)); st.not = Deck.print(S(e.not, 260)); st.ways = brWay(e.ways); dgTail(node, e, o); node.world.next = (Array.isArray(e.next) ? e.next : []).filter(q => typeof q === 'string' && q.trim()).map(q => q.trim().slice(0, 120)).slice(0, 3);
+  if (q) st.cards.push(q); st.words = Stage.wordsOf(e.words); st.rule = Deck.print(S(e.rule, 200)); st.not = Deck.print(S(e.not, 260)); st.hook = Deck.hook(e.hook); st.ways = brWay(e.ways); dgTail(node, e, o); node.world.next = (Array.isArray(e.next) ? e.next : []).filter(q => typeof q === 'string' && q.trim()).map(q => q.trim().slice(0, 120)).slice(0, 3);
   if (S(e.title, 70)) { node.world.title = S(e.title, 70); woNamed(t, node); if (wo.on && wo.node === node) woTitle(); } woNews(t, node);
 }
 /* the chapters that have come so far, each in its place: those of the lesson itself, or those that somebody has asked for at one of them */
@@ -259,10 +263,10 @@ const dkSoon = () => { const r = el('div', 'dk-r'), p = el('p', 'dk-soon', dw('m
 /* sentences as spans that the voice can follow; a new line of the model stays a new line */
 function dkSayIn(box, t, rich) { if (rich) { box.classList.add('sx-say'); box.replaceChildren(...dkTold(t).box.childNodes); dgMark(box); return box; } t.split(/\n+/).filter(x => x.trim()).forEach(x => box.append(shText(el('p'), sents(x)))); return box; }
 /* what the whole run shows: at the first step, and at every step once somebody asked for another depth, because that is where it was written */
-const dkOver = (f, c) => { const x = dkAt(c), d = dkDepth(); return x.say && (d !== c.base && x.has || f.j === 0 && f.c === x.b.cases[0].id) ? sents(x.say.replace(/\n+/g, ' ')) : []; };
+const dkOver = (f, c) => { const x = dkAt(c), d = dkDepth(); return x.say && (d !== c.base && x.has || f.j === 0 && (x.b.block === 'walk' || f.c === x.b.cases[0].id)) ? sents(x.say.replace(/\n+/g, ' ')) : []; };
 function dkRunSay(n, f, v, h, say, c) {
   const s = f.s, at = el('p', 'wo-at'); if (s.when) at.append(el('time', '', Stage.fill(s.when, v))); if (s.by && !f.first) at.append(el('b', '', tt('by_' + s.by))); if (f.first && f.same) at.append(el('i', '', tt('sameStart'))); if (s.guess) at.append(el('u', '', tt('unsure')));
-  h.replaceChildren(); shText(h, [Stage.fill(s.title, v)]); say.replaceChildren(...(at.childElementCount ? [at] : [])); say.append(shText(el('p'), s.lines.map(y => y.t), v)); if (s.code) say.append(el('pre', 'sh-code', s.code)); if (s.at) say.append(el('p', 'wo-loc', s.at)); const over = el('div', 'dk-over'); over.append(el('b', '', dkAt(c).h)); if (dkOver(f, c).length) over.append(shText(el('p'), dkOver(f, c))); say.append(over); shWords(say, n); if (!wo.playing) woAll();
+  h.replaceChildren(); shText(h, [Stage.fill(s.title, v)]); say.replaceChildren(...(at.childElementCount ? [at] : [])); say.append(shText(el('p'), s.lines.map(y => y.t), v)); if (s.code) say.append(el('pre', 'sh-code', s.code)); if (s.at) say.append(el('p', 'wo-loc', s.at)); dkMoreIn(say, s.more); const over = el('div', 'dk-over'); over.append(el('b', '', dkAt(c).h)); if (dkOver(f, c).length) over.append(shText(el('p'), dkOver(f, c))); say.append(over); shWords(say, n); if (!wo.playing) woAll();
 }
 
 /* ---------- the first and the last card, and one that is being made ---------- */
@@ -283,6 +287,7 @@ function dkCoverFill(n, l) {
 }
 function dkEnd(n, l) {
   const st = dkOf(n), w = n.world, a = el('div', 'dk-l'), h = el('h2'), said = st.rule || w.kick, r = el('div', 'dk-r'), t = el('div', 'dk-t'); h.style.setProperty('--n', said.length); shText(h, [said]); t.append(h); if (st.not) { const p = el('p', 'dk-not'); p.append(el('i', '', dw('notThis') + ' ')); const q = el('span'); q.dataset.say = '1'; q.append(codeIn(el('span'), st.not)); p.append(q); t.append(p); }
+  const hk = Deck.hook(st.hook); if (hk) { const d = el('div', 'dk-hook'), x = el('div'), q = el('p'); q.dataset.say = '1'; q.append(codeIn(el('span'), hk.t)); x.append(el('i', '', dw('hookK')), q); d.append(figEl(Press.named(hk.f) || Press.pick(hk.t), { size: 112, move: true, color: tkInks(wo.t)[0] }), x); t.append(d); }
   a.append(el('p', 'wo-kick', dw('stays')), t); if (w.todo) { const p = el('p', 'wo-todo'); p.append(el('b', '', tt('move'))); t.append(codeIn(p, w.todo)); } if (st.made && st.made.length) t.append(el('p', 'dk-made', tt('madeK') + ' ' + st.made.join(', '))); l.append(a, r);
   /* after a lesson: what somebody would ask next, a branch of its own each time, and the way back to what it all began with */
   if (!n.temp && dkLearns(n)) {
@@ -320,7 +325,7 @@ function dkPageFill(n, l, list) {
     if (!sec || sec.dataset.sig !== sig) {
       const x = el('section', 'dk-sec ds-' + s.k); x.dataset.id = s.id; x.dataset.sig = sig; if (sec) sec.replaceWith(x); sec = x;
       if (s.k === 'end') dkEnd(n, x); else if (s.k === 'wait') dkWaitCard(n, s.job, x); else {
-        const c = s.c, v = dkAt(c), b = v.b, a = el('div', 'dk-l'), t = el('div', 'dk-t'), h = el('h2'), say = el('div', 'dk-say'), run = b && b.block === 'run' && s.f; if (c.re) x.classList.add('ds-sub'); a.append(dkHead(c)); t.append(h, say); a.append(t); const m = dkMissing(n, c, v); if (m) t.append(m); if (c.at) a.append(el('p', 'wo-loc', c.at)); a.append(dkActs(n, c)); x.append(a); if (!run) { shText(h, [v.h]); if (v.say) dkSayIn(say, v.say, v.rich); shWords(a, n); if (c.rich) { const p = dkPic(c), u = dgSrcLine(n, c); if (p) t.append(p); if (u) t.append(u); } } const pl = dkPlate(c); if (pl) say.before(pl);
+        const c = s.c, v = dkAt(c), b = v.b, a = el('div', 'dk-l'), t = el('div', 'dk-t'), h = el('h2'), say = el('div', 'dk-say'), run = dkSteps(b) && s.f; if (c.re) x.classList.add('ds-sub'); a.append(dkHead(c)); t.append(h, say); a.append(t); const m = dkMissing(n, c, v); if (m) t.append(m); if (c.at) a.append(el('p', 'wo-loc', c.at)); a.append(dkActs(n, c)); x.append(a); if (!run) { shText(h, [v.h]); if (v.say) dkSayIn(say, v.say, v.rich); shWords(a, n); if (c.rich) { const p = dkPic(c), u = dgSrcLine(n, c); if (p) t.append(p); if (u) t.append(u); } } const pl = dkPlate(c); if (pl) say.before(pl);
         if (at) at.after(x); if (b && b.block !== 'pic') { const r = el('div', 'dk-r'); x.append(r); const q = dkDraw(r, b, n); if (run) { x.run = q; q.say = (j, y) => dkRunSay(n, q.fs[j], y, h, say, c); const nav = el('div', 'df-steps'), move = d => q.pick(Math.max(0, Math.min(q.fs.length - 1, (q.now || 0) + d))); q.pick = j => { woPause(); q.now = j; const k = dkStops(n).findIndex(y => y.id === c.id && y.j === j); if (k >= 0) { wo.i = wo.last = k; wo.shown = n.id + '|' + k; dkMark(n, k); } q.go(j, true); woAll(); woBar(); }; const go = q.go; q.go = (j, mv) => { q.now = j; go(j, mv); num.textContent = dw('stepOf', j + 1, q.fs.length); }; const num = el('span'); nav.append(btn('‹', () => move(-1), 'df-b'), btn(dw('nextOne'), () => move(1), 'df-n'), num); r.append(nav); q.go(0, false); } }
       }
     }
@@ -381,9 +386,9 @@ function dkSwipe(st) {
 function dkNotes(n) { const out = [], st = dkOf(n); st.cards.forEach(c => { const x = dkAt(c); out.push((c.re ? '#### ' : '### ') + x.h, '', '*' + (c.own || dw(c.a)) + '*', ''); if (x.say) out.push(x.say, ''); if (x.b) out.push(...dkBlockNotes(x.b)); }); return out; }
 function dkBlockNotes(b) {
   const f = {
-    terms: () => b.items.flatMap(x => ['- **' + x.n + '**: ' + x.is + (x.for ? ' ' + dw('forWhat') + ' ' + x.for : '') + (x.not ? ' ' + dw('notWith') + ' ' + x.not : ''), ...(x.code ? ['', '```', x.code, '```', ''] : [])]), asked: () => b.items.flatMap(x => ['- **' + x.q + '**', '  ' + x.a]), sim: () => b.out.map(o => '- ' + o.t + ' = `' + o.f + '`' + (o.u ? ' ' + o.u : '')), quiz: () => [b.ask, '', ...b.options.map(o => '- ' + (o.ok ? '✓ ' : '') + o.t + (o.why ? ': ' + o.why : ''))], decide: () => b.nodes.map(x => x.end ? '- **' + x.end + '**' + (x.why ? ': ' + x.why : '') : '- ' + x.ask), time: () => b.ev.map(e => '- ' + e.t + (e.to == null ? '' : '–' + e.to) + ' ' + b.u + (e.who ? ' · ' + e.who : '') + ': ' + e.l),
+    terms: () => b.items.flatMap(x => ['- **' + x.n + '**: ' + x.is + (x.for ? ' ' + dw('forWhat') + ' ' + x.for : '') + (x.not ? ' ' + dw('notWith') + ' ' + x.not : ''), ...(x.code ? ['', '```', x.code, '```', ''] : [])]), asked: () => b.items.flatMap(x => ['- **' + x.q + '**', '  ' + x.a]), sim: () => b.out.map(o => '- ' + o.t + ' = `' + o.f + '`' + (o.u ? ' ' + o.u : '')), quiz: () => [b.ask, '', ...(b.code ? ['```', b.code, '```', ''] : []), ...b.options.map(o => '- ' + (o.ok ? '✓ ' : '') + o.t + (o.why ? ': ' + o.why : ''))], decide: () => b.nodes.map(x => x.end ? '- **' + x.end + '**' + (x.why ? ': ' + x.why : '') : '- ' + x.ask), time: () => b.ev.map(e => '- ' + e.t + (e.to == null ? '' : '–' + e.to) + ' ' + b.u + (e.who ? ' · ' + e.who : '') + ': ' + e.l),
     talk: () => b.items.map((x, i) => (i + 1) + '. ' + b.who[x.from] + ' → ' + b.who[x.to] + ': ' + x.t), tree: () => { const l = []; (function w(x, d) { l.push('  '.repeat(d) + '- ' + x.n + (x.is ? ': ' + x.is : '')); x.in.forEach(y => w(y, d + 1)); })(b.root, 0); return l; }, layers: () => b.items.map((x, i) => (i + 1) + '. ' + x.n + (x.is ? ': ' + x.is : '')), cycle: () => b.items.map((x, i) => (i + 1) + '. ' + x.n + (x.is ? ': ' + x.is : '')), chain: () => b.items.map(x => '- ' + (x.by ? tt('by_' + x.by) + ' ' : '') + x.t),
     formula: () => ['`' + b.f + '`', '', ...b.parts.map(p => '- `' + p.q + '`: ' + p.is + (p.v ? ' (' + p.v + ')' : '')), ...(b.out ? ['', b.out] : [])], dots: () => b.groups.map(g => '- ' + g.l + ': ' + dw('outOf', g.n, g.of)), scale: () => b.items.map(x => '- ' + x.l + ': ' + (x.s || x.v + ' ' + b.u)), quad: () => b.items.map(q => '- ' + q.n + (q.is ? ': ' + q.is : '')), myth: () => b.items.map(x => '- ' + dw('seems') + ': ' + x.no + ' ' + dw('really') + ': ' + x.yes), like: () => [...b.items.map(x => '- ' + x.a + ' → ' + x.r), ...(b.limit ? ['', b.limit] : [])],
-    pic: () => [Plate.told(b.pic)], live: () => [], run: () => [...b.parts.map(p => '- ' + p.n + ': ' + p.is), '', ...b.steps.map((s, i) => (i + 1) + '. ' + s.title + ': ' + s.lines.map(l => l.t).join(' '))]
+    walk: () => Walk.notes(b), pic: () => [Plate.told(b.pic)], live: () => [], run: () => [...b.parts.map(p => '- ' + p.n + ': ' + p.is), '', ...b.steps.map((s, i) => (i + 1) + '. ' + s.title + ': ' + s.lines.map(l => l.t).join(' '))]
   }[b.block]; return f ? [...f(), ''] : bkNotes({ ...b, h: '' });
 }

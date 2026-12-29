@@ -1,6 +1,6 @@
-import type { Block, DeckCard, Depth, Offer, Stop } from 'lector:engine'
+import type { Block, DeckCard, Depth, Hook, Offer, Stop } from 'lector:engine'
 import type { Frame, Term } from '../../../shared/engines'
-import type { Brief, Source, Topic } from 'lector:texts'
+import type { Brief, Deal, Source, Topic } from 'lector:texts'
 import type { Turn } from '../../conversations'
 import type { Actor, Every } from 'lector:ways'
 
@@ -19,12 +19,16 @@ export interface Deck {
   words: Term[]
   rule: string
   not: string
+  /** what keeps it in the memory: a picture in words, and the engraving that shows it */
+  hook?: Hook | null
   made: string[]
   /** for whom it was written, and where the person has moved it */
   who?: Depth
   at?: Depth
   field?: string
   whom?: string
+  /** what the person came for, as it was understood; they can put it right */
+  got?: string
   /** of a show of a whole field: the topics that lie further, its sources, and when it was looked up, or up to when it is remembered */
   map?: Topic[]; src?: Source[]; seen?: string; mem?: string
   ways?: Partial<Record<Way, { q: string; why: string }>>
@@ -52,13 +56,17 @@ export interface Version { world: World | null; slides: unknown; title: string; 
 export interface Job {
   id: string; a?: string; t?: string; re?: string; how?: string; wish?: string; level?: Depth
   cards?: DeckCard[]; first?: string; got?: number; err?: string; stop?: AbortController; snap?: Version
+  /** something that was agreed and is missing: it is written without a word, and stands after this card */
+  quiet?: boolean; after?: string
 }
 export type CardStop = Stop<Frame, Job>
 
 /** What is asked for. The words of lector/deck read and write this object, so its names are theirs. */
 export interface Want {
   q?: string; turn?: Turn; frag?: string; whole?: boolean; parent?: string; lean?: string; exact?: boolean; plain?: boolean; short?: string
-  tell?: Tell; brief?: DeckNode['brief']; depth?: Depth; job?: Job; whom?: { who?: string; field?: string; whom?: string }
+  tell?: Tell; brief?: DeckNode['brief']; depth?: Depth; job?: Job; whom?: { who?: string; field?: string; whom?: string; got?: string }
+  /** what the remark comes to, settled before anything is written */
+  deal?: Deal
   /** only what came after this message; what is before it was explained already */
   more?: number
   /** a question about everything that was explained; two explanations whose connection is asked for; where a slip of the map stood */

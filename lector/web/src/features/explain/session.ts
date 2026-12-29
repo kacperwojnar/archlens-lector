@@ -13,6 +13,8 @@ export const keepWhile = (test: (s: Session) => boolean): void => { busy.push(te
 const kept = new Set<Session>()
 /** Something is still being written into it. */
 export const works = (s: Session) => busy.some((test) => test(s))
+/** One that is open, or in which something is still being written. */
+export const heldSession = (key: string): Session | undefined => [session.get(), ...kept].find((s) => s?.key === key) ?? undefined
 let wanted = '', entering: Promise<void> = Promise.resolve()
 
 /** Asked for while what lies with the conversation is still being read: it waits, and is not lost. */

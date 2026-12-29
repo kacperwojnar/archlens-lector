@@ -10,6 +10,7 @@ import { BigPicture, Drawing, picData } from './Pictures'
 import { goTo, here, type Panel } from './player'
 import { explained, Paragraphs, Rich } from './Text'
 import type { CardStop, DeckCard, DeckNode } from './types'
+import { isWalk, More, WalkWords } from './Walk'
 
 function Section({ n, c, on }: { n: DeckNode; c: DeckCard; on: boolean }) {
   const x = faceOf(n, c), { b } = x, frames = stopsOf(n).filter((s) => s.id === c.id && s.f), [j, setJ] = useState(0), f = frames[j]?.f, terms = termsOf(n)
@@ -19,7 +20,7 @@ function Section({ n, c, on }: { n: DeckNode; c: DeckCard; on: boolean }) {
       <div className="dk-l">
         <CardHead n={n} c={c} />
         <div className="dk-t">
-          {f ? <RunWords n={n} c={c} f={f} value={value} /> : <><h2 style={{ '--n': x.h.length } as object}>{explained([x.h], terms)}</h2><BigPicture data={data} waits={!!c.inking} />{x.rich ? <Rich text={x.say} /> : x.say && <Paragraphs text={x.say} terms={terms} />}</>}
+          {f && isWalk(b) ? <WalkWords c={c} x={x} f={f} terms={terms} /> : f ? <RunWords n={n} c={c} f={f} value={value} /> : <><h2 style={{ '--n': x.h.length } as object}>{explained([x.h], terms)}</h2><BigPicture data={data} waits={!!c.inking} />{x.rich ? <Rich text={x.say} /> : x.say && <Paragraphs text={x.say} terms={terms} />}<More text={x.more} /></>}
           <Missing n={n} c={c} />
           <Drawing c={c} />
           <SourceLine n={n} c={c} />
@@ -29,7 +30,7 @@ function Section({ n, c, on }: { n: DeckNode; c: DeckCard; on: boolean }) {
       </div>
       {b && b.block !== 'pic' && (
         <div className="dk-r">
-          <Form b={b} drawn={f ? drawn : undefined} />
+          <Form b={x.rich && isWalk(b) ? { ...b, alone: true } : b} drawn={f ? drawn : undefined} />
           {f && <div className="df-steps"><button type="button" className="df-b" aria-label={dw('prevOne')} disabled={!j} onClick={() => setJ(j - 1)}>‹</button><button type="button" className="df-n" disabled={j + 1 >= frames.length} onClick={() => setJ(j + 1)}>{dw('nextOne')}</button><span>{dw('stepOf', j + 1, frames.length)}</span></div>}
         </div>
       )}

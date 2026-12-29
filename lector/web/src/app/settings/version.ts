@@ -12,6 +12,6 @@ export async function followVersion(): Promise<void> {
   if (!local) return
   Fresh.start({
     lang: () => settings.get().lang, changed: () => version.set((n) => n + 1),
-    tell: (says, name) => { if (place.get()?.v !== 'sets') note(says, name ? { label: name, run: () => { go({ v: 'sets' }); Fresh.act() } } : undefined) },
+    tell: (says, name) => { if (place.get()?.v !== 'sets') note(says, name ? { label: name, run: () => { go({ v: 'sets', d: 'version' }); Fresh.act() } } : undefined) },
   })
 }

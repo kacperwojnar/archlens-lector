@@ -102,7 +102,7 @@ export function Tale({ s, n, i }: { s: Session; n: DeckNode; i: number }) {
             <Sign name="domino" />
             <div className="wo-sheet">
               <h2>{t.failed}</h2><p className="wo-doing">{look.err}</p>
-              {look.signedOut && <button type="button" className="btn" onClick={() => go({ v: 'sets' })}>{t.connect}</button>}
+              {look.signedOut && <button type="button" className="btn" onClick={() => go({ v: 'sets', d: 'model' })}>{t.connect}</button>}
               <button type="button" className="btn" onClick={() => drawOnMap(look.wish ?? {}, n)}>{t.retry}</button>
             </div>
           </>

@@ -8,7 +8,7 @@ import { CARDS } from './texts'
 import type { Block } from './types'
 
 /** Forms that measure their own place; the others are made larger or smaller until the card is used. */
-const OWN = new Set(['pic', 'run', 'map', 'live', 'cycle', 'quad'])
+const OWN = new Set(['walk', 'pic', 'run', 'map', 'live', 'cycle', 'quad'])
 
 /** One thing to look at or to try. drawn: called with the section when the form can do something by itself (a case that runs). */
 export function Form({ b, fit = false, drawn }: { b: Block; fit?: boolean; drawn?: (s: Drawn | null) => void }) {

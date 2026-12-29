@@ -53,10 +53,13 @@ def test_lector_in_every_look(apps, visit, look, lang, wide, scheme):
         wrong(page, lang, name, seen)
     page.goto(apps.lector + "/?again#settings")
     expect(page.locator("#setsView")).to_be_visible()
-    for button in page.get_by_role("button", name="Szczegóły" if lang == "pl" else "Details").all():
-        if button.is_visible():
-            button.click()
-    wrong(page, lang, "settings", seen)
+    for section in page.locator(".st-menu button").all() or [None]:  # one after another on the new page, all of them at once on the old one
+        if section:
+            section.click()
+        for button in page.get_by_role("button", name="Szczegóły" if lang == "pl" else "Details").all():
+            if button.is_visible():
+                button.click()
+        wrong(page, lang, f"settings {section.inner_text() if section else ''}".strip(), seen)
     for part in range(1, 5):
         page.mouse.move(wide / 2 + 100, high / 2)
         page.mouse.wheel(0, high * .8)

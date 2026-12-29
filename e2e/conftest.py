@@ -118,6 +118,18 @@ TALKS = [
 ]
 
 
+def part(page, name) -> None:
+    """The new page has its settings in sections, one at a time. On the old one they stand under each other, and there is nothing to open."""
+    page.locator("#setsView").wait_for()
+    if page.locator(".st-menu").count():
+        page.locator(".st-menu").get_by_role("button", name=name, exact=True).click()
+
+
+def asks(prompt: str) -> bool:
+    """Whether an explanation is asked for. The new page also asks before one what a remark means, and after it whether all is there: test_next_intent.py looks at these."""
+    return "WHAT DO THEY REALLY WANT\n" not in prompt and "IS EVERYTHING THERE\n" not in prompt
+
+
 def free_port() -> int:
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))

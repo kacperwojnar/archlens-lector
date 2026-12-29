@@ -18,6 +18,11 @@ try {
   if (look === 'porcelana' || look === 'grafit' || look === 'tusze') document.documentElement.dataset.look = look;
   else if (look === 'current' && localStorage.getItem('lector.v1.lookPicked')) delete document.documentElement.dataset.look;
 } catch (e) {}
+// and the program around it is light or dark from its first moment (shared/settings/theme.ts)
+try {
+  var root = document.documentElement, app = JSON.parse(localStorage.getItem('lector.v1.cfg') || '{}').theme;
+  root.dataset.app = !root.dataset.look ? 'black' : app === 'light' || app === 'dark' ? app : root.dataset.look === 'grafit' || matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+} catch (e) {}
 </script>
 </head>
 <body>

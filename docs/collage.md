@@ -6,6 +6,17 @@ Collage is the main look of both apps. It works like a small printing press: a s
 lines, and one or two flat inks printed slightly off the line, with grain and paper showing through. New screens and new
 pictures are designed for Collage first and only then checked in the side looks.
 
+## Where it applies
+
+On the new page of Lector (`/next`) Collage belongs to what is shown: cards, lessons, slides, maps and short answers. The program around them,
+with its lists, the Library, the settings and the bars above and below an explanation, is plain and quiet, light or dark, so that one finds one's way in it and the
+explanation is what stands out. Both sides are kept apart in `lector/web/src/shared/look/looks.css`: the program takes its colours from
+`html[data-app]`, and only the boxes named there take theirs from `html[data-look]`. A new place in which something is explained gets the class `shown`.
+The green star, the display type of the name and the small engraved pictures are what the program borrows from the presentation, and nothing more.
+
+An ornament has a purpose: it makes the matter stay in the memory. So an explanation has one strong picture to remember it by (the `hook` on its last card), in
+which the mechanism itself can be seen, and not a surprise on every card.
+
 ## Paper, line and type
 
 | part | value | used for |

@@ -26,7 +26,7 @@ const DG_WEB = () => `LOOKING THINGS UP. You can search the web; today is ${new 
 What you have found is told in your own words. "src" holds only pages that you have really opened or that a search has really shown you, with their true addresses.`;
 const DG_MEM = 'You CANNOT look anything up. What you write is what you remember, so nothing is called the newest or "now" without saying as of when, and prices, versions and dates that may have changed are left out or marked as such. "mem" says up to when you know this field.';
 function dgPrompt(t, node, o) {
-  const { talk, ask, lang } = woAsk(t, node, o), b = o.brief || {}, N = b.plan ? String(b.plan.length) : { short: '3', mid: '5 or 6', long: '7 to 9' }[b.len || 'mid'], web = canLook(tk.src), work = dgWork(), pl = cfg.lang === 'pl';
+  const { talk, ask, lang } = woAsk(t, node, o), b = o.brief || {}, N = b.plan ? String(b.plan.length) : { short: '3', mid: '5 or 6', long: '7 to 9' }[dkLen(o)], web = canLook(tk.src), work = dgWork(), pl = cfg.lang === 'pl';
   return `LESSON
 Somebody asks about a whole field or a broad matter. You have worked in it for years and are the one whom others ask. You show them what matters most in it, the weightiest first, so that in five minutes they see the whole and know what to do with it, and then you open the ways that lead further.
 
@@ -35,6 +35,9 @@ ${ask}
 
 ${web ? DG_WEB() : DG_MEM}
 
+${DK_FIRST}
+In a broad matter the one gap is this: they do not see which few things decide, and why those. The chapters close it one after another.
+
 WHAT YOU SHOW
 - Before you write, settle for yourself what three people who are good at this would each name as the most important things, and take what they agree on: that which changes the result most. What is merely well known, or comes first in every article, does not count. Put them in the order of their weight. When they typed a narrow matter, it is the few things that decide in it.
 - Each thing is ONE chapter: a practice, a mechanism, a tool, a decision, an obstacle, and never a heading for a drawer ("tools", "challenges", "summary"). Its headline says the thing by its real name and what it does for the result.
@@ -42,6 +45,7 @@ WHAT YOU SHOW
 - Every chapter has an example from life: a real one that you surely know, by its name, or an ordinary case with its values, followed to its end. When it is made up, it is told as a case ("a team of four has…") and never as something that has happened to a named company.
 - No invented name, study, amount or date. What practitioners disagree about is said as that: who holds what, and why.
 - Each chapter goes on from the one before: its first sentence says how the two are joined.
+- When the thing is done in code, a command or a setting, its chapter holds the real piece of it, complete enough to be used, and says what its lines do.
 - The text stands without the picture, because many only listen: the case with its people, values and limits is told in the words too. Never "in the picture", "as drawn" or "in this case" about something that only the picture has told.
 
 HOW YOU WRITE
@@ -57,7 +61,7 @@ the answer to their question in one plain sentence of at most 24 words: what dec
 2 or 3 sentences: what the things below have in common, where the field stands${web ? ' this year' : ''}, and what to begin with
 ## headline: a whole statement with a verb, at most 10 words
 {"pic":{…}} the picture of this chapter, on one line
-50 to 120 words, with the example, and the code or the table when it needs one
+${{ short: '50 to 100', mid: '90 to 180', long: '140 to 260' }[dkLen(o)]} words: what it is and how it works, why it changes the result, and the example followed to its end; the code or the table when it needs one
 
 **${dg('yes')}** one condition that they can check for their own case, at most 22 words.
 

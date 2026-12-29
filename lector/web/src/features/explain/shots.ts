@@ -41,7 +41,7 @@ function connect(s: Session): HTMLElement | null {
   b.type = 'button'
   b.className = 'btn'
   b.textContent = textsNow(EXPLAIN).connect(NAMES[by])
-  b.onclick = () => go({ v: 'sets' })
+  b.onclick = () => go({ v: 'sets', d: 'model' })
   return b
 }
 

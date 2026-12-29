@@ -72,7 +72,6 @@ export function Model() {
   const about = plan === 'cursor' ? t.oneModel(cursor) : quality === 'auto' && brief ? t.shortFirst(names.standard, names.best) : app[`quality_${quality}`]
   return (
     <section className="st-sec">
-      <h2>{app.model}</h2>
       {local && <Row title={app.plan} about={app[`plan_${plan}`]} wide><Choice label={app.plan} now={plan} options={[['talk', app.planTalk], ['claude', 'Claude'], ['cursor',
         'Cursor']]} onChoose={(v) => choose('plan', v)} /></Row>}
       <Row title={app.quality} about={about} wide><Choice label={app.quality} now={quality} options={[['fast', app.fast], ['auto', app.auto], ['best',

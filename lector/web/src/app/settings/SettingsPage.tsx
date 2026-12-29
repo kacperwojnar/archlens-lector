@@ -1,3 +1,4 @@
+import { useEffect, useRef, type ReactNode } from 'react'
 import { Fresh } from 'archlens:fresh'
 import { useHost } from '../../shared/api'
 import { shareLook } from '../../shared/api/common-settings'
@@ -11,7 +12,7 @@ import { Button, Choice, Switch } from '../../shared/ui/controls'
 import { Row } from '../../shared/ui/Row'
 import { cloudSays, list } from '../../features/conversations'
 import { APP } from '../texts'
-import { Explaining, Imagination, Turn } from './Explaining'
+import { Explaining, Imagination, ShortAnswers, Turn } from './Explaining'
 import { Model } from './Model'
 import { Narrator } from './Narrator'
 import { SETS } from './texts'
@@ -24,10 +25,9 @@ function Bell() {
   return <Row title={t.sBell} about={never ? t.sBellNo : t.sBellD}><Switch label={t.sBell} on={!!bell && may} disabled={never} onChange={(v) => void turn(v)} /></Row>
 }
 function Talks() {
-  const t = useTexts(SETS), app = useTexts(APP), common = useTexts(COMMON), now = useSettings(), here = useHost(), { cloud } = useStore(list)
+  const t = useTexts(SETS), app = useTexts(APP), now = useSettings(), here = useHost(), { cloud } = useStore(list)
   return (
     <section className="st-sec">
-      <h2>{common.talks}</h2>
       {here?.local && <>
         <Turn name="follow" title={app.follow} about={app.followAbout} /><Turn name="gist" title={t.sGist} about={t.sGistD} /><Bell />
         <Row title={app.talks} about={app.talksAbout}>
@@ -43,12 +43,12 @@ function Talks() {
   )
 }
 function LookAndLanguage() {
-  const t = useTexts(SETS), app = useTexts(APP), { lang } = useSettings(), now = useLook(), looks: [Look, string][] = [['kolaz', 'Collage'], ['grafit', app.look_grafit], ['current', app.look_current]]
+  const t = useTexts(SETS), app = useTexts(APP), { lang, theme } = useSettings(), now = useLook(), looks: [Look, string][] = [['kolaz', 'Collage'], ['grafit', app.look_grafit], ['current', app.look_current]]
   if (now === 'porcelana' || now === 'tusze') looks.push([now, app[`look_${now}`]]) // only for who has it already
   return (
     <section className="st-sec">
-      <h2>{app.lookAndLang}</h2>
       <Row title={app.lang} about={app.langAbout}><Choice label={app.lang} now={lang} options={[['pl', 'Polski'], ['en', 'English']]} onChoose={(v) => choose('lang', v)} /></Row>
+      <Row title={t.sTheme} about={t.sThemeD}><Choice label={t.sTheme} now={String(theme)} options={[['auto', t.themeAuto], ['light', t.themeLight], ['dark', t.themeDark]]} onChoose={(v) => choose('theme', v)} /></Row>
       <Row title={app.look} about={app.lookAbout} wide><Choice label={app.look} now={now} options={looks} onChoose={(v) => { chooseLook(v); void shareLook(v) }} /></Row>
       <Row title={t.sDraw} about={t.sDrawD}><Button onClick={() => go({ v: 'patterns' })}>{t.sDrawB}</Button></Row>
     </section>
@@ -58,16 +58,30 @@ function LookAndLanguage() {
 function Version() {
   const t = useTexts(SETS), n = useStore(version), name = Fresh.button()
   if (!Fresh.state()) return null
-  return <section className="st-sec" data-n={n}><h2>{t.version}</h2><div id="verRow"><Row title={t.both} about={Fresh.text()} wide={!!Fresh.trouble}>{name && <Button look="btn" onClick={() => void Fresh.act()}>{name}</Button>}</Row></div></section>
+  return <section className="st-sec" data-n={n}><div id="verRow"><Row title={t.both} about={Fresh.text()} wide={!!Fresh.trouble}>{name && <Button look="btn" onClick={() => void Fresh.act()}>{name}</Button>}</Row></div></section>
 }
 
-export function SettingsPage() {
-  const common = useTexts(COMMON)
+const PARTS = ['explain', 'short', 'imagine', 'voice', 'talks', 'model', 'look', 'version'] as const
+type Part = (typeof PARTS)[number]
+const BODY: Record<Part, () => ReactNode> = {
+  explain: Explaining, short: ShortAnswers, imagine: Imagination, voice: Narrator, talks: Talks, model: Model, look: LookAndLanguage, version: Version,
+}
+
+/** The settings, one matter at a time. The place remembers which one, so that another page can lead right to it. */
+export function SettingsPage({ part }: { part: string }) {
+  const t = useTexts(SETS), app = useTexts(APP), common = useTexts(COMMON), box = useRef<HTMLElement>(null)
+  useStore(version)
+  const names: Record<Part, string> = {
+    explain: t.sTellH, short: t.pShort, imagine: t.sImag, voice: t.pVoice, talks: common.talks, model: t.pModel, look: app.lookAndLang, version: t.version,
+  }
+  const shown = PARTS.filter((x) => x !== 'version' || Fresh.state()), at = shown.find((x) => x === part) ?? 'explain', Body = BODY[at]
+  useEffect(() => { box.current?.querySelector('.st-menu [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }, [at])
   return (
-    <section className="page" id="setsView">
-      <h1 className="pg-h">{common.settings}</h1>
-      <Explaining /><Imagination />
-      <div className="st-two even"><div><Narrator /><Talks /></div><div><Model /><LookAndLanguage /><Version /></div></div>
+    <section className="page st" id="setsView" ref={box}>
+      <div className="st-side"><h1 className="pg-h">{common.settings}</h1><nav className="st-menu" aria-label={common.settings}>
+        {shown.map((x) => <button key={x} type="button" aria-current={x === at ? 'page' : undefined} className={x === 'version' && Fresh.due() ? 'due' : undefined} onClick={() => go({ v: 'sets', d: x }, true)}>{names[x]}</button>)}
+      </nav></div>
+      <div className="st-body" key={at}><h2>{names[at]}</h2><p>{t[`about_${at}`]}</p><Body /></div>
     </section>
   )
 }

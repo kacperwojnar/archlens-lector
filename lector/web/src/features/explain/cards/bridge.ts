@@ -13,6 +13,7 @@ import { canSearch } from '../model'
 import { clip, tell } from '../say'
 import { session } from '../session'
 import { woAsk } from './ask'
+import { objectsIn } from './lines'
 import { now } from './context'
 import { isLesson } from './nodes'
 import { readNotes } from './notes'
@@ -22,7 +23,7 @@ import { showTerm } from './term'
 import type { DeckNode } from './types'
 
 /* What the files of lector/deck take of the page, under the names they know. Nothing else imports this. */
-export { asksAll, EVCODE, evWords, langName, short, woAsk }
+export { asksAll, EVCODE, evWords, langName, objectsIn as jsonRun, short, woAsk }
 /** What somebody has read, for a model that is to write it again. */
 export const slTold = (_: unknown, n: DeckNode | null): string => (n && (n.world || n.d) ? readNotes(n) : '')
 export const cfg = new Proxy({}, { get: (_, name) => settings.get()[String(name)] }) as Record<string, unknown>

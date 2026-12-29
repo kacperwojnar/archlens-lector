@@ -1,11 +1,12 @@
 import { createStore, useStore } from '../store'
 import { keep, kept } from './storage'
 
-/* Collage is the look of the page. The others are kept for those who chose them; "current" are the AR glasses. */
-const COLOURS = { kolaz: '#f7f4ed', porcelana: '#e9ecf0', grafit: '#18191b', tusze: '#eef0f7', current: '#000000' }
-export type Look = keyof typeof COLOURS
+/* The look of what is shown: explanations, lessons, maps. The program around them has its own (theme.ts). Collage is the first one;
+   the others are kept for those who chose them, and "current" are the AR glasses. */
+const LOOKS = ['kolaz', 'porcelana', 'grafit', 'tusze', 'current'] as const
+export type Look = (typeof LOOKS)[number]
 
-const isLook = (name: unknown): name is Look => typeof name === 'string' && Object.hasOwn(COLOURS, name)
+const isLook = (name: unknown): name is Look => (LOOKS as readonly unknown[]).includes(name)
 
 function first(): Look {
   const name = kept<unknown>('look', '')
@@ -19,7 +20,6 @@ export function showLook(name: Look): void {
   const page = document.documentElement
   if (name === 'current') delete page.dataset.look
   else page.dataset.look = name
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', COLOURS[name])
 }
 
 export function chooseLook(name: unknown): void {

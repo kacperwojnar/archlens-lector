@@ -17,6 +17,7 @@ import { Art, BigPicture, Drawing, picData } from './Pictures'
 import { goTo } from './player'
 import { coded, explained, Paragraphs, Rich } from './Text'
 import { CARDS } from './texts'
+import { isWalk, More, WalkWords } from './Walk'
 import type { CardStop, DeckCard, DeckNode } from './types'
 
 /** The story of a lesson: what each of its names stands for, at hand in every chapter. */
@@ -108,23 +109,23 @@ export function Slide({ n, s, move }: { n: DeckNode; s: CardStop; move: string }
 }
 
 function Sides({ n, s, move }: { n: DeckNode; s: CardStop; move: string }) {
-  const c = s.c!, x = faceOf(n, c), { b } = x, soon = !b && c.grows, f = s.f, terms = termsOf(n), list = stopsOf(n), run = b?.block === 'run' && f
-  const { drawn, value } = useRun(run ? s.j : -1, (j) => { const i = list.findIndex((q) => q.id === c.id && q.j === j); if (i >= 0) goTo(i) })
-  const over = isLesson(n) || DeckForms.WIDE.has(b ? b.block : soon || '') || (run && Math.max(...(b.parts as { at: number[] }[]).map((p) => p.at[0])) > 2)
-  const look = [!b && !soon ? 'ds-only' : over ? 'ds-over' : 'ds-side', b && `f-${b.block}`, c.grows && 'grows',
+  const c = s.c!, x = faceOf(n, c), { b } = x, soon = !b && c.grows, f = s.f, terms = termsOf(n), list = stopsOf(n), run = b?.block === 'run' && f, walk = isWalk(b) && f, steps = run || walk
+  const { drawn, value } = useRun(steps ? s.j : -1, (j) => { const i = list.findIndex((q) => q.id === c.id && q.j === j); if (i >= 0) goTo(i) })
+  const over = isLesson(n) || (b ? DeckForms.over(b) : DeckForms.WIDE.has(soon || '')) || (run && Math.max(...(b.parts as { at: number[] }[]).map((p) => p.at[0])) > 2)
+  const look = [!b && !soon ? 'ds-only' : over ? 'ds-over' : 'ds-side', b && `f-${b.block}`, isWalk(b) && b!.code && b!.scene ? 'two' : '', c.grows && 'grows',
     Object.keys(Deck.ANGLES).indexOf(c.a) % 2 ? 'gb' : 'ga'].filter(Boolean).join(' ')
   return (
-    <Layer name={look} move={run && s.j ? '' : move} scrolls={c.id}>
+    <Layer name={look} move={steps && s.j ? '' : move} scrolls={c.id}>
       <div className="dk-l">
         <CardHead n={n} c={c} />
         <div className="dk-t">
-          {run ? <RunWords n={n} c={c} f={f} value={value} /> : <><h2 style={{ '--n': x.h.length } as object}>{explained([x.h],
-            terms)}</h2>{x.say && <Paragraphs text={x.say} terms={terms} />}</>}
+          {run ? <RunWords n={n} c={c} f={f} value={value} /> : walk ? <WalkWords c={c} x={x} f={f} terms={terms} /> : <><h2 style={{ '--n': x.h.length } as object}>{explained([x.h],
+            terms)}</h2>{x.say && <Paragraphs text={x.say} terms={terms} />}<More text={x.more} /></>}
           <Missing n={n} c={c} />
         </div>
         <div className="dk-foot">{c.at && <p className="wo-loc">{c.at}</p>}<CardActs n={n} c={c} /></div>
       </div>
-      {b ? <div className="dk-r"><Form b={b} fit={!c.grows} drawn={run ? drawn : undefined} /></div> : soon ? <Soon />
+      {b ? <div className="dk-r"><Form b={b} fit={!c.grows} drawn={steps ? drawn : undefined} /></div> : soon ? <Soon />
         : kolaz() ? <div className="dk-art"><Art name={Press.named(x.h) || Press.pick(x.h, null, Press.hash(c.id))} size={260} ink={1} moves /></div> : null}
     </Layer>
   )
@@ -152,7 +153,9 @@ function Read({ n, c, move }: { n: DeckNode; c: DeckCard; move: string }) {
           <h2 style={{ '--n': x.h.length } as object}>{explained([x.h], termsOf(n))}</h2>
           {c.rich && !c.story && <Legend n={n} />}
           <BigPicture data={data} waits={!!c.inking} />
+          {isWalk(x.b) && <div className="dk-walk"><Form b={{ ...x.b!, alone: true }} /></div>}
           <Rich text={x.say} />
+          <More text={x.more} />
           {!c.rich && <Missing n={n} c={c} />}
           <Drawing c={c} />
           <SourceLine n={n} c={c} />

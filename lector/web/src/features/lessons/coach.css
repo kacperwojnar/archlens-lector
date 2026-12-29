@@ -22,8 +22,8 @@
 body.focus #ckQ{font-size:clamp(24px,2.4vw,36px)}
 html[data-look] .coach{background:var(--field);border-color:var(--line);color:var(--ink)}
 html[data-look] #ckFb{color:var(--ink)}
-html[data-look="kolaz"] :is(#q,#ckA,#fq,#tkPopQ,#tkQ,#woQ,#chatQ,.fld,.atrow input,.signin input){background:none;border:0;border-bottom:1.5px solid #1a1917;border-radius:0;padding:0 2px;font:400 17px var(--cas);color:#1a1917}
-html[data-look="kolaz"] :is(#q,#ckA,#fq,#tkPopQ,#tkQ,#woQ,#chatQ,.fld,.atrow input,.signin input):focus{outline:0;border-bottom-width:3px}
+html[data-look="kolaz"] :is(.ls-main,.shown) :is(#ckA,.atrow input){background:none;border:0;border-bottom:1.5px solid #1a1917;border-radius:0;padding:0 2px;font:400 17px var(--cas);color:#1a1917}
+html[data-look="kolaz"] :is(.ls-main,.shown) :is(#ckA,.atrow input):focus{outline:0;border-bottom-width:3px}
 html[data-look="kolaz"] .coach{background:none;border:0;border-top:3px double #1a1917;border-radius:0;padding:18px 0 6px;max-width:none}
 html[data-look="kolaz"] .ck{font:italic 400 17px var(--cas);color:var(--mute)}
 html[data-look="kolaz"] #ckQ{font:400 clamp(26px,2.5vw,42px)/1.14 var(--serif);max-width:32ch}

@@ -17,14 +17,17 @@ import { ago, agentOf, list, openConversation, pastedChats, treeIdOf, type Chat 
 import { openInTalk } from '../../features/explain'
 import { openLesson, openSample } from '../../features/lessons'
 import { savedProjects, type SavedProject } from '../../features/projects'
+import { itemsOf, type Kind, type Order } from './items'
+import { Library } from './Library'
 import { Poster, type Card } from './Poster'
 import { dueOf, hits, lay, mapOf, marked, rowOf, shelvesOf, sortOf, untold, wordsOf, type Names, type Row, type Spot } from './rows'
 import { TREES } from './texts'
 import './trees.css'
 
-type Only = 'all' | 'talks' | 'told' | 'lessons' | 'back'
-interface State { rows: Row[] | null; projects: SavedProject[]; only: Only; q: string; whole: string[]; /** the map could not be drawn */ broken: boolean }
-const trees = createStore<State>({ rows: null, projects: [], only: 'all', q: '', whole: [], broken: false })
+type Only = 'all' | 'talks' | 'told' | 'lessons' | 'back' | Kind
+type View = 'list' | 'shelves' | 'map'
+interface State { rows: Row[] | null; projects: SavedProject[]; only: Only; q: string; whole: string[]; from: string; order: Order }
+const trees = createStore<State>({ rows: null, projects: [], only: 'all', q: '', whole: [], from: '', order: { by: 'at', down: true } })
 const patch = (some: Partial<State>) => trees.set((was) => ({ ...was, ...some }))
 async function read(): Promise<void> {
   const [rows, projects] = await Promise.all([allTrees().catch(() => []), savedProjects().catch(() => [])])
@@ -46,7 +49,7 @@ const DOUBLE = 250 // the second click of a double one must not land on the shel
 function openShelf(name: string): void {
   const { whole, only } = trees.get()
   patch({ whole: [...whole, name], only: only === 'told' ? 'all' : only })
-  choose('trees', 'shelves')
+  choose('library', 'shelves')
 }
 /** All of it at once, drawn by mind.js. A map that cannot be drawn leaves the shelves, never an empty page. */
 function Everything({ rows, rest, words, names }: { rows: Row[]; rest: Chat[]; words: string[]; names: Names }) {
@@ -64,7 +67,7 @@ function Everything({ rows, rest, words, names }: { rows: Row[]; rest: Chat[]; w
         else if (n?.row) open(n.row, k != null ? n.row.shape.filter((x) => x[6] && x[0] !== n.row!.rootId)[k]?.[0] : '')
         else { it.focus?.(id, 0.8); it.select(id) }
       },
-    }) } catch (e) { console.error(e); patch({ broken: true }); return }
+    }) } catch (e) { console.error(e); choose('library', 'shelves'); return }
     return () => { it.destroy(); hush(); map.current = null }
   }, [lang, look])
   useEffect(() => {
@@ -124,44 +127,39 @@ function Shelves({ s, rows, rest, words, names }: { s: State; rows: Row[]; rest:
   )
 }
 
-/** What waits for a second look, and the questions of lessons whose time has come. */
-function Back({ rows, words, due }: { rows: Row[]; words: string[]; due: number }) {
-  const t = useTexts(TREES), all = rows.flatMap((x) => marked(x).map((n) => ({ x, n }))), kind = (k: string) => (k === 'map' ? t.k_map : k === 'shot' ? t.k_shot : t.k_other)
-  const cards = all.filter(({ x, n }) => hits(words, n[2], x.topic)).map(({ x, n }): Card => ({ key: x.id + n[0], title: n[2], about: `${x.topic} · ${kind(n[3])}`,
-    open: () => open(x, n[0]) }))
-  return (
-    <>
-      <Group name={t.back} about={t.backAbout(all.length)} cards={cards} />
-      {due > 0 && <div className="pg-sec"><h2>{t.review}</h2><p>{t.due(due)}</p><Button look="btn" onClick={() => go({ v: 'review' })}>{t.startReview}</Button></div>}
-    </>
-  )
+/** The questions of lessons whose time has come. */
+function Due({ due }: { due: number }) {
+  const t = useTexts(TREES)
+  return due > 0 && <div className="lb-due"><b>{t.review}</b><p>{t.due(due)}</p><Button look="btn" onClick={() => go({ v: 'review' })}>{t.startReview}</Button></div>
 }
 
-/** Every tree: as one map, or on the shelves of its projects. */
+/** Everything that was explained: a list to look through and to keep in order, the covers of each project, or one map. */
 export function TreesPage() {
-  const t = useTexts(TREES), common = useTexts(COMMON), s = useStore(trees), { quiz, trees: way, claude, cursor } = useSettings(), { chats } = useStore(list),
+  const t = useTexts(TREES), common = useTexts(COMMON), s = useStore(trees), { quiz, library, claude, cursor } = useSettings(), { chats, whole } = useStore(list), here = useHost(),
     field = useRef<HTMLInputElement>(null)
   useEffect(() => { void read() }, [])
-  const names = { pasted: common.pasted, none: common.noProject, lessons: t.lessons, untitled: common.untitled }, rows = s.rows ?? [], shown = [...pastedChats(),
-    ...chats].filter((c) => (c.source === 'cursor' ? cursor : c.source === 'claude' ? claude : true))
-  const told = rows.filter((x) => x.told).length, talked = rows.some((x) => x.chat && x.told), back = rows.reduce((a, x) => a + marked(x).length, 0),
-    due = quiz ? dueOf(rows) : 0, waits = back + due
-  const only: Only = (s.only === 'back' && !waits) || (s.only === 'told' && !talked) ? 'all' : s.only, words = wordsOf(s.q), none = untold(shown, rows),
-    any = told > 0 || none.length > 0
-  const map = any && only !== 'back' && (way ? way === 'map' : told > 2), rest = only === 'told' || only === 'lessons' ? [] : none,
+  const names = { pasted: common.pasted, none: common.noProject, lessons: t.lessons, untitled: common.untitled }, rows = s.rows ?? [],
+    shown = [...pastedChats(), ...chats].filter((c) => (c.source === 'cursor' ? cursor : c.source === 'claude' ? claude : true))
+  const none = untold(shown, rows), any = rows.some((x) => x.told) || none.length > 0, due = quiz ? dueOf(rows) : 0, waits = rows.reduce((a, x) => a + marked(x).length, 0) + due
+  const view: View = !any || s.only === 'back' || (library !== 'map' && library !== 'shelves') ? 'list' : library, words = wordsOf(s.q)
+  const backs: [Only, string][] = waits ? [['back', `${t.back} ${waits}`]] : []
+  const filters: [Only, string][] = view === 'list' ? [['all', t.all], ['told', t.f_told], ['short', t.f_short], ['lesson', t.lessons], ['map', t.f_map], ...backs]
+    : [['all', t.all], ['talks', t.talks], ['told', t.told], ['lessons', t.lessons], ...backs]
+  const only: Only = filters.some(([x]) => x === s.only) ? s.only : 'all', rest = only === 'told' || only === 'lessons' ? [] : none,
     mine = only === 'all' ? rows : rows.filter((x) => !!x.chat === (only !== 'lessons'))
-  const filters: [Only, string][] = [['all', t.all], ['talks', t.talks], ...(talked ? [['told', t.told] as [Only, string]] : []), ['lessons', t.lessons], ...(waits ? [['back',
-    `${t.back} ${waits}`] as [Only, string]] : [])]
   return (
-    <section className={map ? 'page all' : 'page'} id="treesView">
+    <section className={view === 'map' ? 'page all' : 'page'} id="treesView">
       <div className="pg-top">
         <h1 className="pg-h">{common.trees}</h1>
-        {any && only !== 'back' && <Choice label={common.show} now={map ? 'map' : 'shelves'} options={[['map', t.map], ['shelves', t.shelves]]} onChoose={(v) => choose('trees',
-          v)} />}
         <input className="fld" id="trQ" ref={field} autoComplete="off" placeholder={t.search} aria-label={t.search} value={s.q} onChange={(e) => patch({ q: e.target.value })} /><Mic field={field} />
-        {(rows.length > 5 || any || waits > 0) && <Choice label={common.show} now={only} options={filters} onChoose={(v) => patch({ only: v })} />}
+        {any && <Choice label={t.look} now={view} options={[['list', t.list], ['shelves', t.shelves], ['map', t.map]]} onChoose={(v) => { choose('library', v); patch({ only: 'all' }) }} />}
       </div>
-      {!s.rows ? null : only === 'back' ? <Back rows={rows} words={words} due={due} /> : map ? <Everything rows={mine} rest={rest} words={words} names={names} /> : <Shelves s={{ ...s, only }} rows={rows} rest={rest} words={words} names={names} />}
+      {(any || rows.length > 0) && <div className="lb-kinds"><Choice label={common.show} now={only} options={filters} onChoose={(v) => patch({ only: v })} /></div>}
+      {only === 'back' && <Due due={due} />}
+      {!s.rows ? null : view === 'map' ? <Everything rows={mine} rest={rest} words={words} names={names} />
+        : view === 'shelves' ? <Shelves s={{ ...s, only }} rows={rows} rest={rest} words={words} names={names} />
+          : <Library items={itemsOf(rows, s.projects, names)} only={only as Kind | 'all' | 'back'} words={words} from={s.from} order={s.order} looking={!!here?.local && !whole && !chats.length}
+              onFrom={(from) => patch({ from })} onOrder={(order) => patch({ order })} />}
     </section>
   )
 }

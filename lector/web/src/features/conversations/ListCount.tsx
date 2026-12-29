@@ -36,7 +36,7 @@ export function ListCount({ shown, cut, pasted }: { shown: number; cut: boolean;
       <p>{by.map(([name, n]) => `${name} ${n}`).join(' · ')}</p>
       {cloudBusy(s.cloud) && <Button look="tk-link" onClick={toClaude}>{cloudSays(s.cloud)}</Button>}
       {sending && <Button look="tk-link" onClick={toClaude}>{fileSays(exported)}</Button>}
-      {hidden > 0 && <Button look="tk-link" onClick={() => go({ v: 'sets' })}>{t.hiddenN(hidden)}</Button>}
+      {hidden > 0 && <Button look="tk-link" onClick={() => go({ v: 'sets', d: 'talks' })}>{t.hiddenN(hidden)}</Button>}
       {s.problems.length > 0 && <Button look="tk-link" onClick={() => setWhy(!why)}>{t.troubleN(s.problems.length)}</Button>}
       {why && <ul>{s.problems.slice(0, 20).map((p, i) => <li key={i}>{[p.source, p.place].filter(Boolean).join(' · ')} — {p.why}</li>)}</ul>}
     </div>

@@ -3,8 +3,10 @@ import re
 from pathlib import Path
 
 import pytest
+from conftest import part
 from playwright.sync_api import expect
 
+VERSION = re.compile("^(Wersja|Version)$")
 PL = {"lector.v1.cfg": '{"lang":"pl"}'}
 
 
@@ -20,6 +22,7 @@ def test_every_conversation_is_listed_and_opens_whole(apps, visit):
 
 def test_the_settings_say_which_version_runs(apps, visit):
     page = visit(apps.lector + "/#settings")
+    part(page, VERSION)
     expect(page.locator("#verRow")).to_contain_text(re.compile(r"[0-9a-f]{7}"))
     expect(page.locator("#verRow button")).to_have_count(0)  # the newest one: nothing to do
     page.route("**/api/version", lambda route: route.fulfill(json={"pid": 1, "commit": "abc1234", "date": "2026-01-02", "stamp": "x", "page": "p", "old": False, "newer": True, "checked": True, "canUpdate": True, "start": {}}))
@@ -41,6 +44,7 @@ def test_an_update_reloads_the_page_when_the_new_server_answers(apps, visit):
     page.route("**/api/version", lambda route: route.fulfill(json=said))
     page.route("**/api/update", update)
     page.goto(apps.lector + "/#settings")
+    part(page, VERSION)
     page.locator("#verRow button").click()
     expect(page.locator("#verRow")).to_contain_text("def5678")
     assert asked == [1]
@@ -57,6 +61,7 @@ def test_an_update_that_failed_says_why(apps, visit):
     page.route("**/api/version", lambda route: route.fulfill(json=said))
     page.route("**/api/update", update)
     page.goto(apps.lector + "/#settings")
+    part(page, VERSION)
     page.locator("#verRow button").click()
     expect(page.locator("#verRow")).to_contain_text("Port 7331 zajmuje inny program")
 

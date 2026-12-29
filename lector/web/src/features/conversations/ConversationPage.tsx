@@ -60,6 +60,7 @@ function Head({ s, tools, where }: { s: TalkState; tools: ReactNode; where: Reac
 
 function Behind({ chat }: { chat: Chat }) {
   const t = useTexts(TALKS)
+  if (chat.lost) return <p className="tk-behind">{t.lost}</p>
   if (!chat.behind) return null
   const when = new Date(chat.behind).toLocaleString(settings.get().lang === 'pl' ? 'pl-PL' : 'en-GB', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
   return <p className="tk-behind">{t.behind(when)} {chat.link && <a className="tk-link" href={chat.link} target="_blank" rel="noopener">{t.behindB}</a>}</p>

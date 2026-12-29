@@ -5,7 +5,7 @@ import { useLook } from '../../shared/settings/look'
 import { choose, useSettings, type Settings } from '../../shared/settings/settings'
 import { useTexts } from '../../shared/texts'
 import { Choice, Switch } from '../../shared/ui/controls'
-import { Figure } from '../../shared/ui/Figure'
+import { Figure } from '../../shared/ui/FigureBox'
 import { Row } from '../../shared/ui/Row'
 import { note } from '../../shared/ui/toast'
 import { LessonSettings, moreTools, WayPick } from '../../features/explain'
@@ -32,26 +32,36 @@ function Tools() {
     </Row>
   )
 }
+const SIZES = ['short', 'mid', 'long'] as const
+/** How the longer explanations are told, and how much stands in them. */
 export function Explaining() {
-  const t = useTexts(SETS), { answer, wide, memo, wish } = useSettings(), here = useHost(), short = String(answer || 'auto'), long = wide === 'cards' ? 'cards' : 'learn',
-    named = (k: string) => t[k as 'answer_auto']
+  const t = useTexts(SETS), { wide, wish, amount } = useSettings(), long = wide === 'cards' ? 'cards' : 'learn', named = (k: string) => t[k as 'answer_auto'],
+    size = SIZES.find((x) => x === amount) ?? 'mid'
   return (
-    <section className="st-sec st-im">
-      <h2>{t.sTellH}</h2>
+    <section className="st-sec">
+      <Row title={t.sAmount} about={t[`amount_${size}D`]} wide><Choice label={t.sAmount} now={size} options={SIZES.map((k): [typeof k, string] => [k, t[`amount_${k}`]])} onChoose={(v) => choose('amount', v)} /></Row>
       <Row title={t.wayH} about={t.howMore} wide><WayPick label={t.wayH} /></Row>
-      <LessonSettings />
-      <Tools />
-      <Row title={t.sAnswer} about={named(`sAnswer_${short}`)} wide><Choice label={t.sAnswer} now={short} options={['auto', 'text', 'tools'].map((k): [string, string] => [k,
-        named(`answer_${k}`)])} onChoose={(v) => choose('answer', v)} /></Row>
       <Row title={t.sWide} about={named(`sWide_${long}`)} wide><Choice label={t.sWide} now={long} options={['learn', 'cards'].map((k): [string, string] => [k,
         named(`wide_${k}`)])} onChoose={(v) => choose('wide', v)} /></Row>
+      <Row title={t.sWish} about={t.sWishD} wide>
+        <textarea key={String(wish)} className="fld st-wish" rows={2} maxLength={600} defaultValue={String(wish ?? '')} placeholder={t.sWishP} aria-label={t.sWish} onBlur={(e) => choose('wish', e.target.value.replace(/\s+/g, ' ').trim())} />
+      </Row>
+      <LessonSettings />
+    </section>
+  )
+}
+/** The answers right under a message, and what they are drawn with. */
+export function ShortAnswers() {
+  const t = useTexts(SETS), { answer, memo } = useSettings(), here = useHost(), short = String(answer || 'auto'), named = (k: string) => t[k as 'answer_auto']
+  return (
+    <section className="st-sec">
+      <Row title={t.sAnswer} about={named(`sAnswer_${short}`)} wide><Choice label={t.sAnswer} now={short} options={['auto', 'text', 'tools'].map((k): [string, string] => [k,
+        named(`answer_${k}`)])} onChoose={(v) => choose('answer', v)} /></Row>
+      <Tools />
       <Turn name="draw" title={t.sPic} about={t.sPicD} /><Turn name="web" title={t.sWeb} about={t.sWebD} />
       <Row title={t.sMemo} about={t.sMemoD} wide>
         <Choice label={t.sMemo} now={String(memo)} options={['auto', 'scene', 'places', 'word', 'story', 'groups'].map((k): [string, string] => [k,
           named(`memo_${k}`)])} onChoose={(v) => choose('memo', v)} />
-      </Row>
-      <Row title={t.sWish} about={t.sWishD} wide>
-        <textarea key={String(wish)} className="fld st-wish" rows={2} maxLength={600} defaultValue={String(wish ?? '')} placeholder={t.sWishP} aria-label={t.sWish} onBlur={(e) => choose('wish', e.target.value.replace(/\s+/g, ' ').trim())} />
       </Row>
       {here?.local && <Turn name="selfShot" title={t.sSelf} about={t.sSelfD} />}
     </section>
@@ -61,20 +71,16 @@ export function Explaining() {
 const WORLDS = [['opera', 'key'], ['port', 'shoal'], ['rail', 'page'], ['shop', 'hourglass'], ['stadium', 'gateway'], ['market', 'scales']] as const
 /** What the imagination gets, with a scene that shows what the choice does. */
 export function Imagination() {
-  const t = useTexts(SETS), now = useSettings(), field = useRef<HTMLInputElement>(null), [open, setOpen] = useState(false), [last, setLast] = useState<string>('opera'),
+  const t = useTexts(SETS), now = useSettings(), field = useRef<HTMLInputElement>(null), [last, setLast] = useState<string>('opera'),
     print = useLook() === 'kolaz'
   const mine = Array.isArray(now.worlds) ? now.worlds.map(String) : [], place = String(now.place), real = String(now.real), ink = Press.SETS[1][0]
-  if (!open && now.tell !== 'world') {
-    return <section className="st-sec st-im"><h2>{t.sImag}</h2><Row title={t.sImag1} about={t.sImagD}><button type="button" className="sm" aria-expanded={false} onClick={() => setOpen(true)}>{t.details}</button></Row></section>
-  }
   const known = WORLDS.map((w) => w[0]) as string[], name = (w: string) => (t.worlds as Record<string, string[]>)[w]?.[0] ?? w, [, where, title, says,
     truth] = (t.worlds as Record<string, string[]>)[last] ?? t.worlds.opera, figure = WORLDS.find((w) => w[0] === last)?.[1] ?? 'key'
   const turn = (w: string) => { const on = mine.includes(w); if (!on && known.includes(w)) setLast(w); choose('worlds', on ? mine.filter((x) => x !== w) : [...mine, w]) }
   const add = (e: React.FormEvent) => { e.preventDefault(); const w = field.current?.value.trim(); if (!w || mine.includes(w)) return; choose('worlds', [...mine,
     w].slice(-12)); field.current!.value = '' }
   return (
-    <section className="st-sec st-im">
-      <h2>{t.sImag}</h2>
+    <section className="st-sec">
       <div className="st-two">
         <div>
           <Row title={t.sPlace} about={t.sPlaceD} wide><Choice label={t.sPlace} now={place} options={[['talk', t.sPlaceTalk], ['project', t.sPlaceProject], ['new',
@@ -88,7 +94,7 @@ export function Imagination() {
           <Row title={t.sReal} about={t.sRealD} wide><Choice label={t.sReal} now={real} options={[['world', t.sRealWorld], ['names', t.sRealNames], ['code',
             t.sRealCode]]} onChoose={(v) => choose('real', v)} /></Row>
         </div>
-        <div className="st-see" aria-label={t.preview} style={print ? { background: `${ink} url(${Press.tile(ink)}) 0 0/170px` } : undefined}>
+        <div className="st-see shown" aria-label={t.preview} style={print ? { background: `${ink} url(${Press.tile(ink)}) 0 0/170px` } : undefined}>
           <Figure name={figure} size={176} />
           <div className="wo-sheet">
             <p className="st-where">{t[`place_${place}` as 'place_talk']} {where}</p><h3>{title}</h3><p className="st-say">{says}</p>

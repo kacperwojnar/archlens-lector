@@ -66,7 +66,7 @@ const Deck = (() => {
       return r;
     },
     /* think first, then look */
-    quiz(b) { const options = A(b.options).filter(x => x && S(x.t, 160)).slice(0, 4).map(x => ({ t: S(x.t, 160), ok: x.ok === true, why: S(x.why, 260) })); return S(b.ask, 320) && options.length > 1 && options.filter(x => x.ok).length === 1 ? { ask: S(b.ask, 320), options } : null; },
+    quiz(b) { const options = A(b.options).filter(x => x && S(x.t, 160)).slice(0, 4).map(x => ({ t: S(x.t, 160), ok: x.ok === true, why: S(x.why, 260) })); return S(b.ask, 320) && options.length > 1 && options.filter(x => x.ok).length === 1 ? { ask: S(b.ask, 320), code: typeof b.code === 'string' ? b.code.replace(/\s+$/, '').slice(0, 600) : '', options } : null; },
     /* yes or no until it is clear which one is for you */
     decide(b) {
       const all = new Map(A(b.nodes).filter(x => x && S(x.id, 24) && (S(x.ask, 160) || S(x.end, 90))).slice(0, 15).map(x => [S(x.id, 24), S(x.end, 90) ? { id: S(x.id, 24), end: S(x.end, 90), why: S(x.why, 240), k: K(x.k) } : { id: S(x.id, 24), ask: S(x.ask, 160), yes: S(x.yes, 24), no: S(x.no, 24) }])), first = [...all.values()].find(x => x.ask); if (!first) return null;
@@ -101,6 +101,7 @@ const Deck = (() => {
     /* something the person knows already, part by part, and where the likeness ends */
     like(b) { const items = A(b.items).filter(x => x && S(x.a, 80) && S(x.r, 120)).slice(0, 6).map(x => ({ a: S(x.a, 80), r: S(x.r, 120) })); return S(b.to, 60) && items.length > 1 ? { to: S(b.to, 60), items, limit: S(b.limit, 220) } : null; },
   };
+  if (typeof Walk === 'object') FORMS.walk = b => Walk.clean(b); // code and a drawing, one step at a time (walk.js)
   if (typeof Plate === 'object') FORMS.pic = b => { const p = Plate.clean(b.pic); return p ? { pic: p } : null; }; // the large picture from the engravings
   function form(b) { const f = b && typeof b === 'object' && Object.prototype.hasOwnProperty.call(FORMS, b.block) && FORMS[b.block](b); return f ? { block: b.block, h: S(b.h, 120), ...f } : null; }
 
@@ -110,11 +111,11 @@ const Deck = (() => {
   const HIGH = { '-': '⁻', '−': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
   const print = t => t.includes('^') ? t.replace(/`[^`]*`|([\dn)])\^([-−]?\d+)/g, (m, a, e) => a ? a + [...e].map(c => HIGH[c]).join('') : m) : t;
   const face = (x, block, rich) => {
-    let b = x.b ? block(x.b) : typeof x.block === 'string' ? block(x) : null; const h = print(S(x.h, 130)), say = print(S(x.say != null ? x.say : b && b.block === 'text' ? b.t : '', rich ? 4200 : 900)); if (b && b.block === 'text') b = null;
-    return say || b || h && typeof x.block !== 'string' ? { h, say, b } : null; // a headline over a form that cannot be drawn is no card
+    let b = x.b ? block(x.b) : typeof x.block === 'string' ? block(x) : null; const h = print(S(x.h, 130)), say = print(S(x.say != null ? x.say : b && b.block === 'text' ? b.t : '', rich ? 5200 : 1700)), more = print(S(x.more, 1400)); if (b && b.block === 'text') b = null;
+    return say || b || h && typeof x.block !== 'string' ? { h, say, b, ...(more ? { more } : {}) } : null; // a headline over a form that cannot be drawn is no card
   };
   /* what a form is mostly for, when nobody has said it */
-  const ANGLE_OF = { pic: 'how', pair: 'example', table: 'compare', list: 'picture', steps: 'do', map: 'picture', bars: 'numbers', line: 'numbers', source: 'source', sim: 'try', quiz: 'check', decide: 'when', time: 'how', talk: 'how', tree: 'picture', layers: 'picture', cycle: 'how', chain: 'why', formula: 'numbers', dots: 'numbers', scale: 'numbers', quad: 'compare', terms: 'sheet', asked: 'asked', myth: 'traps', like: 'known', live: 'how', run: 'how' };
+  const ANGLE_OF = { walk: 'how', pic: 'how', pair: 'example', table: 'compare', list: 'picture', steps: 'do', map: 'picture', bars: 'numbers', line: 'numbers', source: 'source', sim: 'try', quiz: 'check', decide: 'when', time: 'how', talk: 'how', tree: 'picture', layers: 'picture', cycle: 'how', chain: 'why', formula: 'numbers', dots: 'numbers', scale: 'numbers', quad: 'compare', terms: 'sheet', asked: 'asked', myth: 'traps', like: 'known', live: 'how', run: 'how' };
   function card(x, block, depth, id) {
     if (!x || typeof x !== 'object') return null;
     const c = { id: S(x.id, 24) || id, a: Object.prototype.hasOwnProperty.call(ANGLES, x.a) ? x.a : ANGLE_OF[x.block] || 'core', re: S(x.re, 24), own: S(x.own, 90), q: S(x.q, 200), at: S(x.at && typeof x.at === 'string' ? x.at : '', 160), base: DEPTHS.includes(x.base) ? x.base : depth, lv: {} };
@@ -125,10 +126,15 @@ const Deck = (() => {
     const b = c.lv[c.base]; if (!b.h) b.h = b.b && b.b.h || b.say.split(/(?<=[.!?…])\s/)[0].slice(0, 130); if (b.b && b.b.at === c.at) c.at = ''; return b.h ? c : null;
   }
   /* a card at one depth. What was not written for this depth is taken from the one the card was written in */
-  function at(c, depth) { const m = c.lv[c.base], x = c.lv[depth] || {}; return { h: x.h || m.h, say: x.say || m.say, b: x.b || m.b, has: !!c.lv[depth] || !!c.rich, ...(c.rich ? { rich: true } : {}) }; }
+  function at(c, depth) { const m = c.lv[c.base], x = c.lv[depth] || {}; const more = x.more || !x.say && m.more || ''; return { h: x.h || m.h, say: x.say || m.say, b: x.b || m.b, ...(more ? { more } : {}), has: !!c.lv[depth] || !!c.rich, ...(c.rich ? { rich: true } : {}) }; }
   function level(c, depth, x, block) { const f = DEPTHS.includes(depth) && !c.lv[depth] && face(x, block); if (f) c.lv[depth] = f; return !!f; }
   /* A lesson comes as a page and not as data: the matter in one sentence, a few more, then chapters under their headlines, and behind
      === what is for the page alone. What stands last may still be growing, unless it is the end or something stands behind it */
+  /* the line of a chapter that holds a walk; while it is being written it is no text to read either */
+  function walkIn(lines) {
+    const i = lines.findIndex(l => /^\s*\{\s*"walk"/.test(l)); if (i < 0) return { lines, walk: null, open: false }; let walk = null; try { const x = JSON.parse(lines[i].trim()).walk; walk = x && typeof x === 'object' ? { block: 'walk', ...x } : null; } catch (e) { /* not whole yet */ }
+    return { lines: lines.filter((_, k) => k !== i), walk, open: !walk };
+  }
   function lesson(text, done) {
     text = String(text || '').replace(/\r/g, '').replace(/^\s*```(?:markdown|md)?[ \t]*\n/, '');
     /* for whom it is stands before everything else, on a line of its own */
@@ -137,14 +143,14 @@ const Deck = (() => {
     if (!all) page = page.replace(/\n[ \t]*(?:#[^\n]*|=+|\*+|\|[^\n]*)$/, '').replace(/\[\[[^\]]*\]?$/, ''); // half a headline, half a row, half a wish for a picture
     const parts = [{ h: '', lines: [] }]; for (const l of page.split('\n')) { if (/^\s*```/.test(l)) code = !code; const m = !code && /^#{1,3}\s+(.+?)\s*#*$/.exec(l); if (m && (parts.length === 1 || !/^###/.test(l))) parts.push({ h: m[1].replace(/\*\*/g, '').replace(/^\d+[.)]\s+/, ''), lines: [] }); else parts[parts.length - 1].lines.push(l); }
     const top = parts.shift().lines.join('\n').trim().split(/\n\s*\n/), bare = s => String(s || '').replace(/\*\*/g, '').replace(/\s*\n\s*/g, ' ').trim(), ready = all || parts.length > 0;
-    const cards = parts.map((p, i) => { let draw = ''; const last = !all && i === parts.length - 1, own = typeof Plate === 'object' ? Plate.cut(p.lines.join('\n')) : { text: p.lines.join('\n'), pic: null, open: false }, say = own.text.replace(/\[\[\s*(?:draw|picture|rysunek)\s*:?\s*([\s\S]*?)\]\]/i, (m, d) => { draw = d.replace(/\s+/g, ' ').trim(); return ''; }).replace(/\n{3,}/g, '\n\n').trim(); return { h: p.h, say, draw, ...(own.pic ? { pic: own.pic } : {}), ...(own.open && last ? { inking: true } : {}), whole: !last }; });
+    const cards = parts.map((p, i) => { let draw = ''; const last = !all && i === parts.length - 1, step = walkIn(p.lines), own = typeof Plate === 'object' ? Plate.cut(step.lines.join('\n')) : { text: step.lines.join('\n'), pic: null, open: false }, say = own.text.replace(/\[\[\s*(?:draw|picture|rysunek)\s*:?\s*([\s\S]*?)\]\]/i, (m, d) => { draw = d.replace(/\s+/g, ' ').trim(); return ''; }).replace(/\n{3,}/g, '\n\n').trim(); return { h: p.h, say, draw, ...(step.walk ? { b: step.walk } : own.pic ? { pic: own.pic } : {}), ...((own.open || step.open) && last ? { inking: true } : {}), whole: !last }; });
     /* what the example of the lesson is about, before anything is taught with it: a few sentences, and what each name and number stands for */
     let story = null; if (cards.length && /^@?(?:story|historia)\b/i.test(cards[0].h)) { const c = cards.shift(), items = [], say = c.say.split('\n').filter(l => { const m = /^\s*[-*]\s+(.+?)\s*(?:=|:|\s[–—-]\s)\s*(.+)$/.exec(l); if (!m) return true; const n = m[1].replace(/[*`]/g, '').trim(); if (n && items.length < 8) items.push({ n: n.slice(0, 60), is: m[2].replace(/\*\*/g, '').trim().slice(0, 160) }); return false; }).join('\n').trim(); story = { say, items, ...(c.pic ? { pic: c.pic } : {}), whole: c.whole }; }
     let tail = null; if (cut) { const s = text.slice(cut.index + cut[0].length), a = s.indexOf('{'), z = s.lastIndexOf('}'); if (a >= 0) { try { tail = JSON.parse(s.slice(a, z + 1)); } catch (e) { tail = done ? half(s) : null; } } }
     return { kick: top.length > 1 || ready ? bare(top[0]) : '', gist: bare(top.slice(1).join(' ')), ready, story, cards, tail, aim };
   }
   /* what can be read of a line that is still being written: whole values, whole entries of a list, and whole sentences of `say` */
-  const GROW = new Set(['terms', 'asked', 'list', 'steps', 'myth', 'chain', 'table']);
+  const GROW = new Set(['walk', 'terms', 'asked', 'list', 'steps', 'myth', 'chain', 'table']);
   function half(s) {
     const i = s.indexOf('{'); if (i < 0) return null; s = s.slice(i); let st = '', q = -1, cut = -1, ends = '';
     for (let k = 0; k < s.length; k++) {
@@ -162,14 +168,14 @@ const Deck = (() => {
   const offerOf = list => A(list).filter(x => x && Object.prototype.hasOwnProperty.call(ANGLES, x.a) && x.a !== 'own' && S(x.t, 90)).slice(0, 6).map(x => ({ a: x.a, t: S(x.t, 90) }));
 
   /* ---------- the stops of a walk ----------
-     the answer, then every card (a run has a stop for each of its steps), then what stays. What is being made has a stop too,
+     the answer, then every card (a walk and a run have a stop for each of their steps), then what stays. What is being made has a stop too,
      so that somebody can wait for it there or go on reading */
   function stops(o) {
     const out = [{ k: 'cover', id: 'cover', j: 0 }], jobs = A(o.jobs).filter(j => !j.level && !j.got);
     const wait = re => jobs.filter(j => (j.re || '') === re).forEach(j => out.push({ k: 'wait', id: j.id, j: 0, job: j }));
     const last = id => { let i = o.cards.length - 1; while (i >= 0 && o.cards[i].id !== id && o.cards[i].re !== id) i--; return i; };
     o.cards.forEach((c, i) => {
-      const b = at(c, o.depth).b, fs = b && b.block === 'run' && o.frames ? o.frames(b) : [];
+      const b = at(c, o.depth).b, fs = !b || c.rich ? [] : b.block === 'walk' ? Walk.frames(b) : b.block === 'run' && o.frames ? o.frames(b) : [];
       if (fs.length) fs.forEach((f, j) => out.push({ k: 'card', id: c.id, c, j, f, of: fs.length })); else out.push({ k: 'card', id: c.id, c, j: 0 });
       jobs.filter(j => j.re && last(j.re) === i).forEach(j => out.push({ k: 'wait', id: j.id, j: 0, job: j }));
     });
@@ -178,5 +184,8 @@ const Deck = (() => {
   /* where somebody stood, found again after cards came in or the depth changed */
   function find(list, was) { if (!was) return 0; let i = list.findIndex(s => s.id === was.id && s.j === was.j); if (i < 0) i = list.findIndex(s => s.id === was.id); if (i < 0 && was.next) i = list.findIndex(s => s.id === was.next); return i; }
 
-  return { S, DEPTHS, ANGLES, FORMS, formula, trial, form, card, at, level, place, offers, offerOf, stops, find, half, lesson, GROW, print };
+  /* what keeps an explanation in the memory: one picture in words, and the engraving that shows it */
+  const hook = x => { const t = print(S(x && x.t, 240)); return t ? { t, f: S(x.f, 40) } : null; };
+
+  return { S, DEPTHS, ANGLES, FORMS, formula, trial, form, card, at, level, place, offers, offerOf, stops, find, half, lesson, GROW, print, hook };
 })();

@@ -3,6 +3,7 @@ import json
 import re
 
 import pytest
+from conftest import asks
 from playwright.sync_api import expect
 
 LAST = "Popraw to w kodzie"
@@ -15,7 +16,7 @@ def cfg(**more) -> dict:
 def explained(apps, visit, wide=1440, high=900, **more):
     page = visit(apps.lector + "/", wide, high, storage=cfg(**more))
     page.asked = []
-    page.on("request", lambda r: r.url.endswith("/api/generate") and "SKETCH\n" not in r.post_data_json["prompt"] and page.asked.append(r.post_data_json["prompt"]))
+    page.on("request", lambda r: r.url.endswith("/api/generate") and "SKETCH\n" not in r.post_data_json["prompt"] and asks(r.post_data_json["prompt"]) and page.asked.append(r.post_data_json["prompt"]))
     expect(page.locator("#tkTurns")).to_contain_text(LAST)
     page.locator("#tkTurns .tk-a").last.get_by_role("button", name="Wytłumacz to").click()
     expect(page.locator("#woCount")).to_have_text(re.compile(r"\d"), timeout=15000)
@@ -125,7 +126,7 @@ def test_one_thing_on_a_list_is_put_right(apps, visit):
 def test_slides_are_put_right_one_by_one_and_all_together(apps, visit):
     page = visit(apps.lector + "/", 1440, 900, storage=cfg())
     page.asked = []
-    page.on("request", lambda r: r.url.endswith("/api/generate") and "SKETCH\n" not in r.post_data_json["prompt"] and page.asked.append(r.post_data_json["prompt"]))
+    page.on("request", lambda r: r.url.endswith("/api/generate") and "SKETCH\n" not in r.post_data_json["prompt"] and asks(r.post_data_json["prompt"]) and page.asked.append(r.post_data_json["prompt"]))
     expect(page.locator("#tkTurns")).to_contain_text(LAST)
     page.locator("#tkSlidesB").click()
     expect(page.locator("#slAim")).to_be_visible(timeout=15000)
@@ -197,7 +198,10 @@ def test_what_was_told_as_a_whole_is_told_one_by_one(apps, visit):
     asked = page.asked[-1]
     assert "Then 6 to 8 cards" in asked and SIX in ends(asked) and "6 things are 6 cards" in ends(asked) and f'They had "{was[0]}" on the screen' in asked
     say(page, "za ogólnie, brakuje numerów", choose="Popraw całość")  # what was taken apart stays apart
-    page.wait_for_timeout(1500)
+    for _ in range(40):  # it comes when the remark has been understood
+        if page.asked[-1] is not asked:
+            break
+        page.wait_for_timeout(250)
     assert "Then 6 or 7 cards" in page.asked[-1] and "za ogólnie, brakuje numerów" in ends(page.asked[-1])
 
 
