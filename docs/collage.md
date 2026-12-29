@@ -12,6 +12,7 @@ On the new page of Lector (`/next`) Collage belongs to what is shown: cards, les
 with its lists, the Library, the settings and the bars above and below an explanation, is plain and quiet, light or dark, so that one finds one's way in it and the
 explanation is what stands out. Both sides are kept apart in `lector/web/src/shared/look/looks.css`: the program takes its colours from
 `html[data-app]`, and only the boxes named there take theirs from `html[data-look]`. A new place in which something is explained gets the class `shown`.
+What somebody writes in belongs to the program even inside such a box: it has no paper, no ink frame and no serif (`shared/ui/write.css`).
 The green star, the display type of the name and the small engraved pictures are what the program borrows from the presentation, and nothing more.
 
 An ornament has a purpose: it makes the matter stay in the memory. So an explanation has one strong picture to remember it by (the `hook` on its last card), in

@@ -21,6 +21,11 @@ Commit `dist/index.html` together with the sources: a clone has to run without N
 | `src/app` | the frame that puts the features together |
 | `build` | the shared files of archlens as modules, and the rule about imports |
 
+Whatever somebody writes in is `shared/ui/Write.tsx`, never a `<textarea>` or an `<input>` of its own: `Write` is the field, `Composer` the field with its
+buttons in a row below. (Two are their own because they are not a place for a question: the big box of the page **New**, and the lines of a plan.) It takes the colours of the program (`--p-…` in `write.css`, read at the root), so it looks the same inside something that is shown; do
+not style it from a feature. One line, for a name or a search, has the class `fld`. The field of a short answer is built by `shot.js` for both pages and follows the
+same rules in `shot.css`.
+
 `features/days` is the example to follow: `read.ts`, `prompt.ts`, `notes.ts` and `thoughts.ts` are plain functions, `store.ts` holds the state and the
 work that goes on while the page is closed, the `.tsx` files only show.
 

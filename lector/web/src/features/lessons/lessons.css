@@ -211,10 +211,6 @@ html[data-look="kolaz"] body.focus #cap{font-size:clamp(18px,1.5vw,27px);max-wid
   html[data-look="kolaz"] #pts li{font-size:18px}
   html[data-look="kolaz"] #cap{font-size:18px}
 }
-#ask #q{flex:1;min-width:0}
-@media(max-width:900px){
-  .wo-ask :is(#woQ,#q){flex:1 1 100%;order:-1}
-}
 .sl-how{display:flex;flex-direction:column;gap:10px;align-items:flex-start;padding:4px 0 10px;font-family:var(--tr)}
 .sl-how[hidden]{display:none}
 .sl-how>p{margin:0;color:var(--mute);font-size:15px;line-height:1.45;max-width:62ch}

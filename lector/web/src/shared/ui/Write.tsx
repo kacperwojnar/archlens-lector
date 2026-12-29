@@ -14,26 +14,29 @@ type Field = RefObject<HTMLTextAreaElement | null>
 export interface Writing {
   field?: Field; id?: string; label: string; /** what stands in it while it is empty; the label when left out */ hint?: string
   /** how many lines there is room for before it grows */ lines?: number
-  most?: number; className?: string; focus?: boolean
+  most?: number; className?: string; focus?: boolean; /** what it is the answer to, among several */ k?: string
   /** what stands in it, when somebody else may change it too */ text?: string
   /** a name under which words that were not sent are kept while this page is open */ draft?: string
   onText?: (text: string) => void; onDone?: (text: string) => void; onKeyDown?: (e: KeyboardEvent<HTMLTextAreaElement>) => void
 }
 const drafts = new Map<string, string>()
+const fill = (f: HTMLTextAreaElement, words: string) => { if (f.value !== words) f.value = words }
+/** Setting its value makes the field measure itself again (Shot.grows). */
+const measure = (f: HTMLTextAreaElement) => { const words = f.value; f.value = words }
 
-export function Write({ field, id, label, hint, lines = 2, most = 12_000, className = '', focus, text, draft, onText, onDone, onKeyDown }: Writing) {
+export function Write({ field, id, label, hint, lines = 2, most = 12_000, className = '', focus, text, draft, k, onText, onDone, onKeyDown }: Writing) {
   const own = useRef<HTMLTextAreaElement>(null), box = field ?? own, tell = useRef(onText)
   useEffect(() => { tell.current = onText })
   useEffect(() => { if (box.current) Shot.grows(box.current, most) }, [box, most])
-  useEffect(() => { const f = box.current; if (f && text != null && f.value !== text) f.value = text }, [box, text])
+  useEffect(() => { if (box.current && text != null) fill(box.current, text) }, [box, text])
   useEffect(() => {
     const f = box.current
     if (!f || !draft) return
-    f.value = drafts.get(draft) ?? ''
+    fill(f, drafts.get(draft) ?? '')
     tell.current?.(f.value)
     return () => { if (f.value.trim()) drafts.set(draft, f.value); else drafts.delete(draft) }
   }, [box, draft])
-  return <textarea id={id} ref={box} className={`wr ${className}`.trim()} rows={1} data-lines={lines} placeholder={hint ?? label} aria-label={label} autoFocus={focus} defaultValue={text}
+  return <textarea id={id} ref={box} className={`wr ${className}`.trim()} rows={1} data-lines={lines} data-k={k} placeholder={hint ?? label} aria-label={label} autoFocus={focus} defaultValue={text}
     onInput={(e) => onText?.(e.currentTarget.value)} onBlur={(e) => onDone?.(e.currentTarget.value)} onKeyDown={onKeyDown} />
 }
 
@@ -67,6 +70,7 @@ export interface Composing extends Writing {
 /** A field with a row of its own for the buttons, so the words have the whole width however many buttons there are. */
 export function Composer({ form, formClass = '', onSend, tools, more, send, mic, foot, ...writing }: Composing) {
   const t = useTexts(COMMON), tall = useStore(high), { field } = writing
+  useEffect(() => { if (foot && field.current) measure(field.current) }, [foot, field, tall])
   /* a press on the empty part of the box is meant for the field */
   const into = (e: { target: EventTarget; currentTarget: EventTarget; preventDefault: () => void }) => {
     if (e.target !== e.currentTarget && !(e.target as Element).matches('.cp-row,.cp-key')) return
@@ -79,7 +83,7 @@ export function Composer({ form, formClass = '', onSend, tools, more, send, mic,
       <Write {...writing} />
       <div className="cp-row">
         {tools}<span className="cp-key">{t.writeKeys}</span>
-        {mic ?? <Mic field={field} />}{more}{send}
+        <span className="cp-end">{mic ?? <Mic field={field} />}{more}{send}</span>
       </div>
     </form>
   )

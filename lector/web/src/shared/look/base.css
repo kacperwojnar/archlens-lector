@@ -56,7 +56,7 @@ main { display: flex; flex-direction: column; padding: 22px 28px 14px; min-heigh
 .sd-logo { display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 0; font: 400 23px/1.1 Gloock, Georgia, serif; height: 38px; text-align: left; }
 .sd-logo i { width: 20px; height: 20px; background: var(--accent); clip-path: var(--ts); flex: none; }
 .sd-find { display: flex; gap: 4px; align-items: center; padding: 8px 12px 6px 16px; }
-#chatQ { flex: 1; height: 36px; padding: 0 11px; border-radius: var(--r); border: 1px solid var(--line); background: var(--field); font-size: 15px; }
+#chatQ { flex: 1; height: 38px; }
 .sd-nav { display: grid; gap: 1px; padding: 8px; border-top: 1px solid var(--edge); }
 .sd-nav button { display: flex; align-items: center; gap: 11px; height: 38px; padding: 0 10px; border: 0; border-radius: var(--r); background: none; font-weight: 500; font-size: 14.5px; text-align: left; position: relative; }
 .sd-nav button:hover, .sd-nav button[aria-current=page] { background: var(--tint); }

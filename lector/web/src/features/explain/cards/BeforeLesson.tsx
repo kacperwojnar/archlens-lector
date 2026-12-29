@@ -4,11 +4,13 @@ import { useKeys } from '../../../shared/keys'
 import { useSettings } from '../../../shared/settings/settings'
 import { useStore } from '../../../shared/store'
 import { Icon } from '../../../shared/ui/Icon'
+import { Write } from '../../../shared/ui/Write'
 import { short } from '../../../shared/words'
 import { before, begin, closeBefore, editPlan, inOwnWords, makePlan, neverAsk, settle, topicOf, type Before } from './brief'
 
 const ROWS = ['who', 'goal', 'kind', 'len'] as const
 function Choices({ now }: { now: Before }) {
+  const told = useRef('') // the plan is made once for the same words
   return (
     <div className="br-l">
       {ROWS.map((k) => {
@@ -22,7 +24,8 @@ function Choices({ now }: { now: Before }) {
         )
       })}
       <label className="br-r"><h3>{br('own')}</h3>
-        <input type="text" data-k="own" maxLength={400} placeholder={br('ownP')} value={now.b.own ?? ''} onChange={(e) => inOwnWords(e.target.value)} onBlur={(e) => { if (!now.touched && e.target.value !== (e.target.dataset.was ?? '')) { e.target.dataset.was = e.target.value; void makePlan() } }} />
+        <Write k="own" label={br('own')} hint={br('ownP')} most={400} text={now.b.own ?? ''} onText={inOwnWords}
+          onDone={(words) => { if (!now.touched && words !== told.current) { told.current = words; void makePlan() } }} />
       </label>
       <p className="br-n">{br('auto')}</p>
     </div>
@@ -54,7 +57,7 @@ function Line({ x, i, last }: { x: Point; i: number; last: boolean }) {
   )
 }
 function Plan({ now }: { now: Before }) {
-  const [more, setMore] = useState(''), field = useRef<HTMLInputElement>(null), { plan, busy, failed } = now
+  const [more, setMore] = useState(''), field = useRef<HTMLTextAreaElement>(null), { plan, busy, failed } = now
   const add = (e: FormEvent) => {
     e.preventDefault()
     const t = more.trim()
@@ -68,7 +71,7 @@ function Plan({ now }: { now: Before }) {
         {plan.map((x, i) => <Line key={i} x={x} i={i} last={i === plan.length - 1} />)}
         {busy && Array.from({ length: Math.max(1, 5 - plan.length) }, (_, i) => <li key={`wait${i}`} className="gb" />)}
       </ol>
-      {!busy && <form className="br-add" onSubmit={add}><input id="brAdd" ref={field} type="text" maxLength={160} placeholder={br('addP')} aria-label={br('add')} value={more} onChange={(e) => setMore(e.target.value)} /><button className="sm">{br('add')}</button></form>}
+      {!busy && <form className="br-add" onSubmit={add}><Write id="brAdd" field={field} lines={1} most={160} label={br('add')} hint={br('addP')} text={more} onText={setMore} /><button className="sm">{br('add')}</button></form>}
       {!busy && (failed || now.touched) && <button type="button" className="tk-link" onClick={() => void makePlan()}>{br(failed ? 'retry' : 'redo')}</button>}
     </div>
   )

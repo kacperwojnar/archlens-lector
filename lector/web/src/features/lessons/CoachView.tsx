@@ -4,6 +4,7 @@ import { useKeys } from '../../shared/keys'
 import { useStore } from '../../shared/store'
 import { useTexts } from '../../shared/texts'
 import { Mic } from '../../shared/ui/Mic'
+import { Composer } from '../../shared/ui/Write'
 import { asked, bet, check, goOn, reply, showAnswer, type Asked } from './coach'
 import { COACH } from './coach-texts'
 
@@ -11,7 +12,7 @@ const GRADES = [1, 2, 3, 4] as const
 const HINT: Record<string, number> = { correct: 3, partial: 2, wrong: 1 }
 
 function Window({ it }: { it: Asked }) {
-  const t = useTexts(COACH), field = useRef<HTMLInputElement>(null), box = useRef<HTMLElement>(null), [sure, setSure] = useState('think')
+  const t = useTexts(COACH), field = useRef<HTMLTextAreaElement>(null), box = useRef<HTMLElement>(null), [sure, setSure] = useState('think')
   const { mode, result } = it, rates = !!result && (mode === 'check' || mode === 'review'), hint = HINT[result?.verdict ?? ''] ?? 0, said = () => field.current?.value ?? ''
   const rate = (g: number) => reply({ action: 'done', rating: g, answer: said() })
   useEffect(() => { box.current?.scrollIntoView({ block: 'nearest' }) }, [result])
@@ -39,13 +40,12 @@ function Window({ it }: { it: Asked }) {
           {it.options?.map((o, i) => <button key={o} type="button" disabled={!!result} className={`sm${result && i === it.right ? ' right' : ''}${result && i === it.picked && i !== it.right ? ' wrongp' : ''}`} onClick={() => bet(i, sure)}>{i + 1}. {o}</button>)}
         </div>
       </> : (
-        <form className="ckrow" id="ckForm" onSubmit={send}>
-          <input id="ckA" ref={field} autoComplete="off" placeholder={mode === 'guess' ? t.guess : t.answer} aria-label={mode === 'guess' ? t.guess : t.answer} />
-          <Mic field={field} id="ckMic" label={t.speak} lang={it.tree.lang} />
-          <button className="btn" id="ckCheck" disabled={it.busy || !!result}>{it.busy ? t.checking : mode === 'guess' ? t.done : mode === 'explain' ? t.feedback : t.check}</button>
-          {mode !== 'guess' && mode !== 'explain' && !result && <button type="button" className="sm" id="ckShow" onClick={showAnswer}>{t.show}</button>}
-          <button type="button" className="sm" id="ckSkip" onClick={() => reply({ action: 'skip' })}>{mode === 'review' ? t.skipNow : t.skip}</button>
-        </form>
+        <Composer form="ckForm" onSend={send} field={field} id="ckA" label={mode === 'guess' ? t.guess : t.answer} mic={<Mic field={field} id="ckMic" label={t.speak} lang={it.tree.lang} />}
+          tools={<>
+            <button type="button" className="sm" id="ckSkip" onClick={() => reply({ action: 'skip' })}>{mode === 'review' ? t.skipNow : t.skip}</button>
+            {mode !== 'guess' && mode !== 'explain' && !result && <button type="button" className="sm" id="ckShow" onClick={showAnswer}>{t.show}</button>}
+          </>}
+          send={<button className="btn" id="ckCheck" disabled={it.busy || !!result}>{it.busy ? t.checking : mode === 'guess' ? t.done : mode === 'explain' ? t.feedback : t.check}</button>} />
       )}
       {result && (
         <div id="ckRes">

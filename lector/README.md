@@ -445,6 +445,11 @@ picture of its own, and lies in a country of coloured paper with the rest of its
 **Copy for the agent** appears when you type in the field under the conversation. It puts your question on the clipboard, to paste
 into the agent's window. Its answer then appears here by itself.
 
+The fields you write in look and work like the rest of the program, also beside a printed answer. They take the whole width, have room for
+more than one line and grow with your words; the buttons stand in a row under them. `Enter` sends, `Shift` + `Enter` begins a new line. The field under a
+conversation and under an explanation can be made higher: pull its upper edge (two clicks put it back). What you have not sent yet is
+still there when you come back from another conversation, until the page is closed.
+
 | key | action | key | action |
 | --- | --- | --- | --- |
 | `E` | explain the selected words, the paragraph under the mouse, or the last reply | `T` | the map of thoughts, and back |

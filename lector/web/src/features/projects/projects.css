@@ -25,7 +25,7 @@
 .pj-steps small { display: block; }
 .pj-pic { flex: 0 0 min(260px, 36%); aspect-ratio: 2; }
 .pj-ask { display: flex; flex-wrap: wrap; gap: 8px; }
-.pj-ask input { flex: 1 1 200px; height: 42px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--field); font-size: 16px; }
+.pj-ask .fld { flex: 1 1 200px; }
 .pj-drop { display: grid; gap: 12px; justify-items: center; text-align: center; padding: 34px 28px; border: 2px dashed var(--edge); border-radius: 14px; color: var(--mute); }
 .pj-drop b { font: 650 17px/1.25 var(--td); color: var(--ink); }
 .pj-drop span { max-width: 62ch; font-size: 15px; }

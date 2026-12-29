@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { md, mdGuess, type Aimed } from 'lector:texts'
-import { Shot } from '../../../shared/engines'
 import { speakInto } from '../../../shared/dictation'
 import { useKeys } from '../../../shared/keys'
 import { useStore } from '../../../shared/store'
@@ -30,7 +29,7 @@ export function Ask({ p, n }: { p: Panel; n: DeckNode }) {
   useStore(places)
   const own = cardsOf(n).cards.filter((x) => !x.re), no = c ? own.findIndex((x) => x.id === (c.re || c.id)) + 1 : 0, spot = !!c && !making.has(n.id)
   const aim = (q: string): Aimed => (held && (held !== 'piece' || spot) ? held : mdGuess(q, spot, 'wo')), now = aim(typed)
-  useEffect(() => { if (field.current) Shot.grows(field.current); return () => aimed.set('') }, [])
+  useEffect(() => () => aimed.set(''), [])
   useKeys((e) => {
     if (e.key === 'Escape' && marker.current?.on) { marker.current.clear(); return true }
     if (e.key === ' ' && !(e.target as Element).closest('button,a,summary')) { toggleReading(); return true }
