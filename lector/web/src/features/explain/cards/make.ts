@@ -18,7 +18,7 @@ import { CARDS } from './texts'
 import type { DeckNode, Job, Want } from './types'
 import { keepVersion, snap, step } from './versions'
 import { lacking, meant } from './intent'
-import { grown, nameMade, takeCards, takeChapters, takeLesson, type Writing } from './write'
+import { fromStrip, grown, nameMade, takeCards, takeChapters, takeLesson, type Writing } from './write'
 
 /* what the code says about it; more cards of the same explanation use it again */
 const facts = new Map<string, Promise<string>>()
@@ -49,6 +49,7 @@ export function explainCards(o: Want): void {
 async function write(s: Session, view: TreeView, n: DeckNode, o: Want, promptOf: () => string, found: Promise<string>): Promise<void> {
   const first = o.refine && !o.brow ? '' : promptOf(), t = textsNow(CARDS), seen = seenTo(s, o), stop = new AbortController()
   const w: Writing = { n, o, early: {}, seen: 0, source: '', heard: (x) => { if (seen != null) keepNote(s, x, seen) } }
+  if (o.strip && o.page && o.lean !== 'learn' && !o.refine) { fromStrip(w); changed() }
   const tell = (x: { kick?: string; eye?: string }) => early.set((was) => ({ ...was, [n.id]: { ...was[n.id], ...x } }))
   const take = (text: string, end = false) => {
     text = noted(s, o, text)

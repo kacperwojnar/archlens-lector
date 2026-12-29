@@ -57,10 +57,15 @@ Opened from its local server, Lector shows the conversation you are having with 
 what the agent answers, what it is doing now, when it waits for your decision. All your conversations are on one list, with a small
 [add-on for the browser](lector/README.md#all-conversations-from-claude) also those from claude.ai and Claude Code in the cloud, and one
 search goes through every word said in them. When a reply is hard to follow, choose
-**Explain this** on it, on one paragraph or on a few words. The answer stands right under it after about a second: one sentence, one thing to look at, and back to work. [How it works](lector/README.md#conversations-with-agents-live).
+**Explain this** on it, on one paragraph or on a few words. The answer stands right under it: one sentence, then two to four small pictures that show the thing itself, each with one sentence and with the number that also stands at the words of the message it is about. [How it works](lector/README.md#conversations-with-agents-live).
 
-![The answer under the reply: one sentence, the three lines of code that matter, your move, and one key for an example, simpler, a picture or the reason](docs/images/lector-here.jpg)
+![The answer under the reply: one sentence and four small pictures, the two orders that wait for each other, the order in which they take the products now, the result of the test and what is left, each with one sentence](docs/images/lector-here.jpg)
 
+One of the pictures gone into, right under all of them:
+
+![The first picture taken apart under the row: the two transactions as code, and beside it why neither of them gives way](docs/images/lector-into.jpg)
+
+- **You never leave the message.** Any of the pictures can be gone into where it stands, or all of them listened to. When you want the whole matter, the page begins with the very same pictures and goes on from them.
 - **It reads what you want from how you ask.** "Give me a simple example" gets an example and nothing around it, "in short" the point, "in depth" a deck of cards.
   "From now on always…" is kept for every later answer. There is nothing to set first.
 - **46 tools, one at a time**: the agent takes the one that shows the matter soonest, from code line by line with its values to states you click through.

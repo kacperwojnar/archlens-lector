@@ -77,7 +77,7 @@ ${o.more != null ? tellFor(turns, undefined, o.more) : tellFor(turns, o.turn)}
 CONVERSATION>>>
 ${CODE}`
   const ask = `${grasp}${what(t, o, par)}
-${o.short ? `\nThey have just read this short answer and now want the whole matter. It says what they are stuck on: begin where it leaves them, and do not tell it again as if it were new.\n<<<SHORT\n${withoutSecrets(o.short)}\nSHORT>>>\n` : ''}`
+${o.short ? `\nThey have just read this short answer and now want the whole matter. It says what they are stuck on: begin where it leaves them, and do not tell it again as if it were new.${o.strip ? ' Its pictures stand at the top of the page that you write.' : ''}\n<<<SHORT\n${withoutSecrets(o.short)}\nSHORT>>>\n` : ''}`
     + (wish ? `\nWhat they always want, whatever is explained: ${withoutSecrets(String(wish))}\n` : '')
     + (past.length ? `\nAlready explained in this conversation, so build on it and do not repeat it. The numbers are for "links":\n${past.map(seenLine).join('\n')}\n` : '')
     + (asked.length ? `\nThey have asked these before and read a short answer to each. Do not tell it again:\n${withoutSecrets(asked.slice(-10).join('\n'))}\n` : '')

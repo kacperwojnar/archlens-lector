@@ -17,7 +17,7 @@ const Plate = (() => {
 
   /* what a model wrote, read with care; null when there is nothing to draw. figures: the picture of every part, never the same one twice */
   function clean(b) {
-    if (!b || typeof b !== 'object') return null; const kind = KINDS.includes(b.kind) ? b.kind : KINDS.includes(b.plate) ? b.plate : ''; if (!kind) return null;
+    if (!b || typeof b !== 'object') return null; if (Array.isArray(b.panels)) return Strip.clean(b, figure); const kind = KINDS.includes(b.kind) ? b.kind : KINDS.includes(b.plate) ? b.plate : ''; if (!kind) return null;
     let items = A(b.items).filter(x => x && typeof x === 'object' && S(x.n, 60)).slice(0, kind === 'pair' ? 2 : kind === 'loop' ? 6 : 8).map(x => ({ f: S(x.f, 60).toLowerCase(), n: S(x.n, 44), v: S(x.v, 26), t: S(x.t, 96), x: MARKS.includes(x.x) ? x.x : '', at: S(x.at, 18), q: num(x.q), via: S(x.via, 40) }));
     if (kind === 'bars') items = items.filter(x => x.q != null && x.q >= 0);
     if (items.length < 2) return null;
@@ -172,10 +172,11 @@ const Plate = (() => {
     W = full; return `<svg class='plate-svg' viewBox='0 0 ${W} ${Math.ceil(H)}' width='${W}' height='${Math.ceil(H)}' role='img' aria-label='${esc(told(o))}'><defs>${[...tiles].map(([c, t]) => `<pattern id='${t}' patternUnits='userSpaceOnUse' width='170' height='170'><image href='${Press.tile(c)}' width='170' height='170'/></pattern>`).join('')}</defs>${body}</svg>`;
   }
   /* the same in words, for who does not see it */
-  const told = o => [o.topic && o.topic.n, o.of && o.of.n, ...o.items.map(x => [x.via, x.at, x.n, x.v || (x.q != null ? x.q + ' ' + o.u : ''), x.t].filter(Boolean).join(', ')), ...o.rows.map(r => `${r.l}: ${r.a} / ${r.b}`), o.cap].filter(Boolean).join('. ').slice(0, 900);
+  const told = (o, lang) => o.kind === 'strip' ? Strip.told(o, lang) : [o.topic && o.topic.n, o.of && o.of.n, ...o.items.map(x => [x.via, x.at, x.n, x.v || (x.q != null ? x.q + ' ' + o.u : ''), x.t].filter(Boolean).join(', ')), ...o.rows.map(r => `${r.l}: ${r.a} / ${r.b}`), o.cap].filter(Boolean).join('. ').slice(0, 900);
 
   /* into the page: laid out anew when the room changes. o.at(i) shows the parts up to i, for a picture that is told step by step */
   function draw(host, spec, how = {}) {
+    if (spec.kind === 'strip') return Strip.draw(host, spec, how);
     const box = document.createElement('div'), root = box.attachShadow({ mode: 'open' }), quiet = () => how.still || window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; box.className = 'plate'; let w0 = 0, at = null;
     const dark = () => { const c = getComputedStyle(box).getPropertyValue('--plate-ink').trim(); return c || Press.C.ink; };
     const css = () => `:host{display:block;margin:0${how.fit ? ';height:100%' : ''}}.plate-svg{display:block;max-width:100%;height:${how.fit ? '100%;width:100%' : 'auto'};overflow:visible;--pi:${dark()};--pr:${how.night ? '#ff8a66' : '#c23a1c'}}figcaption{font:400 ${w0 < 420 ? 16 : 17}px/1.45 "Libre Caslon Text",Georgia,serif;font-style:italic;color:${dark()};margin:14px 4px 0;text-wrap:pretty}.pt{transition:opacity .25s}.pt.fut{opacity:.1}`;
@@ -192,21 +193,11 @@ const Plate = (() => {
   "way": one after another, 2 to 6. "loop": it comes back to its beginning, 3 to 6. "fan": "of" gives to each of the items; "join": all the items go into "of". "gate": "of" is the rule, items with x "bad" are stopped by it, "t" is what becomes of each. "pair": exactly two items, told apart in 2 to 5 "rows"; also before and after. "time": what happens at which moment, "at" in each. "bars": amounts, "q" in each. "stack": layers, the top one first. "inside": "of" is made of the items. Leave out "of", "rows" and "u" where the kind does not need them.`;
   const figureNames = () => Press.NAMES.filter(n => !WILD.has(n)).map(n => HINT[n] ? `${n} (${HINT[n]})` : n).join(', ');
   /* The same picture for every explanation in words. o.under: what it stands under, o.lone: what goes without one */
-  const ask = (o = {}) => `THE PICTURE. Right under ${o.under || 'the first line'} stands ${o.many ? 'a picture' : 'the picture'}, large, and it is looked at before any of the text. The page draws it from engravings; you give only its data, as JSON${o.form ? ':' : ' on ONE line of its own:'}
-${o.form || '{"pic":{…}}'}
-- Whoever covers the text and sees only this and the line above it knows what the matter is, what happens in it and what decides. So it shows the mechanism of exactly this case: who does what with what, what passes between them, where it breaks, what is different now. A scheme that would fit another matter as well ("input, processing, output") shows nothing.
-- Its words are the real names and values of the case: "n" is the thing, "v" the value that is true of it here (an amount, a number, an hour, a file, a status), "t" what happens to it here. No abstract nouns ("optimisation", "integration"), no word that the text does not explain.
-- 2 to 5 items, seldom more. Choose the kind by what has to be understood. What was wrong and is right now, or two ways of doing it: "pair", with the rows on which they differ. Who sends what to whom, step by step: "way". Something that goes on until it is done: "loop". What is let through and what is refused: "gate". What happens when, or at the same time: "time". How much: "bars". What a thing is made of: "inside", or "stack" when one lies on the other. One that serves many, or many that feed one: "fan", "join".
-- "topic" is the thing the whole matter is about, the way everybody would draw it: a guitar for learning to play it, a loaf for baking bread, a 3D printer for how it prints, a bed for sleep, a syringe for a vaccine. It stands large beside the picture, so the matter is known before a word is read. ${o.many ? 'Only the first picture has it, the others leave it out.' : 'Leave it out only when one of the items is that thing already.'}
-- One item is marked in "x" as "bad" where it breaks, or as "main" where it is decided. "bad" is drawn torn in two: only for what really fails, is refused or gets lost, never for what is merely dearer, slower or worse.
-- "f" is the figure that shows what this thing IS or DOES here, in the plain sense: a queue is things in a line, a lock is a lock. The same one never twice, only in "pair" it stands on both sides when it is the same thing before and after. When no figure fits, leave it empty: its name is printed instead, and that is better than a wrong one. There are only these: ${o.names || figureNames()}
-- The text does not count the same steps once more. It says what the picture cannot: why it is so, on what condition, what follows from it.
-- ${o.lone || 'Only an answer of one or two sentences goes without it, like a yes, a no or a number; then the line is left out.'}
-The form of the data:
-${spec()}`;
+  const ask = (o = {}) => Strip.ask({ names: figureNames(), ...o });
   /* What was written so far, without the picture in it: { text, pic: the data or null, open: it is still being written } */
   function cut(text, clean1 = clean) {
-    const m = /(?:^|\n)[ \t]*(?:```(?:json)?\s*\n\s*)?\{\s*(?:"pic"|"p(?:i(?:c)?)?$|$)/.exec(text); if (!m) return { text, pic: null, open: false }; const a = text.indexOf('{', m.index); let deep = 0, inq = false, end = -1;
+    const st = Strip.cut(text); if (st) return { ...st, pic: st.pic && Strip.clean(st.pic, figure) };
+    const m = /(?:^|\n)[ \t]*(?:```(?:json)?\s*\n\s*)?\{\s*(?:"pic"|"(?:w(?:ho?)?|p(?:ic?)?)?$|$)/.exec(text); if (!m) return { text, pic: null, open: false }; const a = text.indexOf('{', m.index); let deep = 0, inq = false, end = -1;
     for (let i = a; i < text.length; i++) { const c = text[i]; if (inq) { if (c === '\\') i++; else if (c === '"') inq = false; } else if (c === '"') inq = true; else if (c === '{') deep++; else if (c === '}' && !--deep) { end = i + 1; break; } }
     const before = text.slice(0, m.index); if (end < 0 && /\n\s*={3,}/.test(before)) return { text, pic: null, open: false }; if (end < 0) { const nl = text.indexOf('\n\n', a); return nl > 0 ? { text: before + '\n' + text.slice(nl), pic: null, open: false } : { text: before, pic: null, open: true }; } // a line with a slip in its brackets costs only the picture
     let pic = null; const s = text.slice(a, end); try { pic = JSON.parse(s).pic; } catch (e) { try { pic = JSON.parse(s.replace(/,\s*([}\]])/g, '$1')).pic; } catch (e2) { /* no picture then */ } }

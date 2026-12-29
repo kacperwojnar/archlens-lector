@@ -4,8 +4,23 @@ declare module 'archlens:plate' {
     clean(x: unknown): object | null
     draw(box: HTMLElement, data: object, o: { lang: string; still: boolean; max?: number; cap?: boolean; fit?: number[]; w?: number }): void
     figure(name: string, words?: unknown, more?: string, used?: string[], idea?: string): string
-    told(data: object): string
+    told(data: object, lang?: string): string
   }
+}
+declare module 'archlens:strip' {
+  export interface Panel { h: string; x: string; say: string; q: string; kind: string }
+  export interface StripData { kind: 'strip'; who: { k: string; n: string }[]; n: number; panels: Panel[] }
+  export const Strip: {
+    /** into: leads to where more is told about one of them; has: about which there is more */
+    draw(box: HTMLElement, data: object, o: {
+      lang: string; open?: boolean; into?: (i: number) => void; has?: (i: number) => boolean; touch?: (i: number, on: boolean) => void; go?: ((i: number) => void) | null
+    }): void
+    words(data: object): string[]
+    /** marks the quoted words in the conversation; `go` is told which number was pressed there */
+    light(key: string, all: HTMLElement, first: HTMLElement | null, quotes: string[], go: (i: number) => void): Lights | null
+    dim(key: string): void
+  }
+  export interface Lights { on(i: number, yes: boolean): void; has(i: number): boolean; see(i: number): void }
 }
 declare module 'archlens:stage' {
   export interface Term { w: string; is: string }
@@ -43,6 +58,8 @@ declare module 'lector:engine' {
   export interface DeckCard {
     id: string; a: string; re: string; own: string; q: string; at: string; base: Depth; lv: Partial<Record<Depth, Face>>
     rich?: boolean; story?: boolean; draw?: string; pic?: object; svg?: string; seen?: string
+    /** the number of the picture at the beginning of the page that it goes into */
+    of?: number
     /** while it is being written: 'on', or the form that is coming */
     grows?: string; inking?: boolean; nopic?: boolean
   }

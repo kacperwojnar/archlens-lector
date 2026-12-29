@@ -59,6 +59,15 @@ modified, red for removed, lilac for impacted.
 5. **Respect reduced motion.** With `prefers-reduced-motion`, every picture shows its end state.
 6. **Never name a colour in text.** The same slide can be printed in another pair of inks.
 
+## The small pictures under a message
+
+They are there to be understood in seconds and not to be looked at, so they follow stricter rules than a sheet (`strip.js`):
+
+- **The thing itself.** Two rows with the same order number, a bar that goes past a line, the line of code with its value. An engraving stands only for somebody or something that takes part.
+- **A colour is a person.** Whoever takes part keeps one ink in every picture, and the same ink lies under the name in every sentence. Green and red say only good and bad, always with a sign beside them.
+- **Drawn for its width.** A picture is laid out again for the room that there is and never made smaller to fit; no letter in it is under 12 px.
+- **Nothing moves.** What is read aloud, or gone into, stays bright, and the others step back.
+
 ## How a slide diagram is printed
 
 The model draws a plain SVG of boxes and arrows. Its colours are codes for a role, and `Press.diagram` prints them:

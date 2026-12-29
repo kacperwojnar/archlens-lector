@@ -29,6 +29,11 @@ function open(w: Writing) {
   if (!w.n.world) head(w, { gist: w.early.kick || w.n.title, title: w.n.title })
   return cardsOf(w.n)
 }
+/** The page begins with the pictures that they have just seen, at once, and what is written goes on from them. */
+export function fromStrip(w: Writing): void {
+  const { h, pic } = w.o.strip!
+  if (head(w, { kick: Deck.print(h), title: w.n.title, gist: Deck.print(h) })) open(w).key = keyOfStage({ block: 'pic', pic })
+}
 /** The model says for whom it writes, before anything else; a level that was left open is known from here on. */
 function tellReader(w: Writing, x: unknown): void {
   const { n, o } = w
@@ -77,6 +82,12 @@ function line(w: Writing, x: Loose): boolean {
   if (typeof x.kick === 'string' && x.kick.trim() && typeof x.gist !== 'string') {
     w.early = { kick: Deck.print(x.kick) }
     if (x.for) tellReader(w, x.for)
+    return true
+  }
+  if (o.strip && n.world && typeof x.title === 'string' && !x.a && !x.gist && x.rule == null) {
+    n.world.title = text(x.title, 70) || n.world.title
+    if (x.for && !o.whom) tellReader(w, x.for)
+    named(w)
     return true
   }
   if (x.key && typeof x.key === 'object' && !x.a) { open(w).key = keyOfStage(x.key); return true }

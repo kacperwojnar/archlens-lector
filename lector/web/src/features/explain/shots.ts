@@ -7,6 +7,7 @@ import { textsNow } from '../../shared/texts'
 import { copyText } from '../../shared/ui/copy'
 import { figureElement } from '../../shared/ui/figure'
 import { note as say } from '../../shared/ui/toast'
+import { hush, narrate } from '../../shared/voice'
 import { answerOf, reading, type Turn } from '../conversations'
 import { explainCards } from './cards/make'
 import { changed, isEach, isPlace, nodeOf, turnOfNode } from './cards/nodes'
@@ -48,11 +49,11 @@ function connect(s: Session): HTMLElement | null {
 /** They want to sit down with it: cards or a lesson open beside the conversation, and begin where the answer has left them. */
 function wide(x: Live, r: Request & { learn?: boolean }): void {
   const { s, d } = x, c = r.card, q = Shot.subject(r.q, c?.q, d.q), parent = nodeOf(s, d.node ?? ''), at = parent ? turnOfNode(s, parent) : s.turns.find((t) => t.id === d.turn)
-  const topic = isTopic(s.turns), turn = topic || (q && isLoose(d, at, s.turns)) ? undefined : at, short = Shot.said(c), as = r.as === 'world' || (isPlace(parent) && !r.learn) ? 'world' : ''
+  const topic = isTopic(s.turns), pic = c?.pic as { panels?: unknown } | undefined, strip = c && pic?.panels ? { h: c.h, pic } : undefined, turn = topic || (q && isLoose(d, at, s.turns)) ? undefined : at, short = Shot.said(c), as = r.as === 'world' || (isPlace(parent) && !r.learn) ? 'world' : ''
   const way = cardsFor(r.q ?? '', { ...Aim.read(r.q || q), as }, r.learn)
   x.api.shut()
-  if (parent) { explainAs({ q: q || r.q || d.q, parent: parent.id, turn, short, ...way }); return }
-  explainAs({ short, ...way, ...(d.whole && !q ? { whole: true } : { turn, frag: d.frag, ...(q || topic ? { q: q || (at ? answerOf(at) : '') } : {}) }) })
+  if (parent) { explainAs({ q: q || r.q || d.q, parent: parent.id, turn, short, strip, ...way }); return }
+  explainAs({ short, strip, ...way, ...(d.whole && !q ? { whole: true } : { turn, frag: d.frag, ...(q || topic ? { q: q || (at ? answerOf(at) : '') } : {}) }) })
 }
 
 function pageOf(x: Live): Page {
@@ -71,6 +72,9 @@ function pageOf(x: Live): Page {
     art: (name, size, i) => figureElement(name, size, isPrint() ? Press.SETS[Press.hash(s.tree.doc.id) % Press.SETS.length][i % 2] : undefined),
     copy: (text) => void copyText(text),
     help: () => connect(s),
+    near: () => messageOf(d),
+    read: (lines, heard) => narrate(lines, 0, settings.get().lang, heard, () => {}),
+    hush,
     material: (r) => material(s, d, r, x.facts),
     noted: (it, key) => { if (key) keepNote(s, it, parseInt(key, 10), { note: { ...it, key } }) },
     save() {
@@ -91,6 +95,12 @@ function pageOf(x: Live): Page {
       document.getElementById('tkScroll')?.focus({ preventScroll: true })
     },
   }
+}
+
+/* where the words stand that the pictures of an answer are about */
+function messageOf(d: ShotPlace): { all: HTMLElement; first: HTMLElement | null } | null {
+  const turns = document.getElementById('tkTurns'), all = turns?.parentElement
+  return all ? { all, first: d.whole ? null : turns.querySelector<HTMLElement>(`:scope>[data-id="${CSS.escape(d.turn)}"]`) } : null
 }
 
 /** The answer with this id, alive. */

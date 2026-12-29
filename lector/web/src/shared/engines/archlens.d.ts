@@ -121,6 +121,11 @@ declare module 'archlens:shot' {
     fig(name: string, size: number): HTMLElement | null
     art(name: string, size: number, i: number): HTMLElement
     copy(text: string): void
+    /** where the words stand that the pictures are about: the whole conversation, and the message that is explained */
+    /** reads the lines aloud and says which one it has come to; without a voice they go by at the pace of reading */
+    read?(lines: string[], heard: (i: number) => void): Promise<boolean>
+    hush?(): void
+    near?(): { all: HTMLElement; first: HTMLElement | null } | null
     help(): HTMLElement | null
     material(r: Request): Promise<object>
     noted(note: Note, key: string): void
@@ -154,6 +159,8 @@ declare module 'archlens:shot' {
     svgOf(text: string): string
     picture(box: HTMLElement, svg: string, label?: string): boolean | number
     said(c: Card | undefined): string
+    /** all the sentences of an answer, those under its pictures too */
+    sayOf(c: Card | undefined): string
     subject(...asked: (string | undefined)[]): string
     /** takes the note off the beginning of what is being written; null when there is none */
     noteCut(text: string): { note?: Note; text: string } | null

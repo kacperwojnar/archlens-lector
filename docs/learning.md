@@ -11,7 +11,7 @@ still open and the moment when it closes.
 Most of the time somebody needs one thing cleared up and wants to go back to work. So the first answer is small, stands under the words it is
 about, and is over after one look. Depth is one key away and never comes by itself.
 
-![The answer under the reply: one sentence, the three lines of code that matter, your move](images/lector-here.jpg)
+![The answer under the reply: one sentence and four small pictures, the two orders that wait for each other, the order in which they take the products now, the result of the test and what is left, each with one sentence](images/lector-here.jpg)
 
 | finding | how sure | what it became |
 | --- | --- | --- |
@@ -142,6 +142,28 @@ summary, so treat its number as a pointer, not as a fact we checked.
   picture while there is a choice. You can move the cards, connect two of them and ask what joins them. Dotted threads appear by
   themselves where the same real thing is named in two thoughts. **The way to…** walks from any thought to any other and names
   what joins each pair, which uses the graph and not only the map. That a walk like this helps is our guess; we know no study of it.
+
+### Pictures that are read like a sentence
+
+- The same facts as a data comic, as an infographic and as an illustrated text: the comic was followed more easily, understood and remembered better and liked more, and took no longer to read. What people missed in the infographic was an order to
+  read it in. Wang and others 2019, *CHI*, 36 people for the comparison. **Abstract.** [doi](https://doi.org/10.1145/3290605.3300483)
+- Marks that show which words belong to which part of a picture help a little (r = 0.17, 27 studies, 2,464 people), and mostly those who know little of the matter. Richter, Scheiter, Eitel 2016, *Educational Research Review*. **Abstract.**
+  [page](https://www.sciencedirect.com/science/article/abs/pii/S1747938X15000664)
+- **In the apps:** the answer under a message is a strip of two to four pictures in one order. The sentence stands under its picture and not beside all of them; each one who takes part has one ink, in the picture and in the sentence; and
+  the words of the message carry the number of the picture that is about them. The page for the whole matter begins with the same strip.
+- **Our own measurement**, `evals/look.py`. A model that had never seen the matter got only the message, or only a photograph of the answer, and told a colleague what it was about. Another one counted which of 31 facts from eight invented replies were in it.
+
+  | what it saw | facts of 31 | words on it |
+  | --- | --- | --- |
+  | the message of the agent (four runs) | 20, 20, 21, 22 | 86 |
+  | the answer before, one drawing under the words | 28 | 187 |
+  | its drawing alone | 23 | 62 |
+  | the answer in small pictures (three runs) | 28, 28, 28 | 150, 153, 142 |
+  | its pictures alone, every sentence covered | 27, 26, 24 | 48, 46, 50 |
+
+  The words on the answer are its sentences and also the labels in the pictures, about a third of all.
+
+  That is a model which reads, once for each reply, and not a person who looks. It says how much a picture tells, and not how fast somebody understands it.
 
 ### Little at once
 

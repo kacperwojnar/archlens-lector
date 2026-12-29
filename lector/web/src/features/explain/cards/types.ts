@@ -66,6 +66,8 @@ export type CardStop = Stop<Frame, Job>
 /** What is asked for. The words of lector/deck read and write this object, so its names are theirs. */
 export interface Want {
   q?: string; turn?: Turn; frag?: string; whole?: boolean; parent?: string; lean?: string; exact?: boolean; plain?: boolean; short?: string
+  /** the short answer in pictures that they come from: the page begins with it */
+  strip?: { h: string; pic: object }
   tell?: Tell; brief?: DeckNode['brief']; depth?: Depth; job?: Job; whom?: { who?: string; field?: string; whom?: string; got?: string }
   /** what the remark comes to, settled before anything is written */
   deal?: Deal

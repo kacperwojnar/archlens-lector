@@ -107,3 +107,26 @@
 .sx-plate{margin:18px 0 22px;min-height:120px}.sx-plate.on{display:grid;place-items:center;min-height:240px;border:1.5px dashed color-mix(in srgb,currentColor 34%,transparent);opacity:.75}
 /* in the dark looks the sheet with a drawing is paper by lamplight, not a white window */
 html:is([data-look=grafit],:not([data-look])) .sx-canvas{background:#dfdacd;border-color:#dfdacd}
+
+/* the pictures that tell an explanation, read from left to right (strip.js). The drawing lies on paper in every look; the words under it belong to the page.
+   Red, green and yellow stand on the head of a picture as well as in it, always with their sign */
+.sx-plate:has(>.cs){min-height:0;margin:16px 0 18px}.cs{display:grid;gap:12px;align-items:stretch;text-align:left}.cs *{box-sizing:border-box}
+.cs-p{display:flex;flex-direction:column;min-width:0;border:1.6px solid var(--sx-line,var(--ink));border-radius:var(--sx-round,0);background:var(--sheet,var(--bg));overflow:hidden}.cs-p.next{min-height:250px;border-style:dashed;opacity:.35}
+.cs-h{display:flex;align-items:center;gap:9px;padding:7px 12px 7px 8px;border-bottom:1.6px solid var(--sx-line,var(--ink));font:700 15px/1.2 var(--tr);color:var(--ink)}.cs-h b{font:inherit;min-width:0;overflow-wrap:anywhere}
+.cs-n{flex:none;display:grid;place-items:center;width:25px;height:25px;padding:0;border:0;border-radius:50%;background:#1a1917;color:#fffdf7;font:700 14px/1 var(--tr)}button.cs-n{cursor:pointer}button.cs-n:hover{outline:2.5px solid currentColor;outline-offset:2px}
+.cs-p:is(.bad,.good,.wait) .cs-h{color:#1a1917}.cs-p.bad .cs-h{background:#f3a78f}.cs-p.good .cs-h{background:#a6dba6}.cs-p.wait .cs-h{background:#f5d978}.cs-p:is(.bad,.good,.wait) .cs-h::after{margin-left:auto;font:700 17px/1 system-ui,sans-serif}.cs-p.bad .cs-h::after{content:'✕'}.cs-p.good .cs-h::after{content:'✓'}.cs-p.wait .cs-h::after{content:'…'}
+.cs-art{flex:1;display:grid;place-items:center;padding:12px 12px 8px;background:#f7f4ed;color:#1a1917;color-scheme:light}.cs-svg{display:block;max-width:100%;height:auto;overflow:visible}
+.cs .cs-say{margin:0;padding:10px 13px 13px;border-top:1.2px solid color-mix(in srgb,var(--ink) 26%,transparent);font:400 16.5px/1.45 var(--tr);color:var(--ink);text-wrap:pretty;overflow-wrap:break-word}.cs .cs-say:empty{display:none}.cs-say code{font:500 .87em/1.4 var(--tm);background:none;padding:0}
+.cs-who{padding:0 1px;background:linear-gradient(transparent 68%,var(--cs) 68% 94%,transparent 94%)}html:is([data-look=grafit],:not([data-look])) .cs-who{background:none;text-decoration:underline;text-decoration-color:var(--cs);text-decoration-thickness:3px;text-underline-offset:4px}
+.sx-top:has(.sx-aloud:not([hidden]))>.sx-got{flex:1}.sx-aloud{flex:none;text-decoration:none}.sx-aloud:hover{text-decoration:underline}
+.cs-p.now{outline:3px solid var(--ink);outline-offset:3px}.cs-p{transition:opacity .25s}.cs.told .cs-p:not(.at){opacity:.42}.cs.told .cs-p:not(.at):hover{opacity:1}.cs.told .cs-p.at{outline:2.5px solid var(--ink)}
+.cs-into{align-self:flex-end;margin:0 12px 9px;padding:3px 2px;border:0;background:none;color:var(--mute);font:560 13.5px/1.2 var(--tr);cursor:pointer}.cs-into:hover,.cs-into[aria-expanded=true]{color:var(--ink);text-decoration:underline;text-underline-offset:3px}.cs .cs-say:has(+.cs-into){padding-bottom:4px}
+.sx-sub{margin:20px 0 0!important;font:400 23px/1.24 var(--td)}
+/* inside one picture: the code stands beside the words about it, so both are seen at once */
+@container (min-width:900px){.sx .sx-say.in{max-width:none;display:flow-root}.sx .sx-say.in>pre,.sx .sx-say.in>div:has(>pre){float:right;clear:right;width:57%;margin:0 0 14px 26px;font-size:13px}}
+/* the words of the message that a picture is about, and its number beside them */
+::highlight(cs-words){text-decoration:underline 2.5px;text-decoration-color:#d9a400;text-underline-offset:3px}::highlight(cs-now){background-color:#f5d978;color:#1a1917}
+.cs-layer{position:absolute;inset:0;pointer-events:none;z-index:2}.cs-layer .cs-n{position:absolute;pointer-events:auto;cursor:pointer;width:19px;height:19px;font-size:11.5px;background:#f5d978;color:#1a1917}.cs-layer .cs-n.on{background:#d9a400;color:#1a1917}
+/* four pictures beside each other need more room than a line of text: the answer that has them grows out of the column */
+.tk-scroll{container-type:inline-size}.nr:has(.sx-plate>.cs){--w:max(100%,min(1120px,100cqw - 56px));width:var(--w);margin-left:calc((100% - var(--w))/2)}
+@container (min-width:900px){.sx-foot>.sx-ask{flex:1 1 380px}.sx-foot>.sx-turn{margin-bottom:0}}
