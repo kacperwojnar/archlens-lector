@@ -17,6 +17,10 @@ The green star, the display type of the name and the small engraved pictures are
 An ornament has a purpose: it makes the matter stay in the memory. So an explanation has one strong picture to remember it by (the `hook` on its last card), in
 which the mechanism itself can be seen, and not a surprise on every card.
 
+On the one page of an explanation (`features/explain/read`) the drawings do the explaining. What shows a state is drawn once for each state, side by side, so that the change can be seen without a click;
+what shows who asks whom stands there complete, with the number of the step that speaks of it. A number that matters is drawn as so many things that can be counted. The words stand at the thing they are about:
+at the lines of the code, or under the picture that has just changed. No frame goes around a part only because it is a part.
+
 ## Paper, line and type
 
 | part | value | used for |

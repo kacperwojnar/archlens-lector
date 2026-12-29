@@ -28,7 +28,7 @@ import type { DeckCard, DeckNode, Job, Way } from './types'
 const MARK: Record<string, string> = { done: '✓', said: '„”', open: '…', you: '→' }
 
 /** What came back in the message, and what waits for the person. */
-function Came({ n, p }: { n: DeckNode; p: Panel }) {
+export function Came({ n, p }: { n: DeckNode; p: Panel }) {
   const t = useTexts(CARDS), { came } = cardsOf(n), turn = turnOfNode(p.s, n)
   if (!came.length) return null
   return (
@@ -88,7 +88,7 @@ export function Cover({ n, p }: { n: DeckNode; p: Panel }) {
 }
 
 /** A topic somebody goes on to keeps the kind and the level, and starts from what they know by now. */
-function goOn(s: Session, n: DeckNode, way: Way): void {
+export function goOn(s: Session, n: DeckNode, way: Way): void {
   const st = cardsOf(n), x = st.ways?.[way]
   if (x) explainCards({ q: x.q, parent: n.id, turn: turnOfNode(s, n), lean: st.lean, way, brief: brNext(n) ?? {} })
 }
@@ -100,7 +100,7 @@ export function aheadOf(s: Session, n: DeckNode): { t: string; why?: string; go:
   return kid ? { t: kid.title, go: () => openNode(kid.id) } : on ? { t: on.q, why: on.why, go: () => goOn(s, n, 'on') } : null
 }
 
-const WAYS: Way[] = ['on', 'deeper', 'side']
+export const WAYS: Way[] = ['on', 'deeper', 'side']
 export function End({ n, p, onWish }: { n: DeckNode; p: Panel; onWish: () => void }) {
   const t = useTexts(CARDS), map = useTexts(MAP), st = cardsOf(n), w = n.world!, said = st.rule || w.kick
   const learns = isLesson(n), topics = topicsOf(n).length > 0, kids = kidsOf(p.s, n.id), ways = WAYS.filter((k) => st.ways?.[k]), up = wayUp(p.s, n).at(-1)

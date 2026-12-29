@@ -32,7 +32,13 @@ and decides which conversation is open.
 stands and what it is asked, `know.ts` what the model is told, `quick.ts` the bubble. `tree.ts` writes the same tree as the old page: whatever this page does not
 know in it is carried along, and what the old page has written meanwhile is kept. `session.ts` holds the open conversation with its tree.
 
-`features/explain/cards` holds what opens beside the conversation: cards and lessons. `make.ts` asks for them, `write.ts` puts what the model is writing into them,
+`features/explain/read` is what an explanation looks like: one page, read from its answer down, unless somebody has chosen cards (`settings.cards`, `onePage()` in `ever.ts`). `Reading.tsx` puts the page together and
+takes the player along while it is scrolled, `First.tsx` is the answer with its picture and the list of parts, `Part.tsx` one part, `Last.tsx` what stays and where to go on. `shape.ts` decides from what a part holds how it is laid out:
+`code` (cut where the next words begin, the drawing beside it), `states` (one picture for each state) or `scene` (one drawing, and another after a step that takes something away); `Steps.tsx` and `Listing.tsx` show it. `Ask.tsx` is the only field: an answer comes under the part that is being read, a remark
+changes that part or all of it. `edit.ts` is what somebody does by hand (move, take out, mark), at once, with undo, without a model; `tools.ts` is the menu of one part, `menu.ts` the one of all of it. A typed topic opens this page right away; under a
+message there is still the short answer first. A lesson in chapters comes only for who asks for one in words, or has chosen it (`settings.long`).
+
+`features/explain/cards` holds what is explained and how it is asked for, and shows it as cards and lessons. `make.ts` asks for them, `write.ts` puts what the model is writing into them,
 `nodes.ts` reads and keeps them, `player.ts` says which card somebody stands at, `Panel.tsx` and its neighbours only show. The rules of a card, most of its forms and
 the questions to the model are in `lector/deck`, and both pages use them from there (`lector:engine`, `lector:forms`, `lector:texts` in `build/shared-files.ts`).
 What those files take of the page is given by `bridge.ts`. They move into this folder when the old page goes. `again.ts` puts one card, all of it or the rest right after a remark, `versions.ts` keeps what stood there before, and
@@ -67,7 +73,7 @@ where the old page looks for them. Others know only `shared/lesson/ports.ts` ("m
 model stand in the old page and are read out of it by `build/live.ts` (`lector:slides`); they look at the open lesson through `shared/lesson/open.ts`.
 
 `src/app` holds the places that need several features: `new`, `trees`, `settings`, `gallery`, and `arch`, which joins the page with archlens on claude.ai.
-`app/trees` is the Library: `items.ts` makes one list of all that there is and picks from it, `manage.ts` renames, marks, exports and deletes (with one undo), `Library.tsx` is the table;
+`app/trees` is the Library: every explanation stands there with its answer in one sentence (the eighth word of its line in `shape`), so it can be recalled without opening it. `items.ts` makes one list of all that there is and picks from it, `manage.ts` renames, marks, exports and deletes (with one undo), `Library.tsx` is the table;
 the shelves and the map are two more views of the same. `app/settings` shows one section at a time; `go({ v: 'sets', d: 'model' })` leads right to one.
 
 The program and what it shows have looks of their own (`shared/look/looks.css`, docs/collage.md). `shared/settings/theme.ts` sets the first, `look.ts` the second. Whatever explains something
@@ -82,7 +88,7 @@ stands in one of the boxes named in `looks.css` or has the class `shown`; everyt
 - Text of a model or a conversation is given to React as text, never as HTML. A drawing goes through DOMPurify first. Keys and passwords are taken out with `withoutSecrets` before a question is sent.
 - The files in `archlens/archlens/web` are used by both apps. Import them as `archlens:<name>`; never copy or rewrite them here.
 - Saved data keeps its form: `lector.v1.*` in the browser, and `inbox`, `projects`, `trees`, `trees/<id>/nodes` in the database of the artifact.
-- What is written for a person to understand comes in doses: one thing on a screen, code explained at its lines, details behind a button. More on a screen is not more understood.
+- What is written for a person to understand comes in doses: the answer first and complete, then one matter in each part, code explained at its lines, details behind a button. The measure is whether it is understood sooner than the same thing in a chat; an element that does not help with that goes.
 - Every text is there in Polish and English, in the `texts.ts` of its feature. Plain words, short sentences.
 - No `any`, no file over 300 lines, no new library without asking the user.
 - State that outlives a page: `createStore`. No effect that only copies one state into another.

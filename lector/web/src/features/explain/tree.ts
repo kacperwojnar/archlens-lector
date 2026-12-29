@@ -3,7 +3,7 @@ import type { Spent } from '../../shared/api/usage'
 import { Shot, type Note, type ShotPlace } from '../../shared/engines'
 import { settings } from '../../shared/settings/settings'
 import { textsNow } from '../../shared/texts'
-import { age, newest, writeTree } from '../../shared/trees'
+import { age, keepSoon, newest, writeTree } from '../../shared/trees'
 import { COMMON } from '../../shared/texts/common'
 import { why } from '../../shared/texts/errors'
 import { note } from '../../shared/ui/toast'
@@ -15,7 +15,8 @@ import { moreTools } from './tools'
 /* What was explained in a conversation is a tree: one file for each in ~/.lector/trees, and a copy of the newest ones in this browser.
    This page writes the short answers, the cards it has made and what was understood. All the rest (worlds, slides, maps) belongs to the
    old page, so it is carried along untouched. */
-type Row = [string, string | null, string, string, string, number, number]
+/** ..., whether anything was explained there, and its answer in one sentence */
+type Row = [string, string | null, string, string, string, number, number, string?]
 export interface TreeDoc extends Spent {
   id: string
   topic: string
@@ -96,7 +97,7 @@ function rowsOf(d: ShotPlace, doc: TreeDoc): Row[] {
   if (!one) return []
   const id = `nr:${d.id}`, title = (h: string, q?: string, got?: string) => short(q ? (q.length > 80 && got ? got : short(q, 90)) : h, 60)
   const home = d.node && doc.nodes[d.node] ? d.node : doc.rootId, asked = one.q && one.q !== one.h ? one.q : d.q
-  const row = (c: typeof one, key: string, parent: string, mark?: string, at?: number): Row => [key, parent, title(c.h, c === one ? asked : c.q, c.got), 'shot', mark ?? '', at || d.at || 0, 1]
+  const row = (c: typeof one, key: string, parent: string, mark?: string, at?: number) => [key, parent, title(c.h, c === one ? asked : c.q, c.got), 'shot', mark ?? '', at || d.at || 0, 1, ...(asked && c === one ? [short(c.h, 160)] : [])] as unknown as Row
   return [row(one, id, home, d.mark, d.at), ...cards.filter((c) => c !== one && c.key.startsWith('q:')).map((c) => row(c, `${id}:${c.key}`, id, c.mark, c.at))]
 }
 
@@ -113,6 +114,7 @@ let line: Promise<void> = Promise.resolve()
  *  meanwhile, what has changed here is put onto that, and nothing of theirs is lost. */
 export function saveTree(tree: Tree, change?: Change): void {
   if (change) { tree.doc = change(tree.doc); tree.waits.push(change) }
+  keepSoon('talks', { ...written(tree), updatedAt: tree.doc.updatedAt })
   if (tree.queued) return
   tree.queued = true
   line = line.then(async () => {

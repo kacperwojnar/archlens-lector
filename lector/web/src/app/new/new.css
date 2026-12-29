@@ -7,7 +7,7 @@
 .pg-sub{display:block;margin:10px 0 18px;color:var(--mute);font-size:16.5px}
 .nw-box{background:var(--sheet);border:1px solid var(--edge);padding:6px 20px 14px}
 .nw-box.drag{border-style:dashed}
-.nw-box textarea{display:block;width:100%;min-height:160px;max-height:52vh;resize:none;field-sizing:content;border:0;background:none;color:var(--ink);padding:14px 0;font:400 16px/1.55 var(--tr);outline:0}
+.nw-box textarea{display:block;width:100%;min-height:112px;max-height:52vh;resize:none;field-sizing:content;border:0;background:none;color:var(--ink);padding:14px 0;font:400 16px/1.55 var(--tr);outline:0}
 .nw-box{position:relative}
 .nw-box:focus-within{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 html .nw-box textarea:focus-visible{outline:0}
@@ -16,7 +16,7 @@ html .nw-box textarea:focus-visible{outline:0}
 .nw-bar{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px 12px;align-items:center;border-top:1px solid var(--line);padding-top:13px}
 .nw-bar p{flex:1 1 260px;font-size:15px;line-height:1.4}
 .nw-bar button{flex:none}
-.nw-bar:has(#nwDig:not([hidden])) p{flex-basis:100%}
+.nw-or{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-top:12px;font:450 14px/1.3 var(--tr);color:var(--mute)}.nw-or span{margin-right:4px}.nw-or .sm{height:32px;font-size:13.5px}
 .nw-way{margin:20px 0 0;display:grid;gap:9px;justify-items:start}
 .nw-way h2{font:650 16px/1.25 var(--td);margin:0}
 .nw-way p{margin:0;font-size:15px;line-height:1.45;color:var(--mute);max-width:62ch;min-height:2.9em}

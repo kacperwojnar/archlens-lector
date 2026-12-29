@@ -1,0 +1,38 @@
+import { texts } from '../../../shared/texts'
+
+export const READ = texts(
+  {
+    contents: 'Spis części', inShort: 'W skrócie', youAsked: 'Twoje pytanie:', answering: 'Odpowiadam na:', tools: 'Co zrobić z tą częścią', mending: 'Poprawiam tę część…',
+    askOn: 'Zapytaj dalej', addPart: 'Dołóż część', checkMe: 'Sprawdź, czy rozumiem', level: 'Jak dokładnie', skim: 'Skrót', skimD: 'Same nagłówki, rysunki i kod', listen: 'Posłuchaj',
+    askS: 'Zapytaj albo popraw', askAll: 'Zapytaj o cokolwiek albo napisz, co zmienić', askAt: (no: number) => `Zapytaj o część ${no} albo napisz, co w niej zmienić`, send: 'Wyślij',
+    aim_ask: (no: number) => (no ? `Odpowiedz pod częścią ${no}` : 'Odpowiedz'), aim_piece: (no: number) => `Popraw część ${no}`, aim_whole: () => 'Popraw całość',
+    toChange: 'Powiedz to inaczej', toAdd: 'Dołóż pod spodem', toOrder: 'Porządek',
+    simpler: 'Prościej', simplerD: 'Krótsze zdania, bez fachowych słów, na tym samym przykładzie', simplerQ: 'Powiedz to prościej: krótsze zdania, bez fachowych słów albo z ich znaczeniem obok, na tym samym przykładzie. Nie gub tego, co ważne.',
+    exact: 'Dokładniej', exactD: 'Warunki, granice i co dzieje się pod spodem', exactQ: 'Powiedz to dokładniej: warunki, granice, wyjątki i co dzieje się pod spodem.',
+    otherCase: 'Na innym przykładzie', otherCaseD: 'To samo, ale na innych danych', otherCaseQ: 'Weź inny, bliższy praktyce przykład z prawdziwymi nazwami i wartościami.',
+    onCode: 'Na kodzie', onCodeD: 'Pokaż prawdziwy kod z objaśnieniem przy liniach', onCodeQ: 'Pokaż to na prawdziwym, kompletnym kodzie i objaśnij go przy liniach.',
+    asPicture: 'Rysunkiem', asPictureD: 'Pokaż to tak, żeby wystarczył sam obrazek', asPictureQ: 'Pokaż to rysunkiem, z którego samego da się zrozumieć, o co chodzi. Mniej słów.',
+    shorter: 'Krócej', shorterD: 'Tylko to, bez czego nie da się zrozumieć', shorterQ: 'Skróć to do tego, bez czego nie da się zrozumieć.',
+    example: 'Przykład', exampleD: 'Jeden konkretny przypadek, pod tą częścią', why: 'Dlaczego tak?', whyD: 'Prawdziwy powód, o krok głębiej', checkPart: 'Sprawdź mnie z tego', checkPartD: 'Jedno pytanie o nowy przypadek',
+    up: 'Wyżej', down: 'Niżej', copy: 'Kopiuj tę część', remove: 'Usuń tę część', removed: 'Część usunięta', moved: 'Część przeniesiona', toldRemoved: (h: string) => `Część „${h}” jest niepotrzebna, została usunięta.`,
+    marked: 'Podświetlone', unmarked: 'Podświetlenie usunięte', unmark: 'Usuń', ownNotes: 'Co podświetlasz i notujesz', mark: 'Podświetl', markD: 'Podświetla te słowa. Jeśli coś wpiszesz obok, zostanie jako Twoja notatka', mend: 'Popraw', mendD: 'Napisz, co jest tu nie tak',
+    tellAnew: 'Opowiedz całość inaczej', elsewhere: 'Pokaż inaczej', keepIt: 'Wersje, notatki, mapa', allD: 'Wszystkie rzeczy jedna po drugiej, żadna nie pominięta', oneByOne: 'Karta po karcie', oneByOneD: 'Po jednej karcie na ekranie, przewijane strzałkami',
+  },
+  {
+    contents: 'The parts', inShort: 'In short', youAsked: 'You asked:', answering: 'Answering:', tools: 'What to do with this part', mending: 'Putting this part right…',
+    askOn: 'Ask on', addPart: 'Add a part', checkMe: 'Check whether I got it', level: 'How exactly', skim: 'At a glance', skimD: 'Only headlines, pictures and code', listen: 'Listen',
+    askS: 'Ask, or say what to change', askAll: 'Ask anything, or write what to change', askAt: (no) => `Ask about part ${no}, or write what to change in it`, send: 'Send',
+    aim_ask: (no) => (no ? `Answer under part ${no}` : 'Answer'), aim_piece: (no) => `Change part ${no}`, aim_whole: () => 'Change all of it',
+    toChange: 'Say it differently', toAdd: 'Add below it', toOrder: 'Order',
+    simpler: 'Simpler', simplerD: 'Shorter sentences, no terms of the trade, the same example', simplerQ: 'Say it more simply: shorter sentences, no terms of the trade or with their meaning beside them, on the same example. Do not lose what matters.',
+    exact: 'More exactly', exactD: 'Conditions, limits, and what happens underneath', exactQ: 'Say it more exactly: conditions, limits, exceptions, and what happens underneath.',
+    otherCase: 'With another example', otherCaseD: 'The same on other data', otherCaseQ: 'Take another example, closer to practice, with real names and values.',
+    onCode: 'On code', onCodeD: 'Show real code, explained at its lines', onCodeQ: 'Show it on real, complete code and explain it at its lines.',
+    asPicture: 'As a picture', asPictureD: 'So that the picture alone is enough', asPictureQ: 'Show it as a picture from which alone it can be understood. Fewer words.',
+    shorter: 'Shorter', shorterD: 'Only what cannot be left out', shorterQ: 'Cut it down to what cannot be left out.',
+    example: 'Example', exampleD: 'One concrete case, under this part', why: 'Why so?', whyD: 'The real reason, one step deeper', checkPart: 'Check me on this', checkPartD: 'One question about a new case',
+    up: 'Move up', down: 'Move down', copy: 'Copy this part', remove: 'Remove this part', removed: 'Part removed', moved: 'Part moved', toldRemoved: (h) => `The part “${h}” is not needed and was taken out.`,
+    marked: 'Highlighted', unmarked: 'Highlight removed', unmark: 'Remove', ownNotes: 'What you highlighted and wrote', mark: 'Highlight', markD: 'Lights these words up. What you type beside it stays as your note', mend: 'Change', mendD: 'Say what is wrong here',
+    tellAnew: 'Tell all of it differently', elsewhere: 'Show it differently', keepIt: 'Versions, notes, map', allD: 'Everything one after another, nothing left out', oneByOne: 'Card by card', oneByOneD: 'One card on a screen, turned with the arrows',
+  },
+)

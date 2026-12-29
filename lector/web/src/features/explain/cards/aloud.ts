@@ -28,13 +28,15 @@ async function rest(ms: number, my: number): Promise<boolean> {
 /* ---- the sentences on the page ---- */
 /* el: a sentence with an element of its own, in an imagined place; those before it stay lit too */
 interface Line { text: string; range: Range; el?: HTMLElement }
-const sheet = (id: string): Element | null => { const it = document.querySelector('#woStage .wo-sc') ?? document.querySelector('#woTale .wo-sheet'); return it?.classList.contains('pg') ? [...it.querySelectorAll<HTMLElement>('.dk-sec')].find((e) => e.dataset.id === id) ?? null : it }
+const sheet = (): Element | null => document.querySelector('#woStage .wo-sc') ?? document.querySelector('#woTale .wo-sheet')
 const SAID = 'h1,h2,.wo-gist,.dk-say p,.dk-say li,.dk-not>span,.dk-hook p', NOT = 'pre,.wo-at,.wo-loc,ul,ol,button,.dk-legend'
-function linesOf(root: Element): Line[] {
+/* at: the place on the one page, where each thing says for which stop it is read */
+function linesOf(root: Element, at = ''): Line[] {
   const own = [...root.querySelectorAll<HTMLElement>('[data-say]>span')]
   if (own.length) return own.map((el) => { const range = document.createRange(); range.selectNodeContents(el); return { text: (el.textContent ?? '').trim(), range, el } })
-  return [...root.querySelectorAll('.dk-l')].slice(0,
-    1).flatMap((left) => [...left.querySelectorAll(SAID)]).filter((e) => !e.matches('.wo-at,.wo-loc') && !e.closest('.dk-legend')).flatMap((e) => {
+  const said = at && root.classList.contains('pg') ? [...root.querySelectorAll<HTMLElement>('[data-aloud]')].filter((e) => e.dataset.aloud === at)
+    .flatMap((e) => { const own = [...e.querySelectorAll('p,li')]; return own.length ? own : [e] }) : [...root.querySelectorAll('.dk-l')].slice(0, 1).flatMap((left) => [...left.querySelectorAll(SAID)])
+  return said.filter((e) => !e.matches('.wo-at,.wo-loc') && !e.closest('.dk-legend')).flatMap((e) => {
     /* a point of a list is read without the points inside it, which are read after it */
     const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), marks: [Text, number][] = []
     let text = ''
@@ -128,9 +130,9 @@ async function read(): Promise<void> {
   }
   /* what is still being written is read when it is whole */
   for (let now = stop(); now && (!now.s || now.s.k === 'wait' || now.s.c?.grows); now = stop()) if (!(await rest(250, my))) return
-  const now = stop(), root = now?.s && sheet(now.s.id)
+  const now = stop(), root = now?.s && sheet()
   if (!now?.s || !root) { if (my === mine) stopReading(); return }
-  if (!(await tell(linesOf(root), langOf(now.n), my))) return
+  if (!(await tell(linesOf(root, `${now.s.id}|${now.s.j}`), langOf(now.n), my))) return
   light(null, 'done')
   if (!(await look(now.s, my)) || !(await rest(900, my))) { if (my === mine) stopReading(); return }
   /* the last card that is there may not be the last one of all */
@@ -154,7 +156,7 @@ export function answerFirst(): boolean {
   const my = ++mine
   hush()
   void (async () => {
-    const n = nodeNow(), root = sheet('')
+    const n = nodeNow(), root = sheet()
     if (!n || !root || !(await rest(500, my)) || !(await say(linesOf(root).slice(-1), langOf(n), my)) || !(await rest(900, my))) return
     onwards()
   })()

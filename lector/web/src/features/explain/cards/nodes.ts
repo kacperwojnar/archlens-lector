@@ -45,11 +45,13 @@ export function runName(x: Loose): string {
   const names = (Array.isArray(x.cases) ? (x.cases as Loose[]) : []).map((c) => text(c?.l, 80)).filter(Boolean)
   return names.join(' · ').replace(/^\p{Ll}/u, (c) => c.toUpperCase()) || 'A → B'
 }
+/** The picture that stands with the answer, with its name. */
+export function keyOfStage(x: unknown): Block | null { const b = x && typeof x === 'object' ? blockOf(x) : null; return b && { ...b, h: text((x as Loose).h, 120) } }
 export function stageOf(s: Loose): Cards {
   const cards = savedCards(s)
   return {
     ...s, lean: text(s.lean, 12), cards, base: cards[0]?.base ?? '', offer: Deck.offerOf(s.offer), came: Stage.cameOf(s.came), words: Stage.wordsOf(s.words), rule: text(s.rule,
-      200), not: text(s.not, 260), hook: Deck.hook(s.hook),
+      200), not: text(s.not, 260), hook: Deck.hook(s.hook), key: keyOfStage(s.key),
     map: undefined, src: undefined, seen: undefined, mem: undefined, ...dgKept(s),
     made: Array.isArray(s.made) ? s.made.map(String).slice(0, 6) : [],
   }
@@ -144,7 +146,7 @@ const plain = (n: DeckNode): DeckNode => ({
 /** Puts explanations into the tree: the node, its line in the list of all, and what it is about. */
 const putNodes = (list: DeckNode[]): Change => (doc: TreeDoc) => {
   const row = (n: DeckNode) => [n.id, n.parent, short(n.title, 60), n.kind, typeof n.mark === 'string' ? n.mark : '', n.at || 0,
-    n.world || n.d || n.lesson ? 1 : 0] as NonNullable<TreeDoc['shape']>[number]
+    n.world || n.d || n.lesson ? 1 : 0, ...(n.world?.kick ? [short(n.world.kick, 160)] : [])] as NonNullable<TreeDoc['shape']>[number]
   const rows = new Map(Object.values(doc.nodes).map((n) => [n.id, doc.shape?.find((r) => r[0] === n.id) ?? row(n as DeckNode)])), nodes = { ...doc.nodes }
   for (const n of list) { nodes[n.id] = plain(n); rows.set(n.id, row(n)) }
   const things = [...new Set([...(doc.things ?? []), ...list.filter(isDeck).flatMap(thingsIn)])].slice(0, 40)

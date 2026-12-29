@@ -29,6 +29,8 @@ export interface Deck {
   whom?: string
   /** what the person came for, as it was understood; they can put it right */
   got?: string
+  /** the picture that stands with the answer, before all parts */
+  key?: Block | null
   /** of a show of a whole field: the topics that lie further, its sources, and when it was looked up, or up to when it is remembered */
   map?: Topic[]; src?: Source[]; seen?: string; mem?: string
   ways?: Partial<Record<Way, { q: string; why: string }>>
@@ -75,6 +77,8 @@ export interface Want {
   node?: DeckNode; refine?: string; brow?: boolean; stood?: string; old?: Version; back?: Partial<DeckNode>
   /** made again: in another place, more exactly, or as another way of the same */
   again?: { place: string }; deep?: boolean; swap?: DeckNode
+  /** it is written for the one page: the answer with its picture first, no depths ahead of time */
+  page?: boolean
   /** the choice before a lesson is not asked for */
   now?: boolean
   /** slides with a voice about a typed topic */

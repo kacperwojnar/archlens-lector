@@ -12,6 +12,9 @@ import { here, nodeNow, stopNow } from './cards/player'
 import { cardsFor } from './ever'
 import { explainAs } from './ways/write'
 import { tell, tellAround } from './say'
+import { askHere } from './read/edit'
+import { wordTools } from './read/tools'
+import { onePage } from './ever'
 import { askInside, explain, treeNow } from './shots'
 import { EXPLAIN } from './texts'
 import { saveTree } from './tree'
@@ -32,11 +35,13 @@ export function atCard(text: string): Spot | null {
     around: () => withoutSecrets(`An explanation that was made for them: ${title}${n.title && n.title !== title ? ` › ${n.title}` : ''}\nThe place they are reading:\n${text}\n\nThe card that is open: ${card}`
       + (turn ? `\n\nThe message of the conversation that it is about:\n${tell(turn, 1800)}` : '')),
     counts: (got, prompt) => saveTree(s.tree, (doc) => ({ ...doc, ...spent({ usage: doc.usage, tokens: doc.tokens }, got, prompt) })),
+    ...(isDeck(n) && onePage() ? { tools: wordTools(n) } : {}),
     more: {
       last: t.atLength, about: t.atLengthAbout,
       run(q, words) {
         const about = short(words, q ? 140 : 300), ask = q ? `${q} („${about}”)` : t.means(about), way = n.world && !isEach(n) ? tellOf(n) : 'show', parent = homeOn(s, nodeOf(s,
           homeOf(n.id)) ?? n)
+        if (isDeck(n) && onePage()) { askHere(n, ask); return }
         if (isMap(n)) drawOnMap({ q: ask, parent, start: n.d ? n.id : '', turn })
         else explainAs({ q: ask, parent, turn, tell: way, ...(way === 'show' ? { lean: isDeck(n) ? n.world.stage.lean : cardsFor(ask, { want: '' }).lean } : {}) })
       },

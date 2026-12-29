@@ -1,0 +1,118 @@
+/* The page on which an explanation is read. The words stand at the thing they are about, and the thing has the room.
+   What a form looks like is said in lector/deck/deck.css; here is only where everything stands. */
+.wo.alone{border-left:0}
+.talk:has(>.wo.alone){grid-template-columns:minmax(0,1fr)}.talk:has(>.wo.alone)>.tk-main{display:none}
+.rd-top{min-height:48px;padding:5px 12px 5px 20px;gap:4px}
+.wo-top.rd-top{flex-wrap:nowrap}.rd-top .wo-place,.rd-top .wo-place.way{flex:1 1 0;order:0;width:auto;min-width:0;margin:0 12px 0 0!important;font:600 15px/1.3 var(--tr);color:var(--ink)}.rd-top .wo-place:not(.way){display:block!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rd-b{flex:none;display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px;border:0;border-radius:9px;background:none;color:var(--ink);font:550 14px/1 var(--tr);cursor:pointer}
+.rd-b i{font-style:normal;color:var(--mute);font-size:11px}.rd-b:hover,.rd-b[aria-pressed=true]{background:var(--soft)}.rd-b.play .i{color:var(--accent)}
+.menu .menu-of{margin:0;padding:12px 14px 4px;font:650 12.5px/1.2 var(--tr);color:var(--mute)}
+#woMenu:has(.menu-of),.rd-tools .menu{max-height:min(70vh,620px);overflow:auto;scrollbar-width:thin}
+
+.wo-sc.pg.rd{container:rd/inline-size;display:block;overflow:hidden auto;scrollbar-width:thin;outline:0;--pad:clamp(16px,3.6cqw,44px)}
+.rd-col{max-width:1180px;margin:0 auto;padding-bottom:12vh}
+.rd-rail{display:none}
+.rd .dk-sec{display:block;padding:26px var(--pad) 26px;border:0;background:none}
+.rd .dk-sec.on::before{display:none}
+.rd :is(h1,h2,h3,p){text-wrap:pretty}
+
+/* the answer */
+.rd .rd-first{padding-top:0}
+.rd-band{margin:0 calc(var(--pad)*-1);padding:30px var(--pad) 26px;background:var(--wa,var(--soft));color:var(--ink)}
+.rd-band h1.kick{margin:0;max-width:24em;font:400 clamp(27px,3.9cqw,46px)/1.1 var(--tw);letter-spacing:-.012em;text-wrap:balance}
+.rd-band .wo-gist{margin:12px 0 0;max-width:62ch;font:450 clamp(16.5px,1.55cqw,19px)/1.5 var(--tr)}
+.rd-band>.fg{float:right;margin:-6px 0 0 24px}.rd-key{margin:24px 0 0}.rd-key>.bk{padding:0;border:0}.rd .rd-first{padding-bottom:14px}.rd-key figcaption{margin:0 0 12px;font:400 21px/1.25 var(--td)}
+.rd-first .dk-got{margin:22px 0 0;font:450 14.5px/1.5 var(--tr);color:var(--mute)}
+.rd-list{margin-top:26px}.rd-list ol,.rd-rail ol{list-style:none;margin:0;padding:0}
+.rd-list button{display:grid;grid-template-columns:30px minmax(0,1fr);width:100%;padding:9px 0;border:0;border-top:1px solid var(--edge);background:none;color:inherit;text-align:left;font:560 16px/1.35 var(--tr);cursor:pointer}
+.rd-list i{font:400 20px/1.1 var(--td);font-style:normal}.rd-list button:hover span{text-decoration:underline;text-underline-offset:4px}
+.rd :is(.rd-list,.rd-rail) .gen{padding:9px 0;font:italic 400 15px/1.3 var(--tc);color:var(--mute)}
+
+/* a part */
+.rd-h{display:flex;align-items:flex-start;gap:16px;margin-bottom:14px;padding-top:22px;border-top:1.5px solid var(--edge)}
+.rd-h>div:not(.rd-tools){flex:1;min-width:0}
+.rd-n{flex:none;min-width:30px;font:400 34px/1 var(--td);color:color-mix(in oklab,var(--hqk,var(--accent)) 66%,var(--ink))}
+.rd .dk-sec .rd-h h2{margin:0;padding:0!important;border:0;max-width:30em;font:400 clamp(23px,2.6cqw,31px)/1.18 var(--td);letter-spacing:-.006em}
+.rd-k{margin:0 0 5px!important;font:560 14.5px/1.4 var(--tr);color:var(--mute)}.rd-k i{font:italic 400 15px/1.3 var(--tc)}
+.rd-h .rd-tools{flex:none;display:flex;align-items:center;gap:2px;opacity:0;transition:opacity .15s}
+.rd-part:is(:hover,:focus-within) .rd-tools,.rd-tools:has([aria-expanded=true]){opacity:1}
+.rd-t{height:32px;padding:0 11px;border:0;border-radius:8px;background:none;color:var(--ink);font:550 13.5px/1 var(--tr);cursor:pointer}.rd-t:hover{background:var(--soft)}
+.rd-tools .menu{right:0;left:auto;width:320px}
+@media(min-width:901px){#woMenu:has(.menu-of):not([hidden]){width:640px;max-width:94vw;display:block;columns:2;column-gap:6px;max-height:none;overflow:visible}#woMenu .menu-of{break-after:avoid}#woMenu button{break-inside:avoid;width:100%}.rd-tools .menu:has(.menu-of):not([hidden]){display:block;width:600px;columns:2;column-gap:6px;max-height:none}.rd-tools .menu .menu-of{break-after:avoid}.rd-tools .menu button{break-inside:avoid;width:100%}}
+.rd-say{margin:0 0 18px}.rd .rd-say .dk-say :is(p,li){margin:0;max-width:66ch;font:450 17px/1.58 var(--tr);color:var(--ink)}.rd .rd-say .dk-say p+p{margin-top:10px}
+.rd .dk-more{margin-top:8px;max-width:66ch;border:0;background:none}.rd .dk-more>summary{display:inline-block;padding:3px 0;border:0;background:none;font:550 14px/1.4 var(--tr);color:var(--mute);cursor:pointer}.rd .dk-more>summary:hover{color:var(--ink);text-decoration:underline;text-underline-offset:4px}.rd .dk-more>div{padding:4px 0 4px 14px;border:0;border-left:2px solid var(--edge)}
+.rd-part.ds-sub{margin-left:calc(var(--pad) + 30px);padding:18px var(--pad) 18px 22px;border-left:3px solid var(--hqk,var(--accent))}.ds-sub .rd-h{padding-top:0;border:0}.rd .ds-sub.dk-sec .rd-h h2{font-size:clamp(20px,2cqw,24px)}
+.rd-busy{margin:0 0 12px!important;font:italic 400 16px/1.3 var(--tc);animation:tkblink 1.2s steps(2) infinite}.rd-part[aria-busy=true]>:not(.rd-h,.rd-busy){opacity:.45}
+.rd-coming>div{display:flex;gap:10px;margin-top:10px}.rd-coming i{font:italic 400 17px/1.3 var(--tc)}
+
+/* a step: its number, what it makes clear, and the sentences to it */
+.rd-w h3{display:flex;gap:10px;align-items:baseline;margin:0;font:650 16.5px/1.4 var(--tr);color:var(--ink)}
+.rd-w p{margin:4px 0 0;font:450 16px/1.58 var(--tr);color:var(--ink);max-width:64ch}
+.rd-no{flex:none;display:inline-grid;place-items:center;width:23px;height:23px;padding:0;border:0;border-radius:50%;background:var(--ink);color:var(--bg);font:700 12.5px/1 var(--tr);cursor:pointer}
+.rd-w.on .rd-no{background:var(--hqk,var(--accent));color:var(--hqon,var(--bg))}.rd-w .dk-more{margin-top:4px}
+
+/* the code: as it stands in its file, cut where the next words begin */
+.rd .wk-code.rd-code{max-height:none;overflow:hidden;border-radius:0}
+.rd-code ol{padding:10px 0 12px}.rd-code li>i{display:flex;justify-content:flex-end;gap:7px;align-items:center;width:44px}.rd-code li.un>code{opacity:.62}.rd-code li{flex-wrap:wrap;row-gap:0}.rd-code li>code{flex:1 1 0}.rd-code .rd-note{flex:0 0 100%;padding:2px 14px 6px 64px;font:500 14px/1.4 var(--tr);color:#f2bd73}.rd-code .rd-note code{white-space:normal;font:.95em/1.3 var(--tm)}
+.rd-code .rd-no{width:19px;height:19px;font-size:11px;background:#f2bd73;color:#1a1917}
+.rd-told{max-width:860px}.rd-told.two{max-width:none}.rd-told.two .rd-code li{font-size:13px}.rd-told .rd-code li>i{width:32px}.rd-told .rd-code .rd-note{padding-left:52px}
+.rd-piece+.rd-piece{margin-top:18px}.rd-piece .rd-w{margin-bottom:10px}.rd-piece .rd-w+.rd-w{margin-top:12px}
+.rd-pic{background:var(--wp,var(--field));border:1.5px solid var(--edge)}
+.rd-pic>.bk,.rd-form>.bk{padding:0;border:0}.rd-pic .wk,.rd-key .wk{display:block}.rd-pic .wk-scene{overflow:visible;padding:26px 24px}.rd-pic .wk-grid{--w:calc((100cqw - 48px - (var(--c) - 1)*var(--gx))/var(--c) - 14px);--fs:clamp(10.5px,min(calc(100cqw/var(--c)*.078),calc(var(--w)/var(--iw,8)/.53)),18px);grid-template-columns:repeat(var(--c),minmax(0,1fr));min-height:calc(var(--r)*104px)}.rd-pic .wk-i{padding-inline:6px}.rd-pic .wk-grid.says{--gx:max(clamp(56px,17cqw,118px),calc(var(--lw,0)*7.4px + 8px))}
+.rd-pic .wk-i:has(.wk-no){cursor:pointer}
+
+/* pictures of a state, one beside another like a strip: what changes is seen at one look */
+.rd-frames{display:grid;gap:26px 30px;margin-top:20px}.rd-frame{display:grid;gap:10px;align-content:start}.rd-frame.rd-w p{margin:0}.rd-frame .wk-i{align-self:start;padding:9px}.rd-frame .wk-i.k-value{flex-direction:row;justify-content:space-between;align-items:baseline;padding:6px 11px}.wk-cells.many{max-width:320px;gap:1.5px;width:100%;margin:0 auto}.wk-cells.many i{border-width:1px}.rd-frame .rd-pic{border:0;background:none}.rd-frame .rd-pic .wk-scene{padding:0}.rd-frame .rd-pic .wk-grid{min-height:0;--gx:14px;--gy:14px}
+.rd-pic.still .wk-no{display:none!important}
+.rd-scene+.rd-scene{margin-top:26px}
+.rd-cols{display:grid;gap:18px 26px}
+@container rd (min-width:760px){
+  .rd-told.two{display:grid;grid-template-columns:minmax(0,1.16fr) minmax(0,1fr);gap:28px}
+  .rd-states.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:30px;align-items:start}.rd-states.two .rd-frames{margin-top:0}
+  .rd-frames{grid-template-columns:repeat(var(--k),minmax(0,1fr))}
+  .rd-states:not(.two) .rd-code li>code{flex:1 1 40%}.rd-states:not(.two) .rd-code .rd-note{flex:0 1 38%;padding:2px 0 2px 16px;border-left:2px solid #f2bd7366;align-self:center}
+  .rd-aside>*{position:sticky;top:18px}.rd-aside .wk-grid{min-height:calc(var(--r)*122px)}
+  .rd-cols{grid-template-columns:repeat(var(--k),minmax(0,1fr))}.rd-scene .rd-cols{margin-top:18px}
+}
+@container rd (max-width:759px){
+  .rd-told.two{display:flex;flex-direction:column-reverse;gap:16px}.rd-told.two .rd-aside{position:sticky;top:0;z-index:3;margin:0 calc(var(--pad)*-1);background:var(--bg)}
+  .rd-told.two .rd-pic{border-width:0 0 1.5px;max-height:38vh;overflow:auto}.rd-told .rd-pic .wk-scene{padding:14px var(--pad)}.rd-told .rd-pic .wk-grid{min-height:0;--gy:26px}
+.rd-told .rd-pic .wk-grid.says{--gx:max(clamp(30px,10cqw,60px),calc(var(--lw,0)*5.7px + 2px));--w:calc((100cqw - 28px - (var(--c) - 1)*var(--gx))/var(--c) - 11px)}.rd-told .rd-pic .wk-t{font-size:11px;padding-inline:1px}.rd-pic .wk-i{padding:8px 4px}
+  .rd-scene .rd-cols{margin-top:14px}.rd-scene .rd-pic{margin:0 calc(var(--pad)*-1);border-width:1.5px 0}.rd-scene .rd-pic .wk-scene{padding:18px 14px}.rd-scene .rd-pic .wk-t{font-size:12px}
+  .rd-scene .wk-grid{--gx:22px;--gy:32px;--w:calc((100cqw - 28px - (var(--c) - 1)*var(--gx))/var(--c) - 11px)}.rd-scene .wk-grid.says{--gx:max(26px,calc(var(--lw,0)*6.4px + 2px))}
+  .rd-part.ds-sub{margin-left:var(--pad);padding-left:16px;padding-right:var(--pad)}.rd-n{font-size:28px;min-width:22px}.rd-h{gap:10px}
+  .rd-h .rd-t{display:none}
+}
+@container rd (min-width:1080px){
+  .rd-list{display:none}
+  .rd-rail{display:block;position:sticky;top:0;float:left;width:232px;height:0}
+  .rd-rail ol{padding:30px 0 0 24px;max-height:calc(100vh - 170px);overflow:auto;scrollbar-width:none}
+  .rd-rail button{display:grid;grid-template-columns:22px minmax(0,1fr);width:100%;padding:7px 8px 7px 10px;border:0;border-left:3px solid transparent;background:none;color:var(--mute);text-align:left;font:520 13.5px/1.36 var(--tr);cursor:pointer}
+  .rd-rail i{font-style:normal;font-weight:700}.rd-rail button:hover{color:var(--ink)}.rd-rail button[aria-current]{color:var(--ink);border-left-color:var(--hqk,var(--accent));font-weight:640}
+  .rd-col{margin-left:232px;max-width:min(1180px,calc(100% - 232px))}
+}
+
+/* what stays, and where to go from here */
+.rd-keep{display:flex;gap:28px;align-items:center;padding:28px;background:var(--wb,var(--soft));color:var(--ink)}.rd-keep>.fg{flex:none}.rd-keep>div:last-child{flex:1;min-width:0}
+.rd .dk-sec .rd-keep h2{margin:0;padding:0!important;border:0;font:400 clamp(23px,2.7cqw,32px)/1.16 var(--tw);max-width:24em}.rd-keep .rd-k{color:inherit;opacity:.75}
+.rd-keep p.dk-hook{display:block;margin:12px 0 0;padding:0;border:0;font:italic 400 18.5px/1.4 var(--tc);max-width:52ch}.rd-keep .dk-not{margin:14px 0 0;font:450 16px/1.5 var(--tr);max-width:62ch}
+.rd-next{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:24px 30px;margin-top:28px}.rd-next h3{margin:0 0 8px;font:400 20px/1.2 var(--td)}
+.rd-go{display:block;width:100%;padding:9px 0;border:0;border-top:1px solid var(--edge);background:none;color:var(--ink);text-align:left;font:560 15px/1.35 var(--tr);cursor:pointer}.rd-go span{display:block;margin-top:2px;font:450 13.5px/1.35 var(--tr);color:var(--mute)}.rd-go:hover{text-decoration:underline;text-underline-offset:4px}
+.rd-clear{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:26px}
+.rd-notes{list-style:none;margin:16px 0 0;padding:0;max-width:66ch}.rd-notes li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:9px 0;border-top:1px dashed var(--edge)}.rd-notes q{font:450 14px/1.45 var(--tr);color:var(--mute)}.rd-notes p{grid-column:1;margin:0;font:560 15px/1.45 var(--tr)}.rd-notes button{grid-column:2;grid-row:1}
+::highlight(rdmark){background-color:color-mix(in srgb,var(--amber,#ffb400) 0%,#ffe08a);color:#171614}
+
+/* all of it at a glance: headlines, pictures and code */
+.rd.skim :is(.rd-say,.rd-w p,.dk-more,.dk-got,.rd-tools){display:none}.rd.skim .dk-sec{padding-top:18px;padding-bottom:14px}.rd.skim .rd-piece+.rd-piece{margin-top:10px}
+
+/* the one line below */
+.rd-foot{padding:8px clamp(14px,3cqw,26px) 12px;gap:6px}.rd-foot .wo-ask{max-width:900px;width:100%;margin:0 auto}.rd-foot #woQgo{width:42px;height:38px;padding:0;display:grid;place-items:center}
+.rd-aim{display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:900px;width:100%;margin:0 auto;justify-content:flex-start}#wo>.rd-foot>#woAim{grid-column:1/-1;justify-self:stretch;max-width:900px;margin:0 auto}.rd-aim button{height:30px;padding:0 12px;border:1px solid var(--line);border-radius:99px;background:none;color:var(--mute);font:550 13px/1 var(--tr);cursor:pointer}.rd-aim button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.rd-aim span{flex:1;min-width:8em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:450 13px/1.3 var(--tr);color:var(--mute)}
+@media(hover:none){.rd-h .rd-tools{opacity:1}}
+@media(max-width:900px){.rd-band>.fg{display:none}.rd-top{padding:4px 6px 4px 14px;min-height:48px}.rd-b span,.rd-top .more:has(>.lvl){display:none}.rd-b{padding:0 9px}.rd-foot{padding:7px 12px 10px}.rd-foot .wo-ask{flex-wrap:nowrap;gap:8px}.rd-foot .wo-ask textarea{flex:1;order:0}.rd-foot .wo-mark{display:none}.rd-aim span{display:none}.rd-keep{display:block;padding:18px 16px}.rd-keep>.fg{float:right;width:112px!important;height:112px!important;margin:-4px -4px 6px 12px}}
+@media print{.rd-top,.rd-foot,.rd-tools,.rd-next,.rd-clear{display:none!important}}
+
+/* the ways of explaining, in the settings and beside a question */
+.wy-all{display:grid;gap:10px}.wy .dk-ways{align-items:center}.wy .dk-ways i{flex:0 0 100%;font:500 13.5px/1.3 var(--tr);color:var(--mute);margin-top:4px}
+.rd .dk-pic{margin-inline:0}

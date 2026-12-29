@@ -4,7 +4,6 @@ import { md, mdGuess, type Aimed } from 'lector:texts'
 import { Shot } from '../../../shared/engines'
 import { speakInto } from '../../../shared/dictation'
 import { useKeys } from '../../../shared/keys'
-import { useSettings } from '../../../shared/settings/settings'
 import { useStore } from '../../../shared/store'
 import { textsNow, useTexts } from '../../../shared/texts'
 import { Mic } from '../../../shared/ui/Mic'
@@ -21,6 +20,7 @@ import { stopReading, toggleReading } from './aloud'
 import { Clear } from './Clear'
 import { Controls } from './Controls'
 import { want } from './make'
+import { useMarker } from './marker'
 import { homeOf, isDeck, isEach, isPlace, jobsOf, making } from './nodes'
 import { kidsOf, openNode, type Panel as Open } from './player'
 import { CARDS } from './texts'
@@ -48,22 +48,6 @@ function Aims({ p, n, now, spot, busy }: { p: Open; n: DeckNode; now: Aimed; spo
 function simpler(s: Session): [string, string][] {
   const t = textsNow(WAYS)
   return [[t.simpler, t.simplerQ], [t.example, isTopic(s.turns) ? t.exampleQ0 : t.exampleQ]]
-}
-
-/** Things on a card can be pointed at, so that "this" in a question is known. */
-function useMarker(go: (q: string) => void) {
-  const { lang } = useSettings(), say = useRef(go)
-  const button = useRef<HTMLSpanElement>(null), bar = useRef<HTMLDivElement>(null), marker = useRef<ReturnType<typeof Shot.marker> | null>(null)
-  useEffect(() => { say.current = go })
-  useEffect(() => {
-    const it = Shot.marker({ word: (k) => Shot.word(lang, k), hosts: () => { const stage = document.getElementById('woStage'); return stage ? [stage] : [] },
-      go: (q) => say.current(q) })
-    marker.current = it
-    button.current?.replaceChildren(it.button)
-    bar.current?.replaceChildren(it.bar)
-    return () => { it.drop(); marker.current = null }
-  }, [lang])
-  return { button, bar, marker }
 }
 
 export function Foot({ p, n, list, wish, setWish }: { p: Open; n: DeckNode; list: CardStop[]; wish: boolean; setWish: (on: boolean) => void }) {

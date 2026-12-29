@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
-from conftest import part
+from conftest import asks, part
 from playwright.sync_api import expect
 
 CASES = json.loads((Path(__file__).resolve().parents[1] / "lector" / "tests" / "kit_cases.json").read_text(encoding="utf-8"))
@@ -13,9 +13,10 @@ CFG = {"lector.v1.cfg": json.dumps({"lang": "pl", "sound": False})}
 
 
 def told(page, path: str = "/api/generate", sketches: bool = False) -> list:
-    """What the model was asked, one text for each time. The drawings that come beside an answer by themselves are counted only on request."""
+    """What the model was asked, one text for each time. The drawings that come beside an answer by themselves are counted only on request; what the new page
+    asks to understand a remark, and to see whether all is there, is counted in test_next_intent.py."""
     asked = []
-    page.on("request", lambda r: r.url.endswith(path) and json.loads(r.post_data)["prompt"].startswith("SKETCH") == sketches and asked.append(json.loads(r.post_data)["prompt"]))
+    page.on("request", lambda r: r.url.endswith(path) and json.loads(r.post_data)["prompt"].startswith("SKETCH") == sketches and asks(json.loads(r.post_data)["prompt"]) and asked.append(json.loads(r.post_data)["prompt"]))
     return asked
 
 
@@ -311,6 +312,7 @@ def test_an_order_for_every_time_is_kept_and_can_be_taken_back(apps, visit):
 def test_when_the_agent_finishes_the_point_is_there_only_for_who_wants_it(apps, visit, on, long):
     """Somebody watches the agent work. With the switch on, a longer reply comes with its point and no click; a reply of two sentences needs none."""
     chat, lines = f"0d5e0000-0000-4000-8000-00000000a{on:d}{long:d}1", []
+    question = f"Sprawdź zwroty na żywo, próba {on:d}{long:d}"  # each time its own: the list may still show the conversation of the last time, whose file is gone
 
     def says(role, text, **more):
         n = len(lines)
@@ -320,11 +322,11 @@ def test_when_the_agent_finishes_the_point_is_there_only_for_who_wants_it(apps, 
 
     path = next(apps.projects.rglob("*.jsonl")).with_name(chat + ".jsonl")
     try:
-        says("user", f"Sprawdź zwroty na żywo")
+        says("user", question)
         page = visit(apps.lector + "/", 1440, 900, storage={"lector.v1.cfg": json.dumps({"lang": "pl", "sound": False, "selfShot": on})})
         asked = told(page)
-        page.locator("#tkList .tk-row").filter(has_text="Sprawdź zwroty na żywo").first.click()
-        expect(page.locator("#tkTurns")).to_contain_text("Sprawdź zwroty na żywo")
+        page.locator("#tkList .tk-row").filter(has_text=question).first.click()
+        expect(page.locator("#tkTurns")).to_contain_text(question)
         page.wait_for_timeout(300)
         says("assistant", "Sprawdziłem. " + "Numer zwrotu trafia do zbioru, zanim pójdzie do banku. " * (12 if long else 1) + "Bramka drugi raz go nie wyśle.", id="msg_live", model="invented", stop_reason="end_turn")
         expect(page.locator("#tkTurns")).to_contain_text("drugi raz go nie wyśle", timeout=15000)

@@ -39,10 +39,15 @@ const CARDS = /slajd|prezentacj|\bkart(y|ach|ami)?\b|slides?\b|\bcards\b/i
 /** Whether somebody asks for cards or slides by name. */
 export const asksCards = (q: string): boolean => CARDS.test(q)
 
-/** What a big question opens: an imagined place for who asks for one, else a lesson, unless somebody has chosen cards or asks for them. */
-export function cardsFor(q: string, a: { want: string; plain?: boolean; as?: string }, learns?: boolean): { lean: string; plain?: boolean; tell: Tell } {
+/** An explanation is read on one page, from its answer down. Cards one by one are there for who has chosen them. */
+export const onePage = (): boolean => !settings.get().cards
+const LESSON = /lekcj|\bkurs\b|od podstaw|od zera|od pocz[aą]tku|naucz mnie|nauczy[cć] si[eę]|\blesson\b|\bcourse\b|from scratch|from the beginning|teach me/i
+/** Whether a big question gets a lesson of several chapters. On one page only who asks for it by name, or has chosen it: it takes minutes. */
+const learns = (q: string): boolean => (onePage() ? settings.get().long === 'lesson' || LESSON.test(q) : settings.get().wide !== 'cards' && !asksCards(q))
+/** What a big question opens: an imagined place for who asks for one, else one page, a lesson or cards. */
+export function cardsFor(q: string, a: { want: string; plain?: boolean; as?: string }, asked?: boolean): { lean: string; plain?: boolean; tell: Tell } {
   if (a.as === 'world') return { tell: 'world', lean: '' }
-  const learn = learns ?? (settings.get().wide !== 'cards' && !asksCards(q))
-  const lean = learns ? 'learn' : a.want === 'remind' ? 'recall' : a.plain && !learn ? 'easy' : a.want === 'numbers' ? 'facts' : a.want === 'show' ? 'see' : learn ? 'learn' : ''
+  const learn = asked ?? learns(q)
+  const lean = asked ? 'learn' : a.want === 'remind' ? 'recall' : a.plain && !learn ? 'easy' : a.want === 'numbers' ? 'facts' : a.want === 'show' ? 'see' : learn ? 'learn' : ''
   return { tell: 'show', lean, plain: a.plain }
 }

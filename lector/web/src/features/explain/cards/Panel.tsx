@@ -35,7 +35,12 @@ import { Road } from './Road'
 import { LooseFoot } from './LooseFoot'
 import { Thread } from './Thread'
 import { CARDS } from './texts'
-import { Page } from './Page'
+import { Ask } from '../read/Ask'
+import { askHere } from '../read/edit'
+import { Reading } from '../read/Reading'
+import { onePage } from '../ever'
+import { Top } from '../read/Top'
+import { isTopic } from '../facts'
 import { Each } from '../ways/Each'
 import { Arrive, WholeWay } from '../ways/Place'
 import { Scene } from '../ways/Scene'
@@ -69,10 +74,12 @@ function TermBox({ onAsk }: { onAsk: (q: string) => void }) {
 function Waiting({ p, n }: { p: Open; n: DeckNode | undefined }) {
   const t = useTexts(CARDS), it = useStore(early)[p.id]
   if (p.fail) return <div className="wo-sc wait"><Art name="lens" size={260} /><blockquote>{t.failed}</blockquote><p>{p.fail.why}</p><div><button type="button" className="btn" onClick={p.fail.again}>{t.again}</button><button type="button" className="sm" onClick={closePanel}>{dw('done')}</button></div></div>
+  const asked = onePage() && isTopic(p.s.turns) ? p.s.turns[0].text : '' // what they typed stands there while nothing else is known
   const got = it?.got && <p className="dk-got"><b>{dw('gotK')}:</b> <span>{it.got}</span></p>
   return it?.kick ? <div className="wo-sc early"><p className="wo-kick">{t.inOne}</p><h1 className="kick" style={{ '--n': it.kick.length } as object}>{coded(it.kick)}</h1><p className="wo-soon"><Art name="card" size={96} moves />{it.eye || t.making}</p></div>
     : n?.tell && n.tell !== 'show' ? <WaysWait n={n} eye={it?.eye} />
-      : <div className="wo-sc wait"><Art name="lens" size={300} moves />{got}<p>{it?.eye || t.making}</p></div>
+      : asked ? <div className="wo-sc wait asks"><div><blockquote>{asked}</blockquote>{got}<p>{it?.eye || t.firstComes}</p></div><Art name="lens" size={300} moves /></div>
+        : <div className="wo-sc wait"><Art name="lens" size={300} moves />{got}<p>{it?.eye || t.making}</p></div>
 }
 
 /** What the open one is called; a story by the place in which it happens. */
@@ -98,10 +105,12 @@ function Head({ p, n }: { p: Open; n: DeckNode | undefined }) {
   )
 }
 
+/** Dark words are read on this colour, and not light ones. */
+const light = (hex: string): boolean => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)); return r * 0.299 + g * 0.587 + b * 0.114 > 140 }
 const inks = (): object => {
   if (!kolaz()) return {}
-  const [a, b] = tkInks(), tile = (x: string) => `${x} url(${Press.tile(x)}) 0 0/170px`
-  return { '--wa': tile(a), '--wb': tile(b), '--hqk': a === '#5b8fd6' || a === '#34aa45' ? b : a }
+  const [a, b] = tkInks(), k = a === '#5b8fd6' || a === '#34aa45' ? b : a, tile = (x: string) => `${x} url(${Press.tile(x)}) 0 0/170px`
+  return { '--wa': tile(a), '--wb': tile(b), '--hqk': k, '--hqon': light(k) ? '#171614' : '#fffef9' }
 }
 
 /** One stop of a story, or the page with all of them. */
@@ -122,7 +131,7 @@ export function Panel() {
   useSettings()
   const n = p ? nodeOf(p.s, p.id) : undefined, deck = isDeck(n) ? n : undefined, list = n ? stopsOf(n) : [], s = list[p?.i ?? 0] as CardStop | undefined, card = s?.c
   const quote = s?.f?.s.q || card?.q || (n && isMap(n) ? n.frag : n && s?.k === 'scene' ? scenesOf(n)[p!.i - 1]?.q || n.frag : ''), turn = p && n ? turnOfNode(p.s,
-    n)?.id : undefined, page = !!deck && viewOf(deck) === 'page'
+    n)?.id : undefined, page = !!deck && viewOf(deck) === 'page', read = onePage() && !!n && !isMap(n) && tellOf(n) === 'show'
 
   useEffect(() => { lightUp(turn, quote, true); return () => lightUp(undefined, '', false) }, [turn, quote])
   useEffect(() => { if (turn) showMessage(turn) }, [turn, p?.id])
@@ -160,23 +169,24 @@ export function Panel() {
   const code = isMap(n) ? n : undefined
   const stage = code ? null : p.fail || !n || !s ? (n?.of || (n && isTemp(n))) && !p.fail && !making.has(n.id) ? <Unmade n={n} p={p} /> : <Waiting p={p} n={n} />
     : !deck ? <Told key={`${homeOf(n.id)}|${s.id}`} n={n} p={p} s={s} />
-    : page ? <Page key={p.id} n={deck} p={p} list={list} onWish={() => setWish(true)} />
+    : page ? <Reading key={p.id} n={deck} p={p} list={list} />
       : s.k === 'card' ? <Slide key={`${p.id}|${s.id}|${depthOf(deck)}`} n={deck} s={s} move={p.move} />
         : <Layer key={`${p.id}|${s.id}`} name={s.k === 'cover' ? `ds-cover${isLesson(deck) ? ' dk-learns' : ''}` : s.k === 'end' ? 'ds-end' : 'ds-waits gb'} move={p.move}>
             {s.k === 'cover' ? <Cover n={deck} p={p} /> : s.k === 'end' ? <End n={deck} p={p} onWish={() => setWish(true)} /> : <Wait n={deck} j={s.job!} />}
           </Layer>
   return (
     <>
-    <section className={p.full ? 'wo full' : 'wo'} id="wo" style={inks()}>
-      <Head p={p} n={n} />
-      {deck && s && <Bar n={deck} s={s} onWish={() => setWish(true)} />}
+    <section className={['wo', p.full && 'full', read && isTopic(p.s.turns) && 'alone'].filter(Boolean).join(' ')} id="wo" style={inks()}>
+      {read ? <Top p={p} n={n} name={nameIn(p, n, '')} /> : <Head p={p} n={n} />}
+      {deck && s && !read && <Bar n={deck} s={s} onWish={() => setWish(true)} />}
       {!code && <div className="wo-stage" id="woStage"
         onPointerDown={touched} onPointerUp={lifted}
         onPointerCancel={() => { finger.current = null }}>{stage}</div>}
       <CodeMap p={p} n={code} />
-      {code ? <MapFoot key={code.id} p={p} n={code} list={list} /> : n && s && <Foot key={homeOf(p.id)} p={p} n={n} list={list} wish={wish} setWish={setWish} />}
+      {code ? <MapFoot key={code.id} p={p} n={code} list={list} /> : read && deck && s ? <Ask key={homeOf(p.id)} p={p} n={deck} />
+        : n && s && <Foot key={homeOf(p.id)} p={p} n={n} list={list} wish={wish} setWish={setWish} />}
       {!code && n && !s && !p.fail && !making.has(n.id) && <LooseFoot p={p} n={n} />}
-      <TermBox onAsk={(q) => askOver(homeOf(p.id), q)} />
+      <TermBox onAsk={(q) => { if (read && deck) askHere(deck, q); else askOver(homeOf(p.id), q) }} />
     </section>
     <Thread on={!!turn && !!quote} at={`${p.id}|${p.i}`} />
     </>
