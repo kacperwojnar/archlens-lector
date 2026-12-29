@@ -35,6 +35,17 @@ export function pictures(b: Walked): { from: number; to: number }[] {
   return out
 }
 
+/** A drawing from which a step takes something away is a drawing for each time that this happens: on the last one alone, what was there before would be missing. */
+export function acts(b: Walked): { from: number; to: number }[] {
+  const out = [{ from: 0, to: 0 }], seen = new Set<string>()
+  b.steps.forEach((s, i) => {
+    if (s.hide.some((x) => seen.has(x))) out.push({ from: i, to: i })
+    s.show.forEach((x) => seen.add(x))
+    out.at(-1)!.to = i
+  })
+  return out
+}
+
 /** A piece of the code with the steps that are told at it; the numbers are those of the lines. */
 export interface Piece { steps: number[]; from: number; to: number }
 /** The code from top to bottom, cut where the next words begin. When the steps run through it in another order, each has its own lines. */

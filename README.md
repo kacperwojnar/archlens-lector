@@ -80,6 +80,12 @@ search goes through every word said in them. When a reply is hard to follow, cho
 
 ![The map of thoughts: every explanation is a card with its own picture, each branch a country of coloured paper, dotted threads where the same thing comes back](docs/images/lector-tree.jpg)
 
+The new page (`/next`), with two topics that were written by hand as examples: the first screen is the whole answer, and each part shows its code and its picture together.
+
+![Big-O: on the left the answer with one chart of all six classes, on the right a search that throws away half of the list, with the code, its remarks and one picture for each step](docs/images/lector-page-bigo.jpg)
+
+![The Strategy pattern: on the left the answer with the code that shows it, on the right code told piece by piece, with the drawing of who asks whom beside it](docs/images/lector-page-strategy.jpg)
+
 Which research this rests on, and how sure we are of each finding: [How the explanations are built](docs/learning.md).
 
 ## Together: the change you talk about, told on the map

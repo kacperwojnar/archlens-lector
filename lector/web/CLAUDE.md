@@ -34,7 +34,7 @@ know in it is carried along, and what the old page has written meanwhile is kept
 
 `features/explain/read` is what an explanation looks like: one page, read from its answer down, unless somebody has chosen cards (`settings.cards`, `onePage()` in `ever.ts`). `Reading.tsx` puts the page together and
 takes the player along while it is scrolled, `First.tsx` is the answer with its picture and the list of parts, `Part.tsx` one part, `Last.tsx` what stays and where to go on. `shape.ts` decides from what a part holds how it is laid out:
-`code` (cut where the next words begin, the drawing beside it), `states` (one picture for each state) or `scene`; `Steps.tsx` and `Listing.tsx` show it. `Ask.tsx` is the only field: an answer comes under the part that is being read, a remark
+`code` (cut where the next words begin, the drawing beside it), `states` (one picture for each state) or `scene` (one drawing, and another after a step that takes something away); `Steps.tsx` and `Listing.tsx` show it. `Ask.tsx` is the only field: an answer comes under the part that is being read, a remark
 changes that part or all of it. `edit.ts` is what somebody does by hand (move, take out, mark), at once, with undo, without a model; `tools.ts` is the menu of one part, `menu.ts` the one of all of it. A typed topic opens this page right away; under a
 message there is still the short answer first. A lesson in chapters comes only for who asks for one in words, or has chosen it (`settings.long`).
 

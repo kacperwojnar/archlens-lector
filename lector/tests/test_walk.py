@@ -121,3 +121,40 @@ def test_understanding_stands_above_every_other_rule():
     page = sync_press.PAGE.read_text(encoding="utf-8")
     craft = page[page.index("const CRAFT="):page.index("const TEACH=")]
     assert "One gap at a time" in craft and "it is never made up" in craft and "surprising question" not in page
+
+
+# two columns and three rows, as they stand in the narrow place beside a piece of code
+GRID = {f"{c}{r}": {"x": c * 230, "y": r * 130, "w": 160, "h": 90} for c in (0, 1) for r in (0, 1, 2)}
+
+
+def crosses(a, b, box):
+    return (min(a[0], b[0]) < box["x"] + box["w"] and max(a[0], b[0]) > box["x"] and min(a[1], b[1]) < box["y"] + box["h"] and max(a[1], b[1]) > box["y"])
+
+
+def test_an_arrow_goes_over_no_box_wherever_the_two_stand():
+    names = list(GRID)
+    pairs = [(f, t) for f in names for t in names if f != t]
+    got = walk("""console.log(JSON.stringify(pairs.map(([f, t]) => Walk.way(grid[f], grid[t], { others: Object.keys(grid).filter(k => k !== f && k !== t).map(k => grid[k]), W: 390, H: 350 }))))""",
+               grid=GRID, pairs=pairs)
+    for (f, t), way in zip(pairs, got):
+        assert all(a[0] == b[0] or a[1] == b[1] for a, b in zip(way, way[1:])), (f, t, way)
+        for name, box in GRID.items():
+            assert not any(crosses(a, b, box) for a, b in zip(way, way[1:])), (f, t, name, way)
+        for end, name in ((way[0], f), (way[-1], t)):  # it begins and ends at the edge of its own two
+            box = GRID[name]
+            assert box["x"] - 6 <= end[0] <= box["x"] + box["w"] + 6 and box["y"] - 6 <= end[1] <= box["y"] + box["h"] + 6
+
+
+def test_two_arrows_do_not_lie_on_each_other_and_their_words_cover_nothing():
+    got = walk("""const all = Object.keys(grid), links = [['01', '02'], ['12', '01'], ['01', '11'], ['01', '10'], ['10', '00']], done = [], put = [];
+      links.forEach(([f, t]) => done.push(Walk.way(grid[f], grid[t], { others: all.filter(k => k !== f && k !== t).map(k => grid[k]), past: done.map(pts => ({ pts })), W: 390, H: 350 })));
+      done.forEach((pts, i) => put.push(Walk.spot(pts, { w: 58, h: 15, word: 1 }, { boxes: all.map(k => grid[k]), put: [...put], lines: done.filter((_, k) => k !== i), W: 390, H: 350 }).box));
+      console.log(JSON.stringify([done, put]))""", grid=GRID)
+    ways, words = got
+    parts = [(i, min(a[k], b[k]), max(a[k], b[k]), a[1 - k], k) for i, w in enumerate(ways) for a, b in zip(w, w[1:]) for k in ([0] if a[1] == b[1] else [1])]
+    for i, lo, hi, at, k in parts:
+        assert not any(i != j and k == m and abs(at - to) < 6 and min(hi, top) - max(lo, low) > 8 for j, low, top, to, m in parts)
+    apart = [*GRID.values(), *words]
+    for i, w in enumerate(words):
+        for o in apart:
+            assert o is w or w["x"] >= o["x"] + o["w"] or o["x"] >= w["x"] + w["w"] or w["y"] >= o["y"] + o["h"] or o["y"] >= w["y"] + w["h"], (i, w, o)

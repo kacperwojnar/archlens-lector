@@ -18,17 +18,36 @@ def plain(text):
     return text.replace("`", "")
 
 
+def to_new(page):
+    page.evaluate("() => { const s = {lector: {v: 'new'}}; history.pushState(s, ''); dispatchEvent(new PopStateEvent('popstate', {state: s})) }")
+
+
 def topic(apps, visit, name="strategy", width=1440, high=900, **cfg):
     """A topic that somebody types by itself. Without cfg it is the way it goes for who has never opened the settings."""
     page = visit(apps.lector + "/next#new", width, high, storage={"lector.v1.cfg": json.dumps({"lang": "pl", "sound": False, "cards": False, **cfg})})
     page.asked = told(page)
-    page.evaluate("() => { const s = {lector: {v: 'new'}}; history.pushState(s, ''); dispatchEvent(new PopStateEvent('popstate', {state: s})) }")
+    to_new(page)
     page.locator("#nwIn").fill(TOPICS[name][0])
     page.locator("#nwGo").click()
     expect(page.locator(".rd-part")).to_have_count(len(TOPICS[name][1]["cards"]))
     expect(page.locator(".rd-list .gen")).to_have_count(0)
     settled(page)
     return page
+
+
+@pytest.mark.parametrize("width, high", [(1440, 900), (390, 844)])
+def test_while_nothing_is_known_yet_the_question_and_what_comes_first_stand_there(apps, visit, width, high):
+    page, held = visit(apps.lector + "/next#new", width, high, storage={"lector.v1.cfg": json.dumps({"lang": "pl", "sound": False, "cards": False})}), []
+    page.route("**/api/generate", held.append)
+    to_new(page)
+    page.locator("#nwIn").fill(TOPICS["bigo"][0])
+    page.locator("#nwGo").click()
+    wait = page.locator(".wo-sc.wait")
+    expect(wait.locator("blockquote")).to_have_text(TOPICS["bigo"][0])
+    expect(wait).to_contain_text("Najpierw przyjdzie odpowiedź w jednym zdaniu")
+    assert page.evaluate("document.querySelector('#woStage').scrollWidth <= document.querySelector('#woStage').clientWidth + 1")
+    held[0].continue_()
+    expect(page.locator(".rd-part")).to_have_count(len(examples.BIG_O["cards"]))
 
 
 def part(page, i):
@@ -87,6 +106,24 @@ def test_the_words_stand_at_the_lines_they_are_about(apps, visit):
     assert all(0 <= g < 120 for g in gaps)  # right under the words, and not in another column
     note = it.locator(".rd-note").first
     assert note.evaluate("e => e.closest('li').querySelector('i').innerText.trim()") == str(how["steps"][0]["lines"][1])
+
+
+@pytest.mark.parametrize("name", list(TOPICS))
+@pytest.mark.parametrize("width, high", [(1440, 900), (390, 844)])
+def test_no_arrow_and_no_word_lies_on_a_box(apps, visit, name, width, high):
+    """A drawing is understood by itself only when nothing in it covers something else."""
+    page = topic(apps, visit, name, width, high)
+    page.evaluate("document.fonts.ready")
+    bad = page.evaluate("""() => [...document.querySelectorAll('.rd .wk-grid')].flatMap(g => {
+      const seen = e => !e.hidden && (!e.classList.contains('out') || e.classList.contains('later')), out = [],
+        boxes = [...g.querySelectorAll('.wk-i:not(.k-group)')].filter(seen).map(e => [e.dataset.id, e.getBoundingClientRect()]);
+      const on = (x, y, r, k) => x > r.left + k && x < r.right - k && y > r.top + k && y < r.bottom - k;
+      g.querySelectorAll('.wk-links g').forEach(q => { if (!seen(q)) return; const p = q.querySelector('path'), m = p.getScreenCTM(), n = p.getTotalLength();
+        for (let i = 0; i <= n; i += 3) { const a = p.getPointAtLength(i).matrixTransform(m); boxes.forEach(([id, r]) => { if (on(a.x, a.y, r, 1)) out.push(['arrow', id]); }); } });
+      g.querySelectorAll('.wk-t').forEach(t => { if (!seen(t)) return; const a = t.getBoundingClientRect(); boxes.forEach(([id, r]) => {
+        if (Math.min(a.right, r.right) - Math.max(a.left, r.left) > 3 && Math.min(a.bottom, r.bottom) - Math.max(a.top, r.top) > 3) out.push([t.textContent, id]); }); });
+      return out; })""")
+    assert bad == []
 
 
 def test_a_drawing_shows_all_of_it_and_the_step_that_is_picked(apps, visit):
@@ -219,7 +256,7 @@ def test_it_can_be_read_card_by_card_and_back(apps, visit):
 def test_a_lesson_comes_only_for_who_asks_for_one(apps, visit):
     page = topic(apps, visit)
     assert "HOW YOU TEACH" not in page.asked[0]["prompt"]
-    page.evaluate("() => { const s = {lector: {v: 'new'}}; history.pushState(s, ''); dispatchEvent(new PopStateEvent('popstate', {state: s})) }")
+    to_new(page)
     page.locator("#nwIn").fill("Naucz mnie od podstaw, czym jest kolejka wiadomości")
     page.locator("#nwGo").click()
     expect(page.locator("#woStage")).to_contain_text("Historia, na której się uczymy")

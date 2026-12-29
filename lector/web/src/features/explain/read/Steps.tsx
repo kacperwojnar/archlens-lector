@@ -6,22 +6,28 @@ import { coded, explained } from '../cards/Text'
 import { More } from '../cards/Walk'
 import type { Block } from '../cards/types'
 import { Listing } from './Listing'
-import { pictures, pieces, shapeOf, stacked, walked, type Step } from './shape'
+import { acts, pictures, pieces, shapeOf, stacked, walked, type Step } from './shape'
 import { pick, spotName } from './state'
 
 /** The drawing of a part. at: the step it shows; without one all of it is there, each thing with the number of the step that speaks of it. */
-function Drawing({ b, at, still, onPick }: { b: Block; at?: number; /** only this state, without numbers */ still?: boolean; onPick?: (j: number) => void }) {
-  const [s, setS] = useState<Drawn | null>(null), moved = useRef(false)
+function Drawing({ b, at, still, end, onPick }: {
+  b: Block; at?: number; /** only this state, without numbers */ still?: boolean; /** the last step of this drawing; another one goes on after it */ end?: number
+  onPick?: (j: number) => void
+}) {
+  /* while it is still being written it is drawn again and again in the same element: each time is a new one here, or it would stay at its first step */
+  const [made, setMade] = useState<{ s: Drawn } | null>(null), moved = useRef(false)
   useEffect(() => {
-    if (!s) return
+    if (!made) return
+    const { s } = made
     if (still) s.whole?.(at)
-    else if (at === undefined) s.whole?.()
-    else if (s.ahead) s.ahead(at, moved.current)
+    else if (at === undefined) s.whole?.(end)
+    else if (s.ahead && end === undefined) s.ahead(at, moved.current)
     else s.go?.(at, moved.current)
     moved.current = true
-  }, [s, at, still])
+  }, [made, at, still, end])
+  const [drawn] = useState(() => (s: Drawn | null) => setMade(s && { s }))
   const clicked = (e: MouseEvent) => { const no = (e.target as Element).closest<HTMLElement>('.wk-i')?.querySelector<HTMLElement>('.wk-no'); if (no?.dataset.j) onPick?.(Number(no.dataset.j)) }
-  return <div className={still ? 'rd-pic still' : 'rd-pic'} onClick={onPick && clicked}><Form b={{ ...b, code: null }} drawn={setS} /></div>
+  return <div className={still ? 'rd-pic still' : 'rd-pic'} onClick={onPick && clicked}><Form b={{ ...b, code: null }} drawn={drawn} /></div>
 }
 
 interface Told { id: string; j: number; s: Step; many: number; on: boolean; terms: Term[] }
@@ -62,12 +68,16 @@ export function Steps({ id, b, now, chosen, terms }: { id: string; b: Block; now
     )
   }
   if (shape === 'scene') {
-    return (
-      <div className="rd-scene">
-        <Drawing b={b} at={lit >= 0 ? lit : undefined} onPick={onStep} />
-        <div className="rd-cols" style={{ '--k': many > 4 ? 3 : many } as object}>{steps.map((_, j) => <Words key={j} {...told(j)} />)}</div>
-      </div>
-    )
+    const list = acts(w)
+    return list.map(({ from, to }) => {
+      const k = to - from + 1
+      return (
+        <div key={from} className="rd-scene">
+          <Drawing b={b} at={lit >= from && lit <= to ? lit : undefined} end={list.length > 1 ? to : undefined} onPick={onStep} />
+          <div className="rd-cols" style={{ '--k': k > 4 ? 3 : k } as object}>{steps.slice(from, to + 1).map((_, j) => <Words key={j} {...told(from + j)} />)}</div>
+        </div>
+      )
+    })
   }
   const list = pieces(w), whole = list.reduce((n, p) => n + Math.max(0, p.to - p.from + 1), 0) >= code!.lines.length
   return (

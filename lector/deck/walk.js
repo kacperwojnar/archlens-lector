@@ -133,6 +133,68 @@ const Walk = (() => {
     if (i < line.length) out.push(['', line.slice(i)]); return out;
   }
 
+  /* ---------- the way of an arrow ----------
+     f, t: the two boxes, as { x, y, w, h }. An arrow goes from edge to edge at right angles. Of all the ways there are, it takes the one that goes over no
+     other box, does not lie on an arrow that is there already, and is short with few corners. off: how far two arrows between the same two things keep apart */
+  const GAP = 5, sides = pts => pts.slice(1).map((p, i) => [pts[i], p]), meets = ([[ax, ay], [bx, by]], o, more = 0) => o.x - more < Math.max(ax, bx) && o.x + o.w + more > Math.min(ax, bx) && o.y - more < Math.max(ay, by) && o.y + o.h + more > Math.min(ay, by);
+  const grown = ([a, b]) => [[Math.min(a[0], b[0]) - .5, Math.min(a[1], b[1]) - .5], [Math.max(a[0], b[0]) + .5, Math.max(a[1], b[1]) + .5]];
+  function ways(f, t, off, others) {
+    const out = [], mid = (a, n, c, m) => (Math.max(a, c) + Math.min(a + n, c + m)) / 2, shared = (a, n, c, m) => Math.min(a + n, c + m) - Math.max(a, c), row = shared(f.y, f.h, t.y, t.h) > 12, col = shared(f.x, f.w, t.x, t.w) > 12;
+    const right = t.x + t.w / 2 > f.x + f.w / 2, down = t.y + t.h / 2 > f.y + f.h / 2, fx = f.x + f.w / 2 + off, fy = f.y + f.h / 2 + off / 2, tx = t.x + t.w / 2 + off, ty = t.y + t.h / 2 + off / 2;
+    const x1 = right ? f.x + f.w + GAP : f.x - GAP, x2 = right ? t.x - GAP : t.x + t.w + GAP, y1 = down ? f.y + f.h + GAP : f.y - GAP, y2 = down ? t.y - GAP : t.y + t.h + GAP, part = [0, -.25, .25];
+    if (row && !col) part.forEach(k => { const y = mid(f.y, f.h, t.y, t.h) + off + k * shared(f.y, f.h, t.y, t.h); out.push([[x1, y], [x2, y]]); });
+    if (col) part.forEach(k => { const x = mid(f.x, f.w, t.x, t.w) + off + k * shared(f.x, f.w, t.x, t.w); out.push([[x, y1], [x, y2]]); });
+    /* neither beside nor below: out at the side and in from above or below, or the other way round */
+    if (!row && !col) part.forEach(k => { out.push([[x1, fy + k * f.h], [tx, fy + k * f.h], [tx, y2]]); out.push([[fx + k * f.w, y1], [fx + k * f.w, ty], [x2, ty]]); });
+    /* with a step in the room between the two */
+    const between = (a, b) => [(a + b) / 2, a + (b - a) * .3, a + (b - a) * .7];
+    part.forEach(k => part.forEach(m => {
+      if (!col) between(x1, x2).concat(right ? [x1 + 14, x2 - 20] : [x1 - 14, x2 + 20]).forEach(g => out.push([[x1, fy + k * f.h], [g, fy + k * f.h], [g, ty + m * t.h], [x2, ty + m * t.h]]));
+      if (!row) between(y1, y2).concat(down ? [y1 + 14, y2 - 20] : [y1 - 14, y2 + 20]).forEach(g => out.push([[fx + k * f.w, y1], [fx + k * f.w, g], [tx + m * t.w, g], [tx + m * t.w, y2]]));
+    }));
+    /* around everything that stands in the way */
+    const all = [f, t, ...others], near = [f, t]; [near, all].forEach(l => {
+      const e = Math.max(...l.map(o => o.x + o.w)) + 18, w = Math.min(...l.map(o => o.x)) - 18, s = Math.max(...l.map(o => o.y + o.h)) + 20, n = Math.min(...l.map(o => o.y)) - 20;
+      out.push([[fx, f.y + f.h + GAP], [fx, s], [tx, s], [tx, t.y + t.h + GAP]], [[f.x + f.w + GAP, fy], [e, fy], [e, ty], [t.x + t.w + GAP, ty]], [[fx, f.y - GAP], [fx, n], [tx, n], [tx, t.y - GAP]], [[f.x - GAP, fy], [w, fy], [w, ty], [t.x - GAP, ty]]);
+    });
+    return out.map(pts => pts.filter((p, i) => !i || Math.abs(p[0] - pts[i - 1][0]) + Math.abs(p[1] - pts[i - 1][1]) > 1)).filter(pts => pts.length > 1);
+  }
+  const outside = (x, y, W, H) => x < -22 || y < -22 || x > W + 22 || y > H + 22;
+  function way(f, t, { off = 0, others = [], past = [], W = 1e6, H = 1e6 } = {}) {
+    let best = null, least = Infinity; const was = past.flatMap(o => sides(o.pts).map(s => ({ s, kin: o.kin }))), flat = ([a, b]) => Math.abs(a[1] - b[1]) < 1;
+    ways(f, t, off, others).forEach((pts, i) => {
+      let cost = i * .2 + (pts.length - 2) * 22; const l = sides(pts), [a, b] = l[l.length - 1]; if (Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) < 13) cost += 80; if (pts.some(([x, y]) => outside(x, y, W, H))) cost += 700;
+      l.forEach(s => {
+        const g = grown(s); cost += (Math.abs(s[0][0] - s[1][0]) + Math.abs(s[0][1] - s[1][1])) * .15; others.forEach(o => { if (meets(g, o, 3)) cost += 1000; }); [f, t].forEach(o => { if (meets(g, o, -1)) cost += 600; });
+        was.forEach(o => { const h = flat(s), [p, q] = grown(o.s); if (h !== flat(o.s)) { if (meets(g, { x: p[0], y: p[1], w: q[0] - p[0], h: q[1] - p[1] })) cost += o.kin ? 6 : 45; return; } const k = h ? 0 : 1; if (Math.abs(s[0][1 - k] - o.s[0][1 - k]) < 9 && Math.min(g[1][k], q[k]) - Math.max(g[0][k], p[k]) > 8) cost += o.kin ? 24 : 420; });
+      });
+      if (cost < least) { least = cost; best = pts; }
+    });
+    return best;
+  }
+  /* the line itself, round at its corners */
+  function drawn(pts) {
+    let d = `M${pts[0].join(' ')}`; const to = ([ax, ay], [bx, by], r) => { const n = Math.hypot(bx - ax, by - ay) || 1; return [ax + (bx - ax) / n * r, ay + (by - ay) / n * r]; }, far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    pts.slice(1, -1).forEach((c, i) => { const r = Math.min(12, far(pts[i], c) / 2, far(c, pts[i + 2]) / 2); d += `L${to(c, pts[i], r).join(' ')}Q${c.join(' ')} ${to(c, pts[i + 2], r).join(' ')}`; }); return d + `L${pts[pts.length - 1].join(' ')}`;
+  }
+  /* Where the words of an arrow stand: over it, under it, beside it or on it, wherever they cover no box, no other words and no other arrow.
+     size: how large they are on one line, and which share of it the longest word takes */
+  function spot(pts, size, { boxes = [], put = [], lines = [], W = 1e6, H = 1e6 } = {}) {
+    let best = null, least = Infinity; const l = sides(pts), long = s => Math.abs(s[0][0] - s[1][0]) + Math.abs(s[0][1] - s[1][1]), most = Math.max(...l.map(long)), whole = l.length === 1, word = Math.min(size.w, size.word * size.w + 8);
+    const shares = (a, o) => Math.max(0, Math.min(a.x + a.w, o.x + o.w) - Math.max(a.x, o.x)) * Math.max(0, Math.min(a.y + a.h, o.y + o.h) - Math.max(a.y, o.y)) / (a.w * a.h || 1);
+    const tryAt = (how, x, y, max, less) => {
+      const w = Math.min(size.w, Math.max(max, word)), rows = size.w <= w + 1 ? 1 : Math.ceil(size.w / w * 1.12), h = size.h * rows, box = { x: how === 'beside' ? x + 10 : how === 'before' ? x - 10 - w : x - w / 2, y: how === 'over' ? y - 6 - h : how === 'under' ? y + 6 : y - h / 2, w, h };
+      let cost = less + (rows - 1) * 5 + (max < word ? 60 : 0); if (outside(box.x, box.y, W, H) || outside(box.x + w, box.y + h, W, H)) cost += 300; [...boxes, ...put].forEach(o => { const k = shares(box, o); if (k > .01) cost += 110 + 500 * k; });
+      [...lines.flatMap(sides), ...(how ? l : [])].forEach(s => { if (meets(grown(s), box)) cost += 30; }); if (cost < least) { least = cost; best = { how, x, y, max: w, box }; }
+    };
+    l.forEach(s => {
+      const [[ax, ay], [bx, by]] = s, n = long(s), x = (ax + bx) / 2, y = (ay + by) / 2, less = (most - n) * .08;
+      if (Math.abs(ay - by) < 1) { const room = whole ? n + GAP * 2 - 4 : n - 10; tryAt('over', x, y, Math.min(260, room), less); tryAt('under', x, y, Math.min(260, room), less + 3); tryAt('', x, y, Math.min(170, n - 24), less + (whole ? 14 : 2)); }
+      else [.5, .3, .7].forEach((k, i) => { const v = ay + (by - ay) * k; [260, 118, 76].forEach((m, j) => { tryAt('beside', x, v, m, less + i * 3 + j); tryAt('before', x, v, m, less + i * 3 + j + 4); }); tryAt('', x, v, 118, less + i * 3 + (n < size.h + 30 ? 40 : whole ? 14 : 2)); });
+    });
+    return best;
+  }
+
   /* ---------- on the page ----------
      h: { el, codeIn, fig } of the page; fig gives the engraving of a thing, by which it is known again. s.go(j) shows a step, s.fs are its steps */
   const NS = 'http://www.w3.org/2000/svg';
@@ -191,27 +253,20 @@ const Walk = (() => {
     }
     let pale = new Set(); // what comes later and is there already, see ahead()
     const rect = id => { const { e } = parts.get(id); return { x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight }; };
-    /* An arrow goes from edge to edge. When something stands between the two, it goes around it, and two that run between the same two things keep apart */
+    /* Each arrow takes the way on which it crosses nothing, see ways(); its words stand where they cover nothing, see spots() */
     function lay() {
-      if (!grid || !grid.clientWidth) return; names(); const W = grid.scrollWidth, H = grid.scrollHeight; svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H);
-      b.scene.links.forEach((l, k) => {
-        const q = parts.get(l.id); if (!state.seen.has(l.id) && !pale.has(l.id)) return; const f = rect(l.from), t = rect(l.to), twins = b.scene.links.filter(o => o.from === l.from && o.to === l.to || o.from === l.to && o.to === l.from), off = twins.length > 1 ? (twins.indexOf(l) - (twins.length - 1) / 2) * 30 : 0;
-        const mid = (a, n, c, m) => (Math.max(a, c) + Math.min(a + n, c + m)) / 2, row = f.y < t.y + t.h - 12 && t.y < f.y + f.h - 12, col = f.x < t.x + t.w - 12 && t.x < f.x + f.w - 12, gap = 5; let d, end, dir, lab;
-        const inside = p => p.x.k !== 'group' && p.x.id !== l.from && p.x.id !== l.to && (state.seen.has(p.x.id) || pale.has(p.x.id)), others = [...parts.values()].filter(p => p.x && inside(p)).map(p => rect(p.x.id));
-        if (row && !col) {
-          const right = t.x > f.x, y = mid(f.y, f.h, t.y, t.h) + off, x1 = right ? f.x + f.w + gap : f.x - gap, x2 = right ? t.x - gap : t.x + t.w + gap, wall = others.filter(o => o.y < y && o.y + o.h > y && o.x < Math.max(x1, x2) && o.x + o.w > Math.min(x1, x2));
-          if (wall.length) { const low = Math.max(...wall.map(o => o.y + o.h), f.y + f.h, t.y + t.h) + 20, a = f.x + f.w / 2, z = t.x + t.w / 2; d = `M${a} ${f.y + f.h + gap}V${low - 8}Q${a} ${low} ${a + (right ? 8 : -8)} ${low}H${z - (right ? 8 : -8)}Q${z} ${low} ${z} ${low - 8}V${t.y + t.h + gap}`; end = [z, t.y + t.h + gap]; dir = -90; lab = [(a + z) / 2, low]; } else { d = `M${x1} ${y}H${x2}`; end = [x2, y]; dir = right ? 0 : 180; lab = [(x1 + x2) / 2, y, Math.abs(x2 - x1) + gap * 2 - 4]; }
-        } else if (col) {
-          const down = t.y > f.y, x = mid(f.x, f.w, t.x, t.w) + off, y1 = down ? f.y + f.h + gap : f.y - gap, y2 = down ? t.y - gap : t.y + t.h + gap, wall = others.filter(o => o.x < x && o.x + o.w > x && o.y < Math.max(y1, y2) && o.y + o.h > Math.min(y1, y2));
-          if (wall.length) { const side = Math.max(...wall.map(o => o.x + o.w), f.x + f.w, t.x + t.w) + 18, a = f.y + f.h / 2, z = t.y + t.h / 2; d = `M${f.x + f.w + gap} ${a}H${side - 8}Q${side} ${a} ${side} ${a + (down ? 8 : -8)}V${z - (down ? 8 : -8)}Q${side} ${z} ${side - 8} ${z}H${t.x + t.w + gap}`; end = [t.x + t.w + gap, z]; dir = 180; lab = [side, (a + z) / 2]; } else { d = `M${x} ${y1}V${y2}`; end = [x, y2]; dir = down ? 90 : -90; lab = [x, (y1 + y2) / 2, 0, Math.max(f.x + f.w, t.x + t.w) - x - 14]; }
-        } else {
-          /* neither beside nor below: out at the side, and in from above or from below */
-          const right = t.x > f.x, down = t.y > f.y, x1 = right ? f.x + f.w + gap : f.x - gap, y1 = f.y + f.h / 2 + off / 2, x2 = t.x + t.w / 2 + off / 2, y2 = down ? t.y - gap : t.y + t.h + gap, r = Math.min(14, Math.abs(x2 - x1), Math.abs(y2 - y1)); d = `M${x1} ${y1}H${x2 - (right ? r : -r)}Q${x2} ${y1} ${x2} ${y1 + (down ? r : -r)}V${y2}`; end = [x2, y2]; dir = down ? 90 : -90; lab = [x2, (y1 + y2) / 2];
-          /* when something stands on that way: out from below or from above, and in at the side */
-          const hits = (ax, ay, bx, by) => others.some(o => o.x < Math.max(ax, bx) && o.x + o.w > Math.min(ax, bx) && o.y < Math.max(ay, by) && o.y + o.h > Math.min(ay, by)), a = f.x + f.w / 2 + off / 2, z = t.y + t.h / 2 + off / 2, a1 = down ? f.y + f.h + gap : f.y - gap, z2 = right ? t.x - gap : t.x + t.w + gap;
-          if ((hits(x1, y1 - 1, x2, y1 + 1) || hits(x2 - 1, y1, x2 + 1, y2)) && !hits(a - 1, a1, a + 1, z) && !hits(a, z - 1, z2, z + 1)) { const q = Math.min(14, Math.abs(z2 - a), Math.abs(z - a1)); d = `M${a} ${a1}V${z - (down ? q : -q)}Q${a} ${z} ${a + (right ? q : -q)} ${z}H${z2}`; end = [z2, z]; dir = right ? 0 : 180; lab = [(a + z2) / 2, z]; }
-        }
-        q.p.setAttribute('d', d); q.tip.setAttribute('d', 'M0 0L-11 -5.5L-11 5.5Z'); q.tip.setAttribute('transform', `translate(${end[0]} ${end[1]}) rotate(${dir})`); if (q.t) { q.t.style.left = lab[0] + 'px'; q.t.style.top = lab[1] + 'px'; q.t.classList.toggle('over', !!lab[2]); q.t.classList.toggle('beside', lab[3] > 0); q.t.style.maxWidth = lab[2] ? Math.max(44, lab[2]) + 'px' : lab[3] > 0 ? Math.max(70, Math.min(260, lab[3])) + 'px' : ''; } void k;
+      if (!grid || !grid.clientWidth) return; names(); const W = grid.clientWidth, H = grid.scrollHeight, there = id => state.seen.has(id) || pale.has(id); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H);
+      const links = b.scene.links.filter(l => there(l.id)), boxes = [...parts.values()].filter(p => p.x && p.x.k !== 'group' && there(p.x.id)).map(p => ({ id: p.x.id, ...rect(p.x.id) })), done = [], size = new Map(), put = [];
+      links.forEach(l => { const { t } = parts.get(l.id); if (t) { t.style.left = t.style.top = '0'; t.style.maxWidth = 'none'; t.classList.remove('over', 'under', 'beside', 'before'); } });
+      /* a little more, for the words get bolder when they are spoken of */
+      links.forEach(l => { const { t } = parts.get(l.id); if (t) size.set(l.id, { w: t.offsetWidth * 1.05 + 2, h: t.offsetHeight, word: Math.max(...l.t.split(/\s+/).map(x => x.length)) / l.t.length }); });
+      links.forEach(l => {
+        const twins = b.scene.links.filter(o => o.from === l.from && o.to === l.to || o.from === l.to && o.to === l.from), off = twins.length > 1 ? (twins.indexOf(l) - (twins.length - 1) / 2) * 30 : 0;
+        done.push({ l, pts: way(rect(l.from), rect(l.to), { off, others: boxes.filter(o => o.id !== l.from && o.id !== l.to), past: done.map(o => ({ pts: o.pts, kin: o.l.from === l.from || o.l.to === l.to })), W, H }) });
+      });
+      done.forEach(({ l, pts }) => {
+        const q = parts.get(l.id), n = pts.length, [ex, ey] = pts[n - 1], [bx, by] = pts[n - 2]; q.p.setAttribute('d', drawn(pts)); q.tip.setAttribute('d', 'M0 0L-11 -5.5L-11 5.5Z'); q.tip.setAttribute('transform', `translate(${ex} ${ey}) rotate(${Math.atan2(ey - by, ex - bx) * 180 / Math.PI})`); if (!q.t) return;
+        const c = spot(pts, size.get(l.id), { boxes, put, lines: done.filter(o => o.l !== l).map(o => o.pts), W, H }); put.push(c.box); if (c.how) q.t.classList.add(c.how); q.t.style.left = c.x + 'px'; q.t.style.top = c.y + 'px'; q.t.style.maxWidth = Math.ceil(c.max) + 'px';
       });
     }
     function show(j, move) {
@@ -241,5 +296,5 @@ const Walk = (() => {
     s.whole = whole; s.ahead = ahead; s.fs = frames(b); s.go = (j, move) => { box.classList.remove('whole'); pale = new Set(); box.querySelectorAll('.later').forEach(e => e.classList.remove('later')); show(j, move !== false); }; show(0, false); if (grid && window.ResizeObserver) new ResizeObserver(() => lay()).observe(grid);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (s.isConnected) lay(); });
   }
-  return { clean, at, acts, born, frames, notes, tokens, draw, stand, KINDS };
+  return { clean, at, acts, born, frames, notes, tokens, way, spot, draw, stand, KINDS };
 })();

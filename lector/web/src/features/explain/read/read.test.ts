@@ -5,7 +5,7 @@ import type { Block, DeckNode, Want } from '../cards/types'
 import { cardsOf } from '../cards/nodes'
 import { grown, takeCards, type Writing } from '../cards/write'
 import { cardsFor } from '../ever'
-import { pictures, pieces, shapeOf, walked } from './shape'
+import { acts, pictures, pieces, shapeOf, walked } from './shape'
 
 const step = (h: string, lines: number[] | null, more: object = {}) => ({ h, say: `${h}.`, ...(lines ? { lines } : {}), ...more })
 const code = (n: number) => ({ lang: 'C#', at: 'a.cs', text: Array.from({ length: n }, (_, i) => `var x${i} = ${i};`).join('\n') })
@@ -33,6 +33,13 @@ test('the code is cut where the next words begin, and no line is lost or shown t
 test('steps that change nothing on the picture share one', () => {
   const b = made({ scene: { items: [cells] }, steps: [step('raz', null, { show: ['c'], set: { c: { on: ['49'] } } }), step('dwa', null), step('trzy', null, { set: { c: { on: ['74'], off: ['0-49'] } } })] })
   expect(pictures(b)).toEqual([{ from: 0, to: 1 }, { from: 2, to: 2 }])
+})
+
+test('a drawing that takes something away is drawn once for before and once for after', () => {
+  const items = [box('a', 0), box('b', 1), box('c', 2)], links = [{ id: 'l', from: 'a', to: 'b' }]
+  const b = made({ scene: { items, links }, steps: [step('raz', null, { show: ['a'] }), step('dwa', null, { show: ['b', 'l'] }), step('trzy', null, { show: ['c'], hide: ['a', 'l'] })] })
+  expect(acts(b)).toEqual([{ from: 0, to: 1 }, { from: 2, to: 2 }])
+  expect(acts(made({ scene: { items, links }, steps: [step('raz', null, { show: ['a', 'b', 'c'] }), step('dwa', null)] }))).toEqual([{ from: 0, to: 1 }])
 })
 
 test('the picture of the whole answer comes before the parts, and what closes it at the end', () => {

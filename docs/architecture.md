@@ -289,7 +289,7 @@ One folder for each feature, with its tests. `days`, `projects` and `explain` do
 | --- | --- |
 | `deck/near.js` | the short answer inside the conversation, and 16 more tools for it |
 | `deck/engine.js`, `forms.js`, `show.js`, `prompt.js`, `deck.css` | the cards: rules, forms, player, and what the model is asked for. `DK_FIRST` in `prompt.js` stands above all other rules: understanding first, one new thing at a time |
-| `deck/walk.js` | the walk: code and a freely arranged drawing that grow step by step with the words that are read. `cells` are things that can be counted (the places of a table, the pairs of two loops); `whole` and `ahead` show all of it at once |
+| `deck/walk.js` | the walk: code and a freely arranged drawing that grow step by step with the words that are read. `cells` are things that can be counted (the places of a table, the pairs of two loops); `whole` and `ahead` show all of it at once; `way` finds for each arrow a way that goes over no box, `spot` a place for its words |
 | `deck/brief.js`, `dig.js` | for whom and what kind of lesson; going into a broad topic |
 | `deck/mend.js` | a remark that corrects an explanation in its place |
 | `deck/slides.js` | slides with a voice from anything |

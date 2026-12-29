@@ -74,10 +74,12 @@ function TermBox({ onAsk }: { onAsk: (q: string) => void }) {
 function Waiting({ p, n }: { p: Open; n: DeckNode | undefined }) {
   const t = useTexts(CARDS), it = useStore(early)[p.id]
   if (p.fail) return <div className="wo-sc wait"><Art name="lens" size={260} /><blockquote>{t.failed}</blockquote><p>{p.fail.why}</p><div><button type="button" className="btn" onClick={p.fail.again}>{t.again}</button><button type="button" className="sm" onClick={closePanel}>{dw('done')}</button></div></div>
+  const asked = onePage() && isTopic(p.s.turns) ? p.s.turns[0].text : '' // what they typed stands there while nothing else is known
   const got = it?.got && <p className="dk-got"><b>{dw('gotK')}:</b> <span>{it.got}</span></p>
   return it?.kick ? <div className="wo-sc early"><p className="wo-kick">{t.inOne}</p><h1 className="kick" style={{ '--n': it.kick.length } as object}>{coded(it.kick)}</h1><p className="wo-soon"><Art name="card" size={96} moves />{it.eye || t.making}</p></div>
     : n?.tell && n.tell !== 'show' ? <WaysWait n={n} eye={it?.eye} />
-      : <div className="wo-sc wait"><Art name="lens" size={300} moves />{got}<p>{it?.eye || t.making}</p></div>
+      : asked ? <div className="wo-sc wait asks"><div><blockquote>{asked}</blockquote>{got}<p>{it?.eye || t.firstComes}</p></div><Art name="lens" size={300} moves /></div>
+        : <div className="wo-sc wait"><Art name="lens" size={300} moves />{got}<p>{it?.eye || t.making}</p></div>
 }
 
 /** What the open one is called; a story by the place in which it happens. */
@@ -103,10 +105,12 @@ function Head({ p, n }: { p: Open; n: DeckNode | undefined }) {
   )
 }
 
+/** Dark words are read on this colour, and not light ones. */
+const light = (hex: string): boolean => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)); return r * 0.299 + g * 0.587 + b * 0.114 > 140 }
 const inks = (): object => {
   if (!kolaz()) return {}
-  const [a, b] = tkInks(), tile = (x: string) => `${x} url(${Press.tile(x)}) 0 0/170px`
-  return { '--wa': tile(a), '--wb': tile(b), '--hqk': a === '#5b8fd6' || a === '#34aa45' ? b : a }
+  const [a, b] = tkInks(), k = a === '#5b8fd6' || a === '#34aa45' ? b : a, tile = (x: string) => `${x} url(${Press.tile(x)}) 0 0/170px`
+  return { '--wa': tile(a), '--wb': tile(b), '--hqk': k, '--hqon': light(k) ? '#171614' : '#fffef9' }
 }
 
 /** One stop of a story, or the page with all of them. */
