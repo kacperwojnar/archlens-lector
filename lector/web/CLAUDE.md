@@ -72,12 +72,17 @@ What is only looked at is a node with the id `look*…`, which is never saved.
 `features/explain/step.ts` makes what is open beside a conversation one step in the history. `whole.ts` tells a long conversation on from where it was left,
 `slides.ts` says what slides are made of.
 
-`features/lessons` holds slides with a voice: `make.ts` and `prepare.ts` have them written, `player.ts` leads through them, `coach.ts` asks between them, `keep.ts` saves them. Others know only `shared/lesson/ports.ts` ("make slides of this", "the way back"); `src/app/connect.ts` says who answers. The questions to a
-model are in `deck/slides.js`; they look at the open lesson through `shared/lesson/open.ts`.
+`features/lessons` holds slides with a voice: `direct.ts` has them planned, `make.ts` and `prepare.ts` have them written, `player.ts` leads through them, `coach.ts` asks between them, `keep.ts` saves them. Others know only `shared/lesson/ports.ts` ("make slides of this", "the way back"); `src/app/connect.ts` says who answers. The questions to a
+model are in `deck/slides.js` and `deck/board.js` (the plan and the slides made of it); they look at the open lesson through `shared/lesson/open.ts`.
+
+`features/lessons/stage` draws a slide that a model has composed. `deck/slidekit.js` says which tools there are, reads what was written for them and puts the places right; `Stage.tsx` lays them on the grid, `tools.ts` says which component draws which,
+`Fit.tsx` makes each as large as its place allows, `Lines.tsx` draws the arrows, and `PlanView.tsx` shows the plan and takes a remark. A slide without `els` is an older one: `SlideView.tsx` still shows it the old way. No layout is decided here: what the
+model has not said gets the plainest form.
 
 `src/app` holds the places that need several features: `new`, `trees`, `settings`, `gallery`, and `arch`, which joins the page with archlens on claude.ai.
 `app/trees` is the Library: every explanation stands there with its answer in one sentence (the eighth word of its line in `shape`), so it can be recalled without opening it. `items.ts` makes one list of all that there is and picks from it, `manage.ts` renames, marks, exports and deletes (with one undo), `Library.tsx` is the table;
 the shelves and the map are two more views of the same. `app/settings` shows one section at a time; `go({ v: 'sets', d: 'model' })` leads right to one.
+`Words.tsx` there holds what somebody wants in their own words (`archlens:guide`). What a model can work out becomes such a text, and no switch.
 
 The program and what it shows have looks of their own (`shared/look/looks.css`, docs/collage.md). `shared/settings/theme.ts` sets the first, `look.ts` the second. Whatever explains something
 stands in one of the boxes named in `looks.css` or has the class `shown`; everything else stays plain.

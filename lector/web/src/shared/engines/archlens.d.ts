@@ -90,7 +90,16 @@ declare module 'archlens:aim' {
     read(q: string): { want: string; plain?: boolean; size: string; form?: string; as?: string; always?: boolean }
   }
 }
-declare module 'archlens:kit' { export const Kit: { NAMES: string[]; title(name: string, lang: string): string } }
+declare module 'archlens:kit' {
+  export interface KitHost { lang: string; fig?: (name: string, size: number) => HTMLElement | null; copy?: (text: string, button: HTMLElement) => void }
+  export const Kit: {
+    NAMES: string[]
+    title(name: string, lang: string): string
+    /** draws a tool into a box. What comes one after another can be moved from outside: `walk` */
+    clean(x: object): object | null
+    draw(host: HTMLElement, x: object, o?: KitHost): (HTMLElement & { walk?: { n: number; go(at: number): void; at(): number } }) | null
+  }
+}
 declare module 'archlens:guide' {
   export type GuideTopic = 'pictures' | 'slides' | 'map' | 'cases'
   /** what of the settings is a text for the model */

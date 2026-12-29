@@ -12,8 +12,8 @@ LECTOR = Path(__file__).resolve().parents[1]
 DECK = LECTOR / "web" / "deck"
 SHARED = LECTOR.parent / "archlens" / "archlens" / "web"
 BUILT = LECTOR / "web" / "dist" / "index.html"
-SCRIPTS = [*(SHARED / f"{name}.js" for name in ("press", "prints", "mind", "stage", "fresh", "aim", "kit", "strip", "plate", "real", "shot")),
-           *(DECK / f"{name}.js" for name in ("walk", "engine", "forms", "prompt", "near", "ways", "slides", "mend", "brief", "dig"))]
+SCRIPTS = [*(SHARED / f"{name}.js" for name in ("press", "prints", "mind", "stage", "fresh", "guide", "aim", "kit", "strip", "plate", "real", "shot")),
+           *(DECK / f"{name}.js" for name in ("walk", "engine", "forms", "prompt", "near", "ways", "slidekit", "board", "slides", "mend", "brief", "dig"))]
 
 
 def plain(file: Path) -> str:

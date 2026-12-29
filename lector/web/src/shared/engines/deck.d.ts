@@ -208,25 +208,32 @@ declare module 'lector:new' {
 }
 /** what a model is asked for slides and how a slide is read */
 declare module 'lector:slides' {
-  import type { Bet, Check, Left, Lesson, LessonNode, Material, Plan, Recall, Said, Slide } from '@lesson'
+  import type { Bet, Board, BoardSlide, Check, Left, Lesson, LessonNode, Material, Plan, Recall, Said, Slide } from '@lesson'
   type Raw = Record<string, unknown>
   interface Part { from: number; to: number; size: number; text: string[] }
-  type Source = (source: string, focus: string, n: number | string, lang: string, level: string, skim?: boolean) => string
+  /** which end a question for slides has: 'plan' asks for the plan of the set, a plan for the slides that stand in it, nothing for slides without a plan */
+  export type Step = 'plan' | Board | null
+  type Source = (source: string, focus: string, n: number | string, lang: string, level: string, skim?: boolean, b?: Step) => string
+  /** the plan of a set: one line of it, all of it, and what is added when somebody wants it different */
+  export function boardSlide(line: unknown, numbers?: (v: unknown) => number[]): BoardSlide | null
+  export function boardOf(x: unknown, numbers?: (v: unknown) => number[]): Board | null
+  export function boardAgain(b: Board, remark: string): string
   export const SAMPLE_RAW: object
   export const LV: Record<string, string>, MAXSRC: number, LEN: number, lenNow: () => number, SLWHOLE: number, SLMAKE: RegExp
   export function gamesOn(): boolean
   export function lineSlides(source: string): number
   export function diffSlides(source: string): number
   export const codeLinePrompt: Source, codePrompt: Source, diffPrompt: Source
-  export function chatPrompt(x: { title: string; material: string; focus: string }, n: number, lang: string, level: string): string
+  export function chatPrompt(x: { title: string; material: string; focus: string }, n: number, lang: string, level: string, b?: Step): string
   /** the questions about the lesson that is open (shared/lesson/open.ts) */
   export function zoomPrompt(frag: string, s: Slide): string
   export function fragPrompt(frag: string, q: string, s: Slide): string
   export function growPrompt(q: string): string
-  export function askPrompt(q: string, s: Slide, how?: string): string
-  export function mdSlidesPrompt(t: Lesson, n: LessonNode, q: string, from: number, deal?: import('lector:texts').Deal | null): string
-  export function brLesson(q: string, n: number, lang: string, brief: object | null): string
-  export function norm(o: unknown): Slide | null
+  export function askPrompt(q: string, s: Slide, how?: string, mend?: boolean): string
+  export function mdSlidesPrompt(t: Lesson, n: LessonNode, q: string, from: number, deal?: import('lector:texts').Deal | null, b?: Step): string
+  export function brLesson(q: string, n: number, lang: string, brief: object | null, b?: Step): string
+  /** plan: what was settled for this slide; what its line leaves out comes from there */
+  export function norm(o: unknown, plan?: BoardSlide | null): Slide | null
   export function parse(line: string): Slide | null
   export function lineJ(line: string): Raw | null
   /** a slide that points at lines of the material gets exactly those */
@@ -244,7 +251,7 @@ declare module 'lector:slides' {
   export function SLREAD(o: Material, p: Part, i: number, of: number): string
   export function SLCODE(o: Material, facts: string): string
   export function SLPLAN(o: Material, notes: string, n: number | string): string
-  export function slWrite(o: Material, t: Lesson, lang: string, n: number | string, notes: string, plan: string, code: string): string
+  export function slWrite(o: Material, t: Lesson, lang: string, n: number | string, notes: string, plan: string, code: string, b?: Step): string
   export function slNums(v: unknown): number[]
   export function slLeft(v: unknown): Left[]
   /** whether a typed question asks for slides, and what it is about without those words */
@@ -256,6 +263,30 @@ declare module 'lector:slides' {
   export function titlesPrompt(t: Lesson, nodes: LessonNode[]): string
   export function shortPrompt(t: Lesson, x: { focus: string; material: string }): string
   export type { Bet, Check }
+}
+/** what a slide can be built of, and where it stands on the stage */
+declare module 'lector:slidekit' {
+  import type { At, Piece } from '@lesson'
+  export interface GraphNode { id: string; n: string; t: string; f: string; k: string }
+  export interface GraphWay { a: string; b: string; t: string; k: string }
+  export interface Laid { box: At; w: number; h: number; nodes: (GraphNode & { x: number; y: number })[]; ways: (GraphWay & { d: string; x: number; y: number; back?: boolean })[] }
+  export const SlideKit: {
+    COLS: number; ROWS: number; NAMES: string[]
+    /** what a tool of the short answers needs here: which pieces of it are one part, how many of them, or that its parts come one after another; null for our own */
+    /** a tool of the short answers with the keys that kit.js knows */
+    given(x: import('../lesson/types').Piece): object
+    theirs(tool: string): { room: [number, number]; at?: string; q?: string; n?: number; steps?: boolean; whole?: boolean } | null
+    title(tool: string, lang: string): string
+    best(tool: string): string
+    room(tool: string): [number, number]
+    /** it has no place of its own; it lies behind others */
+    free(x: { tool: string }): boolean
+    behind(x: { tool: string }): boolean
+    /** the words of an element, one for each part */
+    texts(x: Piece): string[]
+    layout(g: { nodes: GraphNode[]; ways: GraphWay[] }, wide?: boolean): Laid
+    tree(items: { p: string }[]): { n: string; deep: number; i: number }[]
+  }
 }
 /** the small moving pictures */
 declare module 'lector:live' {

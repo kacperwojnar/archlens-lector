@@ -468,7 +468,8 @@ Most of them can stay as they are: how you ask already decides the size and the 
 
 | section | what you choose |
 | --- | --- |
-| **Explanations** | [how to explain](#how-to-explain); which of the 46 tools may be used; how [the picture to remember](#remember-a-passage-as-one-picture) hangs together; **Always keep in mind**, your own wishes in your own words ("Examples in Python. Do not explain what Git is."), shared with archlens; the point without asking; **Searching the web**; **Delete all explanations** |
+| **Explanations** | [how to explain](#how-to-explain); which of the 46 tools may be used; how [the picture to remember](#remember-a-passage-as-one-picture) hangs together; the point without asking; **Searching the web**; **Delete all explanations** |
+| **In your own words** | what a model can work out has no switch. Say how it should be ("more diagrams, less text; in presentations always real numbers"), and a model puts it where it belongs: the pictures, the presentations, the map of the code, the use cases, and **Always keep in mind** ("Examples in Python. Do not explain what Git is."), which goes with every question. Each is a text to read, change and empty; an empty one means that the model decides. Keep all of them under a name and take them back later. Shared with archlens |
 | **Imagination** | one place per conversation, per project, or always a new one; worlds you know (theatre, railway, your own…), which Lector then prefers; how many real names you see beside the scene. A preview shows the result. |
 | **Narrator** | voice, speed, captions in lessons and their size, whether scenes change by themselves |
 | **Conversations** | follow me, a notification when the agent waits for your decision, where conversations come from, [check questions](#check-questions-optional) in lessons |
@@ -505,10 +506,27 @@ time it appears, and ends with a recap. Code on slides is C# unless another lang
 .NET libraries (Microsoft.Extensions.AI, Semantic Kernel, ML.NET, ONNX Runtime, the official OpenAI and Anthropic
 SDKs). The prompt forbids inventing APIs or numbers.
 
+**The plan comes first**
+
+Slides are made in two steps. A director, which is a model, reads the matter and settles the whole set: how many slides, the one thing each of them makes clear, what stands on it, how large and where. Then a writer fills that plan.
+Nothing is laid out by a fixed pattern. The model has 46 tools for a slide and a grid of 12 columns and 9 rows to place them on:
+
+- **words**: a title, a statement, points, an explanation, a term, somebody's own words, a remark;
+- **pictures**: a diagram that is laid out by itself, a free drawing, layers, engravings, a moving picture;
+- **facts**: charts, a time line, tables, one number with what it is compared with;
+- **code**: a listing with the line that is being read, a change, the files, values step by step;
+- the tools of the [short answers](#it-reads-what-you-want-from-how-you-ask), such as lanes, states, a path or a trade-off;
+- arrows between any two parts, and fields that hold several of them together.
+
+The narrator points at each part as it is spoken of, and what is marked for later comes in when its sentence begins. When places overlap or do not fit, Lector puts them right. On a phone the parts stand under each other.
+
+While the slides are being written, the page shows the plan. Say in the field under it what should be different, for example "fewer slides, a chart instead of the table", and both steps begin again with that; the slides wait until you have finished writing.
+Later the plan is in the menu as **Plan of the slides**. What you always want goes into *Settings → In your own words → presentations*, and both the director and the writer read it.
+
 **On screen**
-- The **diagram** starts as a plain drawing by Claude: boxes, circles, arrows, short labels and a set of 29
+- A **free drawing** starts as a plain drawing by Claude: boxes, circles, arrows, short labels and a set of 29
   pictograms (database, queue, model, vector, cache, user…). Lector then prints it: boxes become cut paper, arrows
-  become pen lines, and named things get an engraving beside them. Each bullet owns one group of the drawing.
+  become pen lines, and named things get an engraving beside them. Each part that is told owns one group of the drawing.
 - While the narrator speaks, the camera **zooms** to the part being explained, the **exact words** of the bullet
   are marked, and the **live picture** under the bullets shows the concrete thing the sentence
   says. When the sentence says how something works, the picture moves: a request passes through middleware, a
@@ -793,13 +811,15 @@ recognisable keys and passwords replaced.
 
 ## How a lesson is written
 
-Every request asks for **JSON Lines**, so slides can appear while the rest is still being written:
-1. a hidden **plan** line: the goal, the 3 to 5 key ideas, the running example, the terms; for code also the
-   input to follow, the patterns and any issues;
-2. one line per slide: `title`, `points`, `svg`, optional `code` or `ref` (line range of the material), and `say`:
-   the narration as 4 to 8 sentences (up to 12 on line-by-line slides), each with the diagram part `s`, the exact words `k`, the code lines `c`, a
-   margin note `n` and a live picture `v` (a still, a mechanism form, a preset or a scene); plus `check`, `pre`,
-   `bet` and `next` where they apply.
+There are two requests, and both are answered in **JSON Lines**, so everything can appear while the rest is still being written.
+
+**The director** writes a hidden **plan** line (the goal, the 3 to 5 key ideas, the running example, the terms; for code also the input to follow, the patterns and any issues), one line `deck` with what goes through the whole set, and one line
+for each slide: its message `s`, its title and `els`, the parts that stand on it, each with an `id`, a `tool`, its place `at` (`[column, row, columns, rows]`), its weight `tone`, `when` it comes in, and what it `has` to show.
+
+**The writer** gets that plan and writes one line for each slide of it: the same `els` with their content, and `say`, the narration as 4 to 8 sentences (up to 12 on line-by-line slides). A sentence names the part it is about (`e`), the piece of it (`p`),
+the exact words (`k`), the code lines (`c`), a margin note (`n`) or a live picture (`v`); `check`, `pre`, `bet` and `next` come where they apply. Of the 46 tools only those in the plan are explained to it.
+
+A short branch, an extra slide and one slide that is written anew are planned while they are written, in one request. When a plan cannot be read, the slides are made that way too, so nobody waits in vain. Slides that were made earlier keep their form.
 
 Every slide is validated and its SVG sanitized with DOMPurify before it is shown; code shown with `ref` is cut
 from your material, never retyped by the model.

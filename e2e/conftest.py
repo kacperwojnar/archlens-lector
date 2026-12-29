@@ -133,6 +133,11 @@ def asks(prompt: str) -> bool:
     return "WHAT DO THEY REALLY WANT\n" not in prompt and "IS EVERYTHING THERE\n" not in prompt
 
 
+def steps(asked: list) -> list:
+    """Slides are asked for twice: first their plan, then what stands on them."""
+    return ["plan" if "You are now the director of these slides" in x else "slides" if "exactly" in x and "slide lines" in x else "other" for x in asked]
+
+
 def in_order(prompt: str, *words: str) -> list:
     """The words that are not in a question to the model, or not after the ones before them. What is read last counts most, so the order is a part of what is asked."""
     at, gone = 0, []

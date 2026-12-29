@@ -36,7 +36,7 @@ export function stand(t: Lesson): void {
   back = []
   resume = null
   watched = atEnd = false
-  show(0, { lesson: t, playing: false, paused: false, phase: 'idle', waiting: false, map: false })
+  show(0, { lesson: t, playing: false, paused: false, phase: 'idle', waiting: false, map: false, plan: false })
 }
 /** Where somebody stopped the last time. */
 export function goOnFrom(slide: number, line: number): void { resume = line; show(slide) }
@@ -173,12 +173,17 @@ export function step(by: 1 | -1): void {
   if (by > 0 ? slide + 1 < n : n > 0) void playFrom(Math.max(0, slide + by))
 }
 
+/** From the plan of the slides to one of them: where somebody stood, or the first when none was shown yet. */
+export function leavePlan(slide = now().waiting ? 0 : now().slide): void {
+  changed({ plan: false, waiting: false })
+  void playFrom(slide)
+}
 /** One more slide of a branch is there. */
 export function arrived(node: LessonNode): void {
   const { slide, playing, waiting } = now(), n = node.slides.length
   if (nodeNow() !== node) { changed(); return }
   const next = n === 1 ? 0 : waiting && playing && slide + 1 < n ? slide + 1 : -1
-  if (next < 0) { changed(); return }
+  if (next < 0 || now().plan) { changed(); return } // whoever reads the plan is not taken away from it
   changed({ waiting: false })
   void playFrom(next)
 }
@@ -203,7 +208,7 @@ export function openNode(id: string, slide = 0): void {
   back = []
   t.at = id
   const n = t.slides.length, writing = growing.has(t.nodes[id])
-  changed({ map: false, waiting: !n && writing })
+  changed({ map: false, plan: false, waiting: !n && writing })
   void playFrom(n ? Math.min(Math.max(0, slide), n - 1) : 0)
 }
 export function goUp(): void { const n = nodeNow(); if (n?.parent != null) openNode(n.parent, Math.max(0, n.from)) }

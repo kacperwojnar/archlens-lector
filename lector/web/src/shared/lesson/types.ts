@@ -1,11 +1,26 @@
 /* A lesson: slides that a narrator tells, and the branches that have grown from them. The names are those of the saved files. */
-export interface Line { t: string; /** the part of the drawing and the bullet it is about, from 1 */ s: number; k?: string; n?: string; c?: [number, number]; v?: Record<string,
-  unknown> }
+export interface Line {
+  t: string
+  /** the part of the drawing and the bullet it is about, from 1; on a stage the number of its element */
+  s: number
+  k?: string; n?: string; c?: [number, number]; v?: Record<string, unknown>
+  /** on a stage: the element, and which part of it, from 1 */
+  e?: string; p?: number
+}
+export type At = [column: number, row: number, width: number, height: number]
+export type Tone = 'card' | 'tint' | 'ink'
+/** One element of a stage, made safe by deck/slidekit.js. What its tool holds lies beside these. */
+export interface Piece { id: string; tool: string; at?: At; tone?: Tone; /** it comes when the narrator speaks about it */ when?: 'said'; [more: string]: unknown }
+/** The plan of a set of slides, settled before a word of them is written (deck/board.js). */
+export interface BoardSlide { s: string; title: string; why: string; n?: number[]; els: (Piece & { has: string })[] }
+export interface Board { thread: string; look: string; slides: BoardSlide[] }
 export interface Bet { q: string; options: string[]; answer: number; why: string }
 export interface Check { q: string; a: string }
 /** When a question comes back (FSRS). */
 export interface Recall { s: number; d: number; due: number; last: number; reps: number; lapses: number }
 export interface Slide {
+  /** what stands on its stage. A slide without it is one of before: bullets, a drawing and a piece of code in fixed places */
+  els?: Piece[]
   title: string; points: string[]; svg: string; lines: Line[]
   code: string; code0: number; file: string; ref: [number, number] | null
   next: string[]; bet: Bet | null; betDone: number; check: Check | null; pre: string; srs: Recall | null
@@ -21,6 +36,8 @@ export interface LessonNode {
   id: string; parent: string | null; title: string; label: string; frag: string; kick: string; kind: 'root' | 'zoom' | 'question'
   named: number; guess: string; explained: number; from: number; at: number; slides: Slide[]
   xy?: [number, number] | null; near?: { x: number; y: number }; joins?: string[] | null; ways?: Ways; brief?: object | null
+  /** the plan its slides were made from */
+  board?: Board | null
   notes?: { t: string; p: string }[]; was?: Before[]; then?: Before[]; redone?: number
   /** what goes on before its first slide */
   wait?: { on: string; n: string | number; at: number }

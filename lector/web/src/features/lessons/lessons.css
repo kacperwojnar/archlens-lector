@@ -244,3 +244,8 @@ html[data-look="kolaz"] body.focus #cap{font-size:clamp(18px,1.5vw,27px);max-wid
 @media(max-width:900px){#fs{display:none}}
 #slAim .seg button{justify-content:center}
 @media(max-width:560px){#lsFaces>button>:is(.i,.star){display:none}#lsFaces>button{padding:0 12px}}
+/* what can be said about a slide stands in one row with what else there is to press, so the slide has the height */
+@media(min-width:1000px) and (min-height:721px){
+  main[data-view=slides] #foot{grid-template-columns:minmax(0,1fr) auto}main[data-view=slides] #foot>:is(.wo-ctl,.wo-ask){grid-column:1/-1}
+  main[data-view=slides] #foot>.md{grid-column:2;margin:0;align-self:center}
+}

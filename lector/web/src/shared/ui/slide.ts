@@ -54,7 +54,7 @@ export function drawWaiting(box: HTMLElement, inks: string[]): void {
 }
 
 /** The part that is spoken about stands out, what was told already is paler, and what comes is only a shadow. part 0: all of it. */
-export function lightPart(box: HTMLElement, part: number, seen: Set<number>): void {
+export function lightPart(box: HTMLElement, part: number, seen: ReadonlySet<number>): void {
   box.shadowRoot?.querySelectorAll('[data-s]').forEach((g) => {
     const n = Number(g.getAttribute('data-s'))
     g.classList.remove('fut', 'past', 'on')

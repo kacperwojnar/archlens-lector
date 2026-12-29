@@ -9,6 +9,7 @@ import type { From, Lesson, Material } from '../../shared/lesson/types'
 import { origins } from '../../shared/lesson/ports'
 import { saveLesson } from './keep'
 import { begin } from './make'
+import type { Step } from 'lector:slides'
 import { askAI } from './model'
 import { changed, job, open } from './state'
 import { LESSONS } from './texts'
@@ -28,13 +29,13 @@ async function each<T, R>(list: T[], f: (x: T, i: number) => Promise<R>): Promis
 }
 const objects = (text: string) => text.split('\n').map(lineJ).filter((x) => !!x)
 
-function step(t: Lesson, k: 'read' | 'code' | 'plan' | 'write', on: 'on' | 'done', text = ''): void {
+function step(t: Lesson, k: 'read' | 'code' | 'plan' | 'stage' | 'write', on: 'on' | 'done', text = ''): void {
   const steps = (t.steps ??= []), old = steps.find((x) => x.k === k), words = textsNow(LESSONS)
   if (old) Object.assign(old, { on, t: text || old.t }); else steps.push({ k, on, t: text || words[k] })
   changed()
 }
 
-async function prepare(o: Material, t: Lesson, lang: string, stop: AbortSignal): Promise<string> {
+async function prepare(o: Material, t: Lesson, lang: string, stop: AbortSignal): Promise<(b: Step) => string> {
   const n = slCount(o), big = slSize(o) > SLWHOLE, crew = !!t.crew, ask = (p: string, kind?: 'clear') => askAI(t, p, { signal: stop, src: o.src, kind })
   const facts = o.facts ? await o.facts().catch(() => '') : ''
   /* lines of the code can be shown on a slide word for word, so the changed files are the source of this lesson */
@@ -71,8 +72,10 @@ async function prepare(o: Material, t: Lesson, lang: string, stop: AbortSignal):
       step(t, 'plan', 'done')
     }
   }
-  step(t, 'write', 'on')
-  return slWrite(o, t, lang, n, notes, plan, rest)
+  return (b) => {
+    if (b === 'plan') step(t, 'stage', 'on'); else { step(t, 'stage', 'done'); step(t, 'write', 'on') }
+    return slWrite(o, t, lang, n, notes, plan, rest, b)
+  }
 }
 
 /** They are there: what nobody put on a slide and nobody named as left out is named by the page itself, and a branch leads to them from where they came. */

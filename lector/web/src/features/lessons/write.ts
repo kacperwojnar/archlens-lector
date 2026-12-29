@@ -5,7 +5,7 @@ import { textsNow } from '../../shared/texts'
 import { why } from '../../shared/texts/errors'
 import { note } from '../../shared/ui/toast'
 import { Shot } from '../../shared/engines'
-import type { Lesson, LessonNode, Plan } from '../../shared/lesson/types'
+import type { Board, Lesson, LessonNode, Plan } from '../../shared/lesson/types'
 import { askAI } from './model'
 import { arrived, ended } from './player'
 import { changed, growing, open, play } from './state'
@@ -14,6 +14,8 @@ import { LESSONS } from './texts'
 /* The slides of one branch, line by line as the model writes them. */
 export interface Grow {
   stop: AbortSignal; asked?: string; look?: AskOptions['look']; src?: string
+  /** the plan that they are written from, slide by slide */
+  board?: Board | null
   /** the plan of the whole has come, and where a question belongs */
   plan?: (p: Plan) => void; placed?: (x: { parent: string; title?: unknown }) => void
   /** its first slide is there, although another branch is on the screen */
@@ -33,7 +35,7 @@ export function eyesOf(t: Lesson, any = false): { look?: { source: string; id: s
 const S = (x: unknown) => (typeof x === 'string' ? x.trim() : '')
 export async function grow(t: Lesson, node: LessonNode, prompt: string, o: Grow): Promise<boolean> {
   const began = Date.now(), first = node.slides.length
-  let seen = 0, entered = false
+  let seen = 0, nth = 0, entered = false
   growing.add(node)
   const wait = (on: string, n: string | number = 0) => {
     if (on === 'think' && /^(search|look)$/.test(node.wait?.on ?? '')) return // what is looked up stays on the screen until it writes
@@ -58,9 +60,9 @@ export async function grow(t: Lesson, node: LessonNode, prompt: string, o: Grow)
           continue
         }
       }
-      const s = norm(raw)
+      const s = norm(raw, o.board?.slides[nth++])
       if (!s) continue
-      if (s.ref && !s.code0 && t.source) fromRef(s, t.source)
+      if (s.ref && !s.code0) fromRef(s, t.source)
       checkChangeSlide(s, node.slides.at(-1), t.source)
       node.slides.push(s)
       if (open() !== t) continue

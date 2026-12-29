@@ -140,6 +140,6 @@ ${DK_FIRST}
 ${rich ? `${DK_TEACH(lang, o.depth)}\n${DK_CHAPTER_PIC()}\n${DK_CHAPTER_WALK(o)}\n\nWrite exactly this and nothing before or after it:\n${DK_CHAPTER(o)}\n… ${rest.length > 3 ? '3 to 5' : '2 or 3'} chapters in all.${dgKeep(n)}\n===\n${DK_TAIL()}` : `The forms, one on a card, whichever makes this clear:\n${dkForms(o)}\n\n${dkPicAsk()}\n\n${dkHow(lang, tkTopic())}\n\nOutput: JSON Lines, one object per line, no code fences, nothing else. ${rest.length > 3 ? '3 to 5' : '2 or 3'} cards, one line each:\n${DK_CARD(o)}\nThen this line:\n${DK_LAST()}`}`;
 }
 const brViewer = b => `${brAsk({ brief: brClean(b), depth: b && b.who || (BR.who.includes(cfg.who) ? cfg.who : '') })}`;
-const brLesson = (q, n, lang, b) => lessonPrompt(q, n, lang, cfg.level).replace(/^Viewer level: .*$/m, () => brViewer(b)) + `\nAfter the last slide write one more line: {${BRWAYS}}`;
+const brLesson = (q, n, lang, b, board) => lessonPrompt(q, n, lang, cfg.level, board).replace(/^Viewer level: .*$/m, () => brViewer(b)) + (board === 'plan' ? '' : `\nAfter the last slide write one more line: {${BRWAYS}}`);
 
 export { BR, BRKEYS, BRSAY, BRTURN, BRWAYS, br, brAgain, brAsk, brClean, brFields, brKnow, brLen, brLesson, brNext, brOf, brPlan, brPlanAsk, brRestAsk, brRoad, brS, brStepOf, brTake, brViewer, brWay, brWhom }

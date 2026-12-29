@@ -5,7 +5,7 @@ import re
 import pytest
 from playwright.sync_api import expect
 
-from conftest import transcript
+from conftest import steps, transcript
 
 LONG = "cccccccc-0000-4000-8000-000000000001"
 CFG = {"lang": "pl", "sound": False}
@@ -64,7 +64,7 @@ def test_a_reply_of_the_agent_becomes_slides_and_the_way_leads_back_to_it(apps, 
     page = talk(apps, visit, "Dlaczego zwrot", "Popraw to w kodzie", wide, high)
     page.locator("#tkTurns .tk-slides").nth(1).click()
     ready(page, 6)
-    assert len(page.asked) == 1 and "PaymentGateway.refund" in page.asked[0]
+    assert steps(page.asked) == ["plan", "slides"] and "PaymentGateway.refund" in page.asked[0]
     expect(page.locator("#slFrom")).to_contain_text("z wiadomości")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert page.evaluate("document.querySelector('#q').offsetWidth > innerWidth * .45")  # a question has room to be typed
@@ -72,7 +72,7 @@ def test_a_reply_of_the_agent_becomes_slides_and_the_way_leads_back_to_it(apps, 
     expect(page.locator("#tkTurns")).to_contain_text("Zwrot idzie raz")  # it stands under the message
     page.locator("#tkTurns .tk-slides").nth(1).click()
     ready(page)
-    assert len(page.asked) == 1  # made once, opened again
+    assert steps(page.asked) == ["plan", "slides"]  # made once, opened again
 
 
 def test_the_slides_are_a_branch_of_the_map(apps, visit):
@@ -83,7 +83,7 @@ def test_the_slides_are_a_branch_of_the_map(apps, visit):
     page.locator("#tkTreeB").click()
     page.locator(".mi-n:visible", has_text="Zwrot idzie raz").first.click()
     ready(page)
-    assert len(page.asked) == 1
+    assert steps(page.asked) == ["plan", "slides"]
 
 
 def test_slides_from_a_short_answer(apps, visit):
@@ -93,7 +93,7 @@ def test_slides_from_a_short_answer(apps, visit):
     shot.get_by_role("button", name="Slajdy").click()
     ready(page)
     made = [x for x in page.asked if "into slides with a narrator" in x]  # the answer may still have been asking for its picture
-    assert len(made) == 1 and head in made[0]  # they start from what has just been read
+    assert steps(made) == ["plan", "slides"] and head in made[0] and head in made[1]  # they start from what has just been read
     back(page)
     expect(page.locator("#tkTurns .sx h3").last).to_be_visible()
 
@@ -131,7 +131,7 @@ def test_two_hundred_messages_are_read_in_parts_and_nothing_important_goes_missi
     page = talk(apps, visit, "Pytanie 1 o zwroty", "Odpowiedź 100")
     page.locator("#tkSlidesB").click()
     ready(page, 12)
-    parts, last = page.asked[:-1], page.asked[-1]
+    parts, last = page.asked[:-2], page.asked[-1]  # the plan of the slides stands between them
     assert len(parts) > 2 and all(sum(f"\n#{n} " in p for p in parts) for n in (1, 2, 100, 101, 199, 200))  # every message is read by somebody
     shown = []
     page.get_by_role("button", name="Slajd 1", exact=True).click()

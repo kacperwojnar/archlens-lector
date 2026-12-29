@@ -25,10 +25,12 @@ import { full, setFull, useFull } from './full'
 import { LessonMap } from './LessonMap'
 import { codeLesson, stopJob } from './make'
 import { lessonNotes } from './notes'
-import { goUp, hold, openNode, step, toggle } from './player'
+import { goUp, hold, openNode, step, toggle, leavePlan } from './player'
 import { again } from './prepare'
 import { inkVars, Message, SlideView } from './SlideView'
-import { changed, growing, job, play, type Play } from './state'
+import { PlanView } from './stage/PlanView'
+import { STAGE } from './stage/texts'
+import { changed, growing, job, nodeNow, play, type Play } from './state'
 import { LESSONS } from './texts'
 import './lessons.css'
 import './coach.css'
@@ -72,12 +74,13 @@ function useWaiting(t: Lesson, n: LessonNode): string {
   const w = useTexts(LESSONS), here = useHost(), now = useNow(1000), { plan } = useSettings(), x = n.wait
   if (!x) return w.soon
   const who = NAMES[providerFor(t.from?.src, plan, here?.ready ?? (() => true))], s = Math.max(0, Math.round((now - x.at) / 1000))
-  const says = x.on === 'write' ? w.first : x.on === 'think' ? w.thinks(who) : x.on === 'search' ? w.searches(String(x.n || '')) : x.on === 'look' ? w.looks(String(x.n || '')) : x.on === 'retry' ? w.busy(who) + (Number(x.n) > 1 ? ` (${x.n})` : '') : w.starts(who)
+  const says = x.on === 'plan' ? w.plans : x.on === 'write' ? w.first : x.on === 'think' ? w.thinks(who) : x.on === 'search' ? w.searches(String(x.n || '')) : x.on === 'look' ? w.looks(String(x.n || '')) : x.on === 'retry' ? w.busy(who) + (Number(x.n) > 1 ? ` (${x.n})` : '') : w.starts(who)
   return says + (s > 2 ? ` · ${s} s` : '…')
 }
-function Waiting({ t, n, crumbs }: { t: Lesson; n: LessonNode; crumbs: ReactNode }) {
+function Waiting({ t, n, p: at, crumbs }: { t: Lesson; n: LessonNode; p: Play; crumbs: ReactNode }) {
   const w = useTexts(LESSONS), says = useWaiting(t, n), top = n.id === t.rootId, p = top ? t.plan : null,
     kick = p?.kick || (top && t.short) || p?.answer || p?.does || p?.goal || n.kick
+  if (at.plan || n.board?.slides.length) return <PlanView t={t} n={n} p={at} says={growing.has(n) ? says : ''} crumbs={crumbs} />
   return <Message t={t} waits title={top ? w.preparing(t.topic) : n.title} points={[kick,
     p?.puzzle ?? ''].filter(Boolean)} about={says} crumbs={crumbs} under={top && t.from && t.from.made === undefined && <How t={t} />} />
 }
@@ -93,7 +96,7 @@ function JobBar() {
   )
 }
 function Head({ t, p }: { t: Lesson; p: Play }) {
-  const w = useTexts(LESSONS), common = useTexts(COMMON), whole = !growing.has(t.nodes[t.rootId]), f = t.from
+  const w = useTexts(LESSONS), plan = useTexts(STAGE), common = useTexts(COMMON), whole = !growing.has(t.nodes[t.rootId]), f = t.from
   return (
     <div className="wo-top" id="lsTop">
       {f && <button type="button" className="q" id="lsFrom" title={w.backAbout(f.title)} aria-label={w.backAbout(f.title)} onClick={() => { hold(); origins.back(f) }}><Icon name="back" /><span>{w.back}</span></button>}
@@ -103,6 +106,7 @@ function Head({ t, p }: { t: Lesson; p: Play }) {
       </div>
       <p className="wo-place" id="lsTitle">{t.topic}</p>
       <Menu id="lsMore" list="lsMenu" label={w.more} items={[
+        ...(t.slides.length ? [{ title: plan.plan, about: plan.planAbout, run: () => { hold(); changed({ map: false, plan: true }) } }] : []),
         { title: common.notes, about: w.notesAbout, run: () => showNotes(lessonNotes(t), fileName(t.topic, 'lekcja')) },
         ...(f && whole ? [{ title: w.again, about: w.againAbout, run: () => void again(t, f) }] : []),
         ...(t.source && t.mode !== 'line' && !growing.has(t.nodes[t.at]) ? [{ title: w.lines, about: w.linesAbout, run: () => codeLesson({ source: t.source, focus: t.focus,
@@ -123,11 +127,13 @@ function useLessonKeys(p: Play, voice: React.RefObject<HTMLInputElement | null>)
     const k = e.key.toLowerCase(), onButton = !!(e.target as Element).closest('button,.tn')
     if (k === 'escape') {
       const j = job.get()
-      if (p.map) changed({ map: false }); else if (j && !j.node?.slides.length) stopJob(); else if (full.get()) setFull(false); else close()
+      if (p.map) changed({ map: false })
+      else if (p.plan && nodeNow()?.slides.length) leavePlan()
+      else if (j && !j.node?.slides.length) stopJob(); else if (full.get()) setFull(false); else close()
     } else if (k === 't') { if (p.map) changed({ map: false }); else { hold(); void openMap() } } else if (k === 'v') askAloud(voice.current)
     else if (k === 'f') setFull(!full.get())
     else if (k === 'b' || k === 'backspace') goUp()
-    else if (p.map) return false
+    else if (p.map || p.plan) return false
     else if (k === ' ') { if (onButton) return false; toggle() } else if (k === 'arrowright') step(1)
     else if (k === 'arrowleft') step(-1)
     else if (k === 'q') document.getElementById('q')?.focus()
@@ -146,8 +152,9 @@ export function LessonPage({ id }: { id: string }) {
   useMarkedWords('.slide,#cap', () => { if (p.map || !t || !s) return null; hold(); return atSlide(t, s) })
   if (!t || !n) return null
   const crumbs = <Crumbs t={t} />, body = p.map ? <LessonMap t={t} tick={p.tick} />
+    : p.plan || (!s && growing.has(n) && n.board?.slides.length) ? <Waiting t={t} n={n} p={p} crumbs={crumbs} />
     : p.message && !s ? <Message t={t} title={p.message.title} points={[]} about={p.message.about} waits={growing.has(n)} under={null} crumbs={crumbs} />
-    : !s ? <Waiting t={t} n={n} crumbs={crumbs} />
+    : !s ? <Waiting t={t} n={n} p={p} crumbs={crumbs} />
     : <SlideView key={`${t.id}|${t.at}|${p.slide}|${s.title}`} t={t} s={s} p={p} crumbs={crumbs} tag={<Tag t={t} n={n} s={s} p={p} />} under={asks && <CoachView />} />
   return (
     <>
@@ -157,7 +164,7 @@ export function LessonPage({ id }: { id: string }) {
         {body}
         <input id="vq" ref={voice} hidden />
       </div>
-      {!p.map && <Foot t={t} n={n} s={s} p={p} />}
+      {!p.map && !p.plan && (s ?? !n.board?.slides.length) && <Foot t={t} n={n} s={s} p={p} />}
     </>
   )
 }

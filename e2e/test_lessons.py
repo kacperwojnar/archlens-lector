@@ -28,10 +28,15 @@ def lesson(apps, visit, wide=1440, high=900, **cfg):
     page.context.add_init_script(VOICE)
     page.context.add_init_script("if (localStorage.getItem('lector.v1.cfg') === null) localStorage.setItem('lector.v1.cfg', %s)" % json.dumps(json.dumps({**CFG, "before": False, **cfg})))
     page.goto(apps.lector + "/")
-    page.asked = []
+    page.asked, page.planned = [], 0
 
     def answer(route):
-        page.asked.append(route.request.post_data_json["prompt"])
+        asked = route.request.post_data_json["prompt"]
+        if "You are now the director of these slides" in asked:  # no plan that can be read: the slides are planned while they are written, and nobody waits in vain
+            page.planned += 1
+            route.fulfill(content_type="text/plain; charset=utf-8", body="Nie umiem ułożyć planu.")
+            return
+        page.asked.append(asked)
         names = ["Zgubiona odpowiedź", "Ta sama prośba", "Numer prośby", "Co zostaje"] if len(page.asked) == 1 else ["Po restarcie", "Numery w bazie"]
         route.fulfill(content_type="text/plain; charset=utf-8", body=slides(names))
     page.route("**/api/generate", answer)
@@ -47,6 +52,7 @@ def lesson(apps, visit, wide=1440, high=900, **cfg):
 @pytest.mark.parametrize("wide, high", [(1440, 900), (1024, 700), (390, 844)])
 def test_a_topic_becomes_slides_and_the_captions_cover_nothing(apps, visit, wide, high):
     page = lesson(apps, visit, wide, high, sound=True)
+    assert page.planned == 1 and "How a slide is composed" in page.asked[0]  # they were asked for a plan first
     expect(page.locator("#lsFrom")).to_have_count(0)  # it comes from no conversation
     for _ in range(3):
         page.wait_for_timeout(250)

@@ -1,4 +1,4 @@
-import { cardDue, cleanPlan, norm, slLeft } from 'lector:slides'
+import { boardOf, cardDue, cleanPlan, norm, slLeft } from 'lector:slides'
 import { brClean, brWay } from 'lector:texts'
 import { connected } from '../../shared/api'
 import type { Before, Lesson, LessonNode, Slide } from '../../shared/lesson/types'
@@ -15,7 +15,7 @@ const S = (x: unknown, n = 1e6): string => (x == null ? '' : String(x)).slice(0,
 export const newId = (): string => `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`
 export const shortId = (): string => `n${Math.random().toString(36).slice(2, 10)}`
 
-const slidesOf = (x: unknown): Slide[] => (Array.isArray(x) ? x : []).map(norm).filter((s): s is Slide => !!s)
+const slidesOf = (x: unknown): Slide[] => (Array.isArray(x) ? x : []).map((s) => norm(s)).filter((s): s is Slide => !!s)
 const versions = (x: unknown): Before[] => (Array.isArray(x) ? (x as Loose[]) : []).map((v) => ({ world: v.world ?? null, slides: slidesOf(v.slides), title: S(v.title, 120),
   note: S(v.note, 600), at: N(v.at) }))
 
@@ -27,6 +27,7 @@ function nodeOf(n: Loose, id: string): LessonNode {
     kind: kind === 'root' || kind === 'question' ? kind : 'zoom', from: Number.isFinite(Number(n.from)) && n.from != null ? Number(n.from) : -1, at: N(n.at),
       slides: slidesOf(n.slides), xy,
     joins: Array.isArray(n.joins) ? n.joins.map(String).slice(0, 2) : null, mark: n.mark === 'ok' || n.mark === 'back' ? n.mark : '',
+    ...(n.board ? { board: boardOf(n.board) } : {}),
     ...(n.brief ? { brief: brClean(n.brief as object) } : {}), ...(n.ways ? { ways: brWay(n.ways) } : {}), ...(n.was ? { was: versions(n.was) } : {}),
       ...(n.then ? { then: versions(n.then) } : {}),
     ...(Array.isArray(n.notes) ? { notes: (n.notes as Loose[]).filter((x) => x?.t).map((x) => ({ t: S(x.t, 600), p: S(x.p, 120) })).slice(-10) } : {}),
@@ -63,6 +64,7 @@ function nodeDoc(n: LessonNode): object {
     id: n.id, parent: n.parent, title: n.title, named: n.named || 0, label: n.label, frag: n.frag, guess: n.guess, explained: n.explained || 0, kind: n.kind, from: n.from,
       at: n.at || 0, turn: '', size: 0, upto: -1, uptoSize: 0, since: -1,
     mark: n.mark ?? '', lang: '', ...(n.kick ? { kick: n.kick } : {}), ...(n.xy ? { xy: n.xy } : {}), ...(n.joins ? { joins: n.joins } : {}), world: null, slides: n.slides,
+    ...(n.board ? { board: n.board } : {}),
     ...(n.brief ? { brief: n.brief } : {}), ...(n.ways ? { ways: n.ways } : {}), ...(n.was?.length ? { was: n.was } : {}), ...(n.then?.length ? { then: n.then } : {}),
       ...(n.notes?.length ? { notes: n.notes } : {}), ...(n.redone ? { redone: n.redone } : {}),
   }

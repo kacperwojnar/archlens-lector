@@ -1,6 +1,6 @@
 import {
-  askPrompt, brLesson, chatPrompt, codeLinePrompt, codePrompt, diffPrompt, diffSlides, fragPrompt, growPrompt, isDiff, LEN, lenNow, lineSlides, MAXSRC, mdSlidesPrompt, mdSlideText,
-    parse, shortPrompt, zoomPrompt,
+  askPrompt, boardAgain, brLesson, chatPrompt, codeLinePrompt, codePrompt, diffPrompt, diffSlides, fragPrompt, fromRef, growPrompt, isDiff, LEN, lenNow, lineJ, lineSlides,
+  MAXSRC, mdSlidesPrompt, mdSlideText, norm, shortPrompt, zoomPrompt, type Step,
 } from 'lector:slides'
 import { br, BRKEYS, BRTURN, brClean, brStepOf, md, mdCard, mdCome, mdDeal, mdDealSlidesAsk, type Deal, type Turn } from 'lector:texts'
 import { Aim } from '../../shared/engines'
@@ -10,14 +10,15 @@ import { textsNow } from '../../shared/texts'
 import { why } from '../../shared/texts/errors'
 import { note } from '../../shared/ui/toast'
 import { short } from '../../shared/words'
-import type { From, Lesson, LessonNode, Slide } from '../../shared/lesson/types'
+import type { From, Lesson, LessonNode, Plan, Slide } from '../../shared/lesson/types'
 import type { CodeWish } from '../../shared/lesson/ports'
+import { direct, plansOf } from './direct'
 import { lessonOf, newId, saveLesson, shortId } from './keep'
 import { askAI } from './model'
 import { enter, leave, overtake, playFrom, saveIfWhole, show, stand } from './player'
 import { changed, growing, job, nodeNow, open, play, type Before, type Job } from './state'
 import { LESSONS } from './texts'
-import { eyesOf, forgetError, grow, lastError, noteError } from './write'
+import { eyesOf, forgetError, grow, lastError, noteError, type Grow } from './write'
 
 /* What the model is asked for: a whole lesson, a branch, one more slide, or something put right after a remark. */
 export interface Begin {
@@ -26,10 +27,27 @@ export interface Begin {
   naming?: boolean; inbox?: string; short?: { focus: string; material: string }
   done?: (t: Lesson) => void
 }
-type Prompt = (lang: string, t: Lesson, stop: AbortSignal) => string | Promise<string>
+/** The question for the slides; it is asked twice, first for their plan and then for the slides of this plan. */
+type Prompt = (lang: string, t: Lesson, stop: AbortSignal) => ((b: Step) => string) | Promise<(b: Step) => string>
 const level = () => String(settings.get().level)
 const quiet = { playing: false, paused: false, phase: 'idle' } as const
 const endJob = (stop: AbortController) => { if (job.get()?.stop === stop) job.set(null) }
+
+/** The slides in two steps: their plan, and then what stands on them. A remark about the plan, as long as they are being made, begins both again. */
+async function compose(t: Lesson, node: LessonNode, make: (b: Step) => string, words: string, o: Grow): Promise<void> {
+  let remark: string | null = ''
+  while (remark !== null && !o.stop.aborted) {
+    const round = new AbortController(), end = () => round.abort(), old = node.board, said: string = remark
+    remark = null
+    o.stop.addEventListener('abort', end)
+    job.set({ ...job.get()!, replan: (q) => { remark = q; round.abort() } })
+    if (node.slides.length) { node.slides = []; show(0, { waiting: true, playing: true, phase: 'idle' }) }
+    growing.add(node)
+    const board = await direct(t, node, make('plan') + (said && old ? boardAgain(old, said) : '') + words, { ...o, stop: round.signal })
+    if (!round.signal.aborted) await grow(t, node, make(board) + words, { ...o, stop: round.signal, board })
+    o.stop.removeEventListener('abort', end)
+  }
+}
 
 export async function begin(topic: string, promptOf: Prompt, o: Begin = {}): Promise<void> {
   const old = job.get(), last = open()
@@ -48,21 +66,17 @@ export async function begin(topic: string, promptOf: Prompt, o: Begin = {}): Pro
   job.set({ kind: 'lesson', title: topic, stop, t, node, before, inbox: o.inbox })
   go({ v: 'slides', d: t.id })
   if (o.short) void sayFirst(t, o.short, stop.signal)
-  let prompt = ''
-  try { prompt = await promptOf(lang, t, stop.signal) } catch (e) { if (!stop.signal.aborted) noteError(e) }
+  let make: ((b: Step) => string) | null = null
+  try { make = await promptOf(lang, t, stop.signal) } catch (e) { if (!stop.signal.aborted) noteError(e) }
   if (stop.signal.aborted) return
-  const { look, words } = eyesOf(t)
-  if (prompt) {
-    await grow(t, node, prompt + words, {
-      stop: stop.signal, look, asked: t.source ? '' : t.topic, src: o.src,
-      plan(p) { if (o.naming && p.title) { t.topic = p.title; node.title = p.title } },
-    })
-  } else growing.delete(node)
+  const { look, words } = eyesOf(t), asked = t.source ? '' : t.topic, plan = (p: Plan) => { if (o.naming && p.title) { t.topic = p.title; node.title = p.title } }
+  if (make) await compose(t, node, make, words, { stop: stop.signal, look, asked, src: o.src, plan })
+  else growing.delete(node)
   endJob(stop)
   if (stop.signal.aborted) return
   if (node.slides.length) {
     if (o.done) o.done(t); else saveLesson(t)
-    if (open() === t && play.get().waiting && t.at === t.rootId) changed({ waiting: false, playing: false })
+    if (open() === t && play.get().waiting && !play.get().plan && t.at === t.rootId) changed({ waiting: false, playing: false })
     changed()
   } else if (open() === t) changed({ playing: false, waiting: false, message: { title: textsNow(LESSONS).failed, about: lastError || textsNow(LESSONS).badFormat } })
 }
@@ -100,7 +114,7 @@ export function lessonOn(topic: string, brief?: object | null): void {
   const q = topic.trim(), b = brClean(brief)
   if (!q) { go({ v: 'new' }); return }
   const n = b?.plan ? Math.min(14, b.plan.length + 1) : b?.len ? { short: 5, mid: LEN, long: 12 }[b.len as 'mid'] : lenNow()
-  void begin(q, (lang) => brLesson(q, n, lang, b), { brief: b })
+  void begin(q, (lang) => (s) => brLesson(q, n, lang, b, s), { brief: b })
 }
 export function nameOfCode(source: string, focus: string): string {
   const t = textsNow(LESSONS), files = [...source.matchAll(/^\/\/ File: (.+)$/gm)].map((m) => m[1].trim())
@@ -113,11 +127,11 @@ export function codeLesson({ source: given, focus = '', title = '', mode: wish =
   const source = given.slice(0, MAXSRC), mode = isDiff(source) ? 'diff' : wish
   const n = mode === 'line' ? lineSlides(source) : mode === 'skim' ? 3 : mode === 'diff' ? diffSlides(source) : lenNow(),
     of = mode === 'line' ? codeLinePrompt : mode === 'diff' ? diffPrompt : codePrompt
-  void begin(title || nameOfCode(source, focus), (lang) => of(source, focus, n, lang, level(), mode === 'skim'), { source, mode, focus, projectId, naming: !title })
+  void begin(title || nameOfCode(source, focus), (lang) => (s) => of(source, focus, n, lang, level(), mode === 'skim', s), { source, mode, focus, projectId, naming: !title })
 }
 /** What was sent from another chat, or from the map of archlens. */
 export function sentLesson(x: { id: string; title: string; material: string; focus: string; lang: 'pl' | 'en'; pack?: boolean }): void {
-  void begin(x.title, (lang, t) => { if (x.pack) t.fromMap = true; return chatPrompt(x, lenNow(), lang, level()) }, { source: x.material, id: `inbox-${x.id}`, lang: x.lang,
+  void begin(x.title, (lang, t) => { if (x.pack) t.fromMap = true; return (s) => chatPrompt(x, lenNow(), lang, level(), s) }, { source: x.material, id: `inbox-${x.id}`, lang: x.lang,
     inbox: x.id, ...(x.pack ? { short: x } : {}) })
 }
 
@@ -153,6 +167,7 @@ export async function branch(kind: Kind, wish: string, frag = '', lies: Lies = {
   changed({ asking: false, head: '' })
 }
 
+const slidesIn = (text: string, t: Lesson): Slide[] => text.split('\n').flatMap((l) => { const s = norm(lineJ(l)); if (s?.ref && !s.code0) fromRef(s, t.source); return s ? [s] : [] })
 /** One more slide after this one, or this one written again: what is common to both. */
 async function writeSlides(title: string, promptOf: (s: Slide, t: Lesson) => string, asked: string, take: (all: Slide[], s: Slide, node: LessonNode) => number): Promise<void> {
   const t = open(), node = nodeNow(), s = node?.slides[play.get().slide]
@@ -163,7 +178,7 @@ async function writeSlides(title: string, promptOf: (s: Slide, t: Lesson) => str
   job.set({ kind: 'extra', title, stop, t })
   try {
     const text = await askAI(t, promptOf(s, t) + eyes.words, { signal: stop.signal, look: 'look' in eyes ? eyes.look : undefined, asked })
-    const at = take(text.split('\n').map(parse).filter((x): x is Slide => !!x), s, node)
+    const at = take(slidesIn(text, t), s, node)
     saveIfWhole(t)
     if (here()) { changed({ playing: true }); void playFrom(at) }
   } catch (e) {
@@ -197,7 +212,7 @@ function keepBefore(n: LessonNode, old: ReturnType<typeof snap>, q: string, at =
 export function mendSlide(q: string): Promise<void> {
   const each = Aim.each(q), t = open()!
   return writeSlides(md('doing'), (s) => askPrompt(`This very slide is not right yet. They ${mdCard({ wish: q }, 'slide')}.${each ? '' : ' The title stays unless the remark is about it.'}`, s,
-    each ? `${each.n || 'as many'} new slides, one for each thing,` : 'one new slide, or with one for each thing when the remark is about several that stand together on it,'),
+    each ? `${each.n || 'as many'} new slides, one for each thing,` : 'one new slide, or with one for each thing when the remark is about several that stand together on it,', true),
       `${t.topic}\n${q}`, (all, s, node) => {
     const l = mdCome(all, node.slides, s), i = node.slides.indexOf(s)
     if (!l.length || i < 0) throw new Error(md('none'))
@@ -221,16 +236,20 @@ async function meant(t: Lesson, n: LessonNode, q: string, slides: Slide[], signa
 export async function mendSlides(q: string, from = 0, told = ''): Promise<void> {
   const t = open(), n = nodeNow(), at = play.get().slide
   if (!t || !n || play.get().asking) return
-  const before = snap(n), slides = n.slides, { look, words } = eyesOf(t, true), stop = new AbortController()
+  const before = snap(n), slides = n.slides, old = n.board, kept = plansOf(slides.slice(0, from), old), { look, words } = eyesOf(t, true), stop = new AbortController()
   overtake()
   n.slides = slides.slice(0, from)
+  n.board = null
   growing.add(n)
   show(from, { playing: true, paused: false, phase: 'idle', waiting: true, asking: true, message: { title: md('whole'), about: short(q, 140) } })
   const j: Job = { kind: 'branch', title: short(q, 80), stop, t, node: n }
   job.set(j)
   const deal = told ? null : await meant(t, n, q, slides, stop.signal)
   if (deal && open() === t && play.get().waiting) changed({ message: { title: md('whole'), about: deal.got } })
-  const ok = !stop.signal.aborted && await grow(t, n, mdSlidesPrompt(t, n, told || q, from, deal) + words, { stop: stop.signal, look, asked: `${t.topic}\n${q}` })
+  const ask = (b: Step) => mdSlidesPrompt(t, n, told || q, from, deal, b), asked = `${t.topic}\n${q}`,
+    board = stop.signal.aborted ? null : await direct(t, n, ask('plan') + (old && !from ? boardAgain(old, q) : '') + words, { stop: stop.signal, look, asked, kept })
+  const ok = !stop.signal.aborted && await grow(t, n, ask(board) + words, { stop: stop.signal, look, asked, board })
+  if (!ok) n.board = old
   endJob(stop)
   if (n.slides.length > from && (ok || j.keep)) { keepBefore(n, before, q); n.redone = Date.now(); saveIfWhole(t); note(md('done')) } else {
     n.slides = slides

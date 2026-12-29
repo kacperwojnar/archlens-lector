@@ -15,8 +15,8 @@ export interface Play {
   waiting: boolean
   /** a branch or one more slide is being asked for */
   asking: boolean
-  /** the map of the lesson instead of its slide */
-  map: boolean
+  /** the map of the lesson instead of its slide, or the plan of its slides */
+  map: boolean; plan: boolean
   /** the question on the sheet that covers the slide, and the one whose sheet has just been cut */
   veil: string; torn: string
   /** instead of a slide, and instead of what the narrator says */
@@ -25,7 +25,7 @@ export interface Play {
   tick: number
 }
 export const play = createStore<Play>({
-  lesson: null, slide: 0, line: -1, from: 0, lit: false, playing: false, paused: false, phase: 'idle', waiting: false, asking: false, map: false, veil: '', torn: '', message: null, head: '', tick: 0,
+  lesson: null, slide: 0, line: -1, from: 0, lit: false, playing: false, paused: false, phase: 'idle', waiting: false, asking: false, map: false, plan: false, veil: '', torn: '', message: null, head: '', tick: 0,
 })
 export function changed(more: Partial<Play> = {}): void {
   play.set((was) => ({ ...was, ...more, tick: was.tick + 1 }))
@@ -43,6 +43,8 @@ export interface Job {
   kind: 'lesson' | 'branch' | 'extra'; title: string; stop: AbortController; t: Lesson; node?: LessonNode; keep?: boolean
   /** what was open before, for the way back */
   before?: Before; inbox?: string
+  /** while it is made: a remark about the plan, and all of it is settled again */
+  replan?: (remark: string) => void
 }
 export interface Before { place: Place | null; lesson: Lesson | null; at: string; slide: number }
 export const job = createStore<Job | null>(null)

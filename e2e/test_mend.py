@@ -254,5 +254,6 @@ def test_a_short_answer_opens_slides_with_each_thing_by_itself(apps, visit):
     page.locator(".sx-ask textarea").fill(SIX)
     page.locator(".sx-ask textarea").press("Enter")
     expect(page.locator("#slAim")).to_be_visible(timeout=20000)
-    made = next(p for p in page.asked if "into slides with a narrator" in p)
+    plan, made = (p for p in page.asked if "into slides with a narrator" in p)
+    assert "8 is the usual number" in plan and "6 things are 6 slides" in ends(plan)
     assert "Slides: exactly 8." in made and "Bramka pamięta numer" in made.split("<<<TOLD")[1] and "6 things are 6 slides" in ends(made)
