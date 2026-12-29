@@ -9,7 +9,7 @@ import { note } from '../../shared/ui/toast'
 import { short } from '../../shared/words'
 import { LESSONS } from './texts'
 
-/* A lesson is a tree without a conversation. It is read with care, because an older page may have written it, and written in the same form as by the old page. */
+/* A lesson is a tree without a conversation. It is read with care, because an older version may have written it, and written in the form it has always had. */
 type Loose = Record<string, unknown>
 const S = (x: unknown, n = 1e6): string => (x == null ? '' : String(x)).slice(0, n), N = (x: unknown): number => Number(x) || 0
 export const newId = (): string => `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`

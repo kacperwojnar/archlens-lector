@@ -2,7 +2,7 @@ import { textsNow } from '../../shared/texts'
 import { LESSONS } from './texts'
 import type { Lesson, LessonNode } from '../../shared/lesson/types'
 
-/** A lesson in Markdown, to keep beside the code: the same as on the old page. */
+/** A lesson in Markdown, to keep beside the code. */
 export function lessonNotes(t: Lesson): string {
   const w = LESSONS[t.lang], page = textsNow(LESSONS), p = t.plan, out: string[] = [`# ${t.topic}`, ''], pl = t.lang === 'pl', list = (name: string, x: string[] | undefined) => { if (x?.length) out.push(`## ${name}`, '', ...x.map((y) => `- ${y}`), '') }
   if (p?.kick) out.push(`**${p.kick}**`, '')

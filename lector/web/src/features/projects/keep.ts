@@ -3,7 +3,7 @@ import { keep, kept } from '../../shared/settings/storage'
 import type { Saved } from './types'
 
 /* The maps lie in the database of the artifact (`projects`), or in this browser when there is none. The code itself is always in this
-   browser alone, in the store that the old page has made. */
+   browser alone, in a store whose name and form never change. */
 let opened: Promise<IDBDatabase> | null = null
 const store = () => (opened ??= new Promise<IDBDatabase>((done, failed) => {
   const ask = indexedDB.open('lector', 1)

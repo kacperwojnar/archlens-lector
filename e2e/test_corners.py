@@ -13,12 +13,12 @@ import conftest
 SHOTS = os.environ.get("E2E_SHOTS")
 LOOK = Path(__file__).with_name("corners.js").read_text(encoding="utf-8")
 # what people, their code and the model have said is not the page's own text
-SAID = "#treesView b,.tk-row,.tk-u,.tk-a,#tkTitle,#tkSub,#tkStrip dd,#tkStrip p,.sx,.wo-stage,.wo-place,.wo-tree,.wo-next,.dy-talk,.dy-day,.dy-mind,.dy-line,.dy-text,.tr-card,.mind,.shelf,#slFrom,#st,#pts,#cap,#vis,#code,#world,#inspector,.tab-body,#project,select,svg,pre,code,#say,#crumbs,.crumb,[data-raw]"
+SAID = "#treesView b,.lb-t,.lb-f,.tk-row,.tk-u,.tk-a,#tkTitle,#tkSub,#tkStrip dd,#tkStrip p,.sx,.wo-stage,.wo-place,.wo-tree,.wo-next,.dy-talk,.dy-day,.dy-mind,.dy-line,.dy-text,.tr-card,.mind,.shelf,#slFrom,#st,#pts,#cap,#vis,#code,#world,#inspector,.tab-body,#project,select,svg,pre,code,#say,#crumbs,.crumb,[data-raw]"
 CORNERS = [("current", "pl", 1440, "light"), ("kolaz", "pl", 390, "dark"), ("kolaz", "en", 390, "light"), ("current", "en", 390, "dark"), ("grafit", "pl", 1440, "light"), ("kolaz", "en", 1440, "dark")]
 
 
 def store(look, lang):
-    shared = {"lector.v1.look": json.dumps(look), "lector.v1.lookPicked": "true", "lector.v1.cfg": json.dumps({"lang": lang, "sound": False}),
+    shared = {"lector.v1.look": json.dumps(look), "lector.v1.lookPicked": "true", "lector.v1.cfg": json.dumps({"lang": lang, "sound": False, "library": {"current": "shelves", "grafit": "map"}.get(look, "list")}),
               "archlens.look": look, "archlens.lookPicked": "1", "archlens.lang": lang}
     return shared
 
@@ -53,13 +53,12 @@ def test_lector_in_every_look(apps, visit, look, lang, wide, scheme):
         wrong(page, lang, name, seen)
     page.goto(apps.lector + "/?again#settings")
     expect(page.locator("#setsView")).to_be_visible()
-    for section in page.locator(".st-menu button").all() or [None]:  # one after another on the new page, all of them at once on the old one
-        if section:
-            section.click()
+    for section in page.locator(".st-menu button").all():
+        section.click()
         for button in page.get_by_role("button", name="Szczegóły" if lang == "pl" else "Details").all():
             if button.is_visible():
                 button.click()
-        wrong(page, lang, f"settings {section.inner_text() if section else ''}".strip(), seen)
+        wrong(page, lang, f"settings {section.inner_text()}", seen)
     for part in range(1, 5):
         page.mouse.move(wide / 2 + 100, high / 2)
         page.mouse.wheel(0, high * .8)
@@ -135,7 +134,7 @@ def test_a_computer_with_nothing_on_it(nothing, visit, wide, lang):
 
 @pytest.mark.parametrize("wide, lang", [(1440, "pl"), (390, "pl")])
 def test_a_computer_with_very_much_on_it(plenty, visit, wide, lang):
-    page, seen = visit(plenty.lector + "/", wide, 844, storage=store("kolaz", lang), locale=lang), []
+    page, seen = visit(plenty.lector + "/", wide, 844, storage={**store("kolaz", lang), "lector.v1.cfg": json.dumps({"lang": lang, "sound": False, "library": "shelves"})}, locale=lang), []
     page.corner = ("plenty", lang, wide)
     expect(page.locator("#tkTurns")).to_contain_text("Odpowiedź 299", timeout=20000)
     page.wait_for_function("+document.getElementById('sdN')?.textContent.replace(/\\D/g, '') >= 1200 || document.querySelectorAll('#tkList .tk-row').length > 20", timeout=30000)

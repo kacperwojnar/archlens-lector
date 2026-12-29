@@ -1,4 +1,4 @@
-/* What this browser keeps. The names and the forms are those of the old page: both read and write the same keys. */
+/* What this browser keeps. The names and the forms never change: what somebody has saved has to open again. */
 const PREFIX = 'lector.v1.'
 
 export const keyOf = (name: string): string => PREFIX + name

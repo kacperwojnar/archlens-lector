@@ -11,10 +11,10 @@ How the parts fit together: [docs/architecture.md](docs/architecture.md). How to
 | `archlens/archlens/shared/` | what both servers use: accounts, the way to a model, settings, hosts, versions, what a model may read. Standard library only |
 | `lector/serve.py` | Lector's server: only the start. The addresses of a feature are in its `routes.py` |
 | `lector/conversations/` | reading, following, searching and keeping what was said to agents; `sources/` has one file for each place it comes from |
-| `lector/days/` | the days (the page of it is in `lector/day/`) |
+| `lector/days/` | the days |
 | `lector/projects/` | the project behind a conversation: which it is, names, things of a kind, the map |
 | `lector/explain/` | the questions to a model, what was explained, and what the map sends |
-| `lector/index.html`, `lector/deck/`, `lector/day/` | Lector's page |
+| `lector/web/` | Lector's page: React and TypeScript, one folder for each feature. Read [`lector/web/CLAUDE.md`](lector/web/CLAUDE.md) first |
 | `lector/addon/` | the add-on for the browser |
 | `docs/` | documentation; it changes together with the code |
 | `e2e/`, `evals/` | tests in a real browser; how good the answers are |
@@ -34,8 +34,8 @@ python -m pytest -q e2e -n auto        # in the main folder; needs Chromium, or 
 
 ## What not to touch
 
-- The pages: another session rewrites them in `lector/web/`. Change `lector/index.html`, `lector/deck/`, `lector/day/` and `archlens/archlens/web/` only when the task is about them.
-- The parts between marks in `lector/index.html` are copies. Change the original and run `python lector/sync_press.py`.
+- `lector/web/dist/index.html` is built. Change the sources, run `npm run check` in `lector/web`, and commit both.
+- What both pages draw with is in `archlens/archlens/web/` alone. Lector's page is built from those very files, so build it again after a change there.
 - `lector/vendor/` is code of other people.
 - The server of Lector uses the standard library of Python only.
 - Nothing private goes into a file, also not into a test: this repository is public.

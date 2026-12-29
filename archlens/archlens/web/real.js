@@ -5,7 +5,7 @@
      h     the answer in one sentence      how   a plate (plate.js): one real run of it, from its beginning to its end
      ask   the questions that tell the things apart     x   one thing, with its answers to them     pick   which one to take
    A remark ("tylko darmowe", "chodzi o agentów w nocy") writes the same answer anew in its place; the last ones can be brought back (shot.js).
-   Works in archlens and, as a copy between two marks, in Lector (python lector/sync_press.py after an edit). */
+   Works in archlens and in Lector, which takes it from here when its page is built (npm run build in lector/web after an edit). */
 const Real = (() => {
   'use strict';
   const W = {

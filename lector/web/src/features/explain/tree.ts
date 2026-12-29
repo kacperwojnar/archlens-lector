@@ -13,8 +13,7 @@ import { EXPLAIN } from './texts'
 import { moreTools } from './tools'
 
 /* What was explained in a conversation is a tree: one file for each in ~/.lector/trees, and a copy of the newest ones in this browser.
-   This page writes the short answers, the cards it has made and what was understood. All the rest (worlds, slides, maps) belongs to the
-   old page, so it is carried along untouched. */
+   Whatever stands in it that this version does not know was put there by an older or a newer one, and is carried along untouched. */
 /** ..., whether anything was explained there, and its answer in one sentence */
 type Row = [string, string | null, string, string, string, number, number, string?]
 export interface TreeDoc extends Spent {
@@ -76,7 +75,7 @@ export function written(tree: Tree): TreeDoc {
     const first = asRead.get(d)
     if (first?.text === JSON.stringify(d)) return first.raw
     const was = before.get(d.id)
-    /* a card may hold a tool that only the old page can draw; it is not lost because this page has read the card */
+    /* a card may hold a tool that only an older version could draw; it is not lost because the card was read here */
     const cards = Shot.few(d.cards, d.now, Shot.MOST).map((c) => {
       const old = was?.cards.find((x) => x && x.key === c.key && x.h === c.h)
       return old?.tool && !c.tool ? { ...c, tool: old.tool } : c
@@ -110,7 +109,7 @@ export async function loadTree(chat: Chat): Promise<Tree> {
 }
 
 let line: Promise<void> = Promise.resolve()
-/** Writes one after another, so that an older state never lands over a newer one. When the old page, or another tab, has written
+/** Writes one after another, so that an older state never lands over a newer one. When another tab has written
  *  meanwhile, what has changed here is put onto that, and nothing of theirs is lost. */
 export function saveTree(tree: Tree, change?: Change): void {
   if (change) { tree.doc = change(tree.doc); tree.waits.push(change) }

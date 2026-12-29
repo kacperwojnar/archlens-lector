@@ -61,7 +61,7 @@ def fold(text: str) -> str:
     return text.lower() if text.isascii() else text.translate(_folds)
 
 
-# the endings that Polish and English words change; the page has the same rules (formOf in index.html)
+# the endings that Polish and English words change; the page has the same rules (formOf in web/src/features/conversations/forms.ts)
 ENDS = ("owie", "iami", "ami", "ach", "iem", "ego", "emu", "ymi", "imi", "ych", "ich", "ies", "ing", "ow", "om", "em", "ie", "ej", "ym", "im", "ia", "iu", "io", "es", "ed", "y", "i", "a", "e", "u", "o", "s")
 
 SOFT = (("nci", "n(?:t|c)"), ("dzie", "d"), ("cie", "(?:t|c)"), ("rze", "r"), ("ce", "(?:k|c|ek)"))  # zwrocie is zwrot, fakturze is faktura, kolejce is kolejka

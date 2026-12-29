@@ -4,7 +4,7 @@ import type { Brief, Deal, Source, Topic } from 'lector:texts'
 import type { Turn } from '../../conversations'
 import type { Actor, Every } from 'lector:ways'
 
-/* An explanation made of cards, as it lies in the tree: a node whose world has a stage. The names are those of the old page. */
+/* An explanation made of cards, as it lies in the tree: a node whose world has a stage. The names are those of the saved trees. */
 export type { Block, DeckCard, Depth, Offer }
 export type Way = 'on' | 'deeper' | 'side'
 /** How it is told: with cards, one by one, or in an imagined place. */
@@ -63,7 +63,7 @@ export interface Job {
 }
 export type CardStop = Stop<Frame, Job>
 
-/** What is asked for. The words of lector/deck read and write this object, so its names are theirs. */
+/** What is asked for. The files of lector/web/deck read and write this object, so its names are theirs. */
 export interface Want {
   q?: string; turn?: Turn; frag?: string; whole?: boolean; parent?: string; lean?: string; exact?: boolean; plain?: boolean; short?: string
   /** the short answer in pictures that they come from: the page begins with it */

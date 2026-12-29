@@ -6,7 +6,7 @@
      pair   two told apart by the same questions, also before and after   time   what happens at which moment
      bars   amounts                  stack layers that lie on each other  inside what one thing is made of
    A part can be marked: bad (this is where it breaks), wait, done, gone, main. Red stands only for what goes wrong.
-   Works in archlens and, as a copy between two marks, in Lector (python lector/sync_press.py after an edit). */
+   Works in archlens and in Lector, which takes it from here when its page is built (npm run build in lector/web after an edit). */
 const Plate = (() => {
   'use strict';
   const KINDS = ['way', 'loop', 'fan', 'join', 'gate', 'pair', 'time', 'bars', 'stack', 'inside'], MARKS = ['bad', 'wait', 'done', 'gone', 'main'];

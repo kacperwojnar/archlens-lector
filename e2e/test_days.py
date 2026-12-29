@@ -91,28 +91,6 @@ def test_a_thought_leads_to_the_message_it_comes_from(days):
     expect(here).to_contain_text(quote[:20])
 
 
-def test_the_map_is_there_again_and_can_be_kept_as_notes_or_deleted(days, apps):
-    page = made(days())
-    page.reload()
-    page.locator("#daysB").click()
-    expect(page.locator(".dy-mind .mi-root")).to_contain_text("Zwrot tylko raz")
-    expect(page.locator(".dy-day.made")).to_have_count(1)
-    expect(page.locator(".dy-day.made")).to_contain_text("Zwrot tylko raz")
-    more = page.locator(".dy-more > button")
-    more.click()
-    page.evaluate("dyDraw()")  # news that come while the menu is open do not take it away
-    page.locator(".dy-more .menu button").filter(has_text="Notatki").click()
-    text = page.locator("#exText").input_value()
-    assert text.startswith("# Zwrot tylko raz") and "## Osiągnięte" in text and "- **Klucz musi trafić do bazy** (przypuszczenie)" in text and "Gdzie trzymać numery zwrotów?" in text
-    page.locator("#exClose").click()
-    more.click()
-    page.locator(".dy-more .menu button").filter(has_text="Usuń mapę").click()
-    expect(page.locator(".dy-call")).to_be_visible()
-    expect(page.locator(".dy-day.made")).to_have_count(0)
-    page.locator("#toast button").click()
-    expect(page.locator(".dy-mind .mi-root")).to_contain_text("Zwrot tylko raz")
-
-
 def test_the_model_gets_the_day_once_and_a_failure_is_said(days):
     page = days()
     page.locator(".dy-day").last.click()

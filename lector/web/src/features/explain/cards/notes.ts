@@ -9,7 +9,7 @@ import { cardsOf, faceOf, isDeck } from './nodes'
 import { CARDS } from './texts'
 import type { DeckCard, DeckNode } from './types'
 
-/* An explanation in Markdown, in the same words as on the old page: for the notes to keep, and for a model that is to write it again. */
+/* An explanation in Markdown: for the notes to keep, and for a model that is to write it again. */
 type Loose = Record<string, string>
 type Item = Omit<Record<string, string>, 'in' | 'c' | 'from' | 'to'> & { in: Item[]; c: { t: string }[]; from: { m: string; by?: { n: string }[] }[]; to: { m: string; by?: { n: string }[] }[] }
 const items = (x: unknown) => (Array.isArray(x) ? (x as Item[]) : [])
@@ -63,7 +63,7 @@ export function cardNotes(n: DeckNode, c: DeckCard): string[] {
   return [`${c.re ? '#### ' : '### '}${x.h}`, '', `*${c.own || dw(c.a)}*`, '', ...(x.say ? [x.say, ''] : []), ...(x.b ? formNotes(x.b) : []), ...(x.more ? [x.more, ''] : []),
     ...(marks.length ? [...marks.map((m) => `> ${m.q}${m.t ? `\n> — ${m.t}` : ''}\n`), ''] : [])]
 }
-/** The scenes of an imagined world, as the old page has made them. */
+/** The scenes of an imagined world. */
 function sceneNotes(n: DeckNode): string[] {
   const t = textsNow(MAP)
   return ((n.slides as (Loose & { do?: unknown; points: string[]; lines?: { t: string }[] })[] | undefined) ?? []).flatMap((s) => {

@@ -3,7 +3,7 @@ import { Plate, Press } from '../../../shared/engines'
 import { sentences } from '../cards/blocks'
 import type { DeckNode } from '../cards/types'
 
-/* The scenes of an imagined place. They lie in the tree as the old page writes them; here they are read with the same care as what a
+/* The scenes of an imagined place. They lie in the tree in a form that never changes; here they are read with the same care as what a
    model has just written. */
 type Loose = Record<string, unknown>
 export interface Scene {

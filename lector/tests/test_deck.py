@@ -3,9 +3,8 @@ not fit its form, cannot be computed or was never written is left out, and the c
 import json
 
 import pytest
-from test_press import in_node
+from scripts import DECK, in_node
 
-import sync_press
 
 
 def deck(script: str, **given):
@@ -47,7 +46,7 @@ def test_the_words_of_a_simulation_stay_beside_what_its_values_mean():
     card = deck("console.log(JSON.stringify(Deck.card(raw, block, 'mid', 'c')))", raw={"a": "try", "h": "H", "say": "Przesuń.", "block": "sim", "in": [{"k": "n", "t": "ile", "min": 1, "max": 9, "at": 3}],
                 "out": [{"k": "y", "t": "wynik", "f": "n * 2"}], "means": [{"if": "y > 10", "t": "Dużo."}, {"if": "", "t": "Mało."}]})
     assert card["lv"]["mid"]["say"] == "Przesuń." and [x["t"] for x in card["lv"]["mid"]["b"]["say"]] == ["Dużo.", "Mało."]
-    assert "\"means\":[" in sync_press.PAGE.read_text(encoding="utf-8")
+    assert "\"means\":[" in (DECK / "prompt.js").read_text(encoding="utf-8")
 
 
 def test_a_depth_that_was_not_written_shows_the_card_as_it_is():
@@ -96,16 +95,15 @@ def test_what_is_offered_is_not_there_yet():
 
 def test_every_form_can_be_asked_for_drawn_and_said_in_words():
     """A form that is explained to the model and cannot be drawn would be a card without its picture."""
-    page = sync_press.PAGE.read_text(encoding="utf-8")
     forms = deck("console.log(JSON.stringify(Object.keys(Deck.FORMS)))")
-    asked = (sync_press.HERE / "deck" / "prompt.js").read_text(encoding="utf-8")
-    drawn = (sync_press.HERE / "deck" / "forms.js").read_text(encoding="utf-8")
-    notes = (sync_press.HERE / "deck" / "show.js").read_text(encoding="utf-8").split("function dkBlockNotes")[1]
+    asked = (DECK / "prompt.js").read_text(encoding="utf-8")
+    drawn = (DECK / "forms.js").read_text(encoding="utf-8")
+    notes = (DECK.parent / "src" / "features" / "explain" / "cards" / "notes.ts").read_text(encoding="utf-8").split("const FORMS")[1]
     for f in forms:
         assert f'"block":"{f}"' in asked, f
         assert f"    {f}(s, b)" in drawn, f
-        assert f"    {f}: " in notes or f" {f}: " in notes, f
-    assert page.count("What is this person missing? That decides the cards") == 1
+        assert f"  {f}: (b)" in notes or f"  {f}(b)" in notes or f"  {f}: ()" in notes, f
+    assert asked.count("What is this person missing? That decides the cards") == 1
 
 
 def test_who_wants_to_be_reminded_is_not_taught_from_the_start():
@@ -113,3 +111,10 @@ def test_who_wants_to_be_reminded_is_not_taught_from_the_start():
     assert set(rules) >= {"recall", "quick", "easy", "facts", "see", "deep", "own"}
     recall = rules["recall"].lower()
     assert "remind me" in recall and "definition" in recall and "terms" in recall
+
+
+def test_only_a_question_about_a_whole_field_is_a_broad_one():
+    broad = ["Najlepsze praktyki PostgreSQL na produkcji", "Od czego zacząć inwestowanie?", "Co warto wiedzieć o śnie?", "Opowiedz mi o mechanice kwantowej", "Najważniejsze zmiany w prawie pracy teraz",
+             "Jak zacząć biegać po czterdziestce?", "Przegląd frameworków frontendowych", "Tell me about vector databases", "What should I know about pensions?", "best practices for API design"]
+    small = ["Czym jest idempotencja?", "Jak zacząć transakcję w psycopg?", "najlepszy sposób na sortowanie listy", "Opowiedz mi o różnicy między async a wątkami", "opowiedz mi o CAP w jednym zdaniu", "best way to sort a list in python", "indeksy w Postgresie", "Raft"]
+    assert deck("console.log(JSON.stringify([broad.filter(q => !dgWide(q)), small.filter(q => dgWide(q))]))", broad=broad, small=small) == [[], []]

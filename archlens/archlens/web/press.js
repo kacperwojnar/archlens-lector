@@ -1,6 +1,6 @@
 /* press: the Collage look prints its pictures instead of colouring them.
    One flat ink with grain, black engraving, paper left bare. Every figure is drawn here from code, none is a copy.
-   The same block lives in lector/index.html between the PRESS marks; a test keeps the two identical. */
+   Lector takes this very file when its page is built (npm run build in lector/web after an edit). */
 const Press = (() => {
   const C = { ink: '#1a1917', paper: '#f7f4ed', sheet: '#fffdf7', shade: '#e9e4d7', green: '#34aa45', red: '#e2562f', yellow: '#f5d364', blue: '#6d9dd3', clay: '#dba887', mint: '#bcd3c9' };
   /* the inks. Every picture takes two of them: the first lands on what is being explained, the second is the ground.

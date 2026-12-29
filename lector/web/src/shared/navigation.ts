@@ -1,7 +1,7 @@
 import { createStore, useStore } from './store'
 
 /* Where somebody is. A page and a day are one step each, so the button of the browser, and on a phone the gesture, go back
-   inside Lector and not out of it. The history holds the same words as that of the old page: {lector: place, was: key}. */
+   inside Lector and not out of it. The history holds {lector: place, was: key}. */
 export type View = 'chats' | 'days' | 'trees' | 'new' | 'sets' | 'full' | 'atlas' | 'slides' | 'review' | 'patterns'
 /** d: a day, a project or a lesson. s, c: a conversation, w: what is open beside it. p: it was opened by hand, and nothing newer than this takes its place. */
 export interface Place { v: View; d?: string; s?: string; c?: string; w?: string; p?: string }
@@ -20,7 +20,7 @@ export function readPlace(state: unknown): Place | null {
 export const place = createStore<Place | null>(readPlace(history.state) ?? (HASH[location.hash] ? { v: HASH[location.hash] } : null))
 export const usePlace = (): Place | null => useStore(place)
 
-/* the old page reads the history too, and expects every word of a conversation */
+/* a place in the history always says every word of its conversation */
 const written = (p: Place) => (p.v === 'chats' ? { v: p.v, s: p.s ?? '', c: p.c ?? '', w: p.w ?? '', p: p.p ?? '' } : p)
 
 /* what was open has been closed, and the browser is on its way one step back; steps that are taken meanwhile are written when it has arrived */

@@ -8,7 +8,7 @@ pictures are designed for Collage first and only then checked in the side looks.
 
 ## Where it applies
 
-On the new page of Lector (`/next`) Collage belongs to what is shown: cards, lessons, slides, maps and short answers. The program around them,
+In Lector Collage belongs to what is shown: cards, lessons, slides, maps and short answers. The program around them,
 with its lists, the Library, the settings and the bars above and below an explanation, is plain and quiet, light or dark, so that one finds one's way in it and the
 explanation is what stands out. Both sides are kept apart in `lector/web/src/shared/look/looks.css`: the program takes its colours from
 `html[data-app]`, and only the boxes named there take theirs from `html[data-look]`. A new place in which something is explained gets the class `shown`.
@@ -83,11 +83,11 @@ The model draws a plain SVG of boxes and arrows. Its colours are codes for a rol
 | `#8b95a5` | background | thin or dotted line, italic text |
 
 Up to five boxes with a known name get a figure when there is at least 74 px of empty space beside them. The prompt in
-`lector/index.html` (`DIAGRAM`) asks the model to leave that room. Side looks repaint the same SVG with their own colours.
+`lector/web/deck/slides.js` (`DIAGRAM`) asks the model to leave that room. Side looks repaint the same SVG with their own colours.
 
 ## Moving pictures
 
-A sentence gives a mechanism (a queue, a gate, a scene with steps). `Plates` in `lector/index.html` picks one of 56
+A sentence gives a mechanism (a queue, a gate, a scene with steps). `Plates` in `lector/web/deck/plates.js` picks one of 56
 stagings for the 20 forms, then a ground, tickets, a rhythm, a route, a frame and a pair of inks. The choice follows from
 the content, so the same sentence always prints the same picture; **Print it another way** changes the seed.
 
@@ -96,9 +96,9 @@ the content, so the same sentence always prints the same picture; **Print it ano
 - **A figure**: add a function to `FIG` in [`prints.js`](../archlens/archlens/web/prints.js) or [`press.js`](../archlens/archlens/web/press.js). It draws on a 400 × 400
   field with two canvases, `g` for the flat ink and `k` for the black line; `t` runs from 0 to 1 over the 8 frames. Add the
   words that call it, in English and Polish, to `THING`: what it is, its names, the idea it stands for on a cover and the
-  words for that idea. `e2e/test_figures.py` checks that every figure prints and moves. Then run `python lector/sync_press.py`, because Lector carries
-  its own copy of the file.
-- **A mechanism**: add a line to `PRESETS` in `lector/index.html`: nodes on a 5 × 3 grid, default labels, then the steps.
+  words for that idea. `e2e/test_figures.py` checks that every figure prints and moves. Then run `npm run build` in `lector/web`, because
+  the page of Lector is built with this file in it.
+- **A mechanism**: add a line to `PRESETS` in `lector/web/deck/presets.js`: nodes on a 5 × 3 grid, default labels, then the steps.
 - **A staging**: add a function to `Plates.S.<form>`; it joins the draw by itself.
 
 ## Side looks

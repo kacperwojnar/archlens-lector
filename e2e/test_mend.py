@@ -113,16 +113,6 @@ def test_a_scene_and_the_whole_story_are_put_right_too(apps, visit):
     assert len(kept(page)) == 1 and "This already has its place" in page.asked[-1] and "ta scena jest niejasna" in page.asked[-1]  # what was said before still holds
 
 
-def test_one_thing_on_a_list_is_put_right(apps, visit):
-    page = explained(apps, visit, tell="all")
-    page.locator("#woStage .ev-i").first.wait_for()
-    was = [x["does"] for x in kept(page)[0]["world"]["every"]["items"]]
-    say(page, "opis jest niejasny", choose="Popraw to miejsce")
-    expect(page.locator("#woAim")).to_contain_text("Poprzednia wersja", timeout=15000)
-    now = [x["does"] for x in kept(page)[0]["world"]["every"]["items"]]
-    assert len(now) == len(was) and sum(a != b for a, b in zip(now, was)) == 1
-
-
 def test_slides_are_put_right_one_by_one_and_all_together(apps, visit):
     page = visit(apps.lector + "/", 1440, 900, storage=cfg())
     page.asked = []
@@ -151,32 +141,6 @@ def test_slides_are_put_right_one_by_one_and_all_together(apps, visit):
     assert "tu brakuje kwoty" in page.asked[-1] and len(kept(page, "trees")) == 1
     page.locator("#slAim").get_by_role("button", name="Poprzednia wersja").click()
     assert titles() == now
-
-
-def test_what_grew_from_the_old_base_waits_to_be_refreshed(apps, visit):
-    page = visit(apps.lector + "/", 1440, 900, storage=cfg())
-    expect(page.locator("#tkTurns")).to_contain_text(LAST)
-    page.keyboard.press("n")
-    page.locator("#nwIn").fill("po co jest interfejs w C#")
-    page.locator("#nwGo").click()
-    expect(page.locator("#woCount")).to_have_text(re.compile(r"\d"), timeout=15000)
-    expect(page.locator("#woSeg i")).to_have_count(0, timeout=15000)
-    base = kept(page)[0]["id"]
-    page.evaluate("id => woExplain({ q: 'Kiedy to się nie opłaca?', parent: id, turn: null, tell: 'show', lean: '' })", base)
-    expect(page.locator("#woPlace")).to_contain_text("Kiedy to się nie opłaca")
-    expect(page.locator("#woSeg button").first).to_be_visible(timeout=15000)
-    expect(page.locator("#woSeg i")).to_have_count(0, timeout=15000)
-    child = kept(page)[1]["id"]
-    page.evaluate("id => woOpen(id)", base)
-    say(page, "nie o to mi chodzi, pokaż prawdziwe narzędzia", pressed="Popraw całość")
-    expect(page.locator("#woAim")).to_contain_text("Poprzednia wersja", timeout=15000)
-    page.locator("#woTreeB").click()
-    expect(page.locator("#woTree .mi-n").filter(has_text="do odświeżenia")).to_have_count(1)
-    page.evaluate("id => woOpen(id)", child)
-    page.locator("#woNext").get_by_role("button", name="Odśwież").click()
-    expect(page.locator("#woAim")).to_contain_text("Poprzednia wersja", timeout=15000)
-    page.locator("#woTreeB").click()
-    expect(page.locator("#woTree .mi-n").filter(has_text="do odświeżenia")).to_have_count(0)
 
 
 SIX = "z 6 elementów, które opisałeś jako całość, opisz w slajdach każdy z osobna"
@@ -292,12 +256,3 @@ def test_a_short_answer_opens_slides_with_each_thing_by_itself(apps, visit):
     expect(page.locator("#slAim")).to_be_visible(timeout=20000)
     made = next(p for p in page.asked if "into slides with a narrator" in p)
     assert "Slides: exactly 8." in made and "Bramka pamięta numer" in made.split("<<<TOLD")[1] and "6 things are 6 slides" in ends(made)
-
-
-def test_a_list_on_one_page_becomes_slides_when_they_ask_for_slides(apps, visit):
-    page = explained(apps, visit, tell="all")
-    page.locator("#woStage .ev-i").first.wait_for()
-    say(page, SIX, pressed="Popraw całość")
-    expect(page.locator("#slAim")).to_be_visible(timeout=20000)
-    made = next(p for p in page.asked if "into slides with a narrator" in p)
-    assert "Slides: exactly 8." in made and "<<<TOLD" in made

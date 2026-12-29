@@ -75,7 +75,7 @@ One of the pictures gone into, right under all of them:
 - **A plain question about a whole project**: "how does this work?", from **New**, from a conversation that has no words of its own, or on the map with nothing picked.
 - **Specifics**: which tools, commands, limits and prices there really are, by name, looked up on the web and in the project, without comparisons and invented scenes.
 - **Correct this**: a remark changes the explanation in its place, in the whole or in one card, and the earlier version is one key away.
-- **Straight**, for the whole matter: a deck of cards that you turn, stop and go back in, at three depths. A question gets its short answer over the card. On the new page (`/next`) it is one page to scroll:
+- **Straight**, for the whole matter, at three depths, with a voice that you can stop and send back. It is one page to scroll, or, for who likes it better, one card after another:
   the answer and its picture first, then code explained at its lines, and every question answered under the part it is about.
 - **One by one**: ask about all 15 consumers and you get all 15, found in the code, each with what it does, receives, sends and answers for.
 - **A world with a turn**: the same events in an imagined place. Each scene has its own landmark, joined to the last one by *but* or *so*. The scene that settles the
@@ -85,7 +85,7 @@ One of the pictures gone into, right under all of them:
 
 ![The map of thoughts: every explanation is a card with its own picture, each branch a country of coloured paper, dotted threads where the same thing comes back](docs/images/lector-tree.jpg)
 
-The new page (`/next`), with two topics that were written by hand as examples: the first screen is the whole answer, and each part shows its code and its picture together.
+Two topics that were written by hand as examples: the first screen is the whole answer, and each part shows its code and its picture together.
 
 ![Big-O: on the left the answer with one chart of all six classes, on the right a search that throws away half of the list, with the code, its remarks and one picture for each step](docs/images/lector-page-bigo.jpg)
 
@@ -277,11 +277,10 @@ archlens/                 the map: Python backend (tree-sitter, git) + vanilla J
   tools/eval/             the cases with a known mistake, and the measurement of the rules
   .claude/commands/       the commands for Claude Code: /explain-changes, /explain-in-chat, /review-changes, /to-lector
 lector/
-  index.html              the whole Lector app (one file, published as a Claude artifact)
-  deck/                   the explanations as cards: what is asked for, what is checked, how it is drawn and played; near.js: the short answer in the conversation;
-                          brief.js: for whom and what kind of lesson; dig.js: going into a topic; mend.js: remarks; slides.js: slides from anything
-  day/                    the Days page: the calendar of the work and the map of one day
-  sync_press.py           puts the deck, the days and what both pages share from archlens into the app after an edit
+  web/                    Lector's page: React and TypeScript, built into one file that is kept here too (dist/index.html), so nobody needs Node to run it
+    src/features/           one folder for each: conversations, days, explain, lessons, projects
+    src/shared/, src/app/   what more than one of them needs, and the frame around them
+    deck/                   what a model is asked for, how its answers are read, and the drawings that are made of them
   beside.py               finds archlens, whose shared modules Lector uses
   serve.py                starts the local server and gathers the addresses; each folder below lists its own in routes.py
   conversations/          what was said to the agents

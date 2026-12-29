@@ -92,42 +92,6 @@ def test_a_word_said_in_an_answer_finds_the_conversation_and_opens_it_there(apps
     expect(rows).to_have_count(5)
 
 
-LESSON = "const SAMPLE=mkTree(SAMPLE_RAW);"
-SLIDE = "window.lesson={open(){load(SAMPLE,true);setView('slides')},n:()=>L.slides.length,show(i){cur=i;render(i);document.body.classList.remove('ls-veil')}};"
-COVERED = """() => { const c = document.getElementById('cap').getBoundingClientRect(), out = [];
-  document.querySelectorAll('#vis svg, #live svg, #code, #pts li, #st').forEach(e => { const r = e.getBoundingClientRect();
-    if (r.width && Math.min(c.bottom, r.bottom) - Math.max(c.top, r.top) > 2 && Math.min(c.right, r.right) - Math.max(c.left, r.left) > 2) out.push(e.id || e.tagName + ' ' + e.textContent.slice(0, 20)); });
-  return [Math.round(c.height), out]; }"""
-
-
-@pytest.mark.parametrize("size", [(1366, 768), (1366, 640), (1280, 560)])
-def test_captions_cover_nothing(apps, visit, size):
-    page = visit(apps.lector + "/", *size, storage=PL)
-
-    def with_lesson(route):
-        got = route.fetch()
-        assert LESSON in got.text()
-        route.fulfill(response=got, body=got.text().replace(LESSON, LESSON + SLIDE))
-
-    page.route(apps.lector + "/", with_lesson)
-    page.goto(apps.lector + "/")
-    page.evaluate("lesson.open()")
-    for i in range(page.evaluate("lesson.n()")):
-        page.evaluate("i => lesson.show(i)", i)
-        page.wait_for_timeout(120)
-        height, covered = page.evaluate(COVERED)
-        assert height > 40 and covered == [], f"slide {i + 1}"
-
-
-def test_the_captions_can_be_larger(apps, visit):
-    page = visit(apps.lector + "/#settings")
-    page.locator(".st-row", has_text="Tempo i napisy").get_by_role("button", name="Szczegóły").click()  # seldom touched, so it stands folded
-    page.get_by_role("group", name="Wielkość napisów").get_by_text("Większe").click()
-    assert page.evaluate("getComputedStyle(document.getElementById('cap')).getPropertyValue('--capk')") == "1.25"
-    page.reload()
-    assert page.evaluate("getComputedStyle(document.getElementById('cap')).getPropertyValue('--capk')") == "1.25"
-
-
 @pytest.mark.parametrize("wide, high", [(1440, 900), (390, 844)])
 def test_the_button_back_goes_back_inside_the_app(apps, visit, wide, high):
     page = visit(apps.lector + "/", wide, high, storage={"lector.v1.cfg": '{"lang":"pl","sound":false,"follow":false}'})
@@ -219,7 +183,7 @@ def test_the_question_takes_two_lines_on_a_phone(apps, visit, lang, spaced, wide
     if spaced:  # not every computer has the same letters, and some are wider
         page.add_style_tag(content="#tkAsk * { letter-spacing: .12em !important }")
     expect(page.locator("#tkWhole")).to_be_visible()
-    # the field and every button, wherever they stand inside it (on the new page the buttons have a row of their own)
+    # the field and every button, wherever they stand inside it
     rows = page.evaluate("[...document.querySelectorAll('#tkAsk :is(textarea, button)')].filter(e => !e.closest('.menu') && e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(); return Math.round((r.top + r.height / 2) / 12) }).filter((y, i, a) => a.indexOf(y) === i).length")
     assert rows == 2 and page.evaluate("document.querySelector('#tkWhole').scrollWidth <= document.querySelector('#tkWhole').clientWidth + 1")
 

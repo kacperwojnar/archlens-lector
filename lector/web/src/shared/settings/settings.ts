@@ -4,7 +4,7 @@ import { keep, kept, keyOf } from './storage'
 export type Lang = 'pl' | 'en'
 export type Provider = 'claude' | 'cursor'
 
-/* One object under lector.v1.cfg, shared with the old page. What this page does not use yet is listed too: it is part of the
+/* One object under lector.v1.cfg, as it has always been. What nothing uses any more is listed too: it is part of the
    format, and nothing in it may get lost when one setting is changed. */
 export interface Settings {
   lang: Lang
@@ -65,7 +65,7 @@ export function onChosen(heard: (name: string, value: unknown) => void): () => v
 
 /** told: it came from the file that archlens shares, so it does not go back there. */
 export function choose<K extends keyof Settings>(name: K, value: Settings[K], told = false): void {
-  /* another tab, or the old page, may have written meanwhile: one setting changes, the others stay as they lie */
+  /* another tab may have written meanwhile: one setting changes, the others stay as they lie */
   const lies = kept<unknown>('cfg', null)
   const next = { ...(lies ? readSettings() : settings.get()), [name]: value }
   settings.set(next)

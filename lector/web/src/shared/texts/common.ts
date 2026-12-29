@@ -12,7 +12,6 @@ export const COMMON = texts(
     soundOn: 'Głos włączony', soundOff: 'Głos wyłączony', micBlocked: 'Mikrofon jest zablokowany. Pozwól na niego w przeglądarce.',
     writeKeys: 'Enter wysyła, Shift + Enter to nowa linia', writeHigh: 'Wysokość pola', writeHighT: 'Pociągnij, żeby zmienić wysokość pola. Dwa kliknięcia: tak wysokie jak tekst',
     speakHere: 'Powiedz zamiast pisać', speakAndGo: 'Powiedz: wyśle się, gdy skończysz',
-    /* said by parts that are still on the old page; these three were only in the published artifact */
     ownWords: (title: string) => `Powiedz własnymi słowami: o co chodzi w „${title}”? Wystarczą dwa, trzy zdania.`,
     simplerAgain: 'Wyjaśnij to jeszcze raz, dużo prościej, z analogią z codziennego życia.',
     patternTopic: (name: string, examples: string) =>

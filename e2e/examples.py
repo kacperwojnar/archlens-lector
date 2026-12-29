@@ -1,5 +1,5 @@
 """Two explanations written by hand, on which the reading page is judged: the Strategy pattern in C#, and Big-O with its six classes.
-They are answers as a model gives them, so fake_claude.py plays them, and test_next_read.py looks at what the page makes of them.
+They are answers as a model gives them, so fake_claude.py plays them, and test_read.py looks at what the page makes of them.
 Nothing here was taken from anybody's conversation."""
 
 DISCOUNTS = """interface IRabat

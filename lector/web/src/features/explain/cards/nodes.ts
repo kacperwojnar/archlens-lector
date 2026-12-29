@@ -98,7 +98,7 @@ export function depthOf(n: DeckNode | null): Depth {
   return own ?? (Deck.DEPTHS.includes(depth as Depth) ? (depth as Depth) : WAYS[String(tell)] ?? 'mid')
 }
 export const faceOf = (n: DeckNode, c: DeckCard) => Deck.at(c, depthOf(n))
-/** The place, its scenes, and the whole way at the end. The number is the name under which the old page remembers a stop. */
+/** The place, its scenes, and the whole way at the end. The number is the name under which a saved explanation remembers a stop. */
 function placeStops(n: DeckNode): CardStop[] {
   const many = scenesOf(n).length, stop = (k: CardStop['k'], i: number): CardStop => ({ k, id: String(i), j: 0 })
   const whole = !!n.world!.kick && many > 1 && !making.has(n.id)

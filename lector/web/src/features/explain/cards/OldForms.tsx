@@ -9,7 +9,7 @@ import { coded } from './Text'
 import { CARDS } from './texts'
 import type { Block } from './types'
 
-/* The older forms of a card. The newer ones are drawn by lector/deck/forms.js (Form.tsx). */
+/* The older forms of a card. The newer ones are drawn by lector/web/deck/forms.js (Form.tsx). */
 const MARK: Record<string, string> = { good: '✓', bad: '✕', open: '?' }
 function Mark({ k }: { k: string }) {
   const t = useTexts(CARDS)

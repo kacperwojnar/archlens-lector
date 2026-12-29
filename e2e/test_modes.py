@@ -265,31 +265,6 @@ def test_the_page_and_the_player_stand_at_the_same_card(apps, visit):
     expect(sheet.locator(".dk-sec.on h2")).to_have_text("A dwa serwery?")
 
 
-def test_parts_joined_and_an_original_with_notes_and_what_does_not_fit_is_left_out(apps, visit):
-    page = explained(apps, visit)
-    ask(page, "Z czego to się składa?")
-    sheet = page.locator("#woStage .wo-sc.dk")
-    expect(sheet.locator(".dk-toc li")).to_have_count(3)  # a form that nobody knows is not a card
-    card(page, "Kto z kim rozmawia")
-    expect(sheet.locator(".ev-s")).to_have_count(3)
-    expect(sheet.locator(".ev-t")).to_have_count(2)  # a line to a part that is not there is not drawn either
-    page.locator("#woNextB").click()
-    expect(sheet.locator(".bk-src mark")).to_have_count(1)
-    expect(sheet.locator(".bk-notes li")).to_have_text("Zbiór numerów już obsłużonych.")
-    page.locator("#woNextB").click()
-    expect(sheet.locator(".bk-list li")).to_have_count(2)
-    page.locator("#woWorldB").click()  # the world of the same question is made on request, and the deck stays
-    page.locator("#woStage").get_by_role("button").first.click()
-    expect(page.locator("#woStage")).to_contain_text("Garderoba przed premierą")
-    page.locator("#woShowB").click()
-    expect(sheet.locator(".bk-list li")).to_have_count(2)  # the way back leads to the very card
-    page.keyboard.press("Home")
-    expect(sheet.locator(".dk-toc li")).to_have_count(3)
-    page.locator("#woMore").click()
-    page.locator("#woMenu").get_by_text("Notatki").first.click()
-    expect(page.locator("#exText")).to_have_value(re.compile(r"sklep → PaymentGateway: zwrot 1042[\s\S]*`self\.done`: Zbiór numerów"))
-
-
 def told(page) -> list:
     """What the model was asked, one text for each explanation."""
     asked = []
@@ -380,14 +355,6 @@ def test_a_mix_of_ones_own_is_kept_and_asked_for(apps, visit):
     page.locator("#nwGo").click()
     expect(page.locator("#woStage .dk-toc li").first).to_be_visible()
     assert len(asked) == 1 and 'wants these angles first, in this order: "traps"' in asked[0] and "Then 2 or 3 cards" in asked[0]
-
-
-def test_explanations_saved_before_the_cards_open_as_cards(apps, visit):
-    page = visit(apps.lector + "/", 1440, 900, storage=cfg())
-    old = page.evaluate("""() => dkSaved({blocks: [{block: 'text', h: 'Po co to', t: 'Regułę zmieniasz raz.'}, {block: 'steps', h: 'Jak', items: [{t: 'Zapisz.', code: '', ok: ''}]}, {block: 'wymyślony'}],
-        parts: [{id: 'a', n: 'sklep', is: 'prosi', f: 'stall', at: [0, 0]}, {id: 'b', n: 'bank', is: 'oddaje', f: 'bank', at: [1, 0]}], cases: [{id: 'x', l: 'dziś', end: 'raz', ok: true}],
-        steps: [{title: 'Sklep prosi', lines: [{t: 'Bank oddaje.', s: 0}], do: [{go: ['a', 'b'], t: 'zwrot'}], in: ['x']}]}).map(c => [c.a, c.lv.mid.h, c.lv.mid.b && c.lv.mid.b.block, c.lv.mid.say])""")
-    assert [o[:3] for o in old] == [["core", "Po co to", None], ["do", "Jak", "steps"], ["how", old[2][1], "run"]] and old[0][3] == "Regułę zmieniasz raz."
 
 
 def test_a_topic_can_still_be_a_lesson(apps, visit):

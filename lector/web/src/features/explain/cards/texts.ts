@@ -1,6 +1,6 @@
 import { texts } from '../../../shared/texts'
 
-/* The names of the forms and the angles stand with the shared files, in lector/deck/forms.js; here are the words of the panel. */
+/* The names of the forms and the angles stand with the drawings, in lector/web/deck/forms.js; here are the words of the panel. */
 export const CARDS = texts(
   {
     by_but: 'ale', by_so: 'więc', by_because: 'bo', by_then: 'potem', k_good: 'dobrze', k_bad: 'źle', k_open: 'nie wiadomo',

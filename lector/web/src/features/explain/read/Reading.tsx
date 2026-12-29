@@ -24,6 +24,9 @@ export function Reading({ n, p, list }: { n: DeckNode; p: Panel; list: CardStop[
     const it = box.current, was = by.current
     by.current = ''
     if (!it || was === now) return
+    /* what was picked holds until somebody scrolls on: a scroll from before the click is read a moment later, and would take its neighbour instead */
+    clearTimeout(due.current)
+    quiet.current = { till: clock(), at: it.scrollTop }
     const e = it.querySelector<HTMLElement>(`[data-at="${now}"]`) ?? [...it.querySelectorAll<HTMLElement>('.dk-sec')].find((x) => x.dataset.id === id)
     if (!e) return
     const room = it.getBoundingClientRect(), r = e.getBoundingClientRect(), sec = e.closest<HTMLElement>('.dk-sec')!, first = !e.dataset.at || now.endsWith('|0')

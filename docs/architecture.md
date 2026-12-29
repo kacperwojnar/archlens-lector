@@ -19,7 +19,7 @@ What the repository is made of, how data goes through it, and which file does wh
 | question it answers | where is it, and what changed | how does it work, and why |
 | server | `archlens serve`, Python 3.10+, port 7317 | `python lector/serve.py`, Python 3.10+, port 7331 |
 | needs | git, and tree-sitter with six grammars | only the standard library of Python; git for questions about code |
-| page | `archlens/archlens/web/`, several plain files | `lector/index.html`, one file |
+| page | `archlens/archlens/web/`, several plain files | `lector/web/`, React and TypeScript, built into one file |
 | also runs as | one HTML file (`archlens export`), an MCP server (`archlens mcp`) | a Claude artifact, without any server |
 | keeps | notes and drawings in the repository's `.git`, the list of projects and the usage in `~/.archlens` | explanations, days and the search index in `~/.lector` |
 
@@ -112,7 +112,7 @@ flowchart LR
     kept2 --> chats
     chats --> live["live.py<br/>a stream to the page"]
     chats --> find["find.py<br/>search.db"] --> days["days.py"]
-    live --> page["index.html"]
+    live --> page["web/<br/>the page"]
     days --> page
     chats --> known["known.py · around.py · every.py · maps.py<br/>the project behind a conversation"] --> page
     page -- "a question with its material" --> gen["explain/<br/>/api/generate"]
@@ -129,14 +129,14 @@ flowchart LR
    conversation once.
 4. **The project behind a conversation.** `known.py` knows which folder a conversation worked in. `around.py` looks up the names from a message with `git grep`,
    `every.py` lists all things of a kind, `maps.py` opens the archlens map, `brief.py` sums up the whole project.
-5. **The page writes the question.** This is unusual and worth knowing: the prompts are in the page (`lector/deck/*.js`, `archlens/archlens/web/shot.js`), because the page knows what is on the screen. The server only
+5. **The page writes the question.** This is unusual and worth knowing: the prompts are in the page (`lector/web/deck/*.js`, `archlens/archlens/web/shot.js`), because the page knows what is on the screen. The server only
    carries them to the model and brings back the answer as it is written.
 6. **The page checks the answer.** A model writes JSON Lines. Each line is read, brought within limits and refused when it does not
    have the form it claims (`kit.js`, `engine.js`, `plate.js`, `stage.js`). Drawings are cleaned with DOMPurify, so nothing in them can load, run or link.
 7. **It is kept** as a tree, one file each in `~/.lector/trees`, and a copy of the newest ones in the browser. A change is in the browser at once and in the file a moment later; what a page that was closed too soon has not sent, the next one sends. A text that was pasted lives in no program's
    files, so its words are kept in its tree too (up to 120,000 characters); the conversation is there again when the browser has lost it.
 
-On the new page an explanation is **one page** that is scrolled, and the model is asked for it in the order in which it is read (`DK_PAGE` and `dkPageOut` in `deck/prompt.js`): first the
+An explanation is **one page** that is scrolled, and the model is asked for it in the order in which it is read (`DK_PAGE` and `dkPageOut` in `deck/prompt.js`): first the
 answer in one sentence, then one picture on which it can be seen (`key`), then the parts, and what closes it last. So the answer is there after the first two lines and not after all of them.
 Nothing is written ahead of time at other depths, which is what took the longest. Cards one by one, and lessons, are still asked for as before. What is asked or changed at one part carries the first question,
 the whole explanation and every earlier remark (`dkSaidSoFar`), also what the person took out by hand.
@@ -150,7 +150,7 @@ a quotation that does not stand there is simply not marked. **Go into it** on a 
 When the whole matter is opened from such an answer, the page begins with these very pictures, at once and without a model (`fromStrip` in `cards/write.ts`, `Frames.tsx`), and the model is told that they stand there: it writes only parts that go *into* one of
 them (`of`, the branch for `o.strip` in `dkPageOut`).
 
-A remark about an explanation goes a longer way on the new page. Before anything is written, a model reads the first question, the conversation, the old
+A remark about an explanation goes a longer way. Before anything is written, a model reads the first question, the conversation, the old
 explanation and every remark, and settles what the person is after: the level, the length, what has to be there and what goes (`mdDealAsk` in `deck/mend.js`). They see it as
 "This is how I understood it" and can correct it. What was settled goes before everything that was chosen earlier. When the new explanation is written, a small model holds it against
 that list, and what is missing is written as a part of its own (`mdCheckAsk`).
@@ -203,16 +203,15 @@ archlens also works without Lector. Lector needs the folder `archlens` beside it
 
 ## What both apps share
 
-The source is always in `archlens/archlens`. Lector's server imports the modules in `shared/`; `lector/beside.py` finds them. The page is one file, so `python lector/sync_press.py`
-copies the shared parts into it, and `lector/tests/test_press.py` fails while the two differ.
+The source is always in `archlens/archlens`. Lector's server imports the modules in `shared/`; `lector/beside.py` finds them. Lector's page is built from the files of
+the page of archlens themselves (`lector/web/build/shared-files.ts` gives each of them its imports), so nothing is copied; CI fails while the built page differs from its sources.
 
 | kind | files | how Lector gets them |
 | --- | --- | --- |
 | server | `shared/`: `signin.py`, `models.py`, `settings.py`, `hosts.py`, `version.py`, `brief.py`, `seek.py` | imports them: `from archlens.shared import …` |
-| page | `web/`: `press.js`, `prints.js`, `mind.js`, `stage.js`, `fresh.js`, `aim.js`, `kit.js`, `strip.js`, `plate.js`, `real.js`, `shot.js`, `shot.css` | copies inside `lector/index.html`, each between two marks |
+| page | `web/`: `press.js`, `prints.js`, `mind.js`, `stage.js`, `fresh.js`, `aim.js`, `kit.js`, `strip.js`, `plate.js`, `real.js`, `shot.js`, `shot.css` | imports them: `import { Mind } from 'archlens:mind'` |
 
-The same script puts Lector's own parts into the page: `lector/deck/*`, `lector/day/*` and DOMPurify from `lector/vendor`. So **never edit those blocks in `index.html`**;
-the next run of the script overwrites them.
+The built page, `lector/web/dist/index.html`, is in the repository, so that a clone runs without Node. **Never edit it**: change the sources and run `npm run build` in `lector/web`.
 
 ## Every module
 
@@ -291,28 +290,32 @@ One folder for each feature, with its tests. `days`, `projects` and `explain` do
 | `answers.py` | what Lector asks a model for, with which model, and what it used |
 | `trees.py`, `packs.py` | what was explained, one file for each tree; what the map sends |
 | `beside.py` | finds archlens, whose shared modules Lector imports |
-| `sync_press.py` | puts the shared parts and Lector's own parts into the page |
 
-### Lector, the page (`lector/index.html`, and the parts it is made of)
+### Lector, the page (`lector/web/`)
 
-| file | what it is for |
+React and TypeScript, built by Vite into one file. The rules and the way it is laid out: [`lector/web/CLAUDE.md`](../lector/web/CLAUDE.md).
+
+| folder or file | what it is for |
 | --- | --- |
-| `deck/near.js` | the short answer inside the conversation, and 16 more tools for it |
-| `deck/engine.js`, `forms.js`, `show.js`, `prompt.js`, `deck.css` | the cards: rules, forms, player, and what the model is asked for. `DK_FIRST` in `prompt.js` stands above all other rules: understanding first, one new thing at a time |
+| `src/features/conversations`, `days`, `explain`, `lessons`, `projects` | one folder for each feature: its page, state, texts, styles and tests |
+| `src/shared` | what more than one feature needs: the way to the server or to claude.ai, settings, texts, looks, voice |
+| `src/app` | the frame: places, New, the Library, settings, the gallery, and what joins the features |
+| `deck/prompt.js`, `brief.js`, `dig.js`, `mend.js` | what a model is asked for an explanation, for whom and how long, for a broad topic, and after a remark. `DK_FIRST` in `prompt.js` stands above all other rules: understanding first, one new thing at a time |
+| `deck/engine.js`, `forms.js`, `deck.css` | the rules of a card, and its forms as they are drawn |
 | `deck/walk.js` | the walk: code and a freely arranged drawing that grow step by step with the words that are read. `cells` are things that can be counted (the places of a table, the pairs of two loops); `whole` and `ahead` show all of it at once; `way` finds for each arrow a way that goes over no box, `spot` a place for its words |
-| `deck/brief.js`, `dig.js` | for whom and what kind of lesson; going into a broad topic |
-| `deck/mend.js` | a remark that corrects an explanation in its place |
-| `deck/slides.js` | slides with a voice from anything |
-| `day/day.js`, `day.css` | the days and the map of one day |
-| the rest of `index.html` | conversations, lessons, projects, trees, settings, voice |
-| `web/` | the same page written anew in React, under `/next`, with everything that the old one can do. How it is laid out: [`lector/web/CLAUDE.md`](../lector/web/CLAUDE.md) |
+| `deck/ways.js`, `codemap.js` | what a model is asked for an imagined place, for all things of a kind, and for a drawing on the map of the code |
+| `deck/slides.js` | what a model is asked for slides from anything, how they are read, and when a question comes back |
+| `deck/live.js`, `plates.js`, `presets.js` | the moving pictures, from a mechanism and its words |
+| `deck/near.js`, `new.js` | which tools fit a form; what a pasted text is |
+| `build/` | how the files of archlens and of `deck/` become modules, and the rule about who may import whom |
 
 ## Decisions and their price
 
 | decision | why | what it costs |
 | --- | --- | --- |
 | tree-sitter, not a compiler | works on any checkout at once, also on one that does not build | calls through dynamic dispatch or into frameworks stay external |
-| no build step, no framework | a clone runs; the page can be one file and an artifact | long files, and copies that a script has to keep equal |
+| the page of archlens has no build step and no framework | a clone runs, and Lector can take the same files | long files |
+| the page of Lector is built, and the built file is in the repository | small files with types and one folder for each feature; a clone still runs without Node, and the page is one file that can be an artifact | whoever changes it needs Node, and commits the built page too |
 | Lector's server needs only Python | it starts everywhere, with nothing installed | its own reading of protobuf and SQLite stores |
 | Lector imports the shared modules from archlens | one file of each instead of two that have to be kept equal | Lector does not run without the folder `archlens` beside it |
 | the program you are signed in to, not an API key | your plan pays, and no key is kept here | an answer waits for a program to start; options change with its version |

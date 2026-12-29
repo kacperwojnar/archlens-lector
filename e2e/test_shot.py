@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
-from conftest import asks, part
+from conftest import ROOT, asks, part
 from playwright.sync_api import expect
 
 CASES = json.loads((Path(__file__).resolve().parents[1] / "lector" / "tests" / "kit_cases.json").read_text(encoding="utf-8"))
@@ -13,8 +13,8 @@ CFG = {"lector.v1.cfg": json.dumps({"lang": "pl", "sound": False})}
 
 
 def told(page, path: str = "/api/generate", sketches: bool = False) -> list:
-    """What the model was asked, one text for each time. The drawings that come beside an answer by themselves are counted only on request; what the new page
-    asks to understand a remark, and to see whether all is there, is counted in test_next_intent.py."""
+    """What the model was asked, one text for each time. The drawings that come beside an answer by themselves are counted only on request; what the page
+    asks to understand a remark, and to see whether all is there, is counted in test_intent.py."""
     asked = []
     page.on("request", lambda r: r.url.endswith(path) and json.loads(r.post_data)["prompt"].startswith("SKETCH") == sketches and asks(json.loads(r.post_data)["prompt"]) and asked.append(json.loads(r.post_data)["prompt"]))
     return asked
@@ -222,26 +222,6 @@ def test_several_things_are_marked_and_explained_together(apps, visit):
     assert len(asked) == 2 and "dlaczego? (chodzi o: «sklep" in asked[1] and "» · «Bramka pamięta numer" in asked[1] and "they marked on their screen" in asked[1]
 
 
-@pytest.mark.parametrize("longer, stops", [("learn", 7), ("cards", 6)])
-def test_things_on_a_card_are_asked_about_without_leaving_it(apps, visit, longer, stops):
-    page = talk(apps, visit, cfg={"wide": longer})
-    page.locator("#tkQ").fill("wytłumacz dokładnie, jak idzie zwrot")
-    page.locator("#tkQ").press("Enter")
-    toc = page.locator("#woStage .dk-toc li")
-    expect(toc.first).to_be_visible()
-    asked = told(page)
-    page.locator("#woAsk").get_by_role("button", name="Zaznacz").click()
-    toc.nth(0).click()
-    expect(page.locator("#woCount")).to_have_text(f"1 z {stops}")  # it marks, and does not turn the page
-    page.locator(".wo-foot > .sx-marks").get_by_role("button", name="Wytłumacz razem").click()
-    near = page.locator("#woNear .sx")
-    expect(near.locator("h3")).to_be_visible()
-    assert len(asked) == 1 and asked[0].startswith("SHOT") and "Wyjaśnij razem: «" in asked[0] and "reading an explanation that was made for them" in asked[0]
-    page.keyboard.press("Escape")
-    expect(near.locator(".sx-fold")).to_be_visible()
-    expect(toc.first).to_be_visible()
-
-
 @pytest.mark.parametrize("how, drawn", [("auto", 1), ("text", 0), ("tools", 0)])
 def test_the_form_of_a_short_answer_can_be_chosen(apps, visit, how, drawn):
     page = talk(apps, visit, cfg={"answer": how})
@@ -343,7 +323,8 @@ def test_when_the_agent_finishes_the_point_is_there_only_for_who_wants_it(apps, 
 @pytest.mark.parametrize("wide, high", [(1440, 900), (390, 844)])
 def test_every_tool_is_drawn_and_none_is_wider_than_its_place(apps, visit, wide, high):
     page = visit(apps.lector + "/", wide, high, storage=CFG)
-    page.wait_for_function("typeof Kit === 'object'")
+    for name in ("press", "prints", "aim", "kit"):  # the built page gives none of its names away; its rules for how a tool looks are what is tried here
+        page.add_script_tag(path=str(ROOT / "archlens" / "archlens" / "web" / f"{name}.js"))
     bad = page.evaluate("""cases => { const box = document.createElement('div'); box.style.cssText = 'position:fixed;inset:0;overflow:auto;z-index:99;background:var(--bg)'; document.body.append(box); const bad = [];
         for (const c of cases) { const s = document.createElement('section'), b = document.createElement('div'); s.className = 'sx'; b.className = 'sx-body'; s.append(b); box.append(s);
           const x = Kit.clean(JSON.parse(JSON.stringify(Kit.clean(c)))); if (!x || !Kit.draw(b, x, { lang: 'pl', copy() {} })) { bad.push([c.tool, 'nothing']); continue; }

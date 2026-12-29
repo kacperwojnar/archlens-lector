@@ -22,7 +22,7 @@ import { CARDS } from './texts'
 import { showTerm } from './term'
 import type { DeckNode } from './types'
 
-/* What the files of lector/deck take of the page, under the names they know. Nothing else imports this. */
+/* What the files of lector/web/deck take of the page, under the names they know. Nothing else imports this. */
 export { asksAll, EVCODE, evWords, langName, objectsIn as jsonRun, short, woAsk }
 /** What somebody has read, for a model that is to write it again. */
 export const slTold = (_: unknown, n: DeckNode | null): string => (n && (n.world || n.d) ? readNotes(n) : '')

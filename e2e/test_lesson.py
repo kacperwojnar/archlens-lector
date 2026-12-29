@@ -108,13 +108,3 @@ def test_a_topic_without_a_conversation_is_a_lesson_with_one_click(apps, visit):
     page.locator("#nwLesson").click()
     expect(page.locator("#woStage .dk-toc li")).to_have_count(5)
     assert len(asked) == 1 and "HOW YOU TEACH" in asked[0] and "has typed what it is" in asked[0]
-
-
-def test_a_lesson_is_read_aloud_without_its_code_and_signs(apps, visit):
-    page = talk(apps, visit)
-    stage = learn(page)
-    stage.locator(".dk-toc li button").nth(2).click()
-    page.locator("#woPlay").click()
-    expect(stage.locator("[data-say] span.on")).to_have_count(1)
-    said = stage.locator("[data-say] span").all_inner_texts()
-    assert said and not any("**" in s or "self.done.add" in s for s in said)

@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, test } from 'vitest'
 import { groupOf } from './ConversationList'
@@ -11,14 +9,6 @@ import { gistOf, toldIn } from './told'
 import { merged, splitTurn, toolKind } from './turns'
 import type { Chat, Turn } from './types'
 
-/* While the old page is here, both read a reply the same way. */
-const PAGE = readFileSync(resolve(import.meta.dirname, '../../../../index.html'), 'utf8')
-const part = (from: string, to: string) => PAGE.slice(PAGE.indexOf(from), PAGE.indexOf(to, PAGE.indexOf(from)))
-const old = new Function(`const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
-  ${part('function mdIn(s,box){', '/* change only the blocks')} ${part("const fold=s=>String(s||'')", '/* every tree on one map')}
-  return {mdBlocks,spotOf,fold}`)() as { mdBlocks(s: string): Element[]; spotOf(w: string, f: string): number[] | null }
-
-const theirs = (s: string) => { const d = document.createElement('div'); d.append(...old.mdBlocks(s)); d.normalize(); return d.innerHTML }
 const ours = (s: string) => { const d = document.createElement('div'), t = document.createElement('template'); t.innerHTML = renderToStaticMarkup(<>{markdown(s)}</>); d.append(t.content); d.normalize(); return d.innerHTML.replace(/<\/?tbody>/g, '') } // eslint-disable-line no-restricted-syntax -- the test reads what React has made safe
 
 const REPLIES = [
@@ -36,7 +26,7 @@ const REPLIES = [
   '1) one\n2) two\n\n\n* star\n+ plus\n• dot',
   '- a\n\n  paragraph in it\n- b\n# head\n- c\n| x | y |\n|---|---|\n| 1 | 2 |',
 ]
-test.each(REPLIES)('a reply is read as on the old page: %j', (s) => expect(ours(s)).toBe(theirs(s)))
+test.each(REPLIES)('a reply is read into its blocks: %j', (s) => expect(ours(s)).toMatchSnapshot())
 
 test('nothing an agent writes becomes markup, and only http is a link', () => {
   const html = ours(REPLIES[7] + '\n\n' + REPLIES[8]), d = document.createElement('div')
@@ -45,9 +35,9 @@ test('nothing an agent writes becomes markup, and only http is a link', () => {
   expect([...d.querySelectorAll('a')].map((a) => a.getAttribute('href')!.split(':')[0])).toEqual(['https', 'https', 'https'])
 })
 
-test('a word finds its other forms, by the same rules as on the old page', () => {
+test('a word finds its other forms, by the rules that the search of the server has too', () => {
   const text = 'czy kolejka wiadomosci ma sens przy zwrocie pieniedzy i zwrotach, readings of orders'
-  for (const w of ['zwroty', 'kolejek', 'kolejka', 'wiadomosc', 'pieniadze', 'reading', 'order', 'czujniki', 'xx']) expect([w, spotOf(w, text)]).toEqual([w, old.spotOf(w, text)])
+  for (const w of ['zwroty', 'kolejek', 'kolejka', 'wiadomosc', 'pieniadze', 'reading', 'order', 'czujniki', 'xx']) expect(spotOf(w, text)).toMatchSnapshot(w)
   expect(spotOf('zwroty', text)).toEqual([text.indexOf('zwrocie'), 7])
 })
 

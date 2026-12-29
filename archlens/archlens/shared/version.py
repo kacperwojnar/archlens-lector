@@ -56,7 +56,7 @@ def page_stamp(root: Path | None = None) -> str:
     if not root:
         return ""
     web = root / "archlens" / "archlens" / "web"
-    return _digest([root / "lector" / "index.html", *sorted(p for p in web.glob("*") if p.is_file())])
+    return _digest([root / "lector" / "web" / "dist" / "index.html", *sorted(p for p in web.glob("*") if p.is_file())])
 
 
 def git(*args: str, timeout: float = 8.0) -> str:

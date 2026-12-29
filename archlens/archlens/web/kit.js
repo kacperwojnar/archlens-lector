@@ -7,8 +7,8 @@
      asked  only for a wish that was said, and never when the words leave it open
      draw   its picture, made of elements; nothing a model wrote is ever run or read as markup
 
-   To add one, write these four, its name in TITLE and a case in lector/tests/kit_cases.json. Works in archlens and, as a copy between two marks,
-   in Lector (python lector/sync_press.py after an edit). The styles are in shot.css. */
+   To add one, write these four, its name in TITLE and a case in lector/tests/kit_cases.json. Works in archlens and
+   in Lector (npm run build in lector/web after an edit). The styles are in shot.css. */
 const Kit = (() => {
   'use strict';
   /* what is too long ends behind a whole word, with a sign that something is missing; code keeps its lines as they are */

@@ -4,7 +4,7 @@ How to work on the two apps: set up, run the tests, and add a language, a rule, 
 
 ## Set up
 
-There is no build step. The pages are plain files that the browser gets as they are. The one exception is the [new page of Lector](#the-new-page-of-lector), whose built file is in the repository.
+To run the apps nothing has to be built: the page of archlens is plain files, and the [page of Lector](#the-page-of-lector), which is built, is in the repository. Only who changes that page needs Node.
 
 ```powershell
 git clone https://github.com/kacperwojnar/archlens-lector.git
@@ -19,7 +19,7 @@ On macOS and Linux use `python3` and `.venv/bin/python`. Node is optional, but w
 | to see | run |
 | --- | --- |
 | the map of a repository | `archlens serve <repo>`; reload the page after a change in `archlens/archlens/web` |
-| Lector | `python lector/serve.py`; reload the page after a change in `lector/index.html` |
+| Lector | `python lector/serve.py`; a change in the page shows after `npm run build`, or at once with `npm run dev`, both in `lector/web` |
 
 After a change in Python start the server again. `python start.py` notices by itself that the code in the folder is newer than the running server.
 
@@ -69,26 +69,12 @@ python evals/run.py d5 d6 --chat
 What both servers use is in `archlens/archlens/shared`. Both import it from there, so a change needs no copying. These modules use the standard library only, and no other part of archlens;
 `archlens/tests/test_shared.py` checks it.
 
-Lector's page is one file. So it carries **copies** of what both pages use. The original is always the file in `archlens`, or in `lector/deck` and `lector/day`:
+What both pages draw with is in `archlens/archlens/web`, and nowhere else: `press.js`, `prints.js`, `strip.js`, `plate.js`, `mind.js`, `stage.js`, `fresh.js`, `aim.js`, `kit.js`, `real.js`,
+`shot.js` and `shot.css`. Lector's page is built from these very files. After a change in one of them run `npm run build` in `lector/web` and commit the built page too.
 
-| original | copy |
-| --- | --- |
-| `archlens/archlens/web/`: `press.js`, `prints.js`, `strip.js`, `plate.js`, `mind.js`, `stage.js`, `fresh.js`, `aim.js`, `kit.js`, `real.js`, `shot.js`, `shot.css` | inside `lector/index.html`, between markers |
-| `lector/deck/*`, `lector/day/*` | inside `lector/index.html`, between markers |
+## The page of Lector
 
-Change the original, then copy:
-
-```powershell
-python lector/sync_press.py
-```
-
-`lector/tests/test_press.py` fails when a copy differs. Never change the part between the markers in `lector/index.html` by hand: the next copy would remove it.
-
-## The new page of Lector
-
-`lector/web` holds the page of Lector written anew in React and TypeScript. It is shown under `/next`, beside the old one, and can do all of it; the old one goes
-only when the user says so. Whoever only
-runs Lector needs no Node: the built page, `lector/web/dist/index.html`, is in the repository.
+`lector/web` holds it, in React and TypeScript. Whoever only runs Lector needs no Node: the built page, `lector/web/dist/index.html`, is in the repository.
 
 | to do | run in `lector/web` (Node 22) |
 | --- | --- |
@@ -96,12 +82,12 @@ runs Lector needs no Node: the built page, `lector/web/dist/index.html`, is in t
 | see a change at once | `python lector/serve.py` in the main folder, then `npm run dev` |
 | check and build | `npm run check`: types, linter, tests, and the page in one file |
 
-CI builds the page again and fails when it differs from the one in the repository. The rules and the layout are in [`lector/web/CLAUDE.md`](../lector/web/CLAUDE.md);
-the browser tests are `e2e/test_next*.py`.
-`test_next_read.py` judges the one page on two topics that are written by hand in `e2e/examples.py`: the Strategy pattern in C# and Big-O with six classes.
-The other tests go from card to card, so `visit` chooses cards for them (`"cards": true`); a test about the one page says `"cards": False`.
-The tests of the old page run on the new one too, word for word: `PYTHONPATH=e2e python -m pytest -q e2e -p next_page -n auto`. `e2e/next_page.py` names the few that cannot, each with its reason,
-and opens the Library with its shelves, which is what these tests know; `part()` in `e2e/conftest.py` opens a section of the settings where there are any.
+CI builds the page again and fails when it differs from the one in the repository. The rules and the layout are in [`lector/web/CLAUDE.md`](../lector/web/CLAUDE.md).
+
+What needs no page is tested without one: `lector/tests/scripts.py` runs the files of `lector/web/deck` and the shared ones in node, as they are written, and the tests beside the
+sources run with `npm test`. What needs one is tested in `e2e`, in a real browser. `test_read.py` there judges an explanation on two topics that are written by hand in `e2e/examples.py`: the
+Strategy pattern in C# and Big-O with six classes. The other tests go from card to card, so `visit` chooses cards for them (`"cards": true`); a test about the one page says `"cards": False`.
+`part()` in `e2e/conftest.py` opens a section of the settings.
 
 ## Adding something
 
@@ -159,7 +145,7 @@ Add it to `STATIC` in `server.py`, and to `export.py`, so that the exported file
 
 ### Words on the page
 
-Every text is there in English and Polish: in `web/words.js` for archlens, in the tables inside `lector/index.html` and `lector/deck` for Lector.
+Every text is there in English and Polish: in `web/words.js` for archlens, in `texts.ts` of each feature in `lector/web/src`, and in the tables inside `lector/web/deck`, for Lector.
 
 ## Habits of this repository
 

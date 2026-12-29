@@ -1,5 +1,5 @@
 /* The page on which an explanation is read. The words stand at the thing they are about, and the thing has the room.
-   What a form looks like is said in lector/deck/deck.css; here is only where everything stands. */
+   What a form looks like is said in lector/web/deck/deck.css; here is only where everything stands. */
 .wo.alone{border-left:0}
 .talk:has(>.wo.alone){grid-template-columns:minmax(0,1fr)}.talk:has(>.wo.alone)>.tk-main{display:none}
 .rd-top{min-height:48px;padding:5px 12px 5px 20px;gap:4px}

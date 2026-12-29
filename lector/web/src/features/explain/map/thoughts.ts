@@ -62,7 +62,7 @@ export function figureOf(n: Any): string {
   const some = isDeck(n) ? parts(n) : cast(n), one = some.find((x) => !/^(person|crowd|gateway|eye)$/.test(String(x.f))) ?? some[0]
   return one ? String(one.f) : Press.pick(n.title, null, Press.hash(n.id))
 }
-/** The picture of one scene of an imagined world, as the old page chooses it. */
+/** The picture of one scene of an imagined world. */
 function sceneFigure(n: DeckNode, s: Loose): string {
   const who = cast(n)[(s.who as number[] | undefined)?.[0] ?? -1], title = String(s.title ?? '')
   return String(s.f || (s.spot && Press.named(String(s.spot))) || who?.f || Press.pick(`${title} ${((s.points as string[] | undefined) ?? []).join(' ')}`, null, Press.hash(title)))

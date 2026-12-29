@@ -16,7 +16,7 @@
             they want, and one word of it ("błąd", "przykład") does not settle the form of the whole answer
 
    People type fast: accents, doubled letters and one wrong letter do not matter ("przyklda", "wytlumcaz").
-   Works in archlens and, as a copy between two marks, in Lector (python lector/sync_press.py after an edit). */
+   Works in archlens and in Lector, which takes it from here when its page is built (npm run build in lector/web after an edit). */
 const Aim = (() => {
   'use strict';
   const norm = s => String(s == null ? '' : s).toLowerCase().replace(/ł/g, 'l').normalize('NFKD').replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
