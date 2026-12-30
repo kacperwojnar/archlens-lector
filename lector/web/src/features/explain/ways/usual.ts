@@ -16,4 +16,4 @@ export function wantsEach(s: Session, o: Want): boolean {
 }
 /** How something is told when nobody has said how: as it was chosen for everything. */
 export const usual = (s: Session, o: Want): Pick<Want, 'tell' | 'lean'> =>
-  (wantsEach(s, o) ? { tell: 'all' } : settings.get().tell === 'all' ? { tell: 'all' } : settings.get().tell === 'world' ? { tell: 'world' } : { tell: 'show', lean: leanNow() })
+  (wantsEach(s, o) ? { tell: 'all' } : settings.get().tell === 'all' ? { tell: 'all' } : settings.get().tell === 'world' ? { tell: 'world' } : settings.get().tell === 'fractal' ? { tell: 'fractal' } : { tell: 'show', lean: leanNow() })

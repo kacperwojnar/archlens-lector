@@ -80,6 +80,14 @@ They are there to be understood in seconds and not to be looked at, so they foll
 - **Drawn for its width.** A picture is laid out again for the room that there is and never made smaller to fit; no letter in it is under 12 px.
 - **Nothing moves.** What is read aloud, or gone into, stays bright, and the others step back.
 
+## The shell
+
+A fractal explanation is drawn as a shell cut open (`lector/web/src/features/explain/ways/shell.ts`). It is one spiral that gets smaller by the golden ratio with every half turn, so each level of it is the whole again, only smaller.
+
+- **Every line has a job.** A thick wall parts two chambers, and a chamber is one part of the explanation. The thin ribs carry its ink, and close to a wall they go over into the ink of the next one.
+- **It turns instead of changing.** Going in turns the spiral by one level, and the ribs flow with it. At the end they stand exactly where they stood, so nothing jumps. With `prefers-reduced-motion` only the end is shown.
+- **The same parts stand beside it as a list.** The shell is for the eye and the mouse; the words, the keyboard and a screen reader use the list. A chamber that is too small for its name keeps its number.
+
 ## How a slide diagram is printed
 
 The model draws a plain SVG of boxes and arrows. Its colours are codes for a role, and `Press.diagram` prints them:

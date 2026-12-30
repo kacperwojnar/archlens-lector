@@ -1,4 +1,5 @@
 import { Deck } from 'lector:engine'
+import { frOf } from 'lector:fractal'
 import { liveOf } from 'lector:live'
 import { castOf, everyOf } from 'lector:ways'
 import { Plate, Stage, type Step } from '../../../shared/engines'
@@ -104,9 +105,9 @@ export function worldOf(w: Loose): World | null {
   if (!S(w.gist, 400) && !S(w.place, 90)) return null
   const links = list(w.links).filter((x) => typeof x.to === 'string' && x.to).slice(0, 4).map((x) => ({ to: S(x.to, 60), how: S(x.how, 60) }))
   const next = words(w.next).filter((q): q is string => typeof q === 'string' && !!q.trim()).map((q) => q.trim().slice(0, 120)).slice(0, 4)
-  const place = S(w.place, 90).replace(/^\p{Ll}/u, (c) => c.toUpperCase()), every = w.every && typeof w.every === 'object' ? { every: everyOf(w.every) } : {}
+  const place = S(w.place, 90).replace(/^\p{Ll}/u, (c) => c.toUpperCase()), every = w.every && typeof w.every === 'object' ? { every: everyOf(w.every) } : {}, frac = w.frac && typeof w.frac === 'object' ? { frac: frOf(w.frac) } : {}
   return {
-    ...w, kick: S(w.kick, 200), title: S(w.title, 70), place, gist: S(w.gist, 700), todo: S(w.todo, 300), links, next, ...every,
+    ...w, kick: S(w.kick, 200), title: S(w.title, 70), place, gist: S(w.gist, 700), todo: S(w.todo, 300), links, next, ...every, ...frac,
     pull: S(w.pull, 200), limit: S(w.limit, 260), open: S(w.open, 400), cast: castOf(w.cast),
   } as World
 }

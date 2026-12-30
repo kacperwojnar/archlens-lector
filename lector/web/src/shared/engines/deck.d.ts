@@ -65,7 +65,7 @@ declare module 'lector:engine' {
   }
   export interface Offer { a: string; t: string }
   export interface Hook { t: string; f: string }
-  export interface Stop<F = unknown, J = unknown> { k: 'cover' | 'card' | 'scene' | 'wait' | 'end'; id: string; j: number; c?: DeckCard; f?: F; of?: number; job?: J }
+  export interface Stop<F = unknown, J = unknown> { k: 'cover' | 'card' | 'scene' | 'part' | 'wait' | 'end'; id: string; j: number; c?: DeckCard; f?: F; of?: number; job?: J }
   export interface Chapter { h: string; say: string; draw: string; pic?: object; /** a walk instead of a picture */ b?: object; inking?: boolean; whole: boolean }
   type Clean = (b: unknown) => Block | null
   export const Deck: {
@@ -186,6 +186,25 @@ declare module 'lector:ways' {
   export function castOf(x: unknown): Actor[]
   /** the small moving pictures that a model may ask for */
   export const WOPIC: string
+}
+/** a fractal: one sentence that falls into a few parts, each of which falls into a few parts of its own */
+declare module 'lector:fractal' {
+  /** how many sizes there are at most */
+  export const FRDEEP: number
+  /** at: its address, "2.1" is the first part inside the second one. end: why there is nothing smaller in it */
+  export interface Part { at: string; n: string; h: string; f: string; by: string; say: string; same: string; q: string; c: string; end: string }
+  export interface Frac { rule: string; parts: Part[] }
+  export function frOf(x: unknown): Frac
+  export function frAdd(frac: Frac, x: object): boolean
+  /** the parts of one thing; '' is the whole */
+  export function frKids(parts: Part[], at: string): Part[]
+  /** all of them: a thing, what is inside it, and then the next one */
+  export function frWalk(parts: Part[], at?: string): Part[]
+  export function frInside(frac: Frac, at: string, lines: object[]): Frac
+  export function frAgain(frac: Frac, at: string, lines: object[]): Frac | null
+  export function frPrompt(t: object, node: object, o: object): string
+  export function frGrowPrompt(t: object, node: object, o: object, part: Part, told: string): string
+  export function frMendPrompt(t: object, node: object, o: object, part: Part, told: string, wish: string): string
 }
 /** what a model is asked for a drawing on the map of the code */
 declare module 'lector:codemap' {

@@ -213,8 +213,8 @@ What there is, is an opinion of a language model, which is not the same as peopl
 the explanation of it, in both orders and without knowing which was which, and said after which one a person could better tell what is going on and
 take the next step. For the same six invented replies it chose the explanation 2 times out of 12 when it was a world made by the older rules, and 10 out of 12
 when it was told **Straight**. For eleven other questions, from a contract to a cloud bill, it chose **Straight** 20 times out of 22. It found the world
-harder because it has to be translated back, which is why a world is now one of three ways and no longer the first one. Whether a
-world is remembered longer, as the studies above suggest, has not been tested.
+harder because it has to be translated back, which is why a world is now one of several ways and no longer the first one. Whether a
+world is remembered longer, as the studies above suggest, has not been tested. The **Fractal** has not been tested in either way: it is there because somebody asked for it, and it is made only for who chooses it.
 
 ## Where it lives in the code
 

@@ -11,7 +11,7 @@ import { closeMap, mapState } from '../map/state'
 import { session } from '../session'
 import { answerFirst } from './aloud'
 import { now } from './context'
-import { allNodes, cardsOf, changed, depthOf, isDeck, isLesson, isMap, jobsOf, keepNodes, making, news, nodeOf, stopsOf } from './nodes'
+import { allNodes, cardsOf, changed, depthOf, isDeck, isFractal, isLesson, isMap, jobsOf, keepNodes, making, news, nodeOf, stopsOf } from './nodes'
 import { hideTerm } from './term'
 import { CARDS } from './texts'
 import type { CardStop, DeckNode, Depth } from './types'
@@ -106,7 +106,7 @@ const spots = (): Spots => { const x = kept<Spots | null>('spots', {}); return x
 function stood(n: DeckNode, spot: Spot): void {
   const all = spots()
   if (n.of || String(all[n.id]?.[0]) === spot.id) return
-  const list = Object.entries({ ...all, [n.id]: [isDeck(n) ? spot.id : Number(spot.id), Date.now()] as [string | number, number] })
+  const list = Object.entries({ ...all, [n.id]: [isDeck(n) || isFractal(n) ? spot.id : Number(spot.id), Date.now()] as [string | number, number] })
   keep('spots', Object.fromEntries(list.length > 240 ? list.sort((a, b) => b[1][1] - a[1][1]).slice(0, 160) : list))
 }
 /** The card at which somebody was in it last. */

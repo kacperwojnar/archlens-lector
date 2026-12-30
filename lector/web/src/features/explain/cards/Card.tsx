@@ -175,6 +175,7 @@ function Read({ n, c, move }: { n: DeckNode; c: DeckCard; move: string }) {
 export function nameOf(n: DeckNode, s: CardStop): string {
   if (s.k === 'cover') return n.world!.kick || n.title
   if (s.k === 'scene') return scenesOf(n)[Number(s.id) - 1]?.title ?? ''
+  if (s.k === 'part') { const x = n.world!.frac?.parts.find((y) => y.at === s.id); return x ? `${x.at} ${x.h}` : '' }
   if (s.k === 'end') return isDeck(n) ? dw('stays') : textsNow(WAYS).wholeLook
   return s.k === 'wait' ? dw('makingA', jobName(s.job!)) : s.f ? Stage.fill(s.f.s.title, null) : faceOf(n, s.c!).h
 }

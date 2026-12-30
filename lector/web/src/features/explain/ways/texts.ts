@@ -1,6 +1,6 @@
 import { texts } from '../../../shared/texts'
 
-/* The words of the two other ways of telling: every one of them, one after another, and an imagined place. Some of these names (evOwns,
+/* The words of the other ways of telling: every one of them, one after another, an imagined place, and a fractal. Some of these names (evOwns,
    kinds, w_…) are read by the questions to the model, see build/live.ts. */
 export const WAYS = texts(
   {
@@ -25,6 +25,11 @@ export const WAYS = texts(
     anewAD: 'Przeszukaj kod od nowa i opisz każdy element', anewS: 'Inny przykład', anewSD: 'Ten sam mechanizm na innym przypadku', deepW: 'Wytłumacz dokładniej',
     deepWD: 'Jeszcze raz, najlepszym modelem', tellShow: 'Wprost', w_opera: ['Teatr i opera'], w_port: ['Porty i morze'], w_rail: ['Kolej'], w_shop: ['Warsztat'],
     w_stadium: ['Stadion'], w_market: ['Targ'],
+    fracK: 'Fraktal', noFrac: 'Tego wyjaśnienia nikt jeszcze nie rozłożył na części, w które można wchodzić.', makeFrac: 'Rozłóż jak muszlę', readyF: 'Muszla gotowa: ',
+    noFrac0: 'model nie dopisał żadnej części', waitF: ['Czytam rozmowę…', 'Szukam zdania, w którym mieści się całość…', 'Dzielę je na części, z których naprawdę się składa…'],
+    anewF: 'Podziel inaczej', anewFD: 'Ta sama treść rozcięta na inne części', ruleK: 'Wraca w każdej skali:', whole: 'Całość', trail: 'Droga z zewnątrz do środka', madeOf: 'Składa się z',
+    goIn: (n: string | number) => `Wejdź w część ${n}`, goOut: 'Wyjdź o jeden poziom', growB: 'Wejdź głębiej', growD: 'Model dopisze, z czego składa się ta część',
+    grows: 'Zaglądam do środka…', stopIt: 'Przerwij', endK: 'Dalej już nie:',
     kinds: {
       consumer: ['consumer', 'consumery', 'consumerów'], handler: ['handler', 'handlery', 'handlerów'], endpoint: ['endpoint', 'endpointy', 'endpointów'],
       controller: ['kontroler', 'kontrolery', 'kontrolerów'], worker: ['worker', 'workery', 'workerów'], saga: ['saga', 'sagi', 'sag'],
@@ -54,6 +59,11 @@ export const WAYS = texts(
     anewAD: 'Search the code again and describe each one', anewS: 'Another example', anewSD: 'The same mechanism on a different case', deepW: 'Explain in more depth',
     deepWD: 'Once more, with the best model', tellShow: 'Straight', w_opera: ['Theatre and opera'], w_port: ['Ports and the sea'], w_rail: ['Railway'],
     w_shop: ['Workshop'], w_stadium: ['Stadium'], w_market: ['Market'],
+    fracK: 'Fractal', noFrac: 'Nobody has taken this explanation apart into pieces that can be gone into yet.', makeFrac: 'Take it apart like a shell', readyF: 'The shell is ready: ',
+    noFrac0: 'the model has added no part', waitF: ['Reading the conversation…', 'Looking for the sentence that holds the whole…', 'Taking it apart into what it is really made of…'],
+    anewF: 'Divide it differently', anewFD: 'The same content cut into other parts', ruleK: 'Returns at every size:', whole: 'The whole', trail: 'The way from the outside in', madeOf: 'Made of',
+    goIn: (n) => `Go into part ${n}`, goOut: 'Go out one level', growB: 'Go deeper', growD: 'The model adds what this part is made of',
+    grows: 'Looking inside…', stopIt: 'Stop', endK: 'No further:',
     kinds: {
       consumer: ['consumer', 'consumers'], handler: ['handler', 'handlers'], endpoint: ['endpoint', 'endpoints'], controller: ['controller', 'controllers'],
       worker: ['worker', 'workers'], saga: ['saga', 'sagas'], middleware: ['middleware', 'middleware'], component: ['component', 'components'],

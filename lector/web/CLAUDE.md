@@ -52,10 +52,11 @@ them there, so nothing has to be written twice; `readFrom` begins at marked word
 pictures (`live`) are drawn by `deck/live.js`, `plates.js` and `presets.js`. `menu.ts` is what stands behind the three dots. `begin.ts` is how every
 explanation begins and ends, whichever way it is told.
 
-`features/explain/ways` holds the two other ways of telling: an imagined place (`Place.tsx`, `Scene.tsx`) and all of them one after another (`Each.tsx`,
+`features/explain/ways` holds the other ways of telling: an imagined place (`Place.tsx`, `Scene.tsx`), a fractal (`Fractal.tsx`) and all of them one after another (`Each.tsx`,
 `EachMap.tsx`). `write.ts` asks for them (`explainAs` takes any way), `piece.ts` puts one scene or one thing right, `tell.ts` goes from one way to another. A way
 that is only looked for or being made is a node of its own, `id*world`, until it joins the others in `alts` of the thought. The words for the model are in
-`deck/ways.js`.
+`deck/ways.js` and `deck/fractal.js`. `grow.ts` asks for a fractal and for what lies inside one part of it; `shell.ts` is the geometry of the shell alone, `Shell.tsx` draws and turns it. Its parts are
+one flat list under addresses (`2.1`), and a stop has that address as its `id`.
 
 `features/explain/map` is the map of thoughts: `thoughts.ts` turns the tree and the short answers into what `mind.js` draws, `change.ts` marks, moves and deletes
 branches (with undo), `ask.ts` holds the questions that start there, `notes.ts` the export. It lies over the conversation, which stays on the page under it.
