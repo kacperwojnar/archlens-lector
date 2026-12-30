@@ -44,7 +44,7 @@ body.focus .side{display:none}body.focus .app{grid-template-columns:minmax(0,1fr
 .live{margin:16px 0 0;width:100%;aspect-ratio:2/1;max-height:28vh;border:1px solid #232a35;border-radius:12px;contain:paint}
 .live:not([hidden])~#code{max-height:28vh}
 .live:has(~#code:not([hidden])){max-height:18vh}
-#pts li,#cap span{cursor:pointer}
+#pts li,#cap span,.led :is(#st,#code .ln){cursor:pointer}
 #pts li:hover{color:#fff}
 #cap span:hover{color:#fff}
 #pts mark,#st mark{color:#ffd36b;background:linear-gradient(#ffb40038,#ffb40038) no-repeat 0 0/0 100%;border-radius:4px;animation:sweep .5s ease-out forwards}
@@ -56,8 +56,6 @@ body.focus .side{display:none}body.focus .app{grid-template-columns:minmax(0,1fr
 #code .s{color:#ffc53d}
 #code .c{color:#8b95a5;font-style:italic}
 #code .n{color:#ff9e94}
-#code .id,#code .t{cursor:pointer}
-#code .id:hover,#code .t:hover{text-decoration:underline dotted}
 #code .ln.add{background:#19c37d1f}
 #code .ln.del,#fvCode .ln.del{background:#ff5a4f1f}
 #code .ln.hunk{color:#6ea8ff}

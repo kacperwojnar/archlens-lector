@@ -138,3 +138,65 @@ def test_what_was_composed_is_kept(apps, visit):
     expect(plan).to_contain_text("zwrot 1042 na 250 zł")
     plan.locator("li button").nth(4).click()
     expect(page.locator("#count")).to_have_text("5 z 9")
+
+
+SELECT = """e => { const r = document.createRange(); r.selectNodeContents(e); const s = getSelection(); s.removeAllRanges(); s.addRange(r) }"""
+
+
+def led_to(page, act):
+    """The first sentence that is lit after this; the ones that follow it come by themselves and prove nothing."""
+    now = "[...document.querySelectorAll('#cap span')].findIndex(e => e.classList.contains('on'))"
+    was = page.evaluate(now)
+    act()
+    return page.wait_for_function(f"() => {{ const at = {now}; return at < 0 || at === {was} ? null : {{ at }} }}").json_value()["at"]
+
+
+def stopped(page, n):
+    """Slide n, and the narrator is quiet."""
+    expect(page.locator("#count")).to_have_text("1 z 9", timeout=20_000)
+    page.locator("#line button").nth(n - 1).click()
+    expect(page.locator("#count")).to_have_text(f"{n} z 9")
+    page.evaluate("() => document.querySelector('#play[aria-label=Pauza]')?.click()")
+    expect(page.locator("#play")).to_have_attribute("aria-label", "Odtwórz")
+
+
+@pytest.mark.parametrize("n, place, line", [
+    (2, "[data-el=head] h1", 0),  # a headline is never spoken about: it is the whole slide
+    (2, "[data-id=bank] b", 4),  # no sentence names this part, and one speaks of the bank
+    (3, "#code .ln:nth-child(2) .id", 0),  # a name in the code is as good as any other word there
+    (3, "#code .ln:nth-child(4) .id", 1),  # and each line leads to the sentence about it
+    (3, "[data-el=run] .kt-ln:nth-child(2)", 4),
+    (4, "[data-el=when] li:nth-child(4) p", 5),
+])
+def test_a_click_on_anything_brings_the_narrator_back_to_it(apps, visit, n, place, line):
+    page = watch(apps, visit)
+    stopped(page, n)
+    all_of_them = page.locator("#cap span")
+    all_of_them.nth(0 if line == all_of_them.count() - 1 else -1).click()  # somewhere else on this slide
+    page.evaluate("() => document.querySelector('#play[aria-label=Pauza]')?.click()")
+    assert led_to(page, page.locator(f".sg-stage {place}").first.click) == line
+    expect(page.locator("#play")).to_have_attribute("aria-label", "Pauza")  # and it goes on from there
+
+
+@pytest.mark.parametrize("wide, high", [(1440, 900), (390, 844)])
+def test_the_narrator_goes_back_to_marked_words(apps, visit, wide, high):
+    page = watch(apps, visit, wide, high)
+    stopped(page, 2)
+    page.locator("[data-el=word] dd").evaluate(SELECT)
+    button = page.locator("#explain").get_by_role("button", name="Słuchaj stąd")
+    expect(button).to_be_visible()
+    box = page.locator("#explain").bounding_box()
+    assert box["x"] >= 0 and box["x"] + box["width"] <= wide
+    shoot(page, f"back-{wide}")
+    assert led_to(page, button.click) == 6
+    expect(page.locator("#explain")).to_be_hidden()
+    expect(page.locator("#play")).to_have_attribute("aria-label", "Pauza")
+
+
+def test_a_riddle_that_was_solved_does_not_cover_the_slide_again(apps, visit):
+    page = watch(apps, visit)
+    stopped(page, 5)
+    page.locator(".wo-veil").click()
+    expect(page.locator(".wo-veil")).to_have_count(0)
+    assert led_to(page, page.locator("[data-el=race] [data-p='2']").first.click) == 1  # it can be seen, so it is not hidden from whoever points at it
+    expect(page.locator(".wo-veil")).to_have_count(0)

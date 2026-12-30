@@ -7,12 +7,12 @@ import { drawPicture, drawWaiting, inksAt } from '../../shared/ui/slide'
 import { hasVoice } from '../../shared/voice'
 import type { Lesson, Line, Slide } from '../../shared/lesson/types'
 import { wordsShow } from './captions'
-import { startAt, startPart, unveil } from './player'
+import { startAt, unveil } from './player'
 import { Stage } from './stage/Stage'
 import type { Play } from './state'
 import { LESSONS } from './texts'
 import { useCalm } from './calm'
-import { Code, Drawing, isMarking, Live, seedOf, seenIn } from './parts'
+import { Code, Drawing, isMarking, leads, Live, seedOf, seenIn } from './parts'
 
 /** The words that are being said are marked where they stand first: in their own bullet, in another one, or in the title. */
 function placeOf(line: Line | undefined, s: Slide): { in: number; at: number } | null {
@@ -81,14 +81,14 @@ export function SlideView({ t, s, p, tag, crumbs, under }: { t: Lesson; s: Slide
   const drawing = <Drawing t={t} s={s} p={p} svg={s.svg} part={part} seen={seen ?? NONE} words={line?.k ?? ''} near={!s.code} />, live = <Live t={t} s={s} p={p} />, cap = <Caption t={t} s={s} p={p} />
   return (
     <>
-      <section className={s.code ? 'slide hascode' : 'slide'}>
+      <section className={s.code ? 'slide led hascode' : 'slide led'} onClick={leads(s)}>
         <div className="lcol" id="lcol">{s.code ? <><Code t={t} s={s} p={p} />{live}</> : drawing}{!s.code && print && cap}</div>
         <div id="rcol">
           {crumbs}{tag}
           <h1 id="st" ref={title} style={{ '--n': Math.min(90, s.title.length) } as React.CSSProperties}>{place?.in === -1 ? marked(s.title, place.at, n) : s.title}</h1>
           <ul id="pts">
             {s.points.map((x, i) => (
-              <li key={i} className={!part ? undefined : i + 1 === part ? 'on' : seen?.has(i + 1) ? 'past' : 'fut'} onClick={() => { if (!isMarking()) startPart(i + 1) }}>{place?.in === i ? marked(x, place.at, n) : x}</li>
+              <li key={i} className={!part ? undefined : i + 1 === part ? 'on' : seen?.has(i + 1) ? 'past' : 'fut'}>{place?.in === i ? marked(x, place.at, n) : x}</li>
             ))}
           </ul>
           {s.code ? drawing : live}

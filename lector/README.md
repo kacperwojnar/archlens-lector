@@ -609,7 +609,11 @@ Select any phrase on a slide (title, bullets, captions, code) or click a label o
   slide and of the whole lesson;
 - **Ask about it**: a question about the fragment gets a short answer in the bubble, read aloud. After marking you can simply begin to write. Ask on: the bubble
   shows your last questions and answers, and Claude keeps them in mind. **Slides on this question** turns the last one
-  into a 2–3 slide branch. In a code file the bubble answers too, without the branches.
+  into a 2–3 slide branch. In a code file the bubble answers too, without the branches;
+- **Listen from here**: the narrator goes back to the sentence about these words and goes on from it.
+
+A plain click does the same: on a headline, a bullet, a part of a picture, a line of code or a sentence of the captions. When no sentence names that
+part, the narrator goes to the one that comes closest.
 
 Questions typed at the bottom (or dictated) are about anything in the lesson. A short answer stands over the field after a few seconds, the show stays where it is, and you can ask on.
 **Slides on this question** under the answer, or words such as "show it on slides", grow a branch: Claude picks the node of the tree it belongs under. **Simpler** and **Give an example** add one slide to the current branch.
@@ -757,6 +761,7 @@ its sources and how sure we are of each, is in [How the explanations are built](
 - **Voices**: Claude's narrator voices inside Claude; the browser's voices elsewhere (Edge's *Natural* voices sound
   best). Speeds 0.8×, 1×, 1.25× and 1.5×. When Claude's voice reaches its usage limit, the browser's voice carries on from the
   same sentence and reads for the next 3 minutes. Without a voice the text lights up by itself.
+- **Back to a place**: mark words on a slide or in an explanation, and **Listen from here** reads on from their sentence. On a slide a click is enough.
 - **Ask by voice**: the microphone beside every field you can type into. In a lesson, `V` asks about the line being
   read right now ("why is there a CancellationToken here?"); the answer is spoken, then the lesson picks up the
   sentence it stopped at. Questions go as soon as you stop speaking; searches filter while you speak.

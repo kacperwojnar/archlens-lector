@@ -3,8 +3,7 @@ import { SlideKit } from 'lector:slidekit'
 import type { At, Lesson, Piece, Slide } from '../../../shared/lesson/types'
 import { useTexts } from '../../../shared/texts'
 import { useCalm } from '../calm'
-import { Code, Drawing, isMarking, Live } from '../parts'
-import { startAt } from '../player'
+import { Code, Drawing, leads, Live } from '../parts'
 import type { Play } from '../state'
 import { Fit } from './Fit'
 import { Graph } from './Graph'
@@ -35,12 +34,6 @@ function tellOf(x: Piece, s: Slide, p: Play): Tell {
   return { on: true, part: line.p ?? 0, words: line.k ?? '', seen: new Set(s.lines.slice(p.from, p.line).filter((l) => l.e === x.id).map((l) => l.p ?? 0)) }
 }
 
-/** The narrator goes on where this element, or this part of it, is spoken about first. */
-function start(s: Slide, id: string, part: number): void {
-  const exact = part ? s.lines.findIndex((l) => l.e === id && l.p === part) : -1, i = exact >= 0 ? exact : s.lines.findIndex((l) => l.e === id)
-  if (i >= 0) startAt(i)
-}
-
 /** How long and how many the lines of the code are, with the notes behind them: stage.css sets it as large as its place allows. */
 function sizeOf(x: Is<'code'>, s: Slide): Record<string, number> {
   const rows = x.code.split('\n'), notes = s.lines.flatMap((l) => (l.e === x.id && l.c && l.n ? [{ at: l.c[1] - (x.code0 > 1 ? x.code0 - 1 : 0) - 1, long: l.n.length + 5 }] : []))
@@ -58,7 +51,7 @@ function Inside({ x, t, s, p, tell, free }: { x: Piece; t: Lesson; s: Slide; p: 
     case 'term': return <Term x={x as Is<'term'>} tell={tell} not={w.not} />
     case 'said': return <Quotes x={x as Is<'said'>} tell={tell} />
     case 'code': { const c = x as Is<'code'>; return <Code t={t} s={{ ...s, code: c.code, code0: c.code0, file: c.file }} p={p} /> }
-    case 'drawing': return <Drawing t={t} s={s} p={p} svg={(x as Is<'drawing'>).svg} part={tell.part} seen={tell.seen} words={tell.words} start={(n) => start(s, x.id, n)} />
+    case 'drawing': return <Drawing t={t} s={s} p={p} svg={(x as Is<'drawing'>).svg} part={tell.part} seen={tell.seen} words={tell.words} el={x.id} />
     case 'live': return <Live t={t} s={s} p={p} always />
     case 'figure': return <OneFigure x={x as Is<'figure'>} tell={tell} />
     case 'figures': return <Figures x={x as Is<'figures'>} tell={tell} />
@@ -111,17 +104,13 @@ export function Stage({ t, s, p }: { t: Lesson; s: Slide; p: Play }) {
     const x = els.find((e) => e.id === id), at = s.lines.findIndex((l) => l.e === id)
     return !!x && x.when === 'said' && runs && at >= 0 && p.line < at
   }
-  const press = (x: Piece) => (e: React.MouseEvent) => {
-    const on = e.target as Element
-    if (!isMarking() && !on.closest('button,input,a,label,#vis,#code .id,#code .t')) start(s, x.id, Number(on.closest<HTMLElement>('[data-p]')?.dataset.p ?? 0))
-  }
   return (
-    <div className={['sg-stage', free && 'free', line?.e && 'telling'].filter(Boolean).join(' ')} ref={stage}>
+    <div className={['sg-stage', free && 'free', line?.e && 'telling'].filter(Boolean).join(' ')} ref={stage} onClick={leads(s)}>
       {els.filter((x) => !SlideKit.free(x)).map((x) => {
         const tell = tellOf(x, s, p), [c, r, w, h] = x.at ?? [0, 0, SlideKit.COLS, SlideKit.ROWS], inside = <Inside x={x} t={t} s={s} p={p} tell={tell} free={free} />
         return (
           <div key={x.id} data-el={x.id} data-tool={x.tool} className={['sg-el', `t-${x.tool}`, x.tone, tell.on && 'on', framed(x) && 'framed', x.tool === 'frame' && (x as Is<'frame'>).k, away(x.id) && 'away'].filter(Boolean).join(' ')} aria-hidden={away(x.id) || undefined}
-            style={{ gridColumn: `${c + 1} / span ${w}`, gridRow: `${r + 1} / span ${h}`, ...(x.tool === 'code' ? sizeOf(x as Is<'code'>, s) : {}) }} onClick={press(x)}>
+            style={{ gridColumn: `${c + 1} / span ${w}`, gridRow: `${r + 1} / span ${h}`, ...(x.tool === 'code' ? sizeOf(x as Is<'code'>, s) : {}) }}>
             {FILLS.includes(x.tool) ? inside : <Fit of={x} free={free} own={WIDTH.includes(x.tool) || (x.tool === 'chart' && x.as === 'line')} most={MOST[x.tool] ?? 1.5} least={x.tool === 'graph' ? 0.36 : 0.5}>{inside}</Fit>}
           </div>
         )

@@ -18,6 +18,7 @@ export function Theirs({ x, tell, lang }: { x: Piece; tell: Tell; lang: string }
       fig: (name, size) => { const f = Press.fig(name, { strict: true }); return f ? figureElement(f, size) : null },
     })
     if (how?.q) e.querySelectorAll<HTMLElement>(how.q).forEach((p, i) => { p.dataset.p = String(Math.floor(i / (how.n ?? 1)) + 1) })
+    else if (how?.on) e.querySelectorAll<HTMLElement>(how.on).forEach((p, i) => { const at = how.of ? how.of(x, i) : i; if (at >= 0) p.dataset.p = String(at + 1) })
   }, [x, lang, how])
   useEffect(() => {
     const e = box.current, walk = drawn.current?.walk
@@ -25,11 +26,12 @@ export function Theirs({ x, tell, lang }: { x: Piece; tell: Tell; lang: string }
     if (how?.steps && walk && tell.part) walk.go(how.whole ? tell.part : tell.part - 1)
   }, [how, tell.on, tell.part])
   useEffect(() => {
+    if (!how?.q) return // steps light up by themselves
     box.current?.querySelectorAll<HTMLElement>('[data-p]').forEach((p) => {
       p.classList.remove('sg-now', 'sg-past', 'sg-fut')
       const as = partClass(tell, Number(p.dataset.p))
       if (as) p.classList.add(`sg-${as}`)
     })
-  }, [tell, x, lang])
+  }, [how, tell, x, lang])
   return <div className="sg-kit" ref={box} />
 }

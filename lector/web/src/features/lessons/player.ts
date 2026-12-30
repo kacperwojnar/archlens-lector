@@ -41,9 +41,10 @@ export function stand(t: Lesson): void {
 /** Where somebody stopped the last time. */
 export function goOnFrom(slide: number, line: number): void { resume = line; show(slide) }
 
-async function read(s: Slide, from: number, mine: number): Promise<void> {
+/** bare: somebody has pointed at what stands on the slide, so it is not covered again. */
+async function read(s: Slide, from: number, mine: number, bare: boolean): Promise<void> {
   const t = open()!, n = nodeNow()!, last = s.lines.length - 1, lines = s.lines.map((l) => l.t), said = (i: number) => { if (mine === turn) changed({ line: i, lit: true }) }
-  const riddle = s.aha && from < last ? (n.id === t.rootId ? t.plan?.puzzle : n.kind === 'question' && n.label) || '' : '', limit = () => note(textsNow(LESSONS).voiceLimit)
+  const riddle = s.aha && !bare && from < last ? (n.id === t.rootId ? t.plan?.puzzle : n.kind === 'question' && n.label) || '' : '', limit = () => note(textsNow(LESSONS).voiceLimit)
   changed({ from })
   if (!riddle) { await narrate(lines, from, t.lang, said, limit); return }
   changed({ veil: riddle })
@@ -57,7 +58,7 @@ async function read(s: Slide, from: number, mine: number): Promise<void> {
 }
 export function unveil(): void { const { veil } = now(); if (veil) changed({ veil: '', torn: veil }) }
 
-export async function playFrom(slide: number, line = 0): Promise<void> {
+export async function playFrom(slide: number, line = 0, bare = false): Promise<void> {
   const mine = ++turn, t = open()
   atEnd = watched = false
   resume = null
@@ -71,7 +72,7 @@ export async function playFrom(slide: number, line = 0): Promise<void> {
   try {
     if (line === 0 && !(await before(s, node, slide)) || mine !== turn) return
     changed({ phase: 'speak' })
-    await read(s, line, mine)
+    await read(s, line, mine, bare)
     if (mine !== turn) return
     changed({ lit: false })
     if (wantsCheck(slide, node, s) && !(await ask(checkOf(s, node, t), mine, () => turn))) return
@@ -160,14 +161,13 @@ export function toggle(): void {
   else if (growing.has(node)) changed({ waiting: true })
   else void ended()
 }
-/** A click on a bullet, a sentence or a part of the drawing: the narrator goes on from there. */
+/** A click on something on the slide or on a sentence: the narrator goes on from there. */
 export function startAt(line: number): void {
-  const { slide, asking } = now()
+  const { slide, asking, veil } = now()
   if (asking || !nodeNow()?.slides[slide]) return
   changed({ playing: true, paused: false })
-  void playFrom(slide, line)
+  void playFrom(slide, line, !veil)
 }
-export const startPart = (part: number): void => startAt(Math.max(0, nodeNow()?.slides[now().slide]?.lines.findIndex((l) => l.s === part) ?? 0))
 export function step(by: 1 | -1): void {
   const { slide } = now(), n = nodeNow()?.slides.length ?? 0
   if (by > 0 ? slide + 1 < n : n > 0) void playFrom(Math.max(0, slide + by))

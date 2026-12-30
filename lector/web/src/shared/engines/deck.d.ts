@@ -275,7 +275,8 @@ declare module 'lector:slidekit' {
     /** what a tool of the short answers needs here: which pieces of it are one part, how many of them, or that its parts come one after another; null for our own */
     /** a tool of the short answers with the keys that kit.js knows */
     given(x: import('../lesson/types').Piece): object
-    theirs(tool: string): { room: [number, number]; at?: string; q?: string; n?: number; steps?: boolean; whole?: boolean } | null
+    theirs(tool: string): { room: [number, number]; at?: string; q?: string; n?: number; steps?: boolean; whole?: boolean
+      on?: string; of?: (x: object, i: number) => number } | null
     title(tool: string, lang: string): string
     best(tool: string): string
     room(tool: string): [number, number]

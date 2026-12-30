@@ -7,7 +7,8 @@ import { drawArt, drawLive, drawPicture, inksAt, lightPart, lightWords, zoomTo }
 import type { Lesson, Line, Slide } from '../../shared/lesson/types'
 import { openBubble } from '../../shared/bubble/quick'
 import { atSlide } from './ask'
-import { hold, startPart } from './player'
+import { hold, startAt } from './player'
+import { lineFor, pointedAt, rowsOf } from './said'
 import type { Play } from './state'
 import { LESSONS } from './texts'
 import { useCalm } from './calm'
@@ -17,12 +18,18 @@ export const seedOf = (t: Lesson): string => `${t.topic}|${t.at}`
 /** Which parts were told since this slide began. */
 export const seenIn = (s: Slide, p: Play) => new Set(s.lines.slice(p.from, p.line + 1).map((l) => l.s))
 export const isMarking = () => { const s = getSelection(); return !!s && !s.isCollapsed && !!String(s).trim() }
+/** A click on a slide: the narrator goes on where this is spoken about. What does something of its own is left alone, and so are words that are being marked. */
+export const leads = (s: Slide) => (e: React.MouseEvent) => {
+  const on = e.target as Element, at = isMarking() || !s.lines.length || on.closest('button,input,a,label,#vis') ? null : pointedAt(on)
+  /* the empty middle of a field belongs to what lies in it */
+  if (at && !(on.matches('.t-frame') && !s.lines.some((l) => l.e === at.el))) startAt(lineFor(s, at))
+}
 
 /** The large drawing. near: it comes nearer to the part that is spoken about. */
-export function Drawing({ t, s, p, svg, part, seen, words, near = false, start = startPart }: {
+export function Drawing({ t, s, p, svg, part, seen, words, near = false, el }: {
   t: Lesson; s: Slide; p: Play; svg: string; part: number; seen: ReadonlySet<number>; words: string; near?: boolean
-  /** a click on one part of it */
-  start?: (part: number) => void }) {
+  /** its name on a stage */
+  el?: string }) {
   const look = useLook(), box = useRef<HTMLDivElement>(null), told = [...seen].join()
   useLayoutEffect(() => { if (box.current) drawPicture(box.current, svg, { inks: inksAt(seedOf(t), p.slide), seed: s.title || 'lector' }) }, [t, s, svg, p.slide, look])
   useEffect(() => {
@@ -33,9 +40,14 @@ export function Drawing({ t, s, p, svg, part, seen, words, near = false, start =
     if (near) zoomTo(e, part)
   }, [part, words, near, told, s, svg, look])
   const click = (e: React.MouseEvent) => {
-    const at = e.nativeEvent.composedPath().find((x): x is Element => x instanceof Element), text = at?.closest('text'), group = at?.closest('[data-s]')
-    if (text?.textContent?.trim()) { hold(); openBubble(text.getBoundingClientRect(), text.textContent, atSlide(t, s), true); return }
-    if (group) start(Number(group.getAttribute('data-s')))
+    const at = e.nativeEvent.composedPath().find((x): x is Element => x instanceof Element), text = at?.closest('text'), group = at?.closest('[data-s]'), part = Number(group?.getAttribute('data-s')) || 0
+    if (text?.textContent?.trim()) {
+      hold()
+      const line = lineFor(s, { el, part, words: text.textContent, marked: true })
+      openBubble(text.getBoundingClientRect(), text.textContent, atSlide(t, s, line), true)
+      return
+    }
+    if (group && s.lines.length) startAt(lineFor(s, { el, part }))
   }
   return <div className="vwrap"><div id="vis" ref={box} onClick={click} /></div>
 }
@@ -57,8 +69,7 @@ export function Live({ t, s, p, always = false }: { t: Lesson; s: Slide; p: Play
 /** The lines that the sentence is about stand out, with a short note at the last of them. */
 export function Code({ t, s, p }: { t: Lesson; s: Slide; p: Play }) {
   const box = useRef<HTMLPreElement>(null), diff = t.mode === 'diff' || isDiff(s.code), rows = s.code.split('\n'), calm = useCalm()
-  const line = p.lit ? s.lines[p.line] as Line | undefined : undefined, [a = 0, b = 0] = line?.c ?? [], shift = s.code0 > 1 && a >= s.code0 ? s.code0 - 1 : 0, from = a - shift,
-    to = Math.min(b - shift, rows.length), on = from > 0 && from <= rows.length
+  const line = p.lit ? s.lines[p.line] as Line | undefined : undefined, [from, end] = rowsOf(line, s.code0), to = Math.min(end, rows.length), on = from > 0 && from <= rows.length
   useEffect(() => {
     const e = box.current, first = on ? e?.children[from - 1] as HTMLElement | undefined : undefined
     if (e && first && e.scrollHeight > e.clientHeight + 4) e.scrollTo({ top: Math.max(0, first.offsetTop - e.clientHeight / 3), behavior: calm ? 'auto' : 'smooth' })

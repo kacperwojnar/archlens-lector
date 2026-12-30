@@ -81,6 +81,32 @@ def test_marked_words_in_an_explanation_are_asked_about_at_once(apps, visit, tel
     expect(page.locator("#wo")).to_be_visible()
 
 
+def test_a_word_with_an_explanation_can_be_marked_like_any_other(apps, visit):
+    """Chrome marks nothing when the mouse goes down on a thing in the middle of a text that can have the focus."""
+    page = explained(apps, visit)
+    told(page)
+    page.locator("#woNextB").click()
+    page.locator("#woNextB").click()
+    term = page.locator("#woStage .dk-say dfn").first
+    expect(term).to_have_text("Bramka")
+    page.wait_for_timeout(700)
+    b = term.bounding_box()
+    y = b["y"] + b["height"] / 2
+    for far in (b["width"] + 90, b["width"] - 2):  # from the word on, and the word alone
+        page.mouse.move(b["x"] + 1, y)
+        page.mouse.down()
+        page.mouse.move(b["x"] + far, y, steps=6)
+        page.mouse.up()
+        expect(page.locator("#explain")).to_be_visible()
+        assert page.evaluate("String(getSelection())").startswith("Bramka")
+        expect(page.locator(".sh-tip")).to_have_count(0)
+        page.keyboard.press("Escape")
+        expect(page.locator("#explain")).to_be_hidden()
+    term.click()  # a plain click still says what it means
+    expect(page.locator(".sh-tip")).to_be_visible()
+    assert term.get_attribute("tabindex") == "0"  # and the keyboard still finds it
+
+
 def test_deeper_and_more_grow_a_branch_of_the_explanation(apps, visit):
     page = explained(apps, visit)
     told(page)

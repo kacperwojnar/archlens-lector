@@ -2,6 +2,7 @@ import { mdSlideText, SLMAKE } from 'lector:slides'
 import { mdGuess, type Aimed } from 'lector:texts'
 import { spent } from '../../shared/api/usage'
 import { closeBubble, openBubble, askQuick, bubble, type Spot } from '../../shared/bubble/quick'
+import { BUBBLE } from '../../shared/bubble/texts'
 import { speakInto } from '../../shared/dictation'
 import { Aim } from '../../shared/engines'
 import type { Lesson, Slide } from '../../shared/lesson/types'
@@ -9,7 +10,7 @@ import { createStore } from '../../shared/store'
 import { textsNow } from '../../shared/texts'
 import { note } from '../../shared/ui/toast'
 import { hush, narrate } from '../../shared/voice'
-import { hold, goOnFrom } from './player'
+import { hold, goOnFrom, startAt } from './player'
 import { branch, mendSlide, mendSlides } from './make'
 import { changed, growing, nodeNow, open, play } from './state'
 import { LESSONS } from './texts'
@@ -24,12 +25,13 @@ function readOut(answer: string, t: Lesson): void {
 const counts = (t: Lesson): Spot['counts'] => (got, prompt) => { Object.assign(t, spent({ usage: t.usage ?? undefined, tokens: t.tokens }, got, prompt)) }
 const code = (s: Slide) => s.code.slice(0, 1500)
 
-/** At words that were marked on a slide, or at a name in its drawing. */
-export function atSlide(t: Lesson, s: Slide): Spot {
-  const words = textsNow(LESSONS)
+/** At words that were marked on a slide, or at a name in its drawing. line: the sentence that is about them, to which the narrator can go back. */
+export function atSlide(t: Lesson, s: Slide, line = -1): Spot {
+  const words = textsNow(LESSONS), bubbles = textsNow(BUBBLE)
   return {
     key: [t.id, t.at, t.slides.indexOf(s)].join('|'), where: 'a lesson slide', lang: t.lang, counts: counts(t), told: (a) => readOut(a, t),
     around: () => `Lesson topic: ${t.topic}\nCurrent slide: ${s.title}: ${s.points.join('; ')}${s.code ? `\nCode on the slide:\n${code(s)}` : ''}\nNarration of the slide: ${s.lines.map((l) => l.t).join(' ').slice(0, 1500)}`,
+    ...(s.lines[line] ? { tools: [{ title: bubbles.from, about: bubbles.fromD, run: () => startAt(line) }] } : {}),
     more: { last: words.onSlides, about: words.onSlidesAbout, run: (q, frag) => void (q ? branch('fragq', q, frag) : branch('zoom', frag)) },
   }
 }

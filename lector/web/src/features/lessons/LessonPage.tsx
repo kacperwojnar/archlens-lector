@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { providerFor, NAMES, useHost } from '../../shared/api'
 import { useNow } from '../../shared/clock'
 import { useMarkedWords } from '../../shared/bubble/marked'
+import { lineOfMarked } from './said'
 import { useKeys } from '../../shared/keys'
 import { choose, settings, useSettings } from '../../shared/settings/settings'
 import { useStore } from '../../shared/store'
@@ -149,7 +150,7 @@ export function LessonPage({ id }: { id: string }) {
   useEffect(() => () => { hold(); setFull(false) }, [])
   useFull(on)
   useLessonKeys(p, voice)
-  useMarkedWords('.slide,#cap', () => { if (p.map || !t || !s) return null; hold(); return atSlide(t, s) })
+  useMarkedWords('.slide,#cap', (words, on) => { if (p.map || !t || !s) return null; hold(); return atSlide(t, s, lineOfMarked(s, on, words)) })
   if (!t || !n) return null
   const crumbs = <Crumbs t={t} />, body = p.map ? <LessonMap t={t} tick={p.tick} />
     : p.plan || (!s && growing.has(n) && n.board?.slides.length) ? <Waiting t={t} n={n} p={p} crumbs={crumbs} />

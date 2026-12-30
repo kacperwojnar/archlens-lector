@@ -1,5 +1,6 @@
 import { spent } from '../../shared/api/usage'
 import type { Spot } from '../../shared/bubble/quick'
+import { BUBBLE } from '../../shared/bubble/texts'
 import { Aim, Press } from '../../shared/engines'
 import { settings } from '../../shared/settings/settings'
 import { textsNow } from '../../shared/texts'
@@ -7,6 +8,7 @@ import { short, withoutSecrets } from '../../shared/words'
 import { keyOf, talk, type Turn } from '../conversations'
 import { drawOnMap } from './codemap/draw'
 import { homeOn } from './codemap/look'
+import { canRead, readFrom } from './cards/aloud'
 import { cardText, homeOf, isDeck, isEach, isMap, nodeOf, tellOf, turnOfNode } from './cards/nodes'
 import { here, nodeNow, stopNow } from './cards/player'
 import { cardsFor } from './ever'
@@ -25,9 +27,9 @@ export const atDay = (text: string): Spot => ({
   around: () => withoutSecrets(`A page that says what they worked on, day by day. The part they are reading:\n${text.slice(0, 5000)}`),
 })
 
-/** Words in the explanation that is open beside the conversation, or in a short answer over it. */
-export function atCard(text: string): Spot | null {
-  const p = here(), n = nodeNow(), t = textsNow(EXPLAIN)
+/** Words in the explanation that is open beside the conversation, or in a short answer over it. words: where they stand. */
+export function atCard(text: string, words: Range): Spot | null {
+  const p = here(), n = nodeNow(), t = textsNow(EXPLAIN), bubbles = textsNow(BUBBLE)
   if (!p || !n) return null
   const { s } = p, turn = turnOfNode(s, n), title = s.chat.title || s.tree.doc.topic, card = isMap(n) ? '' : cardText(n, stopNow(n.id)).slice(0, 5000)
   return {
@@ -35,7 +37,7 @@ export function atCard(text: string): Spot | null {
     around: () => withoutSecrets(`An explanation that was made for them: ${title}${n.title && n.title !== title ? ` › ${n.title}` : ''}\nThe place they are reading:\n${text}\n\nThe card that is open: ${card}`
       + (turn ? `\n\nThe message of the conversation that it is about:\n${tell(turn, 1800)}` : '')),
     counts: (got, prompt) => saveTree(s.tree, (doc) => ({ ...doc, ...spent({ usage: doc.usage, tokens: doc.tokens }, got, prompt) })),
-    ...(isDeck(n) && onePage() ? { tools: wordTools(n) } : {}),
+    tools: [...(canRead(words) ? [{ title: bubbles.from, about: bubbles.fromD, run: () => readFrom(words) }] : []), ...(isDeck(n) && onePage() ? wordTools(n) : [])],
     more: {
       last: t.atLength, about: t.atLengthAbout,
       run(q, words) {
