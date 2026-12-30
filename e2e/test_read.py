@@ -7,6 +7,7 @@ import re
 import examples
 import pytest
 from playwright.sync_api import expect
+from test_deck import VOICE
 from test_explain import settled, talk, told
 from test_talks import shot
 
@@ -306,3 +307,23 @@ def test_under_a_message_the_short_answer_stays_and_leads_to_the_page(apps, visi
     expect(page.locator(".rd-first h1")).to_be_visible()
     expect(page.locator(".rd-part").first).to_be_visible()
     expect(last).to_be_visible()  # the conversation is still there beside it
+
+
+def test_it_is_read_aloud_from_the_words_that_somebody_marks(apps, visit):
+    page = visit("about:blank", 1440, 900)
+    page.context.add_init_script(VOICE + "\nwindow.slow = 60000")
+    page.context.add_init_script("if (localStorage.getItem('lector.v1.cfg') === null) localStorage.setItem('lector.v1.cfg', %s)" % json.dumps(json.dumps({"lang": "pl", "sound": True, "cards": False, "before": False})))
+    page.goto(apps.lector + "/#new")
+    told(page)
+    to_new(page)
+    page.locator("#nwIn").fill(TOPICS["strategy"][0])
+    page.locator("#nwGo").click()
+    expect(page.locator(".rd-part")).to_have_count(len(TOPICS["strategy"][1]["cards"]))
+    settled(page)
+    for i in (2, 1):  # further down, and back again
+        words = page.locator(".rd-part").nth(i).locator("p[data-aloud], [data-aloud] p").last
+        sentence = words.evaluate("e => { e.scrollIntoView({block: 'center'}); const t = document.createTreeWalker(e, NodeFilter.SHOW_TEXT).nextNode(), r = document.createRange(); r.setStart(t, 2); r.setEnd(t, Math.min(t.length, 12)); const s = getSelection(); s.removeAllRanges(); s.addRange(r); return e.textContent }")
+        page.locator("#explain").get_by_role("button", name="Słuchaj stąd").click()
+        page.wait_for_function("t => said.length && t.replace(/\\s+/g, ' ').trim().startsWith(said.at(-1))", arg=sentence)  # its sentence, and not the headline of the part
+        expect(page.locator("#explain")).to_be_hidden()
+        expect(page.locator(".rd-part").nth(i)).to_have_class(re.compile(r"\bon\b"))

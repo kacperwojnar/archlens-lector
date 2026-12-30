@@ -48,7 +48,7 @@ the questions to the model are in `deck` (`lector:engine`, `lector:forms`, `lect
 What those files take of the page is given by `bridge.ts`, under the names they know. `again.ts` puts one card, all of it or the rest right after a remark, `versions.ts` keeps what stood there before, and
 `brief.ts` is the choice and the plan before a lesson. `intent.ts` settles what a remark means before anything is written again, and looks afterwards whether all of it is there; `Got.tsx` shows it, to be corrected. `Walk.tsx` is
 the main form: code and a drawing that grow step by step (its rules are in `deck/walk.js`). Which of these a typed line means is guessed by `deck/mend.js`. `aloud.ts` reads the cards: it takes the sentences from the page itself and lights
-them there, so nothing has to be written twice. `dig.ts` is the show of a whole field with its map of topics. The small moving
+them there, so nothing has to be written twice; `readFrom` begins at marked words. `dig.ts` is the show of a whole field with its map of topics. The small moving
 pictures (`live`) are drawn by `deck/live.js`, `plates.js` and `presets.js`. `menu.ts` is what stands behind the three dots. `begin.ts` is how every
 explanation begins and ends, whichever way it is told.
 
@@ -72,7 +72,7 @@ What is only looked at is a node with the id `look*…`, which is never saved.
 `features/explain/step.ts` makes what is open beside a conversation one step in the history. `whole.ts` tells a long conversation on from where it was left,
 `slides.ts` says what slides are made of.
 
-`features/lessons` holds slides with a voice: `direct.ts` has them planned, `make.ts` and `prepare.ts` have them written, `player.ts` leads through them, `coach.ts` asks between them, `keep.ts` saves them. Others know only `shared/lesson/ports.ts` ("make slides of this", "the way back"); `src/app/connect.ts` says who answers. The questions to a
+`features/lessons` holds slides with a voice: `direct.ts` has them planned, `make.ts` and `prepare.ts` have them written, `player.ts` leads through them, `coach.ts` asks between them, `keep.ts` saves them. `said.ts` finds the sentence that belongs to a place on a slide: a click and marked words always lead the narrator somewhere, also at a part that the model has left out. Others know only `shared/lesson/ports.ts` ("make slides of this", "the way back"); `src/app/connect.ts` says who answers. The questions to a
 model are in `deck/slides.js` and `deck/board.js` (the plan and the slides made of it); they look at the open lesson through `shared/lesson/open.ts`.
 
 `features/lessons/stage` draws a slide that a model has composed. `deck/slidekit.js` says which tools there are, reads what was written for them and puts the places right; `Stage.tsx` lays them on the grid, `tools.ts` says which component draws which,

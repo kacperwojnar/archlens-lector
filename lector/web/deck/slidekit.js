@@ -241,10 +241,11 @@ const OWN = {
 };
 
 /* The tools of the short answers do here as well; what each of them holds is told part by part.
-   q: what one part is on the page, n: how many pieces in a row make one, steps: the parts come one after another by themselves */
+   q: what one part is on the page, n: how many pieces in a row make one, steps: the parts come one after another by themselves,
+   and on: what is clicked there to hear about one of them, of: which step that is */
 const THEIRS = {
   memo: { room: [8, 6], q: '.kt-memo .m', best: 'a picture to remember several points by: one place in which every point is a thing' },
-  trace: { room: [7, 4], steps: true },
+  trace: { room: [7, 4], steps: true, on: '.kt-ln', of: (x, i) => x.steps.findIndex(s => s.l === i) },
   io: { room: [5, 3], q: '.kt-io>:not(.cap)', n: 4 },
   pair: { room: [7, 4], q: '.kt-pair>figure' },
   build: { room: [5, 4], steps: true },
@@ -256,7 +257,7 @@ const THEIRS = {
   number: { room: [3, 3], q: '.kt-num,.kt-bars>div' },
   path: { room: [6, 3], at: 'mark', q: '.kt-path>li' },
   chain: { room: [4, 4], q: '.kt-chain>li' },
-  lanes: { room: [6, 5], steps: true, whole: true },
+  lanes: { room: [6, 5], steps: true, whole: true, on: '.kt-lanes>div' },
   talk: { room: [6, 4], q: '.kt-talk>.m' },
   states: { room: [5, 4], at: 'start', q: '.kt-sts>span' },
   switches: { room: [5, 4], q: '.kt-sw>*' },

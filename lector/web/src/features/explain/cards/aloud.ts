@@ -57,6 +57,8 @@ function linesOf(root: Element, at = ''): Line[] {
     })
   })
 }
+/** Where among these sentences a place on the page is: in one of them, or after the last one before it. -1 when all of them come later. */
+const lineAt = (lines: { range: Range }[], place: Range): number => lines.findLastIndex((l) => l.range.compareBoundaryPoints(Range.START_TO_START, place) <= 0)
 function light(line: Line | null, rest = ''): void {
   const all = [...document.querySelectorAll('#wo [data-say]>span')], k = line?.el ? all.indexOf(line.el) : -1
   all.forEach((e, i) => { e.className = i < k ? 'done' : i === k ? 'on' : rest })
@@ -118,7 +120,8 @@ function onwards(): void {
   if (!n || !p || p.i + 1 >= stopsOf(n).length || settings.get().auto === false) stopReading()
   else goTo(p.i + 1) // the player hears of it and reads on
 }
-async function read(): Promise<void> {
+/** from: a place on the page; the sentences before it are left out. */
+async function read(from?: Range): Promise<void> {
   const my = ++mine
   hush()
   light(null)
@@ -132,7 +135,8 @@ async function read(): Promise<void> {
   for (let now = stop(); now && (!now.s || now.s.k === 'wait' || now.s.c?.grows); now = stop()) if (!(await rest(250, my))) return
   const now = stop(), root = now?.s && sheet()
   if (!now?.s || !root) { if (my === mine) stopReading(); return }
-  if (!(await tell(linesOf(root, `${now.s.id}|${now.s.j}`), langOf(now.n), my))) return
+  const lines = linesOf(root, `${now.s.id}|${now.s.j}`), first = from && root.contains(from.startContainer) ? Math.max(0, lineAt(lines, from)) : 0
+  if (!(await tell(lines.slice(first), langOf(now.n), my))) return
   light(null, 'done')
   if (!(await look(now.s, my)) || !(await rest(900, my))) { if (my === mine) stopReading(); return }
   /* the last card that is there may not be the last one of all */
@@ -147,6 +151,24 @@ export function toggleReading(): void {
   /* at the end it begins anew */
   if (p.i > 0 && p.i + 1 >= stopsOf(n).length) goTo(0)
   else void read()
+}
+/** Whether these words stand in something that can be read aloud. */
+export function canRead(words: Range): boolean {
+  const n = nodeNow()
+  return !!here() && !!n?.world && !isEach(n) && !!sheet()?.contains(words.startContainer)
+}
+/** Somebody has marked words, and it is read from their sentence on. In code and in a picture it is the sentence before them. */
+export function readFrom(words: Range): void {
+  const n = nodeNow(), root = sheet()
+  if (!n || !root || !canRead(words)) return
+  /* on the one page they may stand in another part than the one somebody is at */
+  const part = root.classList.contains('pg') ? words.startContainer.parentElement?.closest('.dk-sec') : null
+  const stops = [...new Set([...part?.querySelectorAll<HTMLElement>('[data-aloud]') ?? []].map((e) => e.dataset.aloud!))], lines = stops.flatMap((stop) => linesOf(root, stop).map((l) => ({ ...l, stop })))
+  const stop = (lines.at(Math.max(0, lineAt(lines, words))) as { stop: string } | undefined)?.stop
+  stopReading()
+  if (stop) goTo(stopsOf(n).findIndex((s) => `${s.id}|${s.j}` === stop))
+  reading.set(true)
+  void read(words)
 }
 /** A story begins to tell itself when it is opened. */
 export function tellStory(): void { if (!reading.get()) { reading.set(true); void read() } }

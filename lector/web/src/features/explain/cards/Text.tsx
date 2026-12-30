@@ -1,4 +1,4 @@
-import { Fragment, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
+import { Fragment, useLayoutEffect, useMemo, useRef, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { dgMark } from 'lector:texts'
 import { Shot, Stage, type Term } from '../../../shared/engines'
 import { textsNow } from '../../../shared/texts'
@@ -13,7 +13,10 @@ function Known({ term, children }: { term: Term; children: ReactNode }) {
     e.stopPropagation()
     showTerm(e.currentTarget.getBoundingClientRect(), term.w, term.is, textsNow(CARDS).whatIs(term.w))
   }
-  return <dfn role="button" tabIndex={0} title={term.is} onClick={tell} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tell(e) } }}>{children}</dfn>
+  /* Chrome marks nothing when the mouse goes down on something in the middle of a text that can have the focus, so at that moment it cannot */
+  const press = (e: PointerEvent<HTMLElement>) => { const it = e.currentTarget; it.removeAttribute('tabindex'); setTimeout(() => { it.tabIndex = 0 }) }
+  const click = (e: MouseEvent<HTMLElement>) => { if (getSelection()?.isCollapsed !== false) tell(e) } // whoever marks the word does not ask what it means
+  return <dfn role="button" tabIndex={0} title={term.is} onPointerDown={press} onClick={click} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tell(e) } }}>{children}</dfn>
 }
 /** The texts of one card; the first place of each term gets a dotted line, and a click says what it means here. */
 export function explained(texts: string[], terms: Term[]): ReactNode[] {

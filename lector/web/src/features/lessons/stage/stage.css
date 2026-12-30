@@ -6,7 +6,7 @@
 .sg-stage{flex:1 1 0;min-height:300px;position:relative;display:grid;grid-template:repeat(9,minmax(0,1fr))/repeat(12,minmax(0,1fr));gap:clamp(8px,1.5vh,16px) clamp(12px,1.5vw,26px);--ok:light-dark(#1d7f4f,#5fd39a);--tint:color-mix(in srgb,var(--ink) 9%,var(--sheet))}
 .sg-stage *{box-sizing:border-box}.sg-stage :is(p,h1,h3,ul,ol,dl,dd,figure,blockquote){margin:0;padding:0}.sg-stage :is(ul,ol){list-style:none}.sg-stage i{font-style:normal}
 .sg-el{position:relative;min-width:0;min-height:0;transition:opacity .35s,filter .35s;cursor:default}
-.sg-el:not(.t-frame,.t-live,.t-title){cursor:pointer}
+.sg-el:not(.t-frame){cursor:pointer}
 .sg-stage.telling>.sg-el:not(.on,.t-frame,.t-title){opacity:.5}.sg-stage.telling>.t-title:not(.on){opacity:.82}
 .sg-stage>.sg-el.away{opacity:0;visibility:hidden;transition:none}
 .sg-stage [hidden]{display:none!important}
