@@ -18,7 +18,7 @@ consumers that handle them, so you can see how a change travels through the syst
 | | |
 | --- | --- |
 | ![One step of the change explained on the map](../docs/images/archlens-explained-changes.jpg) | ![The inspector: a member's body, what it publishes and calls, who calls it](../docs/images/archlens-inspector.jpg) |
-| ![Flow from an endpoint through a message to its consumer](../docs/images/archlens-flow.jpg) | ![A picked type and its answer beside the map: what cancelling does, the states to click through, your move](../docs/images/archlens-answer.jpg) |
+| ![Flow from an endpoint through the service to what it saves and the message it publishes](../docs/images/archlens-flow.jpg) | ![A picked type and its answer beside the map: one sentence, and small pictures of what cancelling changes and who does not hear of it](../docs/images/archlens-answer.jpg) |
 
 ## Install
 
@@ -142,6 +142,8 @@ all of its links, and a part opens without the rest of the project.
 
 ### What the product does: the use cases above the map
 
+![Two use cases come close: "Submit an invoice" and "Approve an invoice", each with its steps, the lines that carry them out, what holds and what happens when it does not work](../docs/images/archlens-business.jpg)
+
 The highest level speaks about the product and not about its code. A use case is a card in an area of the product: "Submit an invoice", with the person who does it, the steps, the rules with their numbers and
 what happens when something goes wrong. No parser can read that out of code, so a model writes it. Until somebody asks for it the level is empty, and one button fills it; the cards appear one after another while they are written.
 
@@ -231,7 +233,7 @@ quote a conversation.
 
 ## Settings
 
-**Settings**, at the bottom left, has these things: the language, the program and the look, whose plan answers, how carefully, how you want it in your own words, what to always keep in mind, the accounts and the version.
+**Settings**, at the bottom left, has these things: the language, the program and the look, whose plan answers, how carefully, what a short answer is made of, how you want it in your own words, what to always keep in mind, the accounts and the version.
 
 | setting | what it does |
 | --- | --- |
@@ -239,6 +241,8 @@ quote a conversation.
 | Look | the map, its drawings and the explanations: Collage, Night or AR glasses |
 | Whose plan | Claude (through the signed-in Claude Code) or Cursor (Grok 4.7, effort low, context 256k, or the nearest model that your Cursor CLI offers). *Same as the conversation* means Claude here, or Cursor when only Cursor is connected |
 | Quality | *Choose for me* and *More precise* draw with the stronger model, *Faster* with the standard one |
+| A short answer | *Choose for me* takes words, and beside them what shows it best; *Words only* is the quickest; *Diagrams* gives one sentence and a ready-made diagram |
+| Pictures of the matter | whether a picture is drawn beside an answer. Each one costs as much as a short question |
 | In your own words | what a model can work out has no switch here. Say how you want it, for example "more diagrams, less text", and a model puts it where it belongs: the pictures, the slides, the map, the use cases. Each of these is a text that you can read, change and empty; an empty one means that the model decides. All of them together can be kept under a name and taken back later |
 | Always keep in mind | your own wishes for every explanation, for example "Examples in Python". "From now on always…" in a question lands here by itself |
 | Accounts | shows who is signed in; **Connect** installs the program if needed and opens its sign-in in the browser |
@@ -336,9 +340,9 @@ Leave the field empty for "explain these pieces and how they connect".
 
 ![What cancelling an invoice changes, answered beside the map](../docs/images/archlens-answer.jpg)
 
-One sentence, one thing to look at, and your move when something waits for you. The panel stays where the details are, and the map does not move.
+One sentence, two to four small pictures that show the thing itself, and your move when something waits for you. **Go into it** under a picture takes that one apart. The panel stays where the details are, and the map does not move.
 
-- `1` the point, `2` an example, `3` simpler, `4` show me, `5` why, `6` [remember](../lector/README.md#remember-a-passage-as-one-picture). `Esc` goes back to the map.
+- `1` the point, `2` an example, `3` simpler, `4` show me, `5` why, `6` [remember](../lector/README.md#remember-a-passage-as-one-picture), `7` specifics, `8` a story, `9` a comparison. `Esc` goes back to the map.
 - A name in the answer is a way to its place on the map.
 - **Mark** picks several things in the answer, to have them explained together.
 - It reads the size and the form from how you ask, [as in Lector](../lector/README.md#it-reads-what-you-want-from-how-you-ask), and uses the same 46 tools.
@@ -359,7 +363,7 @@ copied:
   lesson. When Lector is not running, archlens starts it from the `lector` folder beside it (or `$ARCHLENS_LECTOR`), opens
   it in a new tab and stops it when archlens stops. `LECTOR_PORT` changes the port, 7331.
 - **Lector installed as an app** (open Lector in the Claude desktop app, *Install as app*, then in the app's
-  Trees → Add a folder press *Connect archlens* once and allow full access): it watches that folder, takes the pack within two seconds and starts the lesson. archlens says "Lector took it".
+  Library → Add a folder press *Connect archlens* once and allow full access): it watches that folder, takes the pack within two seconds and starts the lesson. archlens says "Lector took it".
 - **Lector as an artifact in the browser**: run `/to-lector` in Claude Code. The pack goes to Lector's inbox, and an open Lector
   starts the lesson by itself; otherwise it waits in New → "Waiting for you".
 - **Neither**: paste the copied pack into Lector → New.
@@ -389,7 +393,7 @@ copied:
 - **Voice**: the microphone in the search and in the question field (Chrome or Edge). Say a name and it is joined
   into one word, so "worktree snapshot" finds `WorktreeSnapshot`.
 - **On a phone or a tablet** the list opens from ☰, and the panel covers the map.
-- Keys: `1` to `4` the level, `Backspace` one level up, `/` search, `F` fit, `C` change or reading, `N` notes on or off, `P` tell them, `M` ideas, `A` ask, `E` explain what is picked, `1` to `6` in an open answer, `Esc` clear what is picked.
+- Keys: `0` to `4` the level, `Backspace` one level up, `/` search, `F` fit, `C` change or reading, `N` notes on or off, `P` tell them, `M` ideas, `A` ask, `E` explain what is picked, `1` to `9` in an open answer, `Esc` clear what is picked.
 
 ## The look
 

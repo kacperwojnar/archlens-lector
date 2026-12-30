@@ -23,7 +23,7 @@ What the repository is made of, how data goes through it, and which file does wh
 | also runs as | one HTML file (`archlens export`), an MCP server (`archlens mcp`) | a Claude artifact, without any server |
 | keeps | notes and drawings in the repository's `.git`, the list of projects and the usage in `~/.archlens` | explanations, days and the search index in `~/.lector` |
 
-Neither has a build step: what is in the repository is what the browser loads. Both servers use `http.server` from Python, answer only
+Neither has to be built to run: what is in the repository is what the browser loads. The page of archlens is plain files; Lector's is built from `lector/web`, and the built file is kept beside its sources. Both servers use `http.server` from Python, answer only
 on this computer, and there is no server of ours behind them. A model is reached through a program that you have signed in to.
 
 ```mermaid
@@ -193,7 +193,7 @@ The models are listed in [Configuration](configuration.md#accounts-and-models).
 | through | direction | what for |
 | --- | --- | --- |
 | `~/.archlens/settings.json` | both | language, look, whose plan, quality, standing wishes |
-| `~/.archlens/outbox/*.json` | archlens → Lector | *Explain in Lector*. An open Lector takes the file at once and moves it to `outbox/sent`, so only one Lector gets it |
+| `~/.archlens/outbox/*.json` | archlens → Lector | the speech bubble, *Take this to Lector*. An open Lector takes the file at once and moves it to `outbox/sent`, so only one Lector gets it |
 | `/map/<key>/…` on Lector's server | Lector → archlens | the whole archlens app beside a conversation. `maps.py` loads the archlens package into Lector's process; when its parsers are missing, one click installs them into `~/.archlens/lib` |
 | `.git/archlens/drawings` | both | a drawing made in one is shown by the other |
 | Lector's database on claude.ai | archlens → Lector | the exact atlas and a card about the change, written by `/explain-changes` |

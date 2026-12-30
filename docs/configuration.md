@@ -18,14 +18,14 @@ An answer comes from one of three places:
 | **Cursor** | the Cursor CLI on your computer, on your Cursor plan | *Settings → Connect Cursor*, or `agent login` |
 | **Anthropic API** | with a key, billed by use | `ANTHROPIC_API_KEY`, used only when Claude Code is not signed in |
 
-**Whose plan** in the settings decides: *Same as the conversation* (Cursor explains a conversation from Cursor, Claude one from Claude Code; on the map it means Claude), *Claude*, or *Cursor*. When only one is
+**Whose plan** in the settings decides: *Like the conversation*, called *Same as the conversation* in archlens (Cursor explains a conversation from Cursor, Claude one from Claude Code; on the map it means Claude), *Claude*, or *Cursor*. When only one is
 connected, that one answers everything. `CURSOR_API_KEY` works in place of signing in to Cursor.
 
 | used for | Claude model | changed with |
 | --- | --- | --- |
 | quick questions in a lesson | `claude-haiku-5-5` | `LECTOR_CLAUDE_QUICK` |
 | the usual answers in Lector | `claude-sonnet-5-6` | `LECTOR_CLAUDE_STANDARD` |
-| whole explanations, maps, *More precise* | `claude-opus-5-6` | `LECTOR_CLAUDE_BEST` |
+| whole explanations, maps, and everything with the highest quality | `claude-opus-5-6` | `LECTOR_CLAUDE_BEST` |
 | answers and drawings on the map | `claude-sonnet-5-6` | `ARCHLENS_CLAUDE_MODEL` |
 | drawings with the better model | `claude-opus-5-6` | `ARCHLENS_CLAUDE_BEST` |
 
@@ -41,8 +41,8 @@ Shared by both apps, in `~/.archlens/settings.json`. A setting that nobody touch
 | `lang` | `pl`, `en` | the language of the pages, the explanations and the voice |
 | `look` | `kolaz`, `grafit`, `current`, `porcelana`, `tusze` | how the map, the explanations and the lessons look: Collage, Night, AR glasses, Porcelain, Two inks |
 | `theme` | `auto`, `light`, `dark` | *The program*: what is around that is as the system says, light or dark |
-| `plan` | `talk`, `claude`, `cursor` | whose plan answers; `talk` is *Same as the conversation* |
-| `quality` | `fast`, `auto`, `best` | *Faster*, *Choose for me*, *More precise* |
+| `plan` | `talk`, `claude`, `cursor` | whose plan answers; `talk` is *Like the conversation* |
+| `quality` | `fast`, `auto`, `best` | *Faster*, *Choose for me*, and *More thorough*, called *More precise* in archlens |
 | `wish` | text, 600 characters | *Always keep in mind*: goes with every question |
 | `guides` | texts by matter, 2,000 characters each: `pictures`, `slides`, `map`, `cases` | *In your own words*: how somebody wants the pictures, the slides, the map and the use cases. Goes with the questions of that matter; without one the model decides |
 | `saved` | up to 12 sets of `n` (a name), `wish` and `guides` | these texts, kept under a name to be taken back at once |

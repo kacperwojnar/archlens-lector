@@ -7,7 +7,7 @@ Start with the [main README](../README.md): what the two apps are, how they look
 | page | what is in it |
 | --- | --- |
 | [archlens](../archlens/README.md) | the map: scopes, levels, scenes, lenses, drawings, questions, the review of a change, keys |
-| [Lector](../lector/README.md) | the conversations, the explanations, lessons, days, trees, voice, keys |
+| [Lector](../lector/README.md) | the conversations, the explanations, settings, lessons, days, the Library, voice, keys |
 | [Command line](cli.md) | `start.py`, every `archlens` command with its options, Lector's scripts, the slash commands of Claude Code |
 | [Configuration](configuration.md) | accounts and models, settings, ports, every environment variable, every file that is written on your computer |
 | [When something does not work](troubleshooting.md) | what you see, why, and what to do |
@@ -39,7 +39,7 @@ Start with the [main README](../README.md): what the two apps are, how they look
 | word | meaning |
 | --- | --- |
 | **atlas** | a project in Lector: its areas, entry points and flows, exact when it comes from archlens |
-| **deck** | an explanation as cards that you turn |
+| **deck** | an explanation in several parts: one page to scroll, or cards that you turn |
 | **drawing** | a diagram laid over the map, made by an agent or a person; each line is checked against the code |
 | **lens** | a drawing computed from the code alone: states, events, roles, one object, the change |
 | **look** (of a model) | one search or one file that a model opens while it answers |

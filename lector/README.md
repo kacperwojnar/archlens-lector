@@ -4,7 +4,7 @@
 
 Lector sits next to the conversation you are having with a coding agent. It shows that conversation as it happens,
 and when a reply is hard to follow, **Explain this** answers right under it: one sentence, one thing to look at, and back to work. Only
-when you want the whole matter does it become a deck of cards, or an imagined place where the same thing happens in front of you. Now and then you may want a lesson about a
+when you want the whole matter does it become a page of its own, or an imagined place where the same thing happens in front of you. Now and then you may want a lesson about a
 topic or a piece of code instead: Lector is also a narrated, visual [lesson player](#lessons-in-short).
 
 ![A conversation with an agent, open in Lector](../docs/images/lector-chat.jpg)
@@ -12,9 +12,9 @@ topic or a piece of code instead: Lector is also a narrated, visual [lesson play
 ## Lessons in short
 
 You give Lector a topic, a piece of code, a `git diff`, a whole project folder or the
-topic of a chat; it gives you a lesson: slides with a simple diagram, 2 to 4 short bullets, code where it helps,
-and a narrator who reads everything aloud. While each sentence is spoken, the part of the diagram and the bullet
-it is about light up, the exact words are highlighted, the code line being read is marked, and a small live
+topic of a chat; it gives you a lesson: slides that are planned one by one, each with what makes its point clear (a diagram,
+code, a chart, a comparison, a few short points), and a narrator who reads everything aloud. While each sentence is spoken, the part
+of the slide it is about lights up, the exact words are highlighted, the code line being read is marked, and a small live
 picture changes with the sentence. Slides advance on their own.
 
 Examples follow the topic. A lesson about Python stays in Python, and one about law, health or cooking says nothing about code. Only when a topic is about software or AI and
@@ -23,7 +23,7 @@ names no language do the examples come from .NET (C#, ASP.NET Core, EF Core, DI,
 Lessons are printed in **Collage**, the look Lector shares with archlens: cream paper, black engraving and flat grainy
 inks, a new pair on every slide. See [The look](#the-look).
 
-![A slide: the title and bullets on the left with a live picture, the printed diagram on the right, the narration under it](../docs/images/lector-slide.jpg)
+![A slide: who asks whom, from the program to the model and the database, with the new term and the model's own words beside it, and the narration under it](../docs/images/lector-slide.jpg)
 
 ## Contents
 
@@ -43,7 +43,7 @@ Beside this page: [settings, files and variables](../docs/configuration.md) · [
 - [Lessons from chats: /tolearn](#lessons-from-chats-tolearn)
 - [archlens](#archlens)
 - [Days: what you worked on, and a map of the day](#days-what-you-worked-on-and-a-map-of-the-day)
-- [Trees, patterns and notes](#trees-patterns-and-notes)
+- [The Library, patterns and notes](#the-library-patterns-and-notes)
 - [Check questions (optional)](#check-questions-optional)
 - [Voice and full screen](#voice-and-full-screen)
 - [Keyboard](#keyboard)
@@ -88,12 +88,12 @@ always in the newest version. Lector alone:
 python lector/serve.py
 ```
 
-It is at <http://127.0.0.1:7331>. When something else already uses that port, it says so and stops. It opens on [the conversations](#conversations-with-agents-live). **Settings → Model and account**
+It is at <http://127.0.0.1:7331>. When something else already uses that port, it says so and stops. It opens on [the conversations](#conversations-with-agents-live). **Settings → Model and accounts**
 says whose plan pays:
 
 - **Claude**: your Claude plan when the page runs inside Claude. On the local server, **Connect Claude** installs Claude Code if needed and opens the browser sign-in. A signed-in Claude plan is used first. `ANTHROPIC_API_KEY` is used only when Claude Code is not signed in.
 - **Cursor**: the signed-in Cursor plan. **Connect Cursor** installs the Cursor CLI if needed and opens the browser sign-in. Lector asks for **Grok 4.7**, effort **low**, context **256k**. The names of the models change with the version of the Cursor CLI and with the plan. When it does not know that one, it lists those it has, and Lector takes the nearest: Grok with little thinking, or without any Grok *auto*, which is Cursor's own choice. Settings and the usage show the one that really answers.
-- **Same as the conversation** (default): Cursor explains a conversation from Cursor, Claude explains one from Claude Code. When only one of them is connected, that one explains both.
+- **Like the conversation** (default): Cursor explains a conversation from Cursor, Claude explains one from Claude Code. When only one of them is connected, that one explains both.
 
 Connecting opens the program's own page in the browser and waits until the program says that you are signed in; pressing it again opens the page once more. If it fails, the page shows what the program said. You can also run `agent login` or `claude auth login` in a terminal: Lector notices it when you come back to the page.
 
@@ -117,14 +117,14 @@ There are no bars of settings around the content. The left side has your convers
 
 | place | what is there |
 | --- | --- |
-| **New** (`N`) | one box for everything that is not in a live conversation: paste a chat, code or a diff, drop files, or type a topic ("what do I get from OOP"). Lector recognises what it is, says what you will get and asks [how to explain it](#how-to-explain). A topic can also become a [lesson](#lessons), and a passage [one picture to remember](#remember-a-passage-as-one-picture). |
+| **New** (`N`) | one box for everything that is not in a live conversation: paste a chat, code or a diff, drop files, or type a topic ("what do I get from OOP"). Lector recognises what it is and says what you will get. **Explain** gives a topic [one page](#how-to-explain): the answer with a picture, and the parts below it. *Or in another way*: a short answer, [specifics](#specifics-instead-of-explanations), a lesson from the beginning, **Dig into it** (what matters most in a whole field, and a map of topics), [slides with a voice](#lessons), and for a passage [one picture to remember](#remember-a-passage-as-one-picture). |
 | **Days** (`D`) | what you worked on each day in all conversations, and a map of the thoughts of one day |
-| **Trees** (`P`) | all conversations by project, explained or not, with what was explained in them, lessons and places to come back to |
-| **Settings** (`,`) | every setting, on one page |
+| **Library** (`P`) | [everything that was explained](#the-library-patterns-and-notes): a list to sort and keep in order, the covers of each project, or one map; also lessons, maps and places to come back to |
+| **Settings** (`,`) | [every setting](#settings), on nine short pages |
 
-A short answer stands in the conversation itself. A whole explanation opens beside it and can be told in several ways, always in the same corner: **Straight**, **One by one** and **World**. Beside them are the **Map**
-of the code and the map of **Thoughts**. Changing the way takes nothing away: each one that was made is kept. Under them is one
-player and one field to ask further. Everything rare (another world, more depth, notes, delete) is under **⋯**. On a phone the left side
+A short answer stands in the conversation itself. A whole explanation opens beside it and can be told in several ways, always in the same corner: **Straight**, **One by one**, **World** and **Slides**. Beside them are the **Map**
+of the code and the **Map of thoughts**. Changing the way takes nothing away: each one that was made is kept. Under them is one
+field to ask further, and a player where something is told aloud. Everything rare (another world, more depth, notes, delete) is under **⋯**. On a phone the left side
 is a drawer, and the explanation takes the whole screen.
 
 ## Conversations with agents, live
@@ -203,7 +203,7 @@ incognito chat is shown while the browser has it, but it is not written down.
 
 **Explain this**
 
-![The answer under the reply: one sentence and four small pictures, the two orders that wait for each other, the order in which they take the products now, the result of the test and what is left, each with one sentence](../docs/images/lector-here.jpg)
+![The answer under the reply: one sentence and four small pictures, nobody hears the cancellation, the money arrives, two places say different things about the invoice, and the proposed fix, each with one sentence](../docs/images/lector-here.jpg)
 
 The answer stands under the words it is about. No panel opens, and there are no slides to walk through:
 
@@ -220,8 +220,8 @@ or a command to run comes without pictures.
 
 - **Ask for it anywhere**: the button under a reply, the star beside a paragraph, any words you select, a question typed at the bottom, or
   **Conversation in short**.
-- **One key further**: `1` the point, `2` an example, `3` simpler, `4` show me, `5` why, `6` remember. The example is written together with the
-  first answer, so it is there at once.
+- **One key further**: `1` the point, `2` an example, `3` simpler, `4` show me, `5` why, `6` remember, `7` specifics, `8` a story, `9` a comparison.
+  Beside them stand questions that suit this very answer. The example is written together with the first answer, so it is there at once.
 - **Go deeper** makes one page of it to scroll, or a deck of cards when you have chosen that. It starts from what the short answer already said: the page begins with the same pictures, at once, and each part says into which of them it goes.
 - **Nothing is explained by itself**, unless you switch on *Settings → The point without asking*: then a longer reply of the agent comes with its point.
   It uses your plan, so it is off.
@@ -236,7 +236,8 @@ There is nothing to set before a question. The words decide the size, the form a
 | "in short", "tldr" | the point |
 | "what is the difference", "in a table" | a comparison |
 | "why" | the reason, link by link |
-| "in depth", "from scratch" | a deck of cards |
+| "in depth" | a page that goes further |
+| "from scratch", "teach me" | a lesson in a few chapters |
 | "what does each consumer do" | the list, [one by one](#how-to-explain) |
 | "I want to remember this", "picture this on one slide" | [one picture for the memory](#remember-a-passage-as-one-picture) |
 | "what tools are there for this", "facts only" | [concrete things by name](#specifics-instead-of-explanations) |
@@ -248,7 +249,7 @@ answers, the next answer takes that into account.
 **46 tools.** For each answer the agent gets the ones that suit the question and takes the one that shows the matter soonest: code line by line with its values,
 input and output, without and with, a chain of causes, a path and where it breaks, states you click through, conditions you switch, a matrix, a
 screen, a timeline, a calculation and more. Every tool has limits that the code enforces, so an answer stays short whatever the
-model writes. *Settings → Tools* shows them all, and there you switch off the ones you do not like.
+model writes. *Settings → Short answers → Tools* shows them all, and there you switch off the ones you do not like.
 
 Lector reads the conversation around it (the goal, earlier decisions, the agent's steps, the last replies), the **code that this message changed**, and
 what the names in it are in the project: where they are defined and who uses them.
@@ -288,12 +289,12 @@ in the way in which you are reading. In a conversation the same menu also has **
 
 #### Several things together
 
-**Mark** in the corner of an answer, or `Ctrl` + click, lets you pick lines, cells, figures or whole messages, also on the cards of a deck. Then **Explain together**, **Example**
+**Mark** in the corner of an answer, or `Ctrl` + click, lets you pick lines, cells, figures or whole messages, also in an open explanation. Then **Explain together**, **Example**
 or your own question is about exactly these, and what joins them. `Esc` leaves the marking and keeps the answer.
 
 #### Remember a passage as one picture
 
-![A list of seven edge cases as one scene at a shop checkout: an empty basket, one small parcel, two equal tickets, a huge coin, a broken door](../docs/images/lector-remember.jpg)
+![A list of seven edge cases as one scene at a market stall: an empty basket, one apple, two equal tickets, a giant thermometer, a broken key, a dog that runs in circles, a single sprout](../docs/images/lector-remember.jpg)
 
 Select a passage, or paste it in **New**, and choose **Remember**. You get one picture in the context of the conversation, in which every item of the passage has
 a figure, and the figure *does* what the item means: *empty* is an empty basket, *duplicates* are two of the same ticket, *very large* is larger than the rest.
@@ -305,20 +306,27 @@ a figure, and the figure *does* what the item means: *empty* is an empty basket,
 
 #### How to explain
 
-**Choose for me** gives the short answer in place, and cards when you ask for them. **Short** never gives cards by itself. Somebody who always wants
-another way finds the rest under **or always…**, in **New**, beside the question field of a conversation and in **Settings**. It is one choice, shown in three places.
-On an open deck it stands under **Fine-tune**.
+**Choose for me** gives a short answer in place under a message, and a whole page for a topic that you type. Who always wants
+another way chooses it in *Settings → Explanations → How to explain*, in **New**, or beside **Conversation in short** under a conversation.
+It is one choice, shown in three places.
 
 | choice | what you get |
 | --- | --- |
-| **Choose for me** (default) | the short answer in place, and a deck when the question asks for depth |
-| **Short** | the short answer in place |
-| **Remind me** | for something you once knew, before an interview or a meeting: the main terms on one page, what gets mixed up, and what people ask. No basics, no everyday comparisons |
+| **Choose for me** (default) | under a message the short answer, which can be opened up; for a topic one page |
+| *always short, under the text* | |
+| **Short** | a few sentences and a small diagram, also for a topic |
+| **Specifics** | [real things by name](#specifics-instead-of-explanations): tools, commands, prices, limits, and how to begin |
+| *always a whole page* | |
+| **One page** | the answer with a picture at the very top, and the parts below it: code with notes at its lines, diagrams, comparisons, examples |
 | **Simple** | plain words: the trouble that the thing takes away, and one small real example without it and with it. No story, no jargon |
-| **As a picture** | cards to look at, step through or move, with few words |
+| **As a picture** | as few words as possible: diagrams, runs, time lines and things to move |
 | **Hard data** | amounts, limits and conditions in charts and tables. Every number says where it comes from: the conversation, the code, a calculation, or the memory of the model. When there are no honest numbers it says so, and tells you how to measure it |
+| **Remind me** | for something you once knew, before an interview or a meeting: the main terms on one page, what gets mixed up, and what people ask. No basics, no everyday comparisons |
 | **To the bottom** | the mechanism, its limits, the awkward cases, and why it was made this way |
-| **My set** | your own length and up to five angles, which you choose once |
+| **My set** | your own depth, length and up to five angles, which you choose once |
+| *always in another way* | |
+| **From the beginning** | a lesson in a few chapters: from the trouble, through one example and pictures, to your own case |
+| **Slides with a voice** | a [narrator](#lessons) tells it, with a large drawing on every slide |
 | **World** | the imagined place |
 
 The whole matter is told in one of three ways:
@@ -331,20 +339,21 @@ The whole matter is told in one of three ways:
 
 A question about every thing of a kind always gets **One by one**. Explaining the same message in another way adds a second explanation and keeps the first.
 
-**Straight** is a deck of cards. Each card says one thing and shows it:
+**Straight** is one page to scroll. It begins with the answer in one sentence and its picture, and each part below says one thing and shows it:
 
-![A card of a deck: its sentence on the coloured side, the real thing it is about beside it, the three depths above, the player below](../docs/images/lector-straight.jpg)
+![One page of an explanation beside its conversation: the answer in one sentence, three pictures of the same invoice before, at and after the cancellation, then what the agent says, what is still open and your move](../docs/images/lector-straight.jpg)
 
-- **You turn the cards.** Nothing moves until you press play or go on. Then you can stop, go back, jump to any card and change the
-  speed. The arrows `←` `→` turn, space plays and stops.
-- **A question gets its short answer over the card.** You stay where you are, and `Esc` gives the card back.
-- **Three depths**: **Simple**, **Normal** and **Exact**, for the whole deck, with `↑` and `↓`. You stay on the card you are on. A depth that is
-  not there yet is written when you ask for it.
-- **Fine-tune** opens the rest: another way, the same deck as one page, and the **angles**: the point, how it works, an example, numbers, pitfalls, when yes and when no, what people ask, and
-  more. Those with a **+** are made on a click and join the deck.
-- **On every card**: say it differently, give an example, draw it, why? The answer comes as a new card right behind it.
+- **The parts stand on the left** when there is room, so you see at once how much there is, and a click goes to any of them. **At a glance** leaves only headlines, pictures and code.
+- **One field for everything.** Under the page you ask, or say what to change. The answer comes under the part you are reading. A remark changes this part or all of it, in its place, and
+  the earlier version stays one click away.
+- **This is how I understood it** stands under the first picture. **Not what I mean** puts it right in your own words.
+- **How exactly**: **From zero**, **Basics**, **Daily work** or **Expert**, for the whole page, in the bar at the top. A level that is not there yet is written when you ask for it.
+- **At every part**: simpler, more exactly, another example, on code, as a picture or shorter; an example, the reason or a question to check yourself below it; move it, copy it or take it out.
+- **Listen** reads the page to you and lights the sentence it is at. **Listen from here** at marked words goes on from there.
+- **At the end** stands what stays, with one picture to remember it by, and where to go from here.
+- **Card by card** is the same with one card on the screen: `←` `→` turn, `↑` and `↓` change the level, space plays and stops, and **Fine-tune** has the angles. Choose it under ⋯, or for always in *Settings → Explanations → How it is shown*.
 
-What a card shows depends on what is missing, not on the subject, so it works for a contract or a recipe as well as for code:
+What a part shows depends on what is missing, not on the subject, so it works for a contract or a recipe as well as for code:
 
 | what is missing | what you get |
 | --- | --- |
@@ -358,7 +367,7 @@ What a card shows depends on what is missing, not on the subject, so it works fo
 | what follows when something changes | a rule with sliders that you move yourself |
 | the thing itself is hard to read (an error, a setting, a clause) | the original with notes at its words |
 
-- The first card has the answer in one sentence and what the reply brings, sorted into *done and checked*, *the agent says so*, *still open* and
+- The first screen has the answer in one sentence and what the reply brings, sorted into *done and checked*, *the agent says so*, *still open* and
   *your move*. A click on one shows where the message says it.
 - Words with a dotted line, here and in the message itself, say what they mean in this place.
 - Numbers that only make an example run are named as such. Rates, prices and laws that come from the model's memory are marked, with a place to check them.
@@ -397,7 +406,7 @@ goes to the model that explains, with the conversation. Files that usually hold 
 
 ### The code on the map
 
-![This reply changed five places: they are marked on the map of the repository](../docs/images/lector-map-change.jpg)
+![This reply changed four places: they are marked on the map of the repository](../docs/images/lector-map-change.jpg)
 
 A conversation about code has a second place to be explained in: the [archlens](../archlens/) map of its repository. It never
 moves around, so after a few looks you know where things are. **Show on the map** under a reply (or `G`) opens it beside the
@@ -421,7 +430,7 @@ The map needs git and the parsers of archlens. When they are missing, Lector say
 ![The map of thoughts: the conversation in the middle, every explanation a card with its own picture, each branch a country of coloured paper](../docs/images/lector-tree.jpg)
 
 The conversation stands in the middle and every explanation is a card around it. A card keeps its place for good, has a
-picture of its own, and lies in a country of coloured paper with the rest of its branch. **Thoughts** (`T`) shows the map.
+picture of its own, and lies in a country of coloured paper with the rest of its branch. **Map of thoughts** (`T`) shows it.
 
 - **Grow it**: ask further, select words in a scene, or click a dashed card. Those are the questions that nobody has asked yet.
 - **Connect two thoughts**: choose **Connect** on a card, then click another one. Lector explains what really
@@ -430,7 +439,7 @@ picture of its own, and lies in a country of coloured paper with the rest of its
 - **The way to…** on a card, then a click on another one: the map walks from the first to the second along the shortest way and says
   at each step what joins the two, whether one grew from the other, you connected them, or the same real thing comes back.
 
-  ![The way from one thought to another: four cards on the way and, under them, what joins each pair](../docs/images/lector-way.jpg)
+  ![The way from one thought to another: the map goes from card to card, and under them stands what joins this one with the one before](../docs/images/lector-way.jpg)
 
 - **Save as a picture** keeps the whole map as one PNG.
 - **Threads**: a solid line says what grew from what. A dotted line joins thoughts in which the same real thing comes back.
@@ -438,7 +447,7 @@ picture of its own, and lies in a country of coloured paper with the rest of its
 - Drag a card to put it where it makes sense to you. The place is remembered. Close up, a card shows its scenes, far away only its
   picture and title.
 - The field under the map asks about **everything on it**: what matters most, what was not checked, a summary for the team.
-- After the last scene Lector asks whether it is clear. What you mark **Come back to** is counted beside *Trees*, and the map
+- After the last scene Lector asks whether it is clear. What you mark **Come back to** is counted beside *Library*, and the map
   can show only those places.
 - **Notes** gives the map as Markdown. A mark under each reply leads back to its branches.
 
@@ -457,25 +466,26 @@ still there when you come back from another conversation, until the page is clos
 | `Q` | ask a question | `F` | full screen |
 | `M` | voice on / off | `V` | dictate a question |
 | `Esc` | the bubble away, or one step back | `G` | the code on the map, and back |
-| `R` | swap the picture and the reality | `1` to `6` | the point, an example, simpler, show me, why, remember |
-| `Ctrl` + click | mark a thing in an answer | | |
+| `R` | swap the picture and the reality | `1` to `9` | the point, an example, simpler, show me, why, remember, specifics, a story, a comparison |
+| `W` | the imagined place, and back | `Ctrl` + click | mark a thing in an answer |
 
 ## Settings
 
-![The settings page: how to explain, the tools, the picture to remember and what to always keep in mind](../docs/images/lector-settings.jpg)
+![The settings: nine pages on the left, and the first of them, with how an explanation is shown, how much it gives and how to explain](../docs/images/lector-settings.jpg)
 
-Most of them can stay as they are: how you ask already decides the size and the form. What people seldom touch is folded behind **Details**.
+Most of them can stay as they are: how you ask already decides the size and the form.
 
-| section | what you choose |
+| page | what you choose |
 | --- | --- |
-| **Explanations** | [how to explain](#how-to-explain); which of the 46 tools may be used; how [the picture to remember](#remember-a-passage-as-one-picture) hangs together; the point without asking; **Searching the web**; **Delete all explanations** |
+| **Explanations** | how it is shown (one page, or card by card); how much (short, normal, thorough); [how to explain](#how-to-explain); whether a longer explanation is a page or a lesson; your level, for everything or for each field, and whether to see the choice and the plan before a lesson is written |
 | **In your own words** | what a model can work out has no switch. Say how it should be ("more diagrams, less text; in presentations always real numbers"), and a model puts it where it belongs: the pictures, the presentations, the map of the code, the use cases, and **Always keep in mind** ("Examples in Python. Do not explain what Git is."), which goes with every question. Each is a text to read, change and empty; an empty one means that the model decides. Keep all of them under a name and take them back later. Shared with archlens |
-| **Imagination** | one place per conversation, per project, or always a new one; worlds you know (theatre, railway, your own…), which Lector then prefers; how many real names you see beside the scene. A preview shows the result. |
-| **Narrator** | voice, speed, captions in lessons and their size, whether scenes change by themselves |
-| **Conversations** | follow me, a notification when the agent waits for your decision, where conversations come from, [check questions](#check-questions-optional) in lessons |
-| **Model and account** | whose plan, quality, accounts, usage |
+| **Short answers** | what an answer under a message is made of (chosen for you, words only, diagrams); which of the 46 tools may be used; pictures of the matter; **Searching the web**; how [the picture to remember](#remember-a-passage-as-one-picture) hangs together; the point without asking |
+| **Imagination** | one place per conversation, per project, or always a new one; worlds you know (theatre, railway, your own…), which Lector then prefers; how many real names you see beside the scene. A preview shows the result |
+| **Voice and reading** | voice, speed, captions in lessons and their size, whether scenes change by themselves |
+| **Conversations** | follow me; your move under the titles in the list; a notification when the agent waits for your decision; where conversations come from; claude.ai and the cloud; [check questions](#check-questions-optional) in lessons |
+| **Model and accounts** | whose plan, quality, accounts, usage |
+| **Look and language** | English or Polish for the page, the explanations and the voice; the program light, dark or as the system; [the look](#the-look) of what is shown; the gallery of drawings |
 | **Version** | which version runs, and **Update** when there is a newer one |
-| **Look and language** | English or Polish for the page, the explanations and the voice; [the look](#the-look); the gallery of drawings |
 
 **Quality** decides which Claude model answers:
 
@@ -483,7 +493,7 @@ Most of them can stay as they are: how you ask already decides the size and the 
 | --- | --- | --- | --- | --- |
 | **Faster** | Sonnet 5.6 | Sonnet 5.6 | Sonnet 5.6 | Sonnet 5.6 |
 | **Choose for me** (default) | Sonnet 5.6 | Opus 5.6, low effort | Sonnet 5.6 | Opus 5.6 |
-| **More precise** | Opus 5.6 | Opus 5.6 | Opus 5.6 | Opus 5.6 |
+| **More thorough** | Opus 5.6 | Opus 5.6 | Opus 5.6 | Opus 5.6 |
 
 Quick questions inside a lesson go to Haiku 5.5.
 
@@ -492,7 +502,8 @@ drawings on the map, with `ARCHLENS_CLAUDE_MODEL` and `ARCHLENS_CLAUDE_BEST`. Th
 
 ## Lessons
 
-Type a topic in **New** and press **Make it a lesson**. (**Explain** gives you one page instead.) You get about 8 slides, in the language of the page.
+Type a topic in **New** and press **Slides with a voice**. (**Explain** gives you one page instead, and **A lesson from the beginning** chapters to read.) You get about 8 slides, in the language of the page.
+An explanation, a conversation or a day becomes slides with the button **Slides**.
 
 The first slide appears after about a minute, sooner for a short topic, and the rest stream in while you watch. Until then the page says what
 is going on, with a running clock: Claude is starting, thinking, busy and trying again, or writing. A question sent from
@@ -521,7 +532,7 @@ Nothing is laid out by a fixed pattern. The model has 46 tools for a slide and a
 The narrator points at each part as it is spoken of, and what is marked for later comes in when its sentence begins. When places overlap or do not fit, Lector puts them right. On a phone the parts stand under each other.
 
 While the slides are being written, the page shows the plan. Say in the field under it what should be different, for example "fewer slides, a chart instead of the table", and both steps begin again with that; the slides wait until you have finished writing.
-Later the plan is in the menu as **Plan of the slides**. What you always want goes into *Settings → In your own words → presentations*, and both the director and the writer read it.
+Later the plan is in the menu as **Plan of the slides**. What you always want goes into *Settings → In your own words → Presentations*, and both the director and the writer read it.
 
 **On screen**
 - A **free drawing** starts as a plain drawing by Claude: boxes, circles, arrows, short labels and a set of 29
@@ -537,12 +548,12 @@ Later the plan is in the menu as **Plan of the slides**. What you always want go
   or a part of the diagram to start reading from there.
 - **Next:** the last slide offers three follow-up questions, which grow the tree when clicked.
 
-![A slide with code; the live picture under it shows the call the model asks for](../docs/images/lector-code-slide.jpg)
+![A slide with a change in C# code: what goes away and what takes its place, a remark at every line, and beside it the layers a question goes through](../docs/images/lector-code-slide.jpg)
 
 ## The look
 
-Collage is the main look, and everything in Lector is designed for it: slides, the trees, project maps, the gallery
-and the phone layout.
+Collage is the main look, and everything that Lector shows is designed for it: explanations, slides, the maps, the short answers and the gallery.
+The program around it, with its lists, the Library, the settings and the fields, is plain: light, dark, or as the system says.
 
 - **Diagrams are printed.** A slide uses two inks out of twelve, with a third one as a large shape behind the drawing.
   The next slide gets another pair.
@@ -552,12 +563,12 @@ and the phone layout.
   the same slide can be printed in other inks.
 - **Reduced motion** is respected: every picture then shows its end state.
 
-*Settings → Look* has two side looks. They recolour the page and draw the pictures in one flat style:
+*Settings → Look and language → Explanations and presentations* has two side looks. They recolour what is shown and draw the pictures in one flat style:
 
 | look | for |
 | --- | --- |
-| **Night** | a dark, low-contrast page |
-| **AR glasses** | the background is pure black, which such glasses show as transparent |
+| **Night** | a dark, low-contrast explanation |
+| **AR glasses** | the background is pure black, which such glasses show as transparent. The program is black then too |
 
 Porcelain and Two inks are no longer offered. If you had chosen one of them, it stays until you pick another.
 
@@ -591,15 +602,15 @@ own example (`user 42`, `Redis`, `429`) in the lesson's language. There are thre
    ```
 
 Every picture is drawn by Lector itself from that data; the model never writes animation code. Animations use
-SVG SMIL and stop for `prefers-reduced-motion`, which shows the end state instead. *Settings → Gallery
-of drawings* plays every ready scene, with a button for a lesson on each.
+SVG SMIL and stop for `prefers-reduced-motion`, which shows the end state instead. *Settings → Look and language → Gallery
+of drawings* plays every ready scene, with **Explain it** at each.
 
 That data then goes through a small printing press. It picks one of 56 stagings for the 20 forms (a queue can be a
 belt, stairs or a waiting line), then a ground, tickets, a rhythm, a route, a frame and a pair of inks: more than
 250,000 ways to print each scene. The choice follows from the content, so a slide always looks the same when you come
-back to it, and **Print it another way** makes a new one.
+back to it, and **Another print** makes a new one.
 
-![The gallery of moving pictures, each with a lesson and another print](../docs/images/lector-moving-pictures.jpg)
+![The gallery of drawings: a queue, a pipeline, one message sent to three places and the layers of a program, each with "Explain it" and "Another print"](../docs/images/lector-moving-pictures.jpg)
 
 ## Going deeper in a lesson
 
@@ -637,7 +648,7 @@ explanation instead.
 
 ## Projects: the atlas of a whole application
 
-**Trees → Add a folder** (in the artifact, or at `/#projects`) takes a whole folder. Conversations on the local server
+**Library → Add a folder** (or `/#projects`) takes a whole folder. Conversations on the local server
 already have [the map of their repository](#the-code-on-the-map). Drop the folder or choose it; only code and configuration files are read (`bin`,
 `obj`, `node_modules`, `.git` and generated files are skipped; up to about 1,500 files and 6 MB). The code stays in
 the browser (IndexedDB). Claude only gets an outline: files, classes, methods with line numbers, endpoints,
@@ -655,7 +666,7 @@ From that outline Claude draws the **atlas**:
 
 The atlas is saved; the code has to be added again on another device.
 
-![Entry points with Trace, the glossary and the patterns of a project mapped by archlens](../docs/images/lector-project-atlas.jpg)
+![A project mapped by archlens: the map of its areas, the entry points with Trace, "Where is…?", the patterns and the files](../docs/images/lector-project-atlas.jpg)
 
 ## Lessons from chats: /tolearn
 
@@ -683,25 +694,29 @@ not available (Claude Code without the artifacts connector), the skill prints th
 - **CHANGES card.** The change archlens explained (numbered places, the changed lines, why) shows above the map,
   with **Lesson about this change ▶**, which turns the diff into a narrated lesson. Changed entry points are marked.
 - **The map beside a conversation**, with drawings that Lector tells: see [The code on the map](#the-code-on-the-map).
-- **Explain in Lector.** Pick cards, members and connections on the archlens map, ask by text or voice, and press *Explain in Lector*. The Lector
+- **From the map to Lector.** Pick cards, members and connections on the archlens map, ask by text or voice, and press the speech bubble (*Take this to Lector*). The Lector
   opened from `python lector/serve.py` takes it within a second, also from a background tab, and starts the lesson; if
   Lector is closed, archlens starts it and opens the page. Something sent while a lesson is being written waits in the bar
-  *Waiting for you* in **New**. When Lector is **installed as a desktop app** (Claude desktop app → *Install as app*) and connected once (*Trees → Add a folder →
+  *Waiting for you* in **New**. When Lector is **installed as a desktop app** (Claude desktop app → *Install as app*) and connected once (*Library → Add a folder →
   Connect archlens*, allow full access), it watches `~/.archlens/outbox`, moves each pack to `outbox/sent` and
   starts the lesson within two seconds. As an artifact in the browser, `/to-lector` in Claude Code puts the packs in the inbox,
   and an open Lector starts the newest one by itself.
 
-![The project atlas from archlens, with the explained change and a lesson about it](../docs/images/lector-project-changes.jpg)
+![The change in the project atlas from archlens: four steps with what was before and after, and a lesson about it](../docs/images/lector-project-changes.jpg)
 
 ## Days: what you worked on, and a map of the day
 
 **Days** (`D`) puts all conversations on one calendar: Claude Code, Cursor, and those from claude.ai and the cloud once they
-are connected. Each day says how many conversations there were, in which projects and at what hours; under it they stand by
+are connected. Each day says how many conversations there were, in which projects and at what hours; under **Conversations** they stand by
 project, with the time, how many messages you wrote and which files changed. A click opens the conversation at that day.
 It needs the local server, and counting the days asks no model anything.
 
 **Make the map of this day** lets Claude or Cursor (the one with more messages that day) read the day and draw it as thoughts,
-within your plan and only when you click. The map has four parts, always in the same place and colour:
+within your plan and only when you click. **Slides** tells the whole day with a voice.
+
+![The map of a day: what was achieved, what came to mind, what is still open and what follows from it, each a piece of coloured paper with its thoughts, and dotted threads between thoughts that belong together](../docs/images/lector-days.jpg)
+
+The map has four parts, always in the same place and colour:
 
 | part | what is in it |
 |---|---|
@@ -724,15 +739,19 @@ within your plan and only when you click. The map has four parts, always in the 
 Each map is one file, `~/.lector/days/<date>.json`, with its thoughts, threads, conclusions and the words they rest on, so
 days can later be put side by side without reading the conversations again.
 
-## Trees, patterns and notes
+## The Library, patterns and notes
 
-- **Trees** (`P`) is the library: every conversation, grouped by project, and lessons. The ones with explanations stand first and in
-  full colour, the others are paler; a click opens either. A project shows its newest conversations and *Show the others* the rest.
-  Search it, or show only what was *Explained*, or what you marked *Come back to*. Each project has a tile with the map of its code.
-  **Map of everything** puts all of it on one map, with dots between topics in which the same thing comes back.
+![The Library: explanations, short answers, lessons and maps in one list, each with its picture, what it says, its kind, its project and when it was made](../docs/images/lector-library.jpg)
+
+- **Library** (`P`) has everything that was explained. **List** shows it line by line: a picture, the title, what it says, its kind, its project and when. Sort it by any column, or show only
+  explanations, short answers, lessons, maps, or one project. Rename one, mark it to come back to, export it as Markdown or delete it; export and delete also work for several at once.
+- **Covers** shows every conversation by project, explained or not. The ones with explanations stand first and in
+  full colour, the others are paler; a click opens either. A project shows its newest conversations and *Show the others* the rest, and each has a tile with the map of its code.
+- **Map** puts all of it on one map, with dots between topics in which the same thing comes back.
+- **Search** goes through conversations and explanations, by typing or by voice. What you marked *Come back to* has a filter of its own, as soon as there is something in it.
 - What was explained is kept in `~/.lector/trees` on your computer, so it is there in every browser. What an older version left only
   in one browser goes there the first time you open Lector in that browser.
-- **Patterns** (*Settings → Gallery of drawings → Drawings from your code*) collects every design pattern found in your code lessons
+- **Patterns** (*Settings → Look and language → Gallery of drawings → Patterns in your code*) collects every design pattern found in your code lessons
   and project atlases: where it occurs in *your* code and why, with **Explain this pattern** for a lesson on it.
 - **Delete** is under ⋯ in every explanation and lesson. Every deletion can be taken back with **Undo** for 10 seconds.
 - **Notes** (under ⋯, or above a tree) turns a tree or a project atlas into Markdown: what was explained, the real names, patterns,
@@ -748,7 +767,7 @@ They are off. *Settings → Check questions* turns them on for lessons, all toge
 | **Predictions** | On a slide or two, pick what the code will do, with how sure you are. The narration then reveals it. A confident wrong answer brings its question back soon. | hypercorrection effect: confident errors, once corrected, are remembered best |
 | **Questions** | Every few slides (or every slide) a short recall question, answered by text or voice and checked by Claude, then rated 1–4. | retrieval practice (testing effect) |
 | **At the end** | Explain the branch in your own words, or to a junior developer who asks a naive question (*Teach a junior*), and get feedback in their voice. | self-explanation, learning by teaching |
-| **Review** (in *Trees*) | Due questions from every lesson, scheduled with FSRS-4.5 for 90% recall; missed ones come back in the same session. | spaced repetition |
+| **Review** (in the *Library*, under *Come back to*) | Due questions from every lesson, scheduled with FSRS-4.5 for 90% recall; missed ones come back in the same session. | spaced repetition |
 | **Adapt level** | After 8 answers, the level moves up when you are right about 90% of the time and down at 50% or less, to stay near 85%. | the "85% rule" for optimal difficulty |
 
 The slides themselves follow multimedia-learning principles: one idea per slide (segmenting), the spoken word
@@ -766,14 +785,14 @@ its sources and how sure we are of each, is in [How the explanations are built](
   read right now ("why is there a CancellationToken here?"); the answer is spoken, then the lesson picks up the
   sentence it stopped at. Questions go as soon as you stop speaking; searches filter while you speak.
 - **Captions** (`C`): the words of a lesson stand under the slide, with the current sentence highlighted. Turned off, they still show when
-  nobody reads them aloud, or when the lesson is in another language than the page. *Settings → Narrator* has four sizes. In a low
+  nobody reads them aloud, or when the lesson is in another language than the page. *Settings → Voice and reading* has four sizes. In a low
   window they take two lines and follow the voice, so that they never lie on the slide.
 - **Full screen** (`F`): only the explanation stays. In a lesson the text grows and the bar comes back when the mouse goes to
   the bottom of the screen. On AR glasses: choose that look, open Lector in its own tab, press F11, then F.
 
 ## Keyboard
 
-Everywhere: `N` new, `D` days, `P` trees, `,` settings, `/` search, `M` voice on or off, `Esc` one step back. The keys of a conversation are in
+Everywhere: `N` new, `D` days, `P` the Library, `,` settings, `/` search, `M` voice on or off, `Esc` one step back. The keys of a conversation are in
 [its own table](#the-map-of-thoughts). The Back button of the browser, and the gesture on a phone, go back through the pages, conversations, days and
 explanations you have opened. In a lesson:
 
@@ -790,7 +809,7 @@ During a question: `1`–`4` rate it (or pick a prediction), `Enter` checks or c
 ## What it costs
 
 Lector starts Claude Code without your own hooks, plugins, skills and MCP servers and with little silent thinking, so an
-answer begins sooner. *More precise* quality lets it think longer. **Straight** uses the best model with little thinking, so it takes more of the plan than a world does; *Faster* keeps it on the standard one. An older Claude Code that does not know these options is asked without them.
+answer begins sooner. *More thorough* quality lets it think longer. **Straight** uses the best model with little thinking, so it takes more of the plan than a world does; *Faster* keeps it on the standard one. An older Claude Code that does not know these options is asked without them.
 
 Inside Claude, **Claude** uses your Claude plan's limits like ordinary messages: nothing is billed separately (unless extra usage credits are turned on in your account). **Cursor** uses the Cursor plan, and only when Lector is opened from `python lector/serve.py` with Cursor connected. *Settings → Usage* shows the tokens of today and this month. As a rough guide, an 8-slide lesson is on the order of 10–15k tokens, and a quick answer or a short branch a few thousand. Code lessons with long material cost more.
 
@@ -811,7 +830,7 @@ Inside Claude, **Claude** uses your Claude plan's limits like ordinary messages:
 | settings | this browser's `localStorage`; the language, light or dark, the look, whose plan and the quality also in `~/.archlens/settings.json`, shared with archlens |
 
 Only an outline of a project and the parts you open are sent to Claude. When you ask for an explanation, the part of the
-conversation it needs, and the lines of code that it changed, go to the plan chosen in *Settings → Model and account*, with
+conversation it needs, and the lines of code that it changed, go to the plan chosen in *Settings → Model and accounts*, with
 recognisable keys and passwords replaced.
 
 ## How a lesson is written

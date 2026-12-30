@@ -37,7 +37,7 @@ While the narrator speaks, a small picture plays what the sentence says: a queue
 wins the race. There are 140 ready mechanisms and 20 general forms, and more than 250,000 ways to print each scene, so
 slides rarely look alike.
 
-![A slide: the title and bullets on the left, the printed diagram on the right, the narration under it](docs/images/lector-slide.jpg)
+![A slide: who asks whom, from the program to the model and the database, with the new term and the model's own words beside it, and the narration under it](docs/images/lector-slide.jpg)
 
 - **Lessons** from a topic, pasted code, dropped files or a `git diff`, in English or Polish.
 - **Word by word**: the part of the diagram, the bullet, the exact words and the code line light up as they are read.
@@ -47,6 +47,7 @@ slides rarely look alike.
 - **Slides from everything**: an explanation, a conversation or a day becomes slides with a voice.
 - **Planned before they are written**: a model first decides what every slide makes clear, what stands on it and where. You can read that plan and change it in your own words.
 - **Days**: what you worked on each day in all conversations, and [a map of the day](lector/README.md#days-what-you-worked-on-and-a-map-of-the-day): achieved, thought, open, and what follows from it.
+- **Library**: [everything that was explained](lector/README.md#the-library-patterns-and-notes), as a list to sort and tidy up, as covers, or as one map.
 - **Your plan**: lessons run on your Claude plan or your Cursor plan.
 - **Check questions**, optional: guess first, predictions, recall questions, spaced review.
 
@@ -60,14 +61,14 @@ what the agent answers, what it is doing now, when it waits for your decision. A
 search goes through every word said in them. When a reply is hard to follow, choose
 **Explain this** on it, on one paragraph or on a few words. The answer stands right under it: one sentence, then two to four small pictures that show the thing itself, each with one sentence and with the number that also stands at the words of the message it is about. [How it works](lector/README.md#conversations-with-agents-live).
 
-![The answer under the reply: one sentence and four small pictures, the two orders that wait for each other, the order in which they take the products now, the result of the test and what is left, each with one sentence](docs/images/lector-here.jpg)
+![The answer under the reply: one sentence and four small pictures, nobody hears the cancellation, the money arrives, two places say different things about the invoice, and the proposed fix, each with one sentence](docs/images/lector-here.jpg)
 
 One of the pictures gone into, right under all of them:
 
-![The first picture taken apart under the row: the two transactions as code, and beside it why neither of them gives way](docs/images/lector-into.jpg)
+![The third picture taken apart under the row: where the program decides, as code, what still goes wrong, and what to tell the agent](docs/images/lector-into.jpg)
 
 - **You never leave the message.** Any of the pictures can be gone into where it stands, or all of them listened to. When you want the whole matter, the page begins with the very same pictures and goes on from them.
-- **It reads what you want from how you ask.** "Give me a simple example" gets an example and nothing around it, "in short" the point, "in depth" a deck of cards.
+- **It reads what you want from how you ask.** "Give me a simple example" gets an example and nothing around it, "in short" the point, "in depth" a page that goes further.
   "From now on always…" is kept for every later answer. There is nothing to set first.
 - **46 tools, one at a time**: the agent takes the one that shows the matter soonest, from code line by line with its values to states you click through.
 - **Several things together**: mark lines, figures or cards and ask about exactly these.
@@ -86,11 +87,11 @@ One of the pictures gone into, right under all of them:
 
 ![The map of thoughts: every explanation is a card with its own picture, each branch a country of coloured paper, dotted threads where the same thing comes back](docs/images/lector-tree.jpg)
 
-Two topics that were written by hand as examples: the first screen is the whole answer, and each part shows its code and its picture together.
+Two topics that were typed into **New**: the first screen is the whole answer, and each part below it shows its code and its picture together.
 
-![Big-O: on the left the answer with one chart of all six classes, on the right a search that throws away half of the list, with the code, its remarks and one picture for each step](docs/images/lector-page-bigo.jpg)
+![Big-O: on the left the answer with a table of all six classes for 16 and 32 orders, on the right the part with a slider for the number of elements, the waiting times and their chart](docs/images/lector-page-bigo.jpg)
 
-![The Strategy pattern: on the left the answer with the code that shows it, on the right code told piece by piece, with the drawing of who asks whom beside it](docs/images/lector-page-strategy.jpg)
+![The Strategy pattern: on the left the answer with the same task with an if and with Strategy, on the right code told piece by piece, with the drawing of who asks whom beside it](docs/images/lector-page-strategy.jpg)
 
 Which research this rests on, and how sure we are of each finding: [How the explanations are built](docs/learning.md).
 
@@ -114,7 +115,7 @@ Your own Claude Code or Cursor session can draw on the map as well, through [the
 
 ## archlens: the map of a repository and its changes
 
-![From the parts of a system into one of them, down to its code, back up, and then the life of an invoice played on the map](docs/images/archlens-levels.gif)
+![From what the product does to the parts of the system, down into one of them and its code, back up, and then the life of an invoice played on the map](docs/images/archlens-levels.gif)
 
 It opens on the whole system: one poster for each part, a sentence that says what the part is for, and what the parts
 send each other. From there one camera goes down to the classes, to what each can do, and to the lines of code that say the most.
@@ -127,6 +128,8 @@ The change is on every level: green added, yellow modified, red removed, a lilac
 - **What the product does**: one level above the system stand the use cases, in the words of the people who use it. Come closer to a step, and you are in the code that carries it out
   ([more](archlens/README.md#what-the-product-does-the-use-cases-above-the-map)).
 - **In steps and in plain words**: every scene starts with one sentence that sums it up, and can be told aloud.
+
+![What the product does: the cards "Submit an invoice" and "Approve an invoice", each with its steps, the lines that carry them out, what holds and what happens when it does not work](docs/images/archlens-business.jpg)
 
 ![Where the invoices are: the parts that show, accept, change, store and announce an invoice, and the invoice travelling between them](docs/images/archlens-scene.jpg)
 
@@ -142,18 +145,18 @@ The change is on every level: green added, yellow modified, red removed, a lilac
 ## Screens
 
 The archlens maps show a small invoicing app (an ASP.NET Core API with a MassTransit saga) with one uncommitted change: an
-invoice can be cancelled. The project atlas in Lector shows a demo shop where customers can cancel an order.
+invoice can be cancelled. The project atlas in Lector is of the same app. All conversations in the pictures are invented.
 
 | archlens | Lector |
 | --- | --- |
-| ![One step of the change explained on the map](docs/images/archlens-explained-changes.jpg) | ![A slide with C# code, its diagram and a live picture](docs/images/lector-code-slide.jpg) |
-| The change, one step at a time: what changed here, the line that proves it, and the way to the next step. | A code slide: the code, the diagram and a live picture for the sentence being read. |
-| ![The panel of a member: its new code, what it sends, calls and who calls it](docs/images/archlens-inspector.jpg) | ![The project atlas from archlens with the explained change](docs/images/lector-project-changes.jpg) |
+| ![One step of the change explained on the map](docs/images/archlens-explained-changes.jpg) | ![A slide with a change in C# code, a remark at every line, and the layers it goes through](docs/images/lector-code-slide.jpg) |
+| The change, one step at a time: what changed here, the line that proves it, and the way to the next step. | A code slide: what goes away and what takes its place, a remark at each line, and the layers behind it. |
+| ![The panel of a member: its new code, what it sends, what it calls and who calls it](docs/images/archlens-inspector.jpg) | ![The project atlas from archlens with the explained change](docs/images/lector-project-changes.jpg) |
 | The panel on the right: every member opens to its body or its diff, with its calls and callers. | The project atlas from archlens, with the change and a lesson about it. |
-| ![Flow: from the cancel endpoint through the service to the message it publishes](docs/images/archlens-flow.jpg) | ![Entry points with Trace, and the patterns found](docs/images/lector-project-atlas.jpg) |
+| ![Flow: from the cancel endpoint through the service to the message it publishes](docs/images/archlens-flow.jpg) | ![The map of areas, the entry points with Trace, and the patterns found](docs/images/lector-project-atlas.jpg) |
 | Flow: a call graph that crosses messages, from publish to consume. | Entry points with **Trace ▶** along the real path, and the patterns found. |
-| ![A picked type and its answer beside the map: what cancelling does, the states to click through, your move](docs/images/archlens-answer.jpg) | ![The gallery of moving pictures, each with a lesson button](docs/images/lector-moving-pictures.jpg) |
-| Pick arrows, cards and members and press `E`: the answer comes beside the map. Or have it drawn on the map, or take it to Lector. | The gallery: every mechanism, with **Another print** and a lesson about it. |
+| ![A picked type and its answer beside the map: one sentence, and small pictures of what cancelling changes and who does not hear of it](docs/images/archlens-answer.jpg) | ![The gallery of drawings, each with a button to explain it](docs/images/lector-moving-pictures.jpg) |
+| Pick arrows, cards and members and press `E`: the answer comes beside the map. Or have it drawn on the map, or take it to Lector. | The gallery: every mechanism, with **Another print** and **Explain it**. |
 
 ## How they fit together
 
@@ -165,7 +168,7 @@ flowchart LR
     agent["Claude Code · Cursor<br/>your conversation"] -- "read live" --> lector["Lector<br/>narrated lessons and scenes"]
     agent -- "MCP: reads the map,<br/>draws on it" --> archlens
     archlens == "the map beside the chat,<br/>drawings checked with the code" ==> lector
-    archlens -- "Take it to Lector:<br/>picked cards, members, connections" --> outbox[["~/.archlens/outbox"]]
+    archlens -- "Take this to Lector:<br/>picked cards, members, connections" --> outbox[["~/.archlens/outbox"]]
     outbox -- "taken by the open Lector" --> lector
     outbox -- "/to-lector in Claude Code" --> db
     chat["any Claude chat"] -- "/tolearn" --> db
@@ -185,7 +188,7 @@ flowchart LR
 | from | to | how | what arrives in Lector |
 | --- | --- | --- | --- |
 | archlens | Lector | `/explain-changes` in Claude Code | the project's **exact atlas** (areas from real modules, entry points with their file and line, the files every request passes through) and a **CHANGES** card with a "Lesson about this change ▶" button |
-| archlens | Lector | the speech bubble beside the question field on the map (**Explain in Lector**) | a pack with the code of what you picked, how the pieces connect and what the change did to them; the open Lector starts the lesson within a second, and archlens opens Lector when it is closed |
+| archlens | Lector | the speech bubble beside the question field on the map (**Take this to Lector**) | a pack with the code of what you picked, how the pieces connect and what the change did to them; the open Lector starts the lesson within a second, and archlens opens Lector when it is closed |
 | Claude Code, Cursor | Lector | `python lector/serve.py` | the conversation as it happens; **Explain this** on a reply, a paragraph or selected words |
 | Claude Code, Cursor | archlens in Lector | **Show on the map** beside a reply | the repository's map at the places the reply changed, lenses, and drawings an agent makes for your question |
 | Claude Code, Cursor | archlens | `archlens mcp` | your agent reads the exact model and draws on the map with `draw_on_map` |
@@ -271,6 +274,7 @@ archlens/                 the map: Python backend (tree-sitter, git) + vanilla J
     scene.js              the scenes on the map, and the field that understands a question
     aim.js                what somebody wants, read from how they ask: the size, the form, the language, in both apps
     kit.js, shot.js       small tools to show one thing with, and the short answer that uses one of them, in both apps
+    strip.js              an answer in two to four small pictures, in both apps
     here.js               that answer beside the map
     guide.js              what somebody wants, kept as text for a model, in both apps
     press.js, prints.js   the printing press of Collage: 358 figures, 12 inks, printed diagrams
@@ -338,7 +342,7 @@ docs/                     the documentation; its first page is docs/README.md
 
 ## Status
 
-Both are working tools, tested on real projects (C#, TypeScript, Python). Neither has a build step. Every push runs the tests of
+Both are working tools, tested on real projects (C#, TypeScript, Python). Neither has to be built to run: the page of archlens is plain files, and Lector's is kept here already built. Every push runs the tests of
 both on Linux, Windows and macOS, starts them from nothing with `start.py`, and opens them in a browser. One of the tests
 keeps keys, home folders and private conversations out of the repository. archlens reads code syntactically with tree-sitter, not with a compiler: calls through dynamic dispatch or
 into frameworks are listed as external.

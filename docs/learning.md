@@ -11,14 +11,14 @@ still open and the moment when it closes.
 Most of the time somebody needs one thing cleared up and wants to go back to work. So the first answer is small, stands under the words it is
 about, and is over after one look. Depth is one key away and never comes by itself.
 
-![The answer under the reply: one sentence and four small pictures, the two orders that wait for each other, the order in which they take the products now, the result of the test and what is left, each with one sentence](images/lector-here.jpg)
+![The answer under the reply: one sentence and four small pictures, nobody hears the cancellation, the money arrives, two places say different things about the invoice, and the proposed fix, each with one sentence](images/lector-here.jpg)
 
 | finding | how sure | what it became |
 | --- | --- | --- |
 | Text and the thing it explains should stand together (g = 0.63, 58 comparisons, 2,426 people). Schroeder, Cenkci 2018, *Educational Psychology Review*, [doi](https://doi.org/10.1007/s10648-018-9435-9) | **Abstract** | the answer opens under the reply or the paragraph, in archlens beside the map, and over the card of a deck. No other page, no panel |
 | Worked examples help (g = 0.48). Barbieri and others 2023, *Educational Psychology Review*, [doi](https://doi.org/10.1007/s10648-023-09745-1) | **Abstract** | the example is written together with the first answer, so `2` shows it at once |
 | Good code examples in answers on Stack Overflow are short, about one concept. Nasehi and others 2012, *ICSM* | **Abstract** | 2 to 8 lines, and the code cuts what is longer |
-| Buttons that need no typed question were used and helped people finish more tasks, with no notable gain in time or understanding. Nam and others 2024, *ICSE*, 32 people, [arXiv 2307.08177](https://arxiv.org/abs/2307.08177) | **Abstract** | one press explains; example, simpler, show me, why and remember are single keys |
+| Buttons that need no typed question were used and helped people finish more tasks, with no notable gain in time or understanding. Nam and others 2024, *ICSE*, 32 people, [arXiv 2307.08177](https://arxiv.org/abs/2307.08177) | **Abstract** | one press explains; example, simpler, show me, why, remember and the rest are single keys |
 | Small explanations anchored at the code were found useful and little distracting, compared with a chat beside it. Yan and others 2024, *CHI* (Ivie), [arXiv 2403.02491](https://arxiv.org/abs/2403.02491) | **Abstract** | the same: anchored and light |
 | People preferred an interface made for their question to a chat in more than 70% of cases. Chen and others 2025, [arXiv 2508.19227](https://arxiv.org/abs/2508.19227) | **Abstract**, a preference and not a measure of learning | 46 tools, of which each answer uses one |
 | What helps a beginner can slow an expert down, and the other way round. Tetzlaff and others 2025, *Learning and Instruction*, 5,924 people | **Abstract** | the words of the question decide the size. Nobody is walked through basics they did not ask for |
@@ -51,7 +51,7 @@ This is the longer form, for the whole matter.
 A drawing on the archlens map goes the same way: the answer stands above the sheet, one card lies face down with a
 question mark, and it turns over when the story reaches it.
 
-![The last page: the four landmarks on one road, joined by but and so, with the turn in black](images/lector-whole.jpg)
+![The last page: the three landmarks on one road, joined by but and so, with the turn in black, your move, and where the picture ends](images/lector-whole.jpg)
 
 ## What it rests on
 
@@ -94,7 +94,7 @@ summary, so treat its number as a pointer, not as a fact we checked.
 
 ### One picture for a list
 
-![Seven edge cases as one scene at a shop checkout](images/lector-remember.jpg)
+![Seven edge cases as one scene at a market stall](images/lector-remember.jpg)
 
 - Pictures that stand for terms, joined in a scene, were recalled better than text: 65% more right after, 161% after a week and 208% after a month, in a randomized
   trial with medical students. Yang and others 2014, *Advances in Medical Education and Practice*, [doi](https://doi.org/10.2147/AMEP.S61875). **Abstract.** The authors include founders of the
