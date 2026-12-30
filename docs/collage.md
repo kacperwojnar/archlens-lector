@@ -8,11 +8,21 @@ pictures are designed for Collage first and only then checked in the side looks.
 
 ## Where it applies
 
-In Lector Collage belongs to what is shown: cards, lessons, slides, maps and short answers. The program around them,
-with its lists, the Library, the settings and the bars above and below an explanation, is plain and quiet, light or dark, so that one finds one's way in it and the
-explanation is what stands out. Both sides are kept apart in `lector/web/src/shared/look/looks.css`: the program takes its colours from
-`html[data-app]`, and only the boxes named there take theirs from `html[data-look]`. A new place in which something is explained gets the class `shown`.
-What somebody writes in belongs to the program even inside such a box: it has no paper, no ink frame and no serif (`shared/ui/write.css`).
+Collage belongs to what is shown: cards, lessons, slides, maps and short answers in Lector; the map with its drawings, scenes, ideas and answers in archlens.
+The program around them, with its lists, the bars, the details, the Library, the settings and the controls that lie on a map, is plain and quiet, light or dark, so that one
+finds one's way in it and the explanation is what stands out. It is the same program in both apps: its colours, its letters and its corners are in
+[`program.css`](../archlens/archlens/web/program.css), which archlens loads and Lector's page is built with, and its parts have the same measures
+(`e2e/test_program.py` holds a button, a field, a switch and the frame of one app against those of the other).
+
+| | the program | what is shown |
+| --- | --- | --- |
+| chosen in | *Settings → The program*: as the system, light, dark | *Settings → Look* |
+| on the page | `html[data-app]`, `--p-…` in `program.css` | `html[data-look]`, only inside a box with the class `shown` |
+| archlens | `app.css` | `looks.css`, and `.shown` in `app.css` for AR glasses |
+| Lector | `shared/look/base.css` | `shared/look/looks.css`, which also names its boxes |
+
+A new place in which something is explained gets the class `shown`; everything else stays plain. A rule of a look never names a button, a chip or a sign without that class before it, because these stand on both sides.
+What somebody writes in belongs to the program even inside such a box: it has no paper, no ink frame and no serif (`shared/ui/write.css`, `.line` in archlens).
 The green star, the display type of the name and the small engraved pictures are what the program borrows from the presentation, and nothing more.
 
 An ornament has a purpose: it makes the matter stay in the memory. So an explanation has one strong picture to remember it by (the `hook` on its last card), in
@@ -50,7 +60,7 @@ modified, red for removed, lilac for impacted.
 
 ## Rules
 
-1. **Colour belongs to a drawing.** Buttons, menus and text stay black on paper. If a control needs weight, fill it
+1. **Colour belongs to a drawing.** Buttons and text on a sheet stay black on paper. If a control needs weight, fill it
    with black.
 2. **Say it with a figure.** A named thing gets its engraving: a queue is a shoal, a model is an eye, an API is a gate.
    The figure stands beside its name, never in place of it.
@@ -104,5 +114,5 @@ the content, so the same sentence always prints the same picture; **Print it ano
 ## Side looks
 
 Both apps offer Night (Graphite in the code) and AR glasses (`current`), and keep Porcelain and Two inks for those who had chosen
-them. They recolour the page and keep one flat style for the
-pictures. AR glasses is black, because a black background is see-through there.
+them. They recolour what is shown and keep one flat style for the
+pictures. Night makes the program dark too, unless light was chosen for it. With AR glasses all of the page is black, because a black background is see-through there.

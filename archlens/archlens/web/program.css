@@ -1,0 +1,24 @@
+/* The program: what lists, sets, asks and answers. It is plain and quiet, light or dark (html[data-app]), and the same in both apps:
+   archlens takes these values in app.css, and the page of Lector is built with this very file (npm run build in lector/web).
+   What the program shows, a map, an explanation or a lesson, has a look of its own (docs/collage.md). */
+html {
+  color-scheme: light;
+  --p-bg: #fbfaf8; --p-chrome: #f2f0ec; --p-field: #fff; --p-soft: #ece9e3; --p-code: #f4f2ee; --p-line: #dedad2;
+  --p-ink: #1d1c1a; --p-mute: #6a665e; --p-amber: #1d1c1a; --p-on: #fff; --p-accent: #1f7a5c;
+  --p-blue: #1d5fa8; --p-green: #1f7a4d; --p-red: #b23a1a; --p-gold: #855d00; --p-violet: #5f55ad;
+  --p-font: 'Schibsted Grotesk', system-ui, sans-serif; --p-mono: 'Spline Sans Mono', ui-monospace, Consolas, monospace; --p-name: Gloock, Georgia, serif;
+  --p-r: 8px;
+}
+html[data-app="dark"] {
+  color-scheme: dark;
+  --p-bg: #1d1e20; --p-chrome: #17181a; --p-field: #27282b; --p-soft: #303236; --p-code: #17181a; --p-line: #383a3f;
+  --p-ink: #ecebe8; --p-mute: #a09d96; --p-amber: #ecebe8; --p-on: #1d1e20; --p-accent: #7fcab0;
+  --p-blue: #8fc3e6; --p-green: #7ed0a2; --p-red: #f28f7c; --p-gold: #e8c46a; --p-violet: #b9b2ee;
+}
+/* on AR glasses black is what cannot be seen */
+html[data-app="black"] {
+  color-scheme: dark;
+  --p-bg: #000; --p-chrome: #000; --p-field: #0e1116; --p-soft: #1b212b; --p-code: #0b0e13; --p-line: #2a3140;
+  --p-ink: #f4f6f8; --p-mute: #8b95a5; --p-amber: #ffb400; --p-on: #000; --p-accent: #ffb400;
+  --p-blue: #4d8dff; --p-green: #19c37d; --p-red: #ff5a4f; --p-gold: #e3b341; --p-violet: #b9a6f7;
+}

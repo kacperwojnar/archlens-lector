@@ -1,3 +1,4 @@
+import 'archlens:program.css'
 import './shared/look/base.css'
 import './shared/look/looks.css'
 import './shared/ui/write.css'

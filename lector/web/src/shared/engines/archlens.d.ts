@@ -215,3 +215,4 @@ declare module 'archlens:shot' {
   }
 }
 declare module 'archlens:shot.css' {}
+declare module 'archlens:program.css' {}

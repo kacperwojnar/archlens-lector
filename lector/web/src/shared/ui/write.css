@@ -1,7 +1,6 @@
 /* What somebody writes in (Write.tsx). It has the colours and the letters of the program wherever it stands, also inside something that is shown:
-   the names with --p are read at the root, before a box of the presentation gives the others a meaning of its own. */
-html{--p-field:var(--field);--p-ink:var(--ink);--p-mute:var(--mute);--p-line:var(--line);--p-soft:var(--soft);--p-accent:var(--accent);--p-amber:var(--amber);--p-on:var(--on);--p-font:'Schibsted Grotesk',system-ui,sans-serif}
-.cp,.wr,.fld{--field:var(--p-field);--sheet:var(--p-field);--ink:var(--p-ink);--mute:var(--p-mute);--line:var(--p-line);--edge:var(--p-line);--soft:var(--p-soft);--tint:var(--p-soft);--accent:var(--p-accent);--amber:var(--p-amber);--on:var(--p-on);--r:8px;--tr:var(--p-font)}
+   the names with --p (archlens/archlens/web/program.css) mean the same everywhere, while a box of the presentation gives the others a meaning of its own. */
+.cp,.wr,.fld{--field:var(--p-field);--sheet:var(--p-field);--ink:var(--p-ink);--mute:var(--p-mute);--line:var(--p-line);--edge:var(--p-line);--soft:var(--p-soft);--tint:var(--p-soft);--accent:var(--p-accent);--amber:var(--p-amber);--on:var(--p-on);--r:var(--p-r);--tr:var(--p-font)}
 .wr{display:block;width:100%;min-width:0;min-height:calc(var(--wr-lines,2)*1.5em + 20px);padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);font:400 16px/1.5 var(--tr);letter-spacing:normal;text-align:start;resize:none;outline:0}
 .wr[data-lines="1"]{--wr-lines:1}.wr[data-lines="3"]{--wr-lines:3}.wr[data-lines="4"]{--wr-lines:4}
 .wr::placeholder{color:var(--mute);opacity:1}

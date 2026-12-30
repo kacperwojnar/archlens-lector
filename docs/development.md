@@ -70,7 +70,7 @@ What both servers use is in `archlens/archlens/shared`. Both import it from ther
 `archlens/tests/test_shared.py` checks it.
 
 What both pages draw with is in `archlens/archlens/web`, and nowhere else: `press.js`, `prints.js`, `strip.js`, `plate.js`, `mind.js`, `stage.js`, `fresh.js`, `aim.js`, `kit.js`, `real.js`,
-`shot.js` and `shot.css`. Lector's page is built from these very files. After a change in one of them run `npm run build` in `lector/web` and commit the built page too.
+`shot.js`, `shot.css` and `program.css`. Lector's page is built from these very files. After a change in one of them run `npm run build` in `lector/web` and commit the built page too.
 
 ## The page of Lector
 

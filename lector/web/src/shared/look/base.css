@@ -1,7 +1,7 @@
 /* What every page is built of: the grid, the rail, buttons, switches, menus, a page and its rows. */
 :root {
-  --edge: var(--line); --sheet: var(--field); --tint: var(--soft); --r: 8px;
-  --td: 'Schibsted Grotesk', system-ui, sans-serif; --tw: var(--td); --tr: var(--td); --tc: var(--td); --tm: 'Spline Sans Mono', ui-monospace, Consolas, monospace;
+  --edge: var(--line); --sheet: var(--field); --tint: var(--soft); --r: var(--p-r);
+  --td: var(--p-font); --tw: var(--td); --tr: var(--td); --tc: var(--td); --tm: var(--p-mono);
   --ts: polygon(50% 0, 59% 27%, 82% 10%, 75% 37%, 100% 42%, 77% 57%, 92% 81%, 65% 76%, 61% 100%, 45% 79%, 22% 93%, 26% 66%, 0 60%, 22% 45%, 6% 21%, 34% 27%);
 }
 * { box-sizing: border-box; min-width: 0; }
@@ -53,7 +53,7 @@ main { display: flex; flex-direction: column; padding: 22px 28px 14px; min-heigh
 .sd-top #newB:hover { background: var(--tint); }
 .sd-top #newB[aria-current=page] { background: var(--ink); color: var(--bg); }
 .sd-top #newB span { display: none; }
-.sd-logo { display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 0; font: 400 23px/1.1 Gloock, Georgia, serif; height: 38px; text-align: left; }
+.sd-logo { display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 0; font: 400 23px/1.1 var(--p-name); height: 38px; text-align: left; }
 .sd-logo i { width: 20px; height: 20px; background: var(--accent); clip-path: var(--ts); flex: none; }
 .sd-find { display: flex; gap: 4px; align-items: center; padding: 8px 12px 6px 16px; }
 #chatQ { flex: 1; height: 38px; }

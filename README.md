@@ -26,7 +26,7 @@ They meet in the conversation. When you talk about code with Claude Code or Curs
 the chat, and an agent draws on that map whatever makes the matter clear, while Lector tells it.
 Pick anything on the map, ask a question by voice, and Lector starts a lesson about exactly those pieces.
 
-Both share one look, **Collage**: cream paper, black engraving and flat grainy inks. Every picture in it is drawn and
+Both are the same plain program, light or dark, and what they show has one look, **Collage**: cream paper, black engraving and flat grainy inks. Every picture in it is drawn and
 animated in code. [How the look works](docs/collage.md).
 
 ## Lector: lessons with pictures that move
@@ -228,7 +228,7 @@ install `/tolearn`.
 
 ## The look
 
-Collage is the main look of both apps, and new screens are designed for it first. There are side looks too:
+Collage is the main look of what both apps show, and new pictures are designed for it first. The program around it is the same in both, light or dark. There are side looks too:
 a dark one, a black one for AR glasses, where black is see-through, and in archlens Porcelain and Two inks. The inks, the
 type and the rules for new pictures are in [docs/collage.md](docs/collage.md).
 
@@ -278,6 +278,7 @@ archlens/                 the map: Python backend (tree-sitter, git) + vanilla J
     mind.js               the map of thoughts, for a change in archlens and for a conversation in Lector
     stage.js              the working model: real parts on a stage, one case step by step, in Lector
     fresh.js              the version in Settings and the update, in both apps
+    program.css           the colours and letters of the program around that, in both apps
     looks.css             Collage and the side looks
   tests/                  pytest suite
   tools/eval/             the cases with a known mistake, and the measurement of the rules

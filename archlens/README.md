@@ -231,10 +231,12 @@ quote a conversation.
 
 ## Settings
 
-**Settings**, at the bottom left, has eight things: the language, the look, whose plan answers, how carefully, how you want it in your own words, what to always keep in mind, the accounts and the version.
+**Settings**, at the bottom left, has these things: the language, the program and the look, whose plan answers, how carefully, how you want it in your own words, what to always keep in mind, the accounts and the version.
 
 | setting | what it does |
 | --- | --- |
+| The program | the lists, the bars, the details and the settings, here and in Lector: as the system, light or dark |
+| Look | the map, its drawings and the explanations: Collage, Night or AR glasses |
 | Whose plan | Claude (through the signed-in Claude Code) or Cursor (Grok 4.7, effort low, context 256k, or the nearest model that your Cursor CLI offers). *Same as the conversation* means Claude here, or Cursor when only Cursor is connected |
 | Quality | *Choose for me* and *More precise* draw with the stronger model, *Faster* with the standard one |
 | In your own words | what a model can work out has no switch here. Say how you want it, for example "more diagrams, less text", and a model puts it where it belongs: the pictures, the slides, the map, the use cases. Each of these is a text that you can read, change and empty; an empty one means that the model decides. All of them together can be kept under a name and taken back later |
@@ -391,9 +393,10 @@ copied:
 
 ## The look
 
-archlens is printed in **Collage**, the look it shares with [Lector](../lector/): sheets of coloured paper, engraved
+The map, its drawings and the answers are printed in **Collage**, the look archlens shares with [Lector](../lector/): sheets of coloured paper, engraved
 figures, black pen lines, and a small envelope that travels along each message. A sheet never takes the ink of a status,
-so green, yellow, red and lilac on a card always mean a change. Exported files have the same look.
+so green, yellow, red and lilac on a card always mean a change. What is around the map, the lists, the bars and the details, is the same plain program as in
+Lector, light or dark. Exported files look the same.
 
 The typefaces come from Google Fonts, with system faces when there is no network. **Settings → Look** also has
 two side looks that load nothing: Night and AR glasses, the same as in Lector. The inks, the type and the rules

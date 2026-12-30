@@ -5,7 +5,7 @@ import type { Local } from './types'
 
 /* Some settings hold in archlens too. They lie in one file on this computer (~/.archlens/settings.json), because the two pages
    cannot see each other. */
-const COMMON = ['lang', 'plan', 'quality', 'memo', 'wish', 'toolsOff', 'answer', 'draw', 'web', 'guides', 'saved']
+const COMMON = ['lang', 'theme', 'plan', 'quality', 'memo', 'wish', 'toolsOff', 'answer', 'draw', 'web', 'guides', 'saved']
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 const send = (local: Local, name: string, value: unknown) => { local.post('api/settings', { [name]: value }).catch(() => {}) }

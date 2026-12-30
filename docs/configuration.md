@@ -39,7 +39,8 @@ Shared by both apps, in `~/.archlens/settings.json`. A setting that nobody touch
 | key | values | meaning |
 | --- | --- | --- |
 | `lang` | `pl`, `en` | the language of the pages, the explanations and the voice |
-| `look` | `kolaz`, `grafit`, `current`, `porcelana`, `tusze` | Collage, Night, AR glasses, Porcelain, Two inks |
+| `look` | `kolaz`, `grafit`, `current`, `porcelana`, `tusze` | how the map, the explanations and the lessons look: Collage, Night, AR glasses, Porcelain, Two inks |
+| `theme` | `auto`, `light`, `dark` | *The program*: what is around that is as the system says, light or dark |
 | `plan` | `talk`, `claude`, `cursor` | whose plan answers; `talk` is *Same as the conversation* |
 | `quality` | `fast`, `auto`, `best` | *Faster*, *Choose for me*, *More precise* |
 | `wish` | text, 600 characters | *Always keep in mind*: goes with every question |

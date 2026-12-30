@@ -9,11 +9,12 @@ interface Frame { key: string; src: string }
 export const frame = createStore<Frame | null>(null)
 let scope = '', ready: Promise<Archlens | null> | null = null, open: (it: Archlens | null) => void = () => {}
 
-/** The map lies on the same address as this page, so archlens reads its look from the same browser. */
+/** The map lies on the same address as this page, so archlens reads its look, and whether the program is light or dark, from the same browser. */
 function lend(): void {
   try {
     localStorage.setItem('archlens.look', look.get())
     localStorage.setItem('archlens.lookPicked', '1')
+    localStorage.setItem('archlens.program', String(settings.get().theme))
   } catch { /* it opens in its own look */ }
 }
 export function openFrame(info: MapInfo): Promise<Archlens | null> {
@@ -40,4 +41,10 @@ export async function loaded(e: HTMLIFrameElement): Promise<void> {
 export const mapPage = (): Promise<Archlens | null> => ready ?? Promise.resolve(null)
 export function dropFrame(): void { ready = null; scope = ''; frame.set(null) }
 /** The look or the language has been changed while the map is open. */
-export async function dress(): Promise<void> { lend(); const it = await mapPage(); it?.look(look.get()); it?.board.setLang?.(settings.get().lang) }
+export async function dress(): Promise<void> {
+  lend()
+  const it = await mapPage()
+  it?.look(look.get())
+  it?.program?.(settings.get().theme)
+  it?.board.setLang?.(settings.get().lang)
+}

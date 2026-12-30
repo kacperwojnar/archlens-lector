@@ -1,5 +1,5 @@
-"""The few settings that hold in both apps: the language, the look, whose plan answers and how carefully, and how somebody
-likes things explained: what they always want, the picture they remember by, the tools they do not like.
+"""The few settings that hold in both apps: the language, the look, whether the program is light or dark, whose plan answers and how
+carefully, and how somebody likes things explained: what they always want, the picture they remember by, the tools they do not like.
 
 Whatever a model can work out is not a switch here. It is a text in somebody's own words, one for each matter (`guides`), and it
 goes with the questions of that matter. An empty one means: decide yourself. All of these texts together can be kept under a name
@@ -16,7 +16,7 @@ import re
 import threading
 from pathlib import Path
 
-VALUES = {"lang": ("pl", "en"), "look": ("kolaz", "grafit", "current", "porcelana", "tusze"), "plan": ("talk", "claude", "cursor"), "quality": ("fast", "auto", "best"),
+VALUES = {"lang": ("pl", "en"), "look": ("kolaz", "grafit", "current", "porcelana", "tusze"), "theme": ("auto", "light", "dark"), "plan": ("talk", "claude", "cursor"), "quality": ("fast", "auto", "best"),
           "memo": ("auto", "scene", "places", "word", "story", "groups"), "answer": ("auto", "text", "tools"), "draw": (True, False), "web": (True, False)}
 WISH = 600  # letters of what somebody always wants; it goes with every question
 TOPICS = {"pictures": "which pictures and drawings to choose, and how they should look", "slides": "how presentations are planned, laid out and told",

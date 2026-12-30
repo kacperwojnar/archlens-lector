@@ -21,6 +21,7 @@ const TOPICS = {
 /* the switches that a wish may turn, with what each value means. A page can add its own (more) */
 const SWITCHES = {
   lang: { is: 'the language of everything', of: { pl: 'Polish', en: 'English' } }, look: { is: 'the look', of: { kolaz: 'paper collage with engravings', grafit: 'dark and plain', current: 'light and plain' } },
+  theme: { is: 'whether the program around that is light or dark', of: { auto: 'as the system', light: 'light', dark: 'dark' } },
   quality: { is: 'how carefully the model works', of: { fast: 'quick and cheap', auto: 'as the question needs', best: 'the best model, slower' } }, answer: { is: 'the short answers', of: { auto: 'the model decides', text: 'words only', tools: 'mostly diagrams' } },
   memo: { is: 'the picture that helps to remember', of: { auto: 'the model decides', scene: 'one absurd scene', places: 'a walk through a place', word: 'letters', story: 'a story', groups: 'groups' } },
   draw: { is: 'pictures drawn by the model beside an answer', of: { true: 'on', false: 'off' } }, web: { is: 'looking things up on the web', of: { true: 'on', false: 'off' } },

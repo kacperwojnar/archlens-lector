@@ -1,7 +1,10 @@
-/* Looks sit beside the current map. They apply only when html has data-look.
+/* The looks of what archlens shows: the map and its drawings, scenes, ideas, answers. Each of these boxes has the class "shown" and takes its
+   colours and letters from here. The program around them is the same in every look (app.css, program.css), so no rule here may reach it:
+   what stands on both sides, a button, a chip or a sign, is named with .shown before it.
+   A look applies only when html has data-look; without it the map has the colours for AR glasses (app.css).
    Porcelain and Graphite have no blue. Two inks keeps its navy and orange. */
 
-html[data-look="porcelana"] body {
+html[data-look="porcelana"] .shown {
   color-scheme: light;
   --bg: #e9ecf0; --bg2: #f8f9fb; --panel: #f8f9fb; --panel2: #edf0f4; --card: #ffffff; --card-head: #fbfcfd;
   --border: #e0e4ea; --border2: #c5ccd6; --text: #171c26; --muted: #5f6a7c; --faint: #7b8697;
@@ -15,7 +18,7 @@ html[data-look="porcelana"] body {
   --story: #171c26; --pick: #171c26; --stereo: #6743bb; --note-ink: #ffffff;
   --edge: #c5ccd6; --paper: #ffffff; --key-ink: #ffffff;
 }
-html[data-look="grafit"] body {
+html[data-look="grafit"] .shown {
   color-scheme: dark;
   --bg: #18191b; --bg2: #1f2023; --panel: #1f2023; --panel2: #2b2d31; --card: #2e3035; --card-head: #2e3035;
   --border: #2b2d31; --border2: #3b3e44; --text: #f1f1f3; --muted: #9698a0; --faint: #787a83;
@@ -29,7 +32,7 @@ html[data-look="grafit"] body {
   --story: #f2bd73; --pick: #f1f1f3; --stereo: #c9cace; --note-ink: #18191b;
   --edge: #3b3e44; --paper: #292b2f; --panel: #18191b; --key: #f2bd73; --key-ink: #1a1408;
 }
-html[data-look="tusze"] body {
+html[data-look="tusze"] .shown {
   color-scheme: light;
   --bg: #eef0f7; --bg2: #eef0f7; --panel: #eef0f7; --panel2: #dfe2f0; --card: #f8f9fd; --card-head: #f8f9fd;
   --border: #c8cde6; --border2: #8b93c9; --text: #1b2069; --muted: #545b9d; --faint: #6d74b0;
@@ -44,54 +47,43 @@ html[data-look="tusze"] body {
   --edge: #1f27a8; --paper: #f8f9fd; --key: #1f27a8; --key-ink: #f8f9fd;
 }
 
+/* on black a sign may shine; the other looks have the colours of their own status for it */
+html:not([data-look]) .shown .chip.st-added { color: #7ee787; } html:not([data-look]) .shown .chip.st-modified { color: #e3b341; } html:not([data-look]) .shown .chip.st-removed { color: #ff7b72; } html:not([data-look]) .shown .chip.st-impacted { color: #d2a8ff; }
+html:not([data-look]) .shown .verb.GET { background: #1b4721; color: #7ee787; } html:not([data-look]) .shown .verb.POST { background: #0c2d6b; color: #79c0ff; } html:not([data-look]) .shown .verb:is(.PUT, .PATCH) { background: #4b2e04; color: #e3b341; }
+html:not([data-look]) .shown .verb.DELETE { background: #5a1e1b; color: #ffa198; } html:not([data-look]) .shown .verb.PAGE { background: #3c1e70; color: #d2a8ff; }
+html:not([data-look]) .shown .ki { border-radius: 4px; background: #8b949e; color: #0d1117; } html:not([data-look]) .shown .ki.class { background: #58a6ff; } html:not([data-look]) .shown .ki.interface { background: #bc8cff; } html:not([data-look]) .shown .ki.record { background: #56d364; } html:not([data-look]) .shown .ki.struct { background: #39c5cf; }
+html:not([data-look]) .shown .ki.enum { background: #e3b341; } html:not([data-look]) .shown .ki.program { background: #f0883e; } html:not([data-look]) .shown .ki.type { background: #a5d6ff; } html:not([data-look]) .shown .ki:is(.delegate, .trait) { background: #ff9bce; }
+
 /* shared: the hardcoded colours of the current map, rewritten per look */
-html[data-look] .seg-toggle button.on { color: #fff; }
-html[data-look="grafit"] .seg-toggle button.on { color: #f1f1f3; }
-html[data-look] .st-added { color: var(--added); }
-html[data-look] .st-modified { color: var(--modified); }
-html[data-look] .st-removed { color: var(--removed); }
-html[data-look] .st-impacted { color: var(--impacted); }
-html[data-look="porcelana"] .st-added, html[data-look="tusze"] .st-added { color: #137446; }
-html[data-look="porcelana"] .st-modified { color: #935800; }
-html[data-look="porcelana"] .st-removed, html[data-look="tusze"] .st-removed { color: #b23127; }
-html[data-look="tusze"] .st-added, html[data-look="tusze"] .st-modified { color: #c4320f; }
-html[data-look] .verb { background: var(--panel2); color: var(--text); }
-html[data-look] .verb.GET { background: var(--added-bg); color: var(--added); }
-html[data-look] .verb.POST { background: var(--panel2); color: var(--text); }
-html[data-look] .verb.PUT, html[data-look] .verb.PATCH { background: var(--modified-bg); color: var(--modified); }
-html[data-look] .verb.DELETE { background: var(--removed-bg); color: var(--removed); }
-html[data-look] .verb.PAGE { background: var(--impacted-bg); color: var(--impacted); }
-html[data-look] .ki, html[data-look] .ki.class, html[data-look] .ki.interface, html[data-look] .ki.record, html[data-look] .ki.struct, html[data-look] .ki.enum, html[data-look] .ki.module, html[data-look] .ki.program, html[data-look] .ki.type, html[data-look] .ki.delegate, html[data-look] .ki.trait { background: var(--panel2); color: var(--muted); }
+html[data-look] .shown { --tk-k: var(--removed); --tk-s: var(--added); --tk-c: var(--faint); --tk-n: var(--modified); --tk-t: var(--text); --tk-a: var(--stereo);
+  --bd-line: var(--text); --bd-bad: var(--removed); --bd-paper: var(--panel); --bd-node: var(--card); --bd-ink: var(--accent); }
+html:is([data-look="porcelana"], [data-look="tusze"]) .shown .chip.st-added { color: #137446; }
+html[data-look="porcelana"] .shown .chip.st-modified { color: #935800; }
+html:is([data-look="porcelana"], [data-look="tusze"]) .shown .chip.st-removed { color: #b23127; }
+html[data-look="tusze"] .shown .chip:is(.st-added, .st-modified) { color: #c4320f; }
 html[data-look] .card-sub { border-bottom-color: var(--border); }
 html[data-look] .card-sub .stereo, html[data-look] .mrow .mi.method, html[data-look] .mrow .mi.function { color: var(--stereo); }
 html[data-look] .mrow .mi.ctor, html[data-look] .mrow .mi.main { color: var(--modified); }
 html[data-look] .mrow .mi.property { color: var(--muted); }
 html[data-look] .mrow .mi.field, html[data-look] .mrow .mi.component { color: var(--faint); }
 html[data-look] .mrow .mi.enum, html[data-look] .mrow .mi.event { color: var(--modified); }
-html[data-look] .mrow.priv .mn, html[data-look] .ch-file { color: var(--muted); }
+html[data-look] .mrow.priv .mn { color: var(--muted); }
 html[data-look] .mlabel { text-shadow: none; }
 html[data-look] .mlabel .ml-ch { color: var(--modified); }
 html[data-look] .elabel { background: var(--modified-bg); color: var(--modified); }
 html[data-look] .group { border-color: var(--border2); }
-html[data-look] .module.changed { border-color: var(--modified); }
+html[data-look] .module:not(.ki).changed { border-color: var(--modified); }
 html[data-look] #viewport, html[data-look] #flowview { background-image: radial-gradient(circle, var(--border) 1px, transparent 1px); }
-html[data-look] .module { background: color-mix(in srgb, var(--panel) 82%, transparent); }
+html[data-look] .module:not(.ki) { background: color-mix(in srgb, var(--panel) 82%, transparent); }
 html[data-look] .module-head { background: var(--panel2); }
 html[data-look] .mrow.selected { background: var(--panel2); }
 html[data-look] .card.selected { box-shadow: 0 0 0 2px var(--accent) !important; }
 html[data-look] #world.lod-low .card.added { background: var(--added); }
 html[data-look] #world.lod-low .card.modified { background: var(--modified); }
 html[data-look] #world.lod-low .card.removed { background: var(--removed); }
-html[data-look] pre.code, html[data-look] .note .ncode { background: var(--bg2); }
-html[data-look] pre.code .n, html[data-look] .call .ln { color: var(--faint); }
-html[data-look] .tk-k { color: var(--removed); }
-html[data-look] .tk-s { color: var(--added); }
-html[data-look] .tk-c { color: var(--faint); }
-html[data-look] .tk-n { color: var(--modified); }
-html[data-look] .tk-t { color: var(--text); }
-html[data-look] .tk-a { color: var(--stereo); }
+html[data-look] .note .ncode { background: var(--bg2); }
 html[data-look] .note, html[data-look] .story { background: var(--panel); border-color: var(--border); color: var(--text); }
-html[data-look] .note .nx, html[data-look] .note .nba, html[data-look] .note .nw, html[data-look] .story .ss, html[data-look] .ins-doc { color: var(--text); }
+html[data-look] .note .nx, html[data-look] .note .nba, html[data-look] .note .nw, html[data-look] .story .ss { color: var(--text); }
 html[data-look] .note .ncode .add { color: var(--added); }
 html[data-look] .note .ncode .del { color: var(--removed); }
 html[data-look] .link-label { background: var(--panel); border-color: var(--story); color: var(--story); }
@@ -101,42 +93,40 @@ html[data-look] .card.picked, html[data-look] .fnode.picked, html[data-look] .mr
 html[data-look] .edge.picked { stroke: var(--pick) !important; }
 html[data-look] .note-jump { background: var(--bg); border-color: var(--border); }
 html[data-look] .fnode.msg { background: var(--modified-bg); }
-html[data-look] .toast.error { color: var(--removed); }
 
 /* Porcelain: light grey, white cards, charcoal accent */
-html[data-look="porcelana"] .module { border-color: transparent; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .8); }
-html[data-look="porcelana"] .module.changed { border-color: transparent; }
-html[data-look="porcelana"] .module { background: #e4e8ee; border-color: #cfd6e0; }
+html[data-look="porcelana"] .module:not(.ki) { border-color: transparent; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .8); }
+html[data-look="porcelana"] .module:not(.ki).changed { border-color: transparent; }
+html[data-look="porcelana"] .module:not(.ki) { background: #e4e8ee; border-color: #cfd6e0; }
 html[data-look="porcelana"] .card { border-color: #8e99aa; background: #fff; box-shadow: 0 1px 2px rgba(23, 28, 38, .07), 0 3px 8px rgba(23, 28, 38, .05); }
 html[data-look="porcelana"] #world.lod-low .card, html[data-look="porcelana"] #world.lod-min .card { border-color: #7d8796; }
 html[data-look="porcelana"] body.theme-focus #world .card:not(.noted):not(.selected):not(.added):not(.modified):not(.removed),
 html[data-look="tusze"] body.theme-focus #world .card:not(.noted):not(.selected):not(.added):not(.modified):not(.removed) { opacity: .88; }
 html[data-look="porcelana"] .card-head { border-color: #eef1f5; }
-html[data-look="porcelana"] .btn { background: #fff; border-color: #d8dde5; }
-html[data-look="porcelana"] .btn:hover { background: #f3f5f8; }
+html[data-look="porcelana"] .shown .btn { background: #fff; border-color: #d8dde5; }
+html[data-look="porcelana"] .shown .btn:hover { background: #f3f5f8; }
 html[data-look="porcelana"] .card.added { box-shadow: 0 0 0 1.5px var(--added), 0 6px 18px rgba(31, 157, 97, .16); }
 html[data-look="porcelana"] .card.modified { box-shadow: 0 0 0 1.5px var(--modified), 0 6px 18px rgba(208, 131, 9, .16); }
 html[data-look="porcelana"] .card.impacted { box-shadow: 0 0 0 1px #b8a4ea; border-style: solid; }
-html[data-look="porcelana"] .ki { background: #eef1f5; color: #5f6a7c; }
+html[data-look="porcelana"] .shown .ki { background: #eef1f5; color: #5f6a7c; }
 html[data-look="porcelana"] #world.lod-low .card.added .cname, html[data-look="porcelana"] #world.lod-low .card.modified .cname, html[data-look="porcelana"] #world.lod-low .card.added .cstat, html[data-look="porcelana"] #world.lod-low .card.modified .cstat { color: #fff; }
 
 /* Graphite: layers of grey, no blue */
-html[data-look="grafit"] #flowbar { border-color: transparent; }
-html[data-look="grafit"] .module, html[data-look="grafit"] .fnode { border-color: transparent; }
+html[data-look="grafit"] .module:not(.ki), html[data-look="grafit"] .fnode { border-color: transparent; }
 html[data-look="grafit"] .card { border-color: #4a4d55; }
 html[data-look="grafit"] body.theme-focus #world .card:not(.noted):not(.selected):not(.added):not(.modified):not(.removed) { opacity: .92; }
-html[data-look="grafit"] .btn { background: var(--panel2); border-color: transparent; }
-html[data-look="grafit"] .btn:hover { background: var(--border2); }
+html[data-look="grafit"] .shown .btn { background: var(--panel2); border-color: transparent; }
+html[data-look="grafit"] .shown .btn:hover { background: var(--border2); }
 html[data-look="grafit"] .card-head { border-color: transparent; }
-html[data-look="grafit"] .ki { background: rgba(255, 255, 255, .07); color: var(--muted); }
+html[data-look="grafit"] .shown .ki { background: rgba(255, 255, 255, .07); color: var(--muted); }
 html[data-look="grafit"] .card.added { background: #24352e; box-shadow: 0 0 0 1.5px var(--added); }
 html[data-look="grafit"] .card.modified { background: #3a3428; box-shadow: 0 0 0 1.5px var(--modified); }
 html[data-look="grafit"] .card.added .card-head, html[data-look="grafit"] .card.modified .card-head { background: none; }
 html[data-look="grafit"] .card.impacted { box-shadow: 0 0 0 1px rgba(185, 166, 247, .55); }
 
 /* Two inks: navy and orange, dots, the full theme */
-html[data-look="tusze"] .btn { border-color: #1f27a8; color: #1f27a8; font-weight: 600; }
-html[data-look="tusze"] .module { border: 0; background-color: #e4e7f3; background-image: radial-gradient(#b9c0e2 1px, transparent 1.3px); background-size: 7px 7px; }
+html[data-look="tusze"] .shown .btn { border-color: #1f27a8; color: #1f27a8; font-weight: 600; }
+html[data-look="tusze"] .module:not(.ki) { border: 0; background-color: #e4e7f3; background-image: radial-gradient(#b9c0e2 1px, transparent 1.3px); background-size: 7px 7px; }
 html[data-look="tusze"] .module-head .mname { font-weight: 800; font-size: 19px; background: #e4e7f3; padding: 2px 8px; margin-left: -8px; border-radius: 4px; }
 html[data-look="tusze"] .card { border: 1.5px solid #8b93c9; }
 html[data-look="tusze"] .card-head .cname { font-weight: 700; }
@@ -144,7 +134,7 @@ html[data-look="tusze"] .card.added { background: #ff5c39; border-color: #ff5c39
 html[data-look="tusze"] .card.added .card-head, html[data-look="tusze"] .card.added .mrow.added { background: none; }
 html[data-look="tusze"] .card.modified { border-color: #ff5c39; box-shadow: 0 0 0 1.5px #ff5c39; }
 html[data-look="tusze"] .card.modified .card-head { background: repeating-linear-gradient(135deg, rgba(255, 92, 57, .62) 0 1.5px, transparent 1.5px 6px); border-color: #ff5c39; }
-html[data-look="tusze"] .chip.st-added, html[data-look="tusze"] .chip.st-modified { background: #ff5c39; color: #1b1450; font-weight: 700; }
+html[data-look="tusze"] .shown .chip:is(.st-added, .st-modified) { background: #ff5c39; color: #1b1450; font-weight: 700; }
 html[data-look="tusze"] .fnode { border-width: 1.5px; }
 html[data-look="tusze"] .fnode.added { background: #ff5c39; color: #1b1450; }
 html[data-look="tusze"] .fnode.modified { background: #f8f9fd; }
@@ -152,12 +142,11 @@ html[data-look="tusze"] .fnode.msg { border-color: #ff5c39; }
 html[data-look="tusze"] #world.lod-low .card.added .cname { color: #1b1450; }
 html[data-look="tusze"] #world.lod-low .card.modified { background: repeating-linear-gradient(135deg, #ff5c39 0 9px, #ffd8cd 9px 18px); border-width: 3px; }
 
-/* ================= Collage: cream paper, black engraving, flat grainy inks. The frame is black on paper; inks live in the drawing
+/* ================= Collage: cream paper, black engraving, flat grainy inks. Lines and buttons are black on paper; inks live in the drawing
    and mark a change: green added, yellow modified, red removed, lilac impacted. press.js prints the sheets and the figures. */
-html[data-look="kolaz"] { color-scheme: light; --serif: Gloock, Georgia, serif; --cas: "Libre Caslon Text", Georgia, serif;
-  --font: "Schibsted Grotesk", "Segoe UI", system-ui, sans-serif; --mono: "Spline Sans Mono", "Cascadia Mono", Consolas, Menlo, monospace; }
-html[data-look="kolaz"] body {
-  color-scheme: light;
+html[data-look="kolaz"] .shown {
+  color-scheme: light; --serif: Gloock, Georgia, serif; --cas: "Libre Caslon Text", Georgia, serif;
+  --font: "Schibsted Grotesk", "Segoe UI", system-ui, sans-serif; --mono: "Spline Sans Mono", "Cascadia Mono", Consolas, Menlo, monospace;
   --bg: #f7f4ed; --bg2: #fffdf7; --panel: #f7f4ed; --panel2: #ece7da; --card: #fffdf7; --card-head: #fffdf7;
   --border: #1a191733; --border2: #1a1917; --text: #1a1917; --muted: #67625a; --faint: #7a756c; --accent: #1a1917; --accent2: #1a1917;
   --added: #6f8a2c; --added-bg: #9bb05f59; --modified: #a87c00; --modified-bg: #f3c93f73; --removed: #b23a1a; --removed-bg: #e2562f3d; --impacted: #655cb0; --impacted-bg: #a9a4dc59;
@@ -166,27 +155,24 @@ html[data-look="kolaz"] body {
   --g0: #5b8fd6; --g1: #f0913a; --g2: #9bb05f; --g3: #dd7f9c; --g4: #a9a4dc; --g5: #f3c93f; --g6: #d98a62; --g7: #9fcdbb;
   --pen-feature: #5b8fd6; --pen-flow: #f0913a; --pen-refactor: #d9b88f; --pen-risk: #e2562f; --pen-info: #a9a4dc;
   --story: #1a1917; --pick: #1a1917; --stereo: #67625a; --note-ink: #1a1917;
-  --edge: #1a1917; --paper: #fffdf7; --round: 0px; --f-brand: 400 28px/1.1 var(--serif); --f-h2: 400 30px/1.15 var(--serif); --f-h3: 400 19px/1.25 var(--serif); --f-soft: italic 400 14px/1.4 var(--cas); --f-ask: 400 17px/1.3 var(--cas);
+  --edge: #1a1917; --paper: #fffdf7; --round: 0px; --f-h2: 400 30px/1.15 var(--serif); --f-h3: 400 19px/1.25 var(--serif); --f-soft: italic 400 14px/1.4 var(--cas);
+  --tk-k: #1a1917; --tk-s: #a8431f; --tk-c: #7a756c; --tk-n: #2c5fa8; --tk-t: #5a51a8; --tk-a: #8a5a00;
+  --bd-line: #1a1917; --bd-bad: #b23a1a; --bd-paper: #fffdf7; --bd-node: #fffdf7; --bd-ink: #1a1917; --sys-line: #1a1917; --sc-ink: #1a1917; --disc: #fffdf7;
   font-size: 14px;
 }
-html[data-look="kolaz"] :focus-visible { outline: 2px solid #1a1917; outline-offset: 2px; }
-html[data-look="kolaz"] ::selection { background: #1a1917; color: #f7f4ed; }
-html[data-look="kolaz"] ::placeholder { color: #7a756c; font-style: italic; opacity: 1; }
-html[data-look="kolaz"] input[type=checkbox], html[data-look="kolaz"] input[type=radio], html[data-look="kolaz"] input[type=range] { accent-color: #1a1917; }
+html[data-look="kolaz"] .shown :focus-visible { outline: 2px solid #1a1917; outline-offset: 2px; }
+html[data-look="kolaz"] .shown ::selection { background: #1a1917; color: #f7f4ed; }
+html[data-look="kolaz"] .shown :not(.line)::placeholder { color: #7a756c; font-style: italic; opacity: 1; }
 
 @keyframes kturn { to { transform: rotate(45deg); } }
-html[data-look="kolaz"] .btn { border: 1.4px solid #1a1917; border-radius: 99px; background: none; height: 34px; padding: 0 15px; font-weight: 500; color: #1a1917; transition: background .15s, color .15s; }
-html[data-look="kolaz"] .btn:hover { background: #1a1917; border-color: #1a1917; color: #f7f4ed; }
-html[data-look="kolaz"] .btn.small { height: 28px; padding: 0 12px; font-size: 13px; }
-html[data-look="kolaz"] :is(.mic.on, #askMic.on) { background: #b23a1a; border-color: #b23a1a; color: #fff; }
-html[data-look="kolaz"] kbd { border: 1px solid #1a1917; border-radius: 0; background: #fffdf7; }
+html[data-look="kolaz"] .shown .btn { display: inline-flex; align-items: center; justify-content: center; border: 1.4px solid #1a1917; border-radius: 99px; background: none; height: 34px; padding: 0 15px; font-weight: 500; color: #1a1917; transition: background .15s, color .15s; }
+html[data-look="kolaz"] .shown .btn:hover { background: #1a1917; border-color: #1a1917; color: #f7f4ed; }
+html[data-look="kolaz"] .shown .btn.small { height: 28px; padding: 0 12px; font-size: 13px; }
 
 /* the paper map */
 html[data-look="kolaz"] #viewport, html[data-look="kolaz"] #flowview { background: #f7f4ed; }
-html[data-look="kolaz"] #flowbar { height: 46px; border-bottom: 1px solid #1a191733; } html[data-look="kolaz"] #flowview { top: 46px; }
-html[data-look="kolaz"] .flow-title { font: 400 21px var(--serif); }
 html[data-look="kolaz"] svg.sheets { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
-html[data-look="kolaz"] .module, html[data-look="kolaz"] .module.changed, html[data-look="kolaz"] .module.collapsed { border: 0; border-radius: 0; background: none; }
+html[data-look="kolaz"] .module:not(.ki) { border: 0; border-radius: 0; background: none; }
 html[data-look="kolaz"] .module .mstripe { display: none; }
 html[data-look="kolaz"] .module-head, html[data-look="kolaz"] .module.collapsed .module-head { height: 88px; padding: 16px 170px 0 28px; border: 0; border-radius: 0; background: none; flex-wrap: wrap; align-content: flex-start; gap: 2px 12px; }
 html[data-look="kolaz"] .module-head .mname { font: 400 36px/1.05 var(--serif); letter-spacing: -.015em; padding-bottom: 3px; }
@@ -207,9 +193,9 @@ html[data-look="kolaz"] .mrow { height: 21px; font-size: 13px; font-weight: 500;
 html[data-look="kolaz"] .mrow .md { font-size: 11.5px; font-weight: 400; }
 html[data-look="kolaz"] .mrow:hover { background: #ece7da; }
 html[data-look="kolaz"] .mrow .mi, html[data-look="kolaz"] .mrow .mi.method, html[data-look="kolaz"] .mrow .mi.function, html[data-look="kolaz"] .mrow .mi.ctor, html[data-look="kolaz"] .mrow .mi.main, html[data-look="kolaz"] .mrow .mi.property, html[data-look="kolaz"] .mrow .mi.field, html[data-look="kolaz"] .mrow .mi.component, html[data-look="kolaz"] .mrow .mi.enum, html[data-look="kolaz"] .mrow .mi.event { color: #67625a; }
-html[data-look="kolaz"] .ki[class] { width: 20px; height: 20px; border-radius: 50%; background: #1a1917; color: #f7f4ed; font: 600 11px var(--mono); }
-html[data-look="kolaz"] .ki.interface { background: none; color: #1a1917; box-shadow: inset 0 0 0 1.5px #1a1917; }
-html[data-look="kolaz"] .ki.record, html[data-look="kolaz"] .ki.struct, html[data-look="kolaz"] .ki.enum, html[data-look="kolaz"] .ki.type { border-radius: 0; }
+html[data-look="kolaz"] .shown .ki[class] { width: 20px; height: 20px; border-radius: 50%; background: #1a1917; color: #f7f4ed; font: 600 11px var(--mono); }
+html[data-look="kolaz"] .shown .ki.interface[class] { background: none; color: #1a1917; box-shadow: inset 0 0 0 1.5px #1a1917; }
+html[data-look="kolaz"] .shown .ki[class]:is(.record, .struct, .enum, .type) { border-radius: 0; }
 html[data-look="kolaz"] .card.added, html[data-look="kolaz"] .card.modified, html[data-look="kolaz"] .card.removed, html[data-look="kolaz"] .card.impacted { border-color: #1a1917; box-shadow: none; }
 html[data-look="kolaz"] .card.added, html[data-look="kolaz"] .card.modified { border-width: 2.4px; }
 html[data-look="kolaz"] .card.added .card-head { background: var(--ink-added); } html[data-look="kolaz"] .card.modified .card-head { background: var(--ink-modified); }
@@ -234,7 +220,7 @@ html[data-look="kolaz"] .card.picked, html[data-look="kolaz"] .fnode.picked { ou
 
 /* flow: one step, one small engraving */
 html[data-look="kolaz"] .fnode { border: 1.5px solid #1a1917; border-radius: 0; padding: 8px 10px 8px 58px; box-shadow: none; background: #fffdf7; }
-html[data-look="kolaz"] .fnode .sfig { position: absolute; left: 5px; top: 3px; } html[data-look="kolaz"] .fnode .ki { display: none; }
+html[data-look="kolaz"] .fnode .sfig { position: absolute; left: 5px; top: 3px; } html[data-look="kolaz"] .shown .fnode .ki { display: none; }
 html[data-look="kolaz"] .fnode .ft { font: italic 400 12px/1.3 var(--cas); } html[data-look="kolaz"] .fnode .fm { font-size: 14px; font-weight: 700; }
 html[data-look="kolaz"] .fnode.root { background: #1a1917; color: #f7f4ed; box-shadow: none; } html[data-look="kolaz"] .fnode.root .ft { color: #ded8c9; }
 html[data-look="kolaz"] .fnode.added:not(.root) { background: linear-gradient(#fffdf7, #fffdf7) 54px 0/100% 100% no-repeat, var(--ink-added); } html[data-look="kolaz"] .fnode.modified:not(.root) { background: linear-gradient(#fffdf7, #fffdf7) 54px 0/100% 100% no-repeat, var(--ink-modified); }
@@ -243,29 +229,17 @@ html[data-look="kolaz"] .fnode.msg { background: var(--ink-band); border-color: 
 html[data-look="kolaz"] .fnode.ext { border-style: dashed; } html[data-look="kolaz"] .fnode.selected { outline: 3px solid #1a1917; outline-offset: 3px; box-shadow: none; }
 html[data-look="kolaz"] .fempty { font: italic 400 19px/1.5 var(--cas); }
 
-/* small parts of the lists and the details */
-html[data-look="kolaz"] .ins-sec > h4 { font: italic 400 14px var(--cas); text-transform: none; letter-spacing: 0; color: #67625a; }
-html[data-look="kolaz"] .nums .a { background: linear-gradient(#9bb05f, #9bb05f) 0 100%/100% 4px no-repeat; } html[data-look="kolaz"] .nums .r { background: linear-gradient(#ee9479, #ee9479) 0 100%/100% 4px no-repeat; } html[data-look="kolaz"] .nums :is(.a, .r) { color: #1a1917; }
-html[data-look="kolaz"] :is(.ch-file, .tree .leaf) { border-radius: 0; }
-html[data-look="kolaz"] .ch-file { color: #1a1917; }
-html[data-look="kolaz"] .sw { border-top-width: 2.4px; border-color: #1a1917; } html[data-look="kolaz"] .sw-uses { border-top-style: dotted; } html[data-look="kolaz"] .sw-message { border-top: 0; height: 9px; background: repeating-linear-gradient(90deg, #1a1917 0 6px, transparent 6px 10px) 0 50%/100% 2px no-repeat, var(--ink-band); }
-html[data-look="kolaz"] .dot { width: 11px; height: 11px; border-radius: 50%; box-shadow: inset 0 0 0 1.3px #1a1917; } html[data-look="kolaz"] .dot.added { background: #9bb05f; } html[data-look="kolaz"] .dot.modified { background: #f3c93f; } html[data-look="kolaz"] .dot.removed { background: #e2562f; } html[data-look="kolaz"] .dot.impacted { background: #a9a4dc; }
-html[data-look="kolaz"] .chip { height: 24px; padding: 0 9px; border: 1.2px solid #1a1917; border-radius: 0; background: #fffdf7; font-size: 12.5px; color: #1a1917; }
-html[data-look="kolaz"] .chip .muted { color: inherit; font: italic 400 12px var(--cas); }
-html[data-look="kolaz"] .chip.link:hover { background: #1a1917; color: #f7f4ed; border-color: #1a1917; }
-html[data-look="kolaz"] .chip.st-added { background: #9bb05f; color: #1a1917; border-color: #1a1917; } html[data-look="kolaz"] .chip.st-modified { background: #f3c93f; color: #1a1917; border-color: #1a1917; } html[data-look="kolaz"] .chip.st-removed { background: #e2562f; color: #1a1917; border-color: #1a1917; } html[data-look="kolaz"] .chip.st-impacted { background: #a9a4dc; color: #1a1917; border-color: #1a1917; }
-html[data-look="kolaz"] .verb, html[data-look="kolaz"] .verb.GET, html[data-look="kolaz"] .verb.POST, html[data-look="kolaz"] .verb.PUT, html[data-look="kolaz"] .verb.PATCH, html[data-look="kolaz"] .verb.DELETE, html[data-look="kolaz"] .verb.PAGE { background: #1a1917; color: #f7f4ed; border-radius: 0; padding: 2px 5px; } html[data-look="kolaz"] .verb.GET { background: #fffdf7; color: #1a1917; box-shadow: inset 0 0 0 1.2px #1a1917; }
+/* signs: a kind of arrow, a status, a word. The dot has the same ink in the lists as on the map, because that is how one finds the other */
+html[data-look="kolaz"] .sw::before { border-top-width: 2.4px; } html[data-look="kolaz"] .sw-uses::before { border-top-style: dotted; } html[data-look="kolaz"] .sw-message::before { border-top: 0; height: 9px; background: repeating-linear-gradient(90deg, #1a1917 0 6px, transparent 6px 10px) 0 50%/100% 2px no-repeat, var(--ink-band); }
+html[data-look="kolaz"] .dot { width: 11px; height: 11px; } html[data-look="kolaz"] .shown .dot { box-shadow: inset 0 0 0 1.3px #1a1917; } html[data-look="kolaz"] .dot.added { background: #9bb05f; } html[data-look="kolaz"] .dot.modified { background: #f3c93f; } html[data-look="kolaz"] .dot.removed { background: #e2562f; } html[data-look="kolaz"] .dot.impacted { background: #a9a4dc; }
+html[data-look="kolaz"] .shown .chip { height: 24px; padding: 0 9px; border: 1.2px solid #1a1917; border-radius: 0; background: #fffdf7; font-size: 12.5px; color: #1a1917; }
+html[data-look="kolaz"] .shown .chip .muted { color: inherit; font: italic 400 12px var(--cas); }
+html[data-look="kolaz"] .shown .chip.link:hover { background: #1a1917; color: #f7f4ed; border-color: #1a1917; }
+html[data-look="kolaz"] .shown .chip.st-added { background: #9bb05f; color: #1a1917; border-color: #1a1917; } html[data-look="kolaz"] .shown .chip.st-modified { background: #f3c93f; color: #1a1917; border-color: #1a1917; } html[data-look="kolaz"] .shown .chip.st-removed { background: #e2562f; color: #1a1917; border-color: #1a1917; } html[data-look="kolaz"] .shown .chip.st-impacted { background: #a9a4dc; color: #1a1917; border-color: #1a1917; }
+html[data-look="kolaz"] .shown .verb[class] { background: #1a1917; color: #f7f4ed; border-radius: 0; padding: 2px 5px; } html[data-look="kolaz"] .shown .verb.GET[class] { background: #fffdf7; color: #1a1917; box-shadow: inset 0 0 0 1.2px #1a1917; }
 
-/* right page: a plate, then the text */
-html[data-look="kolaz"] #inspector { padding: 18px 22px 44px; }
-html[data-look="kolaz"] .plate { display: block; width: 100%; height: auto; margin: 0 0 14px; } html[data-look="kolaz"] .close { z-index: 7; }
-html[data-look="kolaz"] .ins-head h2 { font: 400 31px/1.08 var(--serif); letter-spacing: -.015em; } html[data-look="kolaz"] .ins-doc { background: none; color: #1a1917; border-left: 3px solid #1a1917; border-radius: 0; font: 400 15px/1.5 var(--cas); padding: 2px 14px; }
-html[data-look="kolaz"] .mem { background: #fffdf7; border: 1.2px solid #1a1917; border-radius: 0; } html[data-look="kolaz"] .mem.added { border-left: 9px solid #9bb05f; } html[data-look="kolaz"] .mem.modified { border-left: 9px solid #f3c93f; } html[data-look="kolaz"] .mem.removed { border-left: 9px solid #e2562f; }
-html[data-look="kolaz"] .mem.sel { box-shadow: 0 0 0 1.6px #1a1917; } html[data-look="kolaz"] .mem-head { padding: 7px 10px; } html[data-look="kolaz"] .mem-head .nm { font-weight: 700; }
-html[data-look="kolaz"] .seg-toggle button { border: 1.2px solid #1a1917; background: none; } html[data-look="kolaz"] .seg-toggle button:first-child { border-radius: 99px 0 0 99px; } html[data-look="kolaz"] .seg-toggle button:last-child { border-radius: 0 99px 99px 0; } html[data-look="kolaz"] .seg-toggle button.on { background: #1a1917; color: #f7f4ed; }
-html[data-look="kolaz"] pre.code, html[data-look="kolaz"] .note .ncode { background: #fffdf7; border: 1.2px solid #1a1917; border-radius: 0; }
-html[data-look="kolaz"] pre.code .l.add { background: #9bb05f4d; } html[data-look="kolaz"] pre.code .l.del { background: #e2562f33; } html[data-look="kolaz"] pre.code .l.mark { background: #f3c93f4d; } html[data-look="kolaz"] pre.code .l.skip { background: #ece7da; color: #1a1917; }
-html[data-look="kolaz"] .tk-k { color: #1a1917; font-weight: 600; } html[data-look="kolaz"] .tk-s { color: #a8431f; } html[data-look="kolaz"] .tk-c { color: #7a756c; } html[data-look="kolaz"] .tk-n { color: #2c5fa8; } html[data-look="kolaz"] .tk-t { color: #5a51a8; } html[data-look="kolaz"] .tk-a { color: #8a5a00; }
+html[data-look="kolaz"] .note .ncode { background: #fffdf7; border: 1.2px solid #1a1917; border-radius: 0; }
+html[data-look="kolaz"] .shown .tk-k { font-weight: 600; }
 
 /* notes: slips of paper with a strip of their own ink */
 html[data-look="kolaz"] .note { background: #fffdf7; color: #1a1917; border: 1.5px solid #1a1917; border-top: 9px solid var(--pen); border-radius: 0; box-shadow: none; padding: 10px 14px 12px; }
@@ -279,21 +253,16 @@ html[data-look="kolaz"] .story { background: #f7f4ed; color: #1a1917; border: 1.
 html[data-look="kolaz"] .story .st { font: 400 27px/1.1 var(--serif); letter-spacing: -.01em; margin-bottom: 8px; } html[data-look="kolaz"] .story .ss { color: #1a1917; font: 400 15px/1.5 var(--cas); } html[data-look="kolaz"] .story .stale { color: #b23a1a; }
 html[data-look="kolaz"] .story .legend i { width: 13px; height: 13px; border-radius: 0; clip-path: var(--star); } html[data-look="kolaz"] .story .legend i.story-line { clip-path: none; height: 0; border-top-color: #1a1917; vertical-align: 4px; }
 html[data-look="kolaz"] .story .play { background: #1a1917; border-color: #1a1917; color: #f7f4ed; } html[data-look="kolaz"] .note-jump { background: none; border: 0; border-bottom: 1px solid #1a191733; border-radius: 0; font: 500 13px/1.35 var(--font); color: #1a1917; } html[data-look="kolaz"] .note-jump:hover { background: #ece7da; border-color: #1a191733; }
-html[data-look="kolaz"] .busy { background: #f7f4edcc; font: 400 22px var(--serif); color: #1a1917; } html[data-look="kolaz"] .spinner { width: 46px; height: 46px; border: 0; border-radius: 0; background: #1a1917; clip-path: var(--star); animation: spin 1.6s steps(12) infinite; }
-html[data-look="kolaz"] .toast { background: #1a1917; color: #f7f4ed; border: 0; border-radius: 0; box-shadow: none; padding: 11px 18px; } html[data-look="kolaz"] .toast.error { background: #b23a1a; color: #fff; }
-@media (prefers-reduced-motion: reduce) { html[data-look="kolaz"] .spinner { animation: none; } }
 
 /* the sheet over the map */
-html[data-look] { --bd-line: var(--text); --bd-bad: var(--removed); --bd-paper: var(--panel); --bd-node: var(--card); --bd-ink: var(--accent); }
-html[data-look="kolaz"] { --bd-line: #1a1917; --bd-bad: #b23a1a; --bd-paper: #fffdf7; --bd-node: #fffdf7; --bd-ink: #1a1917; }
 html[data-look="kolaz"] .lensbar { left: 0; right: 0; top: 0; border: 0; border-bottom: 1.5px solid #1a1917; border-radius: 0; background: #f7f4ed; padding: 6px 14px; }
-html[data-look="kolaz"] .lc { border-radius: 0; border: 0; padding: 0 10px; font-weight: 500; }
-html[data-look="kolaz"] .lc:hover { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1.5px; }
-html[data-look="kolaz"] .lc.on { background: #1a1917; color: #f7f4ed; text-decoration: none; }
-html[data-look="kolaz"] .lc.ch::after { width: 10px; height: 10px; border-radius: 0; background: #1a1917; clip-path: var(--star); vertical-align: 1px; }
-html[data-look="kolaz"] .lc.on.ch::after { background: #f7f4ed; }
-html[data-look="kolaz"] .lc.own { font: italic 400 15px var(--cas); } html[data-look="kolaz"] .lc.own::before { color: inherit; }
-html[data-look="kolaz"] .lc.new { box-shadow: inset 0 -3px 0 #1a1917; }
+html[data-look="kolaz"] .shown .lc { border-radius: 0; border: 0; padding: 0 10px; font-weight: 500; }
+html[data-look="kolaz"] .shown .lc:hover { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1.5px; }
+html[data-look="kolaz"] .shown .lc.on { background: #1a1917; color: #f7f4ed; text-decoration: none; }
+html[data-look="kolaz"] .shown .lc.ch::after { width: 10px; height: 10px; border-radius: 0; background: #1a1917; clip-path: var(--star); vertical-align: 1px; }
+html[data-look="kolaz"] .shown .lc.on.ch::after { background: #f7f4ed; }
+html[data-look="kolaz"] .shown .lc.own { font: italic 400 15px var(--cas); } html[data-look="kolaz"] .shown .lc.own::before { color: inherit; }
+html[data-look="kolaz"] .shown .lc.new { box-shadow: inset 0 -3px 0 #1a1917; }
 html[data-look="kolaz"] .lensbar .btn.small { height: 30px; padding: 0 13px; }
 html[data-look="kolaz"] .bd-work { border: 1.5px solid #1a1917; border-radius: 0; font: italic 400 15px var(--cas); }
 html[data-look="kolaz"] .bw-i { border: 0; border-radius: 0; width: 17px; height: 17px; background: #1a1917; clip-path: var(--star); animation: kturn 2.4s steps(4) infinite; }
@@ -340,13 +309,12 @@ html[data-look="kolaz"] .th { stroke-width: 1.5; }
 @media (max-width: 900px) { html[data-look="kolaz"] .bd-say { right: 14px; } }
 
 /* levels and scenes on paper: black lines, the inks only in the figures and the sheets */
-html[data-look="kolaz"] body { --sys-line: #1a1917; --sc-ink: #1a1917; --disc: #fffdf7; }
 html[data-look="kolaz"] .unit { padding: 0; border: 0; border-radius: 0; background: none; } html[data-look="kolaz"] .unit:hover, html[data-look="kolaz"] .unit:focus-visible { box-shadow: none; outline: 3px solid #1a1917; outline-offset: 7px; }
 html[data-look="kolaz"] .u-head { padding: 14px 134px 0 18px; } html[data-look="kolaz"] .u-name { font-family: var(--serif); font-weight: 400; letter-spacing: -.015em; }
 html[data-look="kolaz"] .u-say { margin: 0 10px; padding: 10px 12px 0; background: #fffdf7; font-size: 18px; } html[data-look="kolaz"] #sys .chip { font-size: 16px; height: auto; } html[data-look="kolaz"] .u-heart { margin: 0 10px 10px; padding: 5px 12px 9px; background: #fffdf7; font: italic 400 15.5px/1.3 var(--cas); color: #67625a; } html[data-look="kolaz"] .unit.changed .u-heart { color: #1a1917; font-weight: 400; }
 html[data-look="kolaz"] .way .band { stroke: #f3c93f; opacity: .55; } html[data-look="kolaz"] .way.call .line { stroke-dasharray: none; opacity: .6; }
 html[data-look="kolaz"] .sys-label { border: 0; border-radius: 0; background: #1a1917; color: #f7f4ed; padding: 4px 14px 4px 9px; clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 50%, 100% 100%, 0 100%); }
-html[data-look="kolaz"] :is(#scene h2, #hint h3) { letter-spacing: -.01em; } html[data-look="kolaz"] :is(.hn, .sc-steps button) { border-radius: 0; } html[data-look="kolaz"] .hn b { font: 400 18px/1.25 var(--serif); } html[data-look="kolaz"] .hn small { color: #67625a; }
+html[data-look="kolaz"] #scene h2 { letter-spacing: -.01em; } html[data-look="kolaz"] .sc-steps button { border-radius: 0; }
 html[data-look="kolaz"] .stn.added:not(.on) rect { fill: #9bb05f; } html[data-look="kolaz"] .stn text { font: 400 16px var(--serif); } html[data-look="kolaz"] .mv.added .arc { stroke: #6f8a2c; }
 html[data-look="kolaz"] .sc-warn { background: #e2562f; color: #1a1917; } html[data-look="kolaz"] .peek { background: #fffdf7; } html[data-look="kolaz"] .peek .add { background: #dfe6c6; box-shadow: inset 1.5px 0 #6f8a2c; } html[data-look="kolaz"] .peek .del { background: #f6d2c5; box-shadow: inset 1.5px 0 #e2562f; }
 /* use cases on paper */
