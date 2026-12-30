@@ -310,6 +310,7 @@ React and TypeScript, built by Vite into one file. The rules and the way it is l
 | `deck/walk.js` | the walk: code and a freely arranged drawing that grow step by step with the words that are read. `cells` are things that can be counted (the places of a table, the pairs of two loops); `whole` and `ahead` show all of it at once; `way` finds for each arrow a way that goes over no box, `spot` a place for its words |
 | `deck/ways.js`, `codemap.js` | what a model is asked for an imagined place, for all things of a kind, and for a drawing on the map of the code |
 | `deck/fractal.js` | what a model is asked for a fractal, for what lies inside one part of it and for a remark about one, and how the parts are read: one flat list, each under its address (`2.1` is the first part of the second one). A part without a place is left out |
+| `src/features/explain/space` | everything of one conversation as one fractal, and the five ways to move through it. `things.ts` makes one nested list of the tree, however each explanation was told; the views only show it |
 | `deck/slides.js` | what a model is asked for slides from anything, how they are read, and when a question comes back |
 | `deck/board.js` | slides in two steps: what the director is asked for, how its plan is read and handed to the writer, and what stands in both questions |
 | `deck/slidekit.js` | the stage of a slide: its grid, the tools a model can put on it, how what it wrote is made safe, how places are put right and a graph is laid out |

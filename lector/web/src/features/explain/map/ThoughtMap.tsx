@@ -42,7 +42,7 @@ export function MapButton() {
   return <button type="button" className="sm" id="tkTreeB" title={`${t.map} (T)`} onClick={openMap}><Icon name="tree" /><span>{t.mapN(many)}</span></button>
 }
 
-function Ask({ s, from }: { s: Session; from: string }) {
+export function Ask({ s, from }: { s: Session; from: string }) {
   const t = useTexts(MAP), shot = useTexts(EXPLAIN), field = useRef<HTMLTextAreaElement>(null), n = from ? branchOf(s, from) : undefined,
     turn = from && !n ? s.turns.find((x) => x.id === from) : undefined
   useKeys((e) => {

@@ -56,7 +56,7 @@ function frAgain(frac, at, lines) {
   return made;
 }
 
-const FRHOW = `How to explain here: as a fractal. One sentence holds the whole. It falls into a few parts; each part is one sentence too, and falls into a few parts of its own, and so on inwards. Whoever looks at any piece of it sees the same shape: one thing, what it does, and the few things that make exactly that. On the screen it is a shell cut open: each part is a chamber, the parts of that part are the chambers inside it, and a click takes the person further in.
+const FRHOW = `How to explain here: as a fractal. One sentence holds the whole. It falls into a few parts; each part is one sentence too, and falls into a few parts of its own, and so on inwards. Whoever looks at any piece of it sees the same shape: one thing, what it does, and the few things that make exactly that. On the screen the person moves through it: each part lies inside the one it belongs to, one can be read at a time, and a click takes them further in.
 - Every size is complete and true. Whoever stops at the outermost size has a right answer, only a coarse one; whoever goes in finds out how it comes about. Nothing inside corrects what stood outside, and no sentence promises that more will follow.
 - The parts of one thing make exactly that thing. Lay their sentences side by side: the sentence above has to follow from them. What it would need and is not there is missing; what it would not need goes.
 - Cut where the thing itself comes apart: the steps of what happens, the pieces that act on each other, the cases that end differently. Never by kind of text: no "overview", no "advantages", no "example", no "summary" as a part.

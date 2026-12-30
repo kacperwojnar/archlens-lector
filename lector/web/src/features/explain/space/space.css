@@ -1,0 +1,60 @@
+/* Everything as one fractal: a mode of its own over the whole page. The views lie in .sp-stage; what stands in one thing (.sp-full) is the same in all of them. */
+.wo.space{position:absolute;inset:0;z-index:9;border-left:0}
+.talk:has(>.wo.space){position:relative}
+.talk:has(>.wo.space)>.tk-main{visibility:hidden}
+.sp-stage{position:relative;flex:1;min-height:0;min-width:0;overflow:hidden;overflow:clip;touch-action:pan-y}
+.sp-trail{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:7px;overflow:auto hidden;scrollbar-width:none;white-space:nowrap;font:500 14.5px/1.2 var(--tr);color:var(--mute)}
+.sp-trail b{font-weight:600;color:var(--ink)}
+.sp-trail>span{flex:none;display:inline-flex;gap:7px;align-items:center}
+.sp-trail button{white-space:nowrap;padding-block:0}
+.sp-views{flex:none}
+.sp-views button{display:inline-flex;gap:7px;align-items:center}
+.sp-full{font:400 18px/1.42 var(--tw,var(--tr));color:var(--ink);overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;display:flex;flex-direction:column;overflow-wrap:break-word}
+.sp-full>div{display:grid;gap:.62em;margin:auto 0;flex:none;min-width:0}
+.sp-full p,.sp-full h1,.sp-full h2{margin:0}
+.sp-full :is(h1,h2,.sp-h){font:400 1.72em/1.12 var(--tw,var(--td));letter-spacing:-.01em;text-wrap:balance}
+.sp-full h1{font-size:1.86em}
+.sp-full code{font:.88em/1.2 var(--tm);background:rgb(127 120 100/.16);padding:1px 5px;border-radius:3px}
+.sp-n{display:flex;flex-wrap:wrap;gap:.2em .6em;align-items:center;font:500 max(13.5px,.8em)/1.2 var(--tr);color:var(--mute)}
+.sp-n em{font:italic 400 1.1em/1 var(--tc)}
+.sp-no,.fl-no{font:600 13px/1 var(--tr);font-style:normal;min-width:24px;height:24px;padding:0 6px;border-radius:99px;display:grid;place-items:center;background:var(--ink);color:var(--wp);box-sizing:border-box}
+.sp-say{max-width:36em}
+.sp-same,.sp-todo,.sp-more{font:500 max(14px,.84em)/1.4 var(--tr)}
+.sp-full :is(.sp-same,.sp-todo,.sp-more)>i{font:italic 400 1.08em/1.3 var(--tc);color:var(--mute)}
+.sp-c{font:500 13px/1.35 var(--tm);color:var(--mute);overflow-wrap:anywhere}
+.sp-more{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.sp-more small{font-size:13px;color:var(--mute)}
+/* what can be done lies below, and the field for a question comes up only when somebody wants it */
+.sp-foot{display:flex;align-items:center;gap:6px;height:54px;box-sizing:border-box;padding:0 14px;border-top:1px solid var(--edge);background:var(--bg);font-family:var(--tr)}
+.sp-foot .wo-ctl{flex:1;min-width:0}
+.sp-foot>span{flex:1;font:500 14px/1 var(--tr);color:var(--mute);text-align:center}
+.sp-ask{position:absolute;left:0;right:0;bottom:0;z-index:4;box-shadow:0 -10px 30px rgb(0 0 0/.12);background:var(--bg)}
+.sp-ask .wo-foot>.wo-ctl{display:none}
+/* the living spiral */
+.fl{position:absolute;inset:0;overflow:hidden;overflow:clip}
+.fl canvas{position:absolute;inset:0;width:100%;height:100%}
+.fl-d{position:absolute;left:0;top:0;width:0;height:0;z-index:2;will-change:transform}
+.fl-d>*{position:absolute;left:0;top:0;margin:0}
+.fl-d.dot{z-index:1}.fl-d.on{z-index:3}
+.fl-b{width:100px;height:100px;border-radius:50%;border:0;padding:14px;background:var(--wp);box-shadow:0 0 0 var(--line,2px) var(--ink);cursor:pointer;color:inherit;transform-origin:50% 50%}
+.fl-d.on .fl-b{cursor:default}
+.fl-b .fr-disc{width:100%;height:100%;padding:0;box-shadow:none;background:none;opacity:var(--fig,1)}
+.fl-b .i{width:34px;height:34px}
+.fl-b:is(:hover,:focus-visible){outline:0;box-shadow:0 0 0 var(--line,2px) var(--ink),0 0 0 calc(var(--line,2px)*4) var(--k)}
+.fl-d.on .fl-b,.fl-d.on .fl-b:hover{box-shadow:0 0 0 var(--line,2px) var(--ink),0 0 0 calc(var(--line,2px)*4.5) var(--bg),0 0 0 calc(var(--line,2px)*6.5) var(--k)}
+.fl-d.dot .fl-b{background:var(--k);padding:0}
+.fl-no{pointer-events:none}
+.fl-d.dot .fl-no{background:none;color:var(--on);font-size:12px;padding:0;min-width:0}
+.fl-n{pointer-events:none;width:max-content;max-width:min(176px,40vw);background:var(--wp);color:var(--ink);font:400 16px/1.16 var(--td);padding:3px 9px 4px;text-align:center;overflow-wrap:break-word;box-shadow:0 0 0 1.5px var(--ink)}
+html:not([data-look="kolaz"]) .fl-n{border-radius:7px}
+.fl.tall .fl-n{font-size:14.5px;max-width:min(132px,36vw);padding:2px 7px 3px}
+.fl-full{width:var(--fw);height:var(--fh);pointer-events:none}
+.fl-d.on .fl-full{pointer-events:auto}
+.fl-full .sp-full{width:100%;height:100%}
+.fl-d.gen:not(.on) .fl-b{animation:tkblink 1.4s steps(2) infinite}
+.fl-d.slip .fl-b{background:var(--wp);box-shadow:none;border:calc(var(--line,2px)*1.2) dashed var(--ink)}
+@media(max-width:1240px){.sp-views button span{display:none}}
+@media(max-width:900px){
+.wo.space>.wo-top{flex-wrap:wrap;gap:2px 6px;padding:6px 10px}.sp-trail{order:9;flex-basis:100%;height:30px}.sp-views{margin-right:auto}.sp-foot{padding:0 8px;gap:2px}
+}
+@media(prefers-reduced-motion:reduce){.fl-d.gen .fl-b{animation:none}}

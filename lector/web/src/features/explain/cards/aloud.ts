@@ -28,7 +28,7 @@ async function rest(ms: number, my: number): Promise<boolean> {
 /* ---- the sentences on the page ---- */
 /* el: a sentence with an element of its own, in an imagined place; those before it stay lit too */
 interface Line { text: string; range: Range; el?: HTMLElement }
-const sheet = (): Element | null => document.querySelector('#woStage .wo-sc') ?? document.querySelector('#woTale .wo-sheet')
+const sheet = (): Element | null => document.querySelector('#woStage :is(.wo-sc,.sp-now)') ?? document.querySelector('#woTale .wo-sheet')
 const SAID = 'h1,h2,.wo-gist,.dk-say p,.dk-say li,.dk-not>span,.dk-hook p', NOT = 'pre,.wo-at,.wo-loc,ul,ol,button,.dk-legend'
 /* at: the place on the one page, where each thing says for which stop it is read */
 function linesOf(root: Element, at = ''): Line[] {

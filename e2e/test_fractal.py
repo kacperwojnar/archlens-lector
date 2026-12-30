@@ -1,4 +1,6 @@
-"""The fourth way of telling: a fractal. The whole is one sentence, it falls into a few parts, each part has the same shape again, and one goes in as far as one wants."""
+"""A fractal: the whole is one sentence, it falls into a few parts, each part has the same shape again, and one goes in as far as one wants. It is a mode of
+its own over the whole page, in which everything of one conversation lies, and there are five ways to move through it. How the parts are asked for and kept is
+judged in the view with the list beside a shell; what all the views have in common, and what each does for itself, is in test_space.py."""
 import json
 
 import pytest
@@ -13,7 +15,7 @@ HOW = "How to explain here: as a fractal."
 
 
 def fractal(apps, visit, **more):
-    page = talk(apps, visit, **{"tell": "fractal", **more})
+    page = talk(apps, visit, **{"tell": "fractal", "space": "shell", **more})
     page.asked = told(page)
     explain(page)
     expect(page.locator("#woSeg button")).to_have_count(9)  # the whole, three parts of it and five parts inside those; the one that belongs to nothing is left out
@@ -42,29 +44,30 @@ def chamber(page, at):
 def test_one_goes_in_and_out_and_every_size_has_the_same_shape(apps, visit, width, high):
     page = fractal(apps, visit, width=width, high=high)
     stage, shell = page.locator("#woStage"), page.locator(".fr-shell")
-    expect(stage.locator("h1")).to_contain_text("bramka nie poznawała żądania")
+    expect(stage.locator("h2")).to_contain_text("bramka nie poznawała żądania")
     expect(stage).to_contain_text("Najpierw pytanie, czy to już było, dopiero potem działanie.")
     expect(stage).to_contain_text("Sprawdź, czy numery przetrwają restart.")
-    assert inside(page) == ["1", "2", "3"]
+    assert inside(page) == ["1.1", "1.2", "1.3"]  # the explanation is the first thing in the conversation
     expect(shell.locator(".fr-room")).to_have_count(3)
     shot(page, f"fractal-{width}")
-    part(page, "2").click()
+    part(page, "1.2").click()
     expect(stage.locator("h2")).to_have_text("Bramka poznaje numer 1042 i nie wysyła go znowu")
     expect(stage).to_contain_text("Bramka pyta swoją pamięć, zanim zapyta bank.")
-    expect(shell).to_have_attribute("data-open", "2")
-    assert inside(page) == ["2.1", "2.2", "2.3"]
+    expect(shell).to_have_attribute("data-open", "1.2")
+    assert inside(page) == ["1.2.1", "1.2.2", "1.2.3"]
     page.wait_for_timeout(300)
     shot(page, f"fractal-in-{width}")
-    chamber(page, "2.3")  # the shell leads inwards too
+    chamber(page, "1.2.3")  # the shell leads inwards too
     expect(stage.locator("h2")).to_have_text("Po restarcie zbiór jest pusty")
-    expect(shell).to_have_attribute("data-open", "2")  # there is nothing inside, so its neighbours stay in sight
-    expect(shell.locator(".fr-name.on")).to_contain_text("2.3")
-    trail = stage.get_by_role("navigation", name="Droga z zewnątrz do środka")
-    expect(trail.locator("[aria-current=step]")).to_have_text("2.3 Restart")
-    trail.get_by_role("button", name="2 Pamięć bramki").click()
+    expect(shell).to_have_attribute("data-open", "1.2")  # there is nothing inside, so its neighbours stay in sight
+    expect(shell.locator(".fr-name.on")).to_contain_text("3")
+    trail = page.get_by_role("navigation", name="Droga z zewnątrz do środka")
+    expect(trail.locator("[aria-current=step]")).to_have_text("Restart")
+    trail.get_by_role("button", name="Pamięć bramki").click()
     expect(stage.locator("h2")).to_have_text("Bramka poznaje numer 1042 i nie wysyła go znowu")
-    trail.get_by_role("button", name="Całość").click()
-    expect(stage.locator("h1")).to_be_visible()
+    trail.get_by_role("button", name="Zwrot tylko raz").click()
+    expect(stage.locator("h2")).to_contain_text("bramka nie poznawała żądania")
+    page.wait_for_timeout(300)
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     names = page.evaluate("""[...document.querySelectorAll('.fr-name')].map(x => { const a = x.getBoundingClientRect(); return [a.left, a.top, a.right, a.bottom] })""")
     assert len(names) == 3
@@ -75,12 +78,12 @@ def test_one_goes_in_and_out_and_every_size_has_the_same_shape(apps, visit, widt
 
 def test_the_whorl_outside_leads_back_out(apps, visit):
     page = fractal(apps, visit)
-    chamber(page, "1")
+    chamber(page, "1.1")
     expect(page.locator("#woStage h2")).to_have_text("Sklep prosi o ten sam zwrot drugi raz")
-    assert inside(page) == ["1.1", "1.2"]
+    assert inside(page) == ["1.1.1", "1.1.2"]
     box = page.locator(".fr-shell").bounding_box()
     page.mouse.click(box["x"] + box["width"] - 8, box["y"] + 8)
-    expect(page.locator("#woStage h1")).to_contain_text("bramka nie poznawała żądania")
+    expect(page.locator("#woStage h2")).to_contain_text("bramka nie poznawała żądania")
 
 
 def test_the_arrows_walk_through_it(apps, visit):
@@ -94,13 +97,12 @@ def test_the_arrows_walk_through_it(apps, visit):
     expect(said).to_have_text("Sklep prosi o ten sam zwrot drugi raz")
     page.keyboard.press("ArrowDown")
     expect(said).to_have_text("Odpowiedź banku ginie w drodze")
-    for key in ("ArrowUp", "ArrowUp"):
-        page.keyboard.press(key)
-    expect(page.locator("#woStage h1")).to_be_visible()
+    page.keyboard.press("Home")
+    expect(page.locator("#woStage h1")).to_have_text("Zwrot ma iść raz.")  # the conversation itself lies around everything
 
 
 def test_the_shell_turns_and_comes_to_rest(apps, visit):
-    page = visit(apps.lector, 1440, 900, reduced_motion="no-preference", storage={"lector.v1.cfg": json.dumps({"lang": "pl", "sound": False, "follow": False, "aim": 1, "tell": "fractal"})})
+    page = visit(apps.lector, 1440, 900, reduced_motion="no-preference", storage={"lector.v1.cfg": json.dumps({"lang": "pl", "sound": False, "follow": False, "aim": 1, "tell": "fractal", "space": "shell"})})
     page.locator("#tkList .tk-row").filter(has_text="Dlaczego zwrot").first.click()
     expect(page.locator("#tkTurns")).to_contain_text("Popraw to w kodzie")
     explain(page)
@@ -108,16 +110,17 @@ def test_the_shell_turns_and_comes_to_rest(apps, visit):
     shell = page.locator(".fr-shell")
     expect(shell).to_have_attribute("data-rests", "true")
     still = shell.locator(".fr-walls").inner_html()
-    seen = page.evaluate("""() => new Promise(done => { const all = new Set(); document.querySelector('.fr-in button[data-at="2"]').click()
+    seen = page.evaluate("""() => new Promise(done => { const all = new Set(); document.querySelector('.fr-in button[data-at="1.2"]').click()
         const look = () => { const s = document.querySelector('.fr-shell'); all.add(s.querySelector('.fr-walls').innerHTML); if (all.size > 3 && s.dataset.rests === 'true') done(all.size); else requestAnimationFrame(look) }
         requestAnimationFrame(look) })""")
     assert seen > 3
-    page.locator(".fr-trail button").first.click()
+    back = page.locator("#spTrail button").nth(1)
+    back.click()
     page.wait_for_timeout(120)
-    part(page, "2").click()  # turned round on the way
+    part(page, "1.2").click()  # turned round on the way
     page.wait_for_timeout(120)
-    page.locator(".fr-trail button").first.click()
-    expect(shell).to_have_attribute("data-open", "")
+    back.click()
+    expect(shell).to_have_attribute("data-open", "1")
     expect(shell).to_have_attribute("data-rests", "true")
     assert shell.locator(".fr-walls").inner_html() == still
 
@@ -125,15 +128,15 @@ def test_the_shell_turns_and_comes_to_rest(apps, visit):
 def test_a_part_is_opened_further_when_somebody_goes_in(apps, visit):
     page = fractal(apps, visit)
     stage = page.locator("#woStage")
-    part(page, "2").click()
-    part(page, "2.2").click()
+    part(page, "1.2").click()
+    part(page, "1.2.2").click()
     stage.get_by_role("button", name="Wejdź głębiej").click()
-    expect(part(page, "2.2.2")).to_be_visible()
-    assert inside(page) == ["2.2.1", "2.2.2"]
-    expect(page.locator(".fr-shell")).to_have_attribute("data-open", "2.2")
+    expect(part(page, "1.2.2.2")).to_be_visible()
+    assert inside(page) == ["1.2.2.1", "1.2.2.2"]
+    expect(page.locator(".fr-shell")).to_have_attribute("data-open", "1.2.2")
     expect(page.locator("#woSeg button")).to_have_count(11)
-    page.locator(".fr-trail button").first.click()
-    part(page, "3").click()
+    page.locator("#spTrail button").nth(1).click()
+    part(page, "1.3").click()
     stage.get_by_role("button", name="Wejdź głębiej").click()
     expect(stage).to_contain_text("Bank jest poza tą rozmową, więc nic więcej o nim nie wiadomo.")
     expect(stage.get_by_role("button", name="Wejdź głębiej")).to_have_count(0)
@@ -149,7 +152,8 @@ def test_a_part_is_opened_further_when_somebody_goes_in(apps, visit):
 
 def test_one_part_is_put_right_and_the_others_stay(apps, visit):
     page = fractal(apps, visit)
-    part(page, "2").click()
+    part(page, "1.2").click()
+    page.locator("#spAsk").click()
     remark(page, "to za trudne, napisz to prościej")
     said, kept = told_and_kept(page, "ALL OF THIS IS WRITTEN ALREADY")
     assert len(said) == 1 and in_order(said[0][0], HOW, "<<<DONE", "They have stopped at part 2,", "<<<REMARK", "to za trudne, napisz to prościej") == []
@@ -163,6 +167,7 @@ def test_one_part_is_put_right_and_the_others_stay(apps, visit):
 
 def test_what_the_model_is_told_and_what_is_kept(apps, visit):
     page = fractal(apps, visit)
+    page.locator("#spAsk").click()
     page.locator("#woNext").get_by_text("Co po restarcie?").click()  # a question about a fractal is answered as one
     page.wait_for_timeout(900)
     said, kept = told_and_kept(page, HOW)
@@ -174,32 +179,32 @@ def test_what_the_model_is_told_and_what_is_kept(apps, visit):
 
 
 def test_it_is_one_of_the_ways_and_lives_beside_the_others(apps, visit):
-    page = talk(apps, visit, tell="world")
+    page = talk(apps, visit, tell="world", space="shell")
     page.asked = told(page)
     explain(page)
-    stage = page.locator("#woStage")
     expect(page.locator("#woSeg button")).to_have_count(4)
     page.locator("#woFracB").click()
-    expect(stage).to_contain_text("nikt jeszcze nie rozłożył na części")
-    assert not [a for a in page.asked if HOW in a["prompt"]]  # it is made only when somebody asks for it
-    stage.get_by_role("button", name="Rozłóż jak muszlę").click()
+    assert inside(page) == ["1.1", "1.2"]  # what there is can be gone into at once: here the scenes of the story
+    assert not [a for a in page.asked if HOW in a["prompt"]]  # it is taken apart only when somebody asks for it
+    page.locator("#woStage").get_by_role("button", name="Rozłóż na mniejsze części").click()
     expect(page.locator("#woSeg button")).to_have_count(9)
-    page.locator("#woWorldB").click()
-    expect(stage).to_contain_text("Garderoba przed premierą")
+    page.locator("#woMore").click()
+    page.locator("#woMenu").get_by_role("button", name="Świat").click()
+    expect(page.locator("#woStage")).to_contain_text("Garderoba przed premierą")
     page.locator("#woFracB").click()
-    expect(part(page, "3")).to_be_visible()
+    expect(part(page, "1.3")).to_be_visible()
     settled(page)
     nodes = [n for n in trees(page)[0]["nodes"].values() if n.get("world")]
     assert len(nodes) == 1 and len([a for a in page.asked if HOW in a["prompt"]]) == 1
 
 
 def test_a_typed_topic_is_told_as_a_fractal_when_that_was_picked(apps, visit):
-    page = visit(apps.lector + "/", 1440, 900, storage=cfg(tell="aim"))
+    page = visit(apps.lector + "/", 1440, 900, storage=cfg(tell="aim", space="shell"))
     asked = told(page)
     page.keyboard.press("n")
     ways = the_ways(page)
     ways.get_by_role("button", name="Fraktal").click()
-    expect(ways).to_contain_text("Muszla")
+    expect(ways).to_contain_text("Wchodzisz tak głęboko, jak chcesz")
     page.locator("#nwIn").fill("jak działa idempotencja")
     page.locator("#nwGo").click()
     expect(part(page, "2")).to_be_visible()
@@ -214,21 +219,3 @@ def test_it_is_read_aloud_only_when_somebody_wants_it(apps, visit):
     expect(page.locator("#woStage h2")).to_have_text("Sklep prosi o ten sam zwrot drugi raz", timeout=30000)
     page.locator("#woPlay").click()
     expect(page.locator("#woPlay")).to_have_attribute("aria-label", "Odtwórz")
-
-
-@pytest.mark.parametrize("name", ["porcelana", "grafit", "tusze", "current"])
-def test_every_look_has_a_shell_that_can_be_read(apps, visit, name):
-    page = visit(apps.lector, 1440, 900, storage={"lector.v1.look": json.dumps(name), "lector.v1.lookPicked": "true",
-                                                "lector.v1.cfg": json.dumps({"lang": "pl", "sound": False, "follow": False, "aim": 1, "tell": "fractal"})})
-    page.locator("#tkList .tk-row").filter(has_text="Dlaczego zwrot").first.click()
-    explain(page)
-    expect(page.locator("#woSeg button")).to_have_count(9)
-    shot(page, f"fractal-{name}")
-    read, low = page.evaluate("""() => { const c = document.createElement('canvas').getContext('2d'), rgb = v => { c.clearRect(0, 0, 1, 1); c.fillStyle = v; c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data] }
-        const lum = v => { const [r, g, b] = v.map(x => (x /= 255) <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b }
-        const ground = e => { for (; e; e = e.parentElement) { const v = rgb(getComputedStyle(e).backgroundColor); if (v[3] > 250) return v } return [255, 255, 255, 255] }
-        const all = [...document.querySelectorAll('.frac :is(h1,.wo-say,.fr-rule,.fr-rule i,.wo-todo,.fr-in b,.fr-in span,.fr-in i),.fr-name :is(i,b)')]
-        return [all.length, all.map(e => { const a = lum(rgb(getComputedStyle(e).color)), b = lum(ground(e))
-          return [e.className || e.tagName, e.textContent.slice(0, 20), Math.round((Math.max(a, b) + .05) / (Math.min(a, b) + .05) * 10) / 10] })
-          .filter(x => x[2] < 4.5)] }""")
-    assert read > 15 and low == []

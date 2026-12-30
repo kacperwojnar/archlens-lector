@@ -82,11 +82,13 @@ They are there to be understood in seconds and not to be looked at, so they foll
 
 ## The shell
 
-A fractal explanation is drawn as a shell cut open (`lector/web/src/features/explain/ways/shell.ts`). It is one spiral that gets smaller by the golden ratio with every half turn, so each level of it is the whole again, only smaller.
+A fractal explanation is drawn on a shell cut open (`lector/web/src/features/explain/space/shell.ts`). It is one spiral that gets smaller by the golden ratio with every half turn, so each level of it is the whole again, only smaller.
 
-- **Every line has a job.** A thick wall parts two chambers, and a chamber is one part of the explanation. The thin ribs carry its ink, and close to a wall they go over into the ink of the next one.
-- **It turns instead of changing.** Going in turns the spiral by one level, and the ribs flow with it. At the end they stand exactly where they stood, so nothing jumps. With `prefers-reduced-motion` only the end is shown.
-- **The same parts stand beside it as a list.** The shell is for the eye and the mouse; the words, the keyboard and a screen reader use the list. A chamber that is too small for its name keeps its number.
+- **Every line has a job.** The thin ribs carry the ink of the part that they lie at and go over into the ink of the next one. A dark line comes back at even distances, so the eye sees them flow.
+- **It flows, and never jumps** (`flow.ts`, `moving.ts`). A rib that has moved on by one place looks as the next one did, so the flow has no end. What somebody chooses comes along the spiral; nothing takes the straight way.
+- **What is read stands still.** The words lie on a disc of plain paper, and what is under the mouse stops too. With `prefers-reduced-motion` everything stands still, and a choice shows only its end.
+- **A name stands only where there is room for it.** The largest part gets its name first; one that would lie on another name or on a picture is left out, and the number stays.
+- **In the view with the list** a thick wall parts two chambers, and a chamber is one part. The words, the keyboard and a screen reader use the list; the shell is for the eye and the mouse.
 
 ## How a slide diagram is printed
 

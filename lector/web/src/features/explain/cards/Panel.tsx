@@ -17,7 +17,7 @@ import { kolaz, tkInks } from './bridge'
 import { Layer, Slide } from './Card'
 import { aheadOf, Cover, End, Wait } from './Cover'
 import { Foot } from './Foot'
-import { depthOf, homeOf, isDeck, isEach, isFractal, isLesson, isMap, isPlace, making, news, nodeOf, stopsOf, tellOf, turnOfNode } from './nodes'
+import { depthOf, homeOf, isDeck, isEach, isLesson, isMap, isPlace, making, news, nodeOf, stopsOf, tellOf, turnOfNode } from './nodes'
 import { drawNear } from './pens'
 import { Art } from './Pictures'
 import { closePanel, early, goTo, panel, setFull, viewOf, type Panel as Open } from './player'
@@ -42,7 +42,6 @@ import { onePage } from '../ever'
 import { Top } from '../read/Top'
 import { isTopic } from '../facts'
 import { Each } from '../ways/Each'
-import { Fractal } from '../ways/Fractal'
 import { Arrive, WholeWay } from '../ways/Place'
 import { Scene } from '../ways/Scene'
 import { scenesOf } from '../ways/scenes'
@@ -118,7 +117,6 @@ const inks = (): object => {
 function Told({ n, p, s }: { n: DeckNode; p: Open; s: CardStop }) {
   const flip = useStore(flipped)
   if (isEach(n)) return <Each n={n} p={p} />
-  if (isFractal(n)) return <Fractal n={n} p={p} s={s} />
   if (s.k === 'cover') return <Arrive n={n} flip={flip} />
   if (s.k === 'end') return <WholeWay n={n} p={p} />
   const i = Number(s.id) - 1, scene = scenesOf(n)[i]
@@ -170,7 +168,7 @@ export function Panel() {
   if (!p) return null
   const code = isMap(n) ? n : undefined
   const stage = code ? null : p.fail || !n || !s ? (n?.of || (n && isTemp(n))) && !p.fail && !making.has(n.id) ? <Unmade n={n} p={p} /> : <Waiting p={p} n={n} />
-    : !deck ? <Told key={`${homeOf(n.id)}|${isFractal(n) ? '' : s.id}`} n={n} p={p} s={s} />
+    : !deck ? <Told key={`${homeOf(n.id)}|${s.id}`} n={n} p={p} s={s} />
     : page ? <Reading key={p.id} n={deck} p={p} list={list} />
       : s.k === 'card' ? <Slide key={`${p.id}|${s.id}|${depthOf(deck)}`} n={deck} s={s} move={p.move} />
         : <Layer key={`${p.id}|${s.id}`} name={s.k === 'cover' ? `ds-cover${isLesson(deck) ? ' dk-learns' : ''}` : s.k === 'end' ? 'ds-end' : 'ds-waits gb'} move={p.move}>

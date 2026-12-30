@@ -197,7 +197,7 @@ declare module 'lector:fractal' {
   export function frOf(x: unknown): Frac
   export function frAdd(frac: Frac, x: object): boolean
   /** the parts of one thing; '' is the whole */
-  export function frKids(parts: Part[], at: string): Part[]
+  export function frKids<T extends { at: string }>(parts: T[], at: string): T[]
   /** all of them: a thing, what is inside it, and then the next one */
   export function frWalk(parts: Part[], at?: string): Part[]
   export function frInside(frac: Frac, at: string, lines: object[]): Frac

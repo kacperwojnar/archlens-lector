@@ -19,6 +19,7 @@ import { toMap, toWay, wayFrom } from '../codemap/turn'
 import { toldCount } from '../map/change'
 import { mapState } from '../map/state'
 import { MAP } from '../map/texts'
+import { enterSpace } from '../space/place'
 import { WAYS } from './texts'
 import { turnTo } from './tell'
 import { make, redo } from './write'
@@ -33,7 +34,8 @@ export function Faces({ n }: { n: DeckNode }) {
   )
   return (
     <div className="seg" role="group" id="woFaces">
-      {face('woShowB', 'show', t.tellShow, <Icon name="model" />)}{face('woAllB', 'all', t.allK, <Icon name="each" />)}{face('woWorldB', 'world', t.worldK, <i className="star" />)}{face('woFracB', 'fractal', t.fracK, <Icon name="shell" />)}
+      {face('woShowB', 'show', t.tellShow, <Icon name="model" />)}{face('woAllB', 'all', t.allK, <Icon name="each" />)}{face('woWorldB', 'world', t.worldK, <i className="star" />)}
+      <button type="button" id="woFracB" title={t.fracK} aria-label={t.fracK} aria-pressed={now === 'fractal'} onClick={() => { if (map && s) toWay(s, n, 'fractal'); else enterSpace() }}><Icon name="shell" /><span>{t.fracK}</span></button>
       {(n.world || n.d || n.id === s?.tree.doc.rootId) && <button type="button" id="woSlidesB" title={slides.slides} aria-label={slides.slides} onClick={() => makeSlides(n.world || n.d ? { node: n } : { whole: true })}><Icon name="play" /><span>{slides.slides}</span></button>}
       {(map || has) && <button type="button" id="woMapB" title={`${code.map} (G)`} aria-label={code.map} aria-pressed={map} onClick={() => { if (!map && s) toMap(s,
         n) }}><Icon name="map" /><span>{code.map}</span></button>}

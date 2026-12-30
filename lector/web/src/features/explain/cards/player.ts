@@ -8,6 +8,7 @@ import { note } from '../../../shared/ui/toast'
 import type { Session } from '../know'
 import { openSlides } from '../slides'
 import { closeMap, mapState } from '../map/state'
+import { closeSpace, space } from '../space/state'
 import { session } from '../session'
 import { answerFirst } from './aloud'
 import { now } from './context'
@@ -55,9 +56,9 @@ export function openNode(id: string): void {
   const list = stopsOf(n), i = backTo(n, list, !!here())
   panel.set((was) => ({ s, id, i, spot: spotAt(list, i), move: '', full: was?.full ?? false }))
 }
-export const closePanel = (): void => { hideTerm(); closeMap(); panel.set(null) }
+export const closePanel = (): void => { hideTerm(); closeMap(); closeSpace(); panel.set(null) }
 /** Whether something of this feature lies beside the conversation or over it. */
-export const isOpen = (): boolean => !!panel.get() || mapState.get().on
+export const isOpen = (): boolean => !!panel.get() || mapState.get().on || space.get().on
 export const setFull = (full: boolean): void => panel.set((p) => p && { ...p, full })
 
 export function goTo(i: number, move?: Move): void {
@@ -96,7 +97,7 @@ function hold(): void {
 }
 /** Listens as long as the page is open. */
 export function followPanel(): () => void {
-  const ends = [news.subscribe(hold), session.subscribe(() => { const p = panel.get(); if (p ? p.s !== session.get() : mapState.get().on) closePanel() })]
+  const ends = [news.subscribe(hold), session.subscribe(() => { const p = panel.get(); if (p ? p.s !== session.get() : mapState.get().on || space.get().on) closePanel() })]
   return () => ends.forEach((end) => end())
 }
 

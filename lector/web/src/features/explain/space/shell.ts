@@ -1,4 +1,4 @@
-import { frKids, type Part } from 'lector:fractal'
+import { frKids } from 'lector:fractal'
 
 /* The drawing of a fractal explanation: a shell cut open. It is one spiral that gets smaller by the golden ratio with every half turn, so
    each part of it looks like the whole. The place on it is `x`: 0 at its mouth, 1 where the first level ends, 2 where the level inside that one
@@ -6,13 +6,13 @@ import { frKids, type Part } from 'lector:fractal'
 type XY = readonly [number, number]
 const HALF = (1 + Math.sqrt(5)) / 2, SWEEP = 0.3
 /** Turns of the spiral that one level takes: a wall leaves the rim, and meets the whorl inside a quarter of a turn further on. */
-const LEVEL = 1.25
+export const LEVEL = 1.25
 /** By how much one level is smaller than the one around it. */
 export const SMALLER = HALF ** (2 * LEVEL)
 
 export interface Place { cx: number; cy: number; /** the radius at the mouth */ r: number }
 /* where the mouth is, in turns: at the left and above, so the shell opens towards the words */
-const MOUTH = 0.6
+export const MOUTH = 0.6
 /** The largest shell that this room holds. */
 export function placeIn(w: number, h: number): Place {
   const r = Math.max(40, Math.min((w - 20) / 1.3, (h - 20) / 1.4))
@@ -64,14 +64,14 @@ export function middle(p: Place, a: number, b: number): { x: number; y: number; 
 export type Span = readonly [number, number]
 const deep = (at: string) => (at ? at.split('.').length : 0)
 /** Each part shares the stretch of the one it belongs to evenly with the others there. */
-function spans(parts: Part[], at = '', own: Span = [0, 1], out = new Map<string, Span>()): Map<string, Span> {
+function spans(parts: { at: string }[], at = '', own: Span = [0, 1], out = new Map<string, Span>()): Map<string, Span> {
   const kids = frKids(parts, at), step = (own[1] - own[0]) / (kids.length || 1)
   out.set(at, own)
   kids.forEach((x, i) => spans(parts, x.at, [own[0] + i * step, own[0] + (i + 1) * step], out))
   return out
 }
 /** Where every part lies while somebody is in `open`: what is inside it between 0 and 1, what is inside that further in, and itself outside. */
-export function layout(parts: Part[], open: string): Map<string, Span> {
+export function layout(parts: { at: string }[], open: string): Map<string, Span> {
   const all = spans(parts), [a, b] = all.get(open) ?? [0, 1], at = deep(open), into = (v: number) => Math.max(0, Math.min(1, (v - a) / (b - a)))
   return new Map([...all].map(([id, [p, q]]) => [id, [deep(id) - 1 - at + into(p), deep(id) - 1 - at + into(q)] as const]))
 }
@@ -83,7 +83,7 @@ export function between(from: Map<string, Span>, to: Map<string, Span>, t: numbe
   }))
 }
 /** Which way it turns: inwards, outwards, or on along the row. */
-export function wayTo(parts: Part[], from: string, to: string): number {
+export function wayTo(parts: { at: string }[], from: string, to: string): number {
   if (from === to) return 0
   const order = (at: string) => spans(parts).get(at)?.[0] ?? 0
   return Math.sign(deep(to) - deep(from) || order(to) - order(from)) || 1

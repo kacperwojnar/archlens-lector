@@ -47,7 +47,7 @@ function dayIn(s: Selection): Spot | null {
 function cardIn(s: Selection): Spot | null {
   const e = elementOf(s.getRangeAt(0).startContainer), box = e?.closest<HTMLElement>('#woNear,#woStage,#woTale')
   if (!e || !box || e.closest('textarea,input,button:not(.dk-toc button)') || document.querySelector('#woStage.marking')) return null
-  return atCard((e.closest<HTMLElement>('.sx,.ev-i,.dk-sec,.dk') ?? box).innerText.slice(0, 4000), s.getRangeAt(0).cloneRange())
+  return atCard((e.closest<HTMLElement>('.sx,.ev-i,.dk-sec,.dk,.sp-full') ?? box).innerText.slice(0, 4000), s.getRangeAt(0).cloneRange())
 }
 
 /** At words of a conversation. */

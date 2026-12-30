@@ -328,7 +328,7 @@ It is one choice, shown in three places.
 | **From the beginning** | a lesson in a few chapters: from the trouble, through one example and pictures, to your own case |
 | **Slides with a voice** | a [narrator](#lessons) tells it, with a large drawing on every slide |
 | **World** | the imagined place |
-| **Fractal** | a shell that you go into, as deep as you like |
+| **Fractal** | everything as one space that you go into, as deep as you like |
 
 The whole matter is told in one of four ways:
 
@@ -405,14 +405,30 @@ rule for reasons of their own.
 **Fractal.** One sentence holds the whole. It falls into a few parts, each part is again one sentence that falls into a few parts, and so on inwards.
 Whoever stops at the first size has a right answer, only a coarse one.
 
-![The answer in one sentence and its three parts on the left, the same three parts as chambers of a shell on the right](../docs/images/lector-fractal.jpg)
+It is a mode of its own over the whole page, as slides are. The conversation is the outermost thing; in it lie its explanations, in an explanation its parts, and a
+question lies in what it was asked about. **Fractal** (`Z`) beside the name of a conversation opens it, and so does **Fractal** over an explanation. What was explained in
+another way can be walked through too, at once and without asking a model; **Take it apart further** has it divided so that one can go deeper.
 
-- **The shell** shows where you are. Each part is a chamber, and what it is made of lies in the chambers right behind it. A click on a chamber, or on the same part
-  in the list, turns you into the shell until that part is as large as the whole was. A click outside the shell leads one level back out.
+![The answer in one sentence on a large disc, and beside it a shell of thin flowing lines on which its three parts float](../docs/images/lector-fractal.jpg)
+
+There are five ways to move through it. They show the same, and the one you choose is kept:
+
+| way | what you see |
+| --- | --- |
+| **Living spiral** | the parts float at different places on a shell that never stands still. Choose one, and it comes along the spiral towards you until its words can be read |
+| **Zooming** | each part is a small page inside the page it belongs to. Go closer with the wheel, two fingers or a click until it fills the screen |
+| **Golden spiral** | everything in its order on the squares of a golden spiral. *How exactly* says how far in it goes |
+| **Unfolding** | the whole stays on the screen; a part unfolds in its place, and its neighbours get narrower |
+| **Shell** | the words and a list beside a shell with an engraving in every chamber |
+
+![Zooming, the golden spiral, unfolding and the shell, each at the same part](../docs/images/lector-fractal-views.jpg)
+
 - **What returns**: often the same move comes back at every size, for example *first ask, then act*. When it is really there, it is named once, and each part says how it does it.
 - **Go deeper** writes what a part is made of, when nothing lies inside it yet, up to six sizes. When there is nothing smaller worth knowing, it says why it ends there.
-- `←` `→` walk through all of it, `↓` goes in and `↑` goes out. It plays only when you start it. **Fix this part** changes one part and leaves the others.
+- `←` `→` walk through all of it, `↓` or a digit goes in, `↑` goes out, `Home` leads to the outside, and the line above says where you are. It is read aloud only when you
+  start it. **Ask further** (`Q`) asks about the place where you are, or corrects it; the others stay.
 - **Divide it differently** (under ⋯) cuts the same matter along another line.
+- Who has asked the computer for less movement gets the same views, and everything in them stands still.
 
 The changed code is a short git diff of the files the agent edited in that message, at most 12 files and about 14,000 characters. It
 goes to the model that explains, with the conversation. Files that usually hold secrets (`.env`, `.npmrc`, keys, settings with
@@ -476,6 +492,7 @@ still there when you come back from another conversation, until the page is clos
 | key | action | key | action |
 | --- | --- | --- | --- |
 | `E` | explain the selected words, the paragraph under the mouse, or the last reply | `T` | the map of thoughts, and back |
+| `Z` | everything as one [fractal](#how-to-explain) | `Esc` | close what is open |
 | `Space` | play / pause | `←` `→` | previous / next scene |
 | `Q` | ask a question | `F` | full screen |
 | `M` | voice on / off | `V` | dictate a question |
