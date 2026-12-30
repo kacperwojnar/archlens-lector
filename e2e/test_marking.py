@@ -129,6 +129,60 @@ def test_deeper_and_more_grow_a_branch_of_the_explanation(apps, visit):
     assert "Co to znaczy: „" in page.asked[-1] and branches(page) == was + 2
 
 
+READABLE = """box => { const rgb = c => c.match(/[\\d.]+/g).map(Number), light = c => { const [r, g, b] = rgb(c).map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b };
+  const under = e => { for (; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor, a = rgb(c)[3]; if (a === undefined || a > .9) return c } return 'rgb(255, 255, 255)' };
+  return [...document.querySelector(box).querySelectorAll('.xq,.xa,button')].filter(e => e.textContent.trim()).map(e => { const a = light(getComputedStyle(e).color), b = light(under(e)); return [e.textContent.slice(0, 30), (Math.max(a, b) + .05) / (Math.min(a, b) + .05)] }); }"""
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_the_bubble_can_be_read_in_a_light_and_in_a_dark_program(apps, visit, theme):
+    """What is shown is light paper, also in a dark program; the bubble over it belongs to the program."""
+    page = explained(apps, visit, theme=theme)
+    told(page)
+    page.locator("#woNextB").click()
+    page.wait_for_timeout(700)
+    ask(page, "#woStage", word(page, "#woStage"), "skąd to się bierze?")
+    seen = page.evaluate(READABLE, "#explain")
+    assert len(seen) > 4 and [x for x in seen if x[1] < 4.5] == []
+
+
+@pytest.mark.parametrize("where", ["#woStage", "#tkTurns"])
+def test_an_answer_in_the_bubble_can_be_marked_and_copied(apps, visit, where):
+    page = explained(apps, visit)
+    page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    told(page)
+    if where == "#woStage":
+        page.locator("#woNextB").click()
+        page.wait_for_timeout(700)
+        ask(page, where, word(page, where), "skąd to się bierze?")
+    else:
+        assert page.evaluate(MARK, [where, "PaymentGateway.refund"])
+        expect(page.locator("#tkPop")).to_be_visible()
+        page.keyboard.type("dlaczego?", delay=20)
+        page.keyboard.press("Enter")
+        expect(page.locator("#exAns .xmore")).to_be_visible()
+    said, copied = page.locator("#exAns .xa").inner_text(), "navigator.clipboard.readText()"
+    at = page.locator("#exAns .xa").bounding_box()
+    page.mouse.move(at["x"] + 1, at["y"] + 8)
+    page.mouse.down()
+    page.mouse.move(at["x"] + 180, at["y"] + 9, steps=6)
+    page.mouse.up()
+    marked = page.evaluate("String(getSelection())")
+    assert len(marked) > 8 and marked in said
+    page.wait_for_timeout(500)  # longer than the page waits before it looks at what is marked
+    expect(page.locator("#exAns")).to_be_visible()
+    page.keyboard.press("Control+c")
+    assert page.evaluate(copied) == marked
+    page.locator("#exAns").get_by_role("button", name="Kopiuj").click()
+    expect(page.locator("#toast")).to_contain_text("Skopiowane")
+    assert page.evaluate(copied) == said
+    page.mouse.click(at["x"] + 40, at["y"] + 8)  # a plain click in it does not close it
+    page.wait_for_timeout(400)
+    expect(page.locator("#exAns")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(page.locator("#explain")).to_be_hidden()
+
+
 @pytest.mark.parametrize("wide, high", [(1440, 900), (390, 844)])
 def test_marked_words_of_a_conversation_and_of_a_short_answer(apps, visit, wide, high):
     page = explained(apps, visit, wide, high, tell="aim")
