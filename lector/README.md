@@ -808,7 +808,7 @@ Inside Claude, **Claude** uses your Claude plan's limits like ordinary messages:
 | explanations of conversations, lessons and their trees, with the words of a text that you pasted | `~/.lector/trees` on your computer, one file for each tree, and a copy of the newest ones in this browser's `localStorage`; when Lector runs as an artifact, its database |
 | drawings on the map | `.git/archlens/drawings` of the repository, and the conversation's tree |
 | what archlens sends | `~/.archlens/outbox`, and `outbox/sent` once a Lector has taken it |
-| settings | this browser's `localStorage`; the language, the look, whose plan and the quality also in `~/.archlens/settings.json`, shared with archlens |
+| settings | this browser's `localStorage`; the language, light or dark, the look, whose plan and the quality also in `~/.archlens/settings.json`, shared with archlens |
 
 Only an outline of a project and the parts you open are sent to Claude. When you ask for an explanation, the part of the
 conversation it needs, and the lines of code that it changed, go to the plan chosen in *Settings → Model and account*, with

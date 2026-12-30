@@ -13,14 +13,14 @@ import './codemap.css'
 /** The map of the code beside the conversation. It stays where it is while something else of the same conversation is read. n: what is
  *  on it now; nothing while another explanation lies over it. */
 export function CodeMap({ p, n }: { p: Panel; n: DeckNode | undefined }) {
-  const it = useStore(frame), kind = useLook(), { lang } = useSettings(), { s, i } = p
+  const it = useStore(frame), kind = useLook(), { lang, theme } = useSettings(), { s, i } = p
   useEffect(() => dropFrame, [])
   useEffect(() => { if (n) void showMap(s, n) }, [s, n])
   /* the step that is told is the one that the map shows */
   useEffect(() => {
     if (n?.d) void mapPage().then((page) => { if (page?.board.open && !lookOf(n).draft && page.board.state.step !== i) page.board.go(i, false) })
   }, [n, i])
-  useEffect(() => { void dress() }, [kind, lang])
+  useEffect(() => { void dress() }, [kind, lang, theme])
   return (
     <div className={n ? 'wo-map' : 'wo-map off'} id="woMap">
       {it && <iframe key={it.key} className="wo-frame" title="archlens" src={it.src} onLoad={(e) => void loaded(e.currentTarget)} />}

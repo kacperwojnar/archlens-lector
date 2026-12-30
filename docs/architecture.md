@@ -209,7 +209,7 @@ the page of archlens themselves (`lector/web/build/shared-files.ts` gives each o
 | kind | files | how Lector gets them |
 | --- | --- | --- |
 | server | `shared/`: `signin.py`, `models.py`, `settings.py`, `hosts.py`, `version.py`, `brief.py`, `seek.py` | imports them: `from archlens.shared import …` |
-| page | `web/`: `press.js`, `prints.js`, `mind.js`, `stage.js`, `fresh.js`, `aim.js`, `guide.js`, `kit.js`, `strip.js`, `plate.js`, `real.js`, `shot.js`, `shot.css` | imports them: `import { Mind } from 'archlens:mind'` |
+| page | `web/`: `press.js`, `prints.js`, `mind.js`, `stage.js`, `fresh.js`, `aim.js`, `guide.js`, `kit.js`, `strip.js`, `plate.js`, `real.js`, `shot.js`, `shot.css`, `program.css` | imports them: `import { Mind } from 'archlens:mind'` |
 
 The built page, `lector/web/dist/index.html`, is in the repository, so that a clone runs without Node. **Never edit it**: change the sources and run `npm run build` in `lector/web`.
 
@@ -253,6 +253,7 @@ The built page, `lector/web/dist/index.html`, is in the repository, so that a cl
 | file | what it is for |
 | --- | --- |
 | `index.html`, `app.js`, `app.css` | the viewer: layout, cards, panel, code and diffs, flow |
+| `program.css` | the colours and letters of the program in both apps, light and dark |
 | `levels.js` | the system from far, and the camera down to the code |
 | `business.js` | the use cases on a sheet of their own above the system, and the flight through a step into the code and back |
 | `scene.js` | scenes on the map, and the field that understands a question |
@@ -265,7 +266,7 @@ The built page, `lector/web/dist/index.html`, is in the repository, so that a cl
 | `plate.js`, `real.js` | any other picture in an answer; concrete things by name |
 | `press.js`, `prints.js` | the printing press of Collage and its 358 figures |
 | `mind.js`, `stage.js` | the map of thoughts; the working model of a case |
-| `fresh.js`, `words.js`, `looks.css` | version and update; the Polish texts; the looks |
+| `fresh.js`, `words.js`, `looks.css` | version and update; the Polish texts; the looks of what is shown |
 | `vendor/` | ELK, which lays out the map |
 
 ### Lector, the server (`lector/`)

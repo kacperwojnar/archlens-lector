@@ -1,10 +1,9 @@
 /* Two things have a look, and they are kept apart (docs/collage.md):
-   - the program: what lists, sets, asks and answers. It is plain, light or dark (html[data-app], shared/settings/theme.ts);
+   - the program: what lists, sets, asks and answers. It is plain, light or dark (html[data-app], shared/settings/theme.ts).
+     Its colours are in archlens/archlens/web/program.css, because the program around the map of archlens is the same;
    - what it shows: an explanation, a lesson, a map, a short answer. That has the look which was chosen for it (html[data-look],
      shared/settings/look.ts), and only the boxes named here have it. */
-html{color-scheme:light;--bg:#fbfaf8;--chrome:#f2f0ec;--line:#dedad2;--ink:#1d1c1a;--mute:#6a665e;--amber:#1d1c1a;--blue:#1d5fa8;--green:#1f7a4d;--red:#b23a1a;--field:#fff;--soft:#ece9e3;--code:#f4f2ee;--accent:#1f7a5c;--on:#fff}
-html[data-app="dark"]{color-scheme:dark;--bg:#1d1e20;--chrome:#17181a;--line:#383a3f;--ink:#ecebe8;--mute:#a09d96;--amber:#ecebe8;--blue:#8fc3e6;--green:#7ed0a2;--red:#f28f7c;--field:#27282b;--soft:#303236;--code:#17181a;--accent:#7fcab0;--on:#1d1e20}
-html[data-app="black"]{color-scheme:dark;--bg:#000;--chrome:#000;--line:#2a3140;--ink:#f4f6f8;--mute:#8b95a5;--amber:#ffb400;--blue:#4d8dff;--green:#19c37d;--red:#ff5a4f;--field:#0e1116;--soft:#1b212b;--code:#0b0e13;--accent:#ffb400;--on:#000}
+html{--bg:var(--p-bg);--chrome:var(--p-chrome);--line:var(--p-line);--ink:var(--p-ink);--mute:var(--p-mute);--amber:var(--p-amber);--blue:var(--p-blue);--green:var(--p-green);--red:var(--p-red);--field:var(--p-field);--soft:var(--p-soft);--code:var(--p-code);--accent:var(--p-accent);--on:var(--p-on)}
 
 /* what is shown */
 :is(#woStage,.ls-main,.shown,.tr-mind,.tr-all,.dy-mind,.nr,.wo-tale){--sheet:var(--field);--tint:var(--soft);--wi:var(--ink);--wp:var(--sheet);--r:99px;color-scheme:light;color:var(--ink);background:var(--bg);font-family:var(--tr);font-size:17px}

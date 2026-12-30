@@ -534,7 +534,7 @@ function relang() { B.lang = Words.lang; B.el.close.title = T('close'); B.el.siz
 function mount(host) {
   H = host; const c = B.el.center = document.querySelector('#center'); B.el.map = document.querySelector('#world');
   B.lang = Words.lang;
-  const box = H.el('div', 'bd-root', `<svg class="threads" aria-hidden="true"></svg>
+  const box = H.el('div', 'bd-root shown', `<svg class="threads" aria-hidden="true"></svg>
     <div class="lensbar" hidden><div class="lc-l"></div></div>
     <div class="bd-work" role="status" hidden></div>
     <section class="board" hidden><div class="bd-top"><b class="bd-title"></b><span class="bd-level"></span><span class="bd-proof"></span><span class="spacer"></span><button type="button" class="btn small bd-del"></button><button type="button" class="btn small bd-size" aria-label="size">⤢</button><button type="button" class="btn small bd-close" aria-label="close">×</button></div>

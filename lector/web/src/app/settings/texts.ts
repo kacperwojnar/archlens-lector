@@ -3,7 +3,7 @@ import { plural, texts } from '../../shared/texts'
 /* The words of the settings. */
 export const SETS = texts(
   {
-    pShort: 'Krótkie odpowiedzi', pVoice: 'Głos i czytanie', pModel: 'Model i konta', sTheme: 'Program', sThemeD: 'Listy, Biblioteka i ustawienia. Wygląd wyjaśnień wybierasz niżej osobno.', themeAuto: 'Jak w systemie', themeLight: 'Jasny', themeDark: 'Ciemny',
+    pShort: 'Krótkie odpowiedzi', pVoice: 'Głos i czytanie', pModel: 'Model i konta', sTheme: 'Program', sThemeD: 'Listy, Biblioteka, ustawienia i wszystko wokół mapy w archlens. Wygląd wyjaśnień wybierasz niżej osobno.', themeAuto: 'Jak w systemie', themeLight: 'Jasny', themeDark: 'Ciemny',
     about_explain: 'Jak Lector tłumaczy i ile treści podaje na raz.', about_words: 'Teksty, które model dostaje z każdym pytaniem. Tu zapisujesz też całe zestawy.', about_short: 'To, co pojawia się od razu pod wiadomością.', about_imagine: 'Dla wyjaśnień, które dzieją się w wymyślonym miejscu.',
     about_voice: 'Kto czyta, jak szybko i co wtedy widać.', about_talks: 'Skąd biorą się rozmowy i kiedy Lector daje znać.', about_model: 'Który model odpowiada i czyj plan za to płaci.', about_look: 'Osobno program, osobno to, co jest w nim pokazywane.', about_version: 'Co jest zainstalowane.',
     sAmount: 'Ile treści', amount_short: 'Krótko', amount_mid: 'Normalnie', amount_long: 'Obszernie', amount_shortD: 'Sedno i jeden przykład, kilka kroków. Gdy w pytaniu napiszesz „dokładnie”, ważniejsze jest pytanie.',
@@ -52,7 +52,7 @@ export const SETS = texts(
     },
   },
   {
-    pShort: 'Short answers', pVoice: 'Voice and reading', pModel: 'Model and accounts', sTheme: 'The program', sThemeD: 'Lists, the Library and the settings. The look of explanations is chosen separately below.', themeAuto: 'As the system', themeLight: 'Light', themeDark: 'Dark',
+    pShort: 'Short answers', pVoice: 'Voice and reading', pModel: 'Model and accounts', sTheme: 'The program', sThemeD: 'Lists, the Library, the settings, and all that is around the map in archlens. The look of explanations is chosen separately below.', themeAuto: 'As the system', themeLight: 'Light', themeDark: 'Dark',
     about_explain: 'How Lector explains, and how much it gives at a time.', about_words: 'Texts that the model gets with every question. You can keep whole sets of them here.', about_short: 'What appears right under a message.', about_imagine: 'For explanations that happen in an imagined place.',
     about_voice: 'Who reads, how fast, and what is seen meanwhile.', about_talks: 'Where the conversations come from, and when Lector lets you know.', about_model: 'Which model answers, and whose plan pays for it.', about_look: 'The program, and apart from it what is shown in it.', about_version: 'What is installed.',
     sAmount: 'How much', amount_short: 'Short', amount_mid: 'Normal', amount_long: 'Thorough', amount_shortD: 'The point and one example, a few steps. When you write “in detail” in a question, the question counts more.',

@@ -84,7 +84,8 @@ model has not said gets the plainest form.
 the shelves and the map are two more views of the same. `app/settings` shows one section at a time; `go({ v: 'sets', d: 'model' })` leads right to one.
 `Words.tsx` there holds what somebody wants in their own words (`archlens:guide`). What a model can work out becomes such a text, and no switch.
 
-The program and what it shows have looks of their own (`shared/look/looks.css`, docs/collage.md). `shared/settings/theme.ts` sets the first, `look.ts` the second. Whatever explains something
+The program and what it shows have looks of their own (`shared/look/looks.css`, docs/collage.md). The colours and letters of the program are in `archlens:program.css`, because archlens is the same program;
+the measures of its parts are in `shared/look/base.css` here and in `app.css` there, and `e2e/test_program.py` holds them together. `shared/settings/theme.ts` sets the first, `look.ts` the second. Whatever explains something
 stands in one of the boxes named in `looks.css` or has the class `shown`; everything else stays plain.
 
 `shared/bubble` is the bubble at marked words, the same everywhere: whoever has something to read says in a `Spot` what stands around the words.

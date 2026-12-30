@@ -92,7 +92,8 @@ function make(s, key, sum) {
 function show(x) {
   on = x; const head = document.createElement('p'); head.className = 'say-of'; const b = document.createElement('button'); b.type = 'button'; b.className = 'say-go'; b.textContent = x.name;
   const first = [...x.items.values()][0]; if (x.kind === 'place' && first) { b.title = H.tr('Show it on the map'); b.onclick = () => { lead = true; try { H.go(first.id); } finally { lead = false; } }; } else b.disabled = true;
-  head.append(b); box.replaceChildren(head, x.api.root); box.hidden = false; x.api.open(); H.shown(true, x.kind); names();
+  const paper = document.createElement('div'); paper.className = 'shown'; paper.append(x.api.root); // the answer is shown, the name over it is not
+  head.append(b); box.replaceChildren(head, paper); box.hidden = false; x.api.open(); H.shown(true, x.kind); names();
 }
 function hide() { if (!on) return; on = null; box.hidden = true; box.replaceChildren(); H.shown(false); }
 /* asked: with words, or only for the place that is picked */

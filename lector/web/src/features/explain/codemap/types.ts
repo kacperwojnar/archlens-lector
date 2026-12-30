@@ -45,5 +45,7 @@ export interface Archlens {
   ready: Promise<unknown>; laid: Promise<unknown>; board: Board
   load(scope: Record<string, string>): Promise<unknown>
   look(name?: string): unknown
+  /** light, dark or auto: the program around the map */
+  program?(theme: unknown): unknown
   select(id: string): unknown
 }

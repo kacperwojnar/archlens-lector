@@ -24,7 +24,7 @@ from .workspace import LIVE_SCOPES, Workspace, scope_of, worktree_stamp  # noqa:
 
 WEB = os.path.join(os.path.dirname(__file__), "web")
 STATIC = {"/app.js": "application/javascript", "/board.js": "application/javascript", "/press.js": "application/javascript", "/prints.js": "application/javascript", "/strip.js": "application/javascript", "/plate.js": "application/javascript", "/real.js": "application/javascript", "/mind.js": "application/javascript", "/fresh.js": "application/javascript", "/guide.js": "application/javascript", "/words.js": "application/javascript", "/levels.js": "application/javascript", "/business.js": "application/javascript", "/scene.js": "application/javascript",
-          "/aim.js": "application/javascript", "/kit.js": "application/javascript", "/shot.js": "application/javascript", "/here.js": "application/javascript", "/app.css": "text/css", "/looks.css": "text/css", "/shot.css": "text/css",
+          "/aim.js": "application/javascript", "/kit.js": "application/javascript", "/shot.js": "application/javascript", "/here.js": "application/javascript", "/program.css": "text/css", "/app.css": "text/css", "/looks.css": "text/css", "/shot.css": "text/css",
           "/vendor/elk.bundled.js": "application/javascript"}
 MAX_BODY = 2_000_000
 LOOPBACK = {"127.0.0.1", "::1", "localhost"}

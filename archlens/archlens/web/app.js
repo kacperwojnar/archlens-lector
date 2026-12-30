@@ -22,8 +22,10 @@ const STEREO_LABEL = { endpoints: 'api', consumer: 'consumer', saga: 'saga', db:
   ui: 'ui', service: 'service', config: 'config', worker: 'worker', repository: 'repository', controller: 'controller', exception: 'exception',
   extensions: 'extensions', middleware: 'middleware' };
 const SMALL_KINDS = new Set(['record', 'enum', 'type', 'struct', 'delegate', 'interface']);
-let FONT = getComputedStyle(document.documentElement).getPropertyValue('--font');
-let MONO = getComputedStyle(document.documentElement).getPropertyValue('--mono');
+// the letters of the map: cards are measured with them. The program around it has its own
+let FONT = '', MONO = '';
+function mapLetters() { const css = getComputedStyle($('#viewport')); FONT = css.getPropertyValue('--font'); MONO = css.getPropertyValue('--mono'); }
+mapLetters();
 const measureCtx = document.createElement('canvas').getContext('2d');
 function textWidth(text, font) { measureCtx.font = font; return measureCtx.measureText(text).width; }
 
@@ -378,7 +380,7 @@ function printPlate(name, id) {
   const seed = Press.hash(id), words = name.replace(/([a-z])([A-Z])/g, '$1 $2'), [A, B] = Press.SETS[seed % Press.SETS.length], W = 460, H = 150;
   const fig = Press.named(words) || Press.pick(words, null, seed), left = seed % 2, x = left ? 118 : 342, far = left ? 1 : -1;
   const lines = Array.from({ length: 9 }, (_, i) => `M${x + far * (108 + i * 4)} ${22 + i * 13}H${left ? W + 10 : -10}`).join('');
-  return ownDefs(`<svg class="plate px" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(tr('Engraving: {0}', name))}">${Press.defs(1, A, B)}<path d="${Press.cut(Press.box(2, 6, W - 4, H - 10), seed, 1.2, 14)}" fill="url(#pxg)"/>
+  return ownDefs(`<svg class="plate px shown" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(tr('Engraving: {0}', name))}">${Press.defs(1, A, B)}<path d="${Press.cut(Press.box(2, 6, W - 4, H - 10), seed, 1.2, 14)}" fill="url(#pxg)"/>
     <path d="${lines}" stroke="${Press.C.ink}" stroke-width="1.5" fill="none"/><circle cx="${x}" cy="${H / 2}" r="68" fill="${Press.C.paper}"/><circle cx="${x}" cy="${H / 2}" r="76" fill="none" stroke="${Press.C.ink}" stroke-width="2.4" stroke-dasharray=".1 7" stroke-linecap="round"/>
     ${Press.figure(fig, x, H / 2, 150, { color: B, res: 1.5, frames: stillLook() ? 1 : 8, dur: 2.4 })}</svg>`, `plate${seed}-`);
 }
@@ -2591,7 +2593,7 @@ function renderView() {
     box.innerHTML = `<h3>${esc(tr('Flow'))}</h3><div class="row"><span><b>${esc(tr('Steps from the start'))}</b></span>${segment('depth', 'Steps from the start', [1, 2, 3, 4, 5, 6].map(n => [n, String(n)]), F.depth)}</div>`
       + toggle('callers', F.callers, 'Who calls it') + toggle('messages', F.messages, 'Follow the messages') + toggle('external', F.external, 'Calls outside this project');
   } else if (S.viewMore) {
-    const edge = (k, text) => `<div class="row"><span><i class="sw sw-${k}" aria-hidden="true"></i>${esc(tr(text))}</span><button type="button" class="switch" role="switch" aria-checked="${!!O.edges[k]}" aria-label="${esc(tr(text))}" data-edge="${k}"></button></div>`;
+    const edge = (k, text) => `<div class="row"><span><i class="sw sw-${k} shown" aria-hidden="true"></i>${esc(tr(text))}</span><button type="button" class="switch" role="switch" aria-checked="${!!O.edges[k]}" aria-label="${esc(tr(text))}" data-edge="${k}"></button></div>`;
     box.innerHTML = `<div class="pop-h"><button type="button" class="ib small" data-act="back" title="${esc(tr('Back'))}" aria-label="${esc(tr('Back'))}">${icon('back')}</button><h3>${esc(tr('Arrows and layout'))}</h3></div>`
       + edge('calls', 'calls') + edge('message', 'message') + edge('inherits', 'inherits') + edge('implements', 'implements') + edge('uses', 'uses') + '<hr>'
       + toggle('impact', O.impact, 'Mark what the change affects', 'Unchanged code that uses something that changed') + toggle('small', O.small, 'Small data types') + '<hr>'
@@ -2623,13 +2625,19 @@ function wireView() {
     else if (sw) { O[sw] = !O[sw]; if (sw === 'impact') { renderChanges(); renderCode(); if (S.sel.type) renderInspector(); } relayView(); }
   });
 }
+/* the program around the map: light, dark, or as the system says. A look made for the dark keeps it dark unless somebody chose, and on AR glasses it is black.
+   index.html says the same before the first paint, and Lector does it for its own page (shared/settings/theme.ts) */
+const night = window.matchMedia('(prefers-color-scheme: dark)');
+function applyTheme(theme = Sets.theme) {
+  Sets.theme = ['light', 'dark'].includes(theme) ? theme : 'auto';
+  document.documentElement.dataset.app = lookNow() === 'current' ? 'black' : Sets.theme !== 'auto' ? Sets.theme : lookNow() === 'grafit' || night.matches ? 'dark' : 'light';
+  try { localStorage.setItem('archlens.program', Sets.theme); } catch (_) { /* no storage */ }
+}
 function applyLook(id) {
   const look = ['current', 'porcelana', 'grafit', 'tusze'].includes(id) ? id : 'kolaz';
   if (look === 'current') delete document.documentElement.dataset.look;
   else document.documentElement.dataset.look = look;
-  const css = getComputedStyle(document.documentElement);
-  FONT = css.getPropertyValue('--font'); MONO = css.getPropertyValue('--mono');
-  printPaper();
+  mapLetters(); applyTheme(); printPaper();
 }
 const lookNow = () => document.documentElement.dataset.look || 'current';
 async function chooseLook(id) {
@@ -2688,7 +2696,8 @@ function wire() {
   });
   window.addEventListener('resize', () => { N.placedK = null; if (S.view === 'map') { if (Business.on) Business.resized(); else if (Levels.on) Levels.fitSystem(false); else if (!S.sel.type && !Board.open && !Scenes.open) fit(null, false); Levels.mark(); Scenes.resized(); } scheduleNotes(); });
   wireInspector(); wireLeft(); wireSearch(); wireView(); wireAsk(); wireSets();
-  applyLook(lookNow()); applyView();
+  try { Sets.theme = localStorage.getItem('archlens.program') || 'auto'; } catch (_) { /* no storage */ }
+  applyLook(lookNow()); applyView(); night.addEventListener('change', () => applyTheme());
   Words.fill(document.documentElement);
   Words.changed(relang);
 }
@@ -2708,8 +2717,8 @@ async function relang() {
 
 // ---------------------------------------------------------------------------------------------------------
 // settings: the ones both apps share lie in one file on this computer, so what is chosen here holds in Lector too
-const Sets = { plan: 'talk', quality: 'auto', memo: 'auto', wish: '', toolsOff: [], answer: 'auto', draw: true, web: true, cfg: null };
-const LOOKS = [['kolaz', 'Collage'], ['grafit', 'Night'], ['current', 'AR glasses']];
+const Sets = { plan: 'talk', quality: 'auto', memo: 'auto', wish: '', toolsOff: [], answer: 'auto', draw: true, web: true, theme: 'auto', cfg: null };
+const LOOKS = [['kolaz', 'Collage'], ['grafit', 'Night'], ['current', 'AR glasses']], THEMES = [['auto', 'As the system'], ['light', 'Light'], ['dark', 'Dark']];
 const PLANS = { talk: 'Claude explains the map. If only Cursor is connected, Cursor does.', claude: 'Claude explains everything.', cursor: 'Cursor explains everything.' };
 const QUALITY = { fast: 'Drawings come sooner and are simpler.', auto: 'The model fits the question: a stronger one draws the map, a quick one answers short questions in Lector.', best: 'The strongest model every time. It takes longer.' };
 const ANSWERS = { auto: 'Words, and beside them what shows it best: a picture drawn for it, or something to move.', text: 'Words, code and tables. The quickest.', tools: 'One sentence and a ready-made diagram, with an example at once.' };
@@ -2719,6 +2728,7 @@ async function useSets(got) {
   if (['talk', 'claude', 'cursor'].includes(got.plan)) Sets.plan = got.plan;
   if (['fast', 'auto', 'best'].includes(got.quality)) Sets.quality = got.quality;
   for (const k of ['memo', 'wish', 'toolsOff', 'answer', 'draw', 'web', 'guides', 'saved']) if (k in got) Sets[k] = got[k];
+  if ('theme' in got) applyTheme(got.theme);
   if (got.look && got.look !== lookNow()) await chooseLook(got.look);
   if (got.lang && got.lang !== Words.lang) await Board.setLang(got.lang);
   if ($('#sets').open) renderSets();
@@ -2750,7 +2760,8 @@ function renderSets() {
   box.innerHTML = `<header><h2 id="setsH">${esc(tr('Settings'))}</h2><button type="button" class="ib" data-act="close" title="${esc(tr('Close'))}" aria-label="${esc(tr('Close'))}">${icon('close')}</button></header>
     ${Sets.note ? `<p class="sets-note" role="status">${esc(Sets.note)}</p>` : ''}
     ${row('Language', '', segment('lang', 'Language', [['pl', 'Polski'], ['en', 'English']], Words.lang))}
-    ${row('Look', '', segment('look', 'Look', looks, lookNow()))}
+    ${row('The program', tr('The lists, the bars, the settings and the details, here and in Lector.'), segment('theme', 'The program', THEMES, Sets.theme))}
+    ${row('Look', tr('The map, its drawings and the explanations.'), segment('look', 'Look', looks, lookNow()))}
     ${SERVER ? row('Whose plan', tr(PLANS[Sets.plan]), segment('plan', 'Whose plan', [['talk', 'Same as the conversation'], ['claude', 'Claude'], ['cursor', 'Cursor']], Sets.plan))
       + row('Quality', provider() === 'cursor' ? tr('Cursor answers with its own model: {0}.', ((Sets.cfg && Sets.cfg.providers && Sets.cfg.providers.cursor) || {}).label || 'Cursor') : tr(QUALITY[Sets.quality]), segment('quality', 'Quality', [['fast', 'Faster'], ['auto', 'Choose for me'], ['best', 'More precise']], Sets.quality))
       + row('A short answer', tr(ANSWERS[Sets.answer] || ANSWERS.auto), segment('answer', 'A short answer', [['auto', 'Choose for me'], ['text', 'Words only'], ['tools', 'Diagrams']], Sets.answer))
@@ -2943,7 +2954,7 @@ async function wireProjects() {
 }
 let mapReady; const ready = new Promise(done => { mapReady = done; });
 // what a page that carries this one (Lector) may ask of the map
-window.Archlens = { board: Board, ready, look: chooseLook, load: params => (sameScope(params, S.scope) ? null : loadScope(params)), select: id => (S.ix.members.has(id) ? selectMember(id) : selectType(id)),
+window.Archlens = { board: Board, ready, look: chooseLook, program: applyTheme, load: params => (sameScope(params, S.scope) ? null : loadScope(params)), select: id => (S.ix.members.has(id) ? selectMember(id) : selectType(id)),
   get laid() { return S.laid; }, get model() { return S.model; }, get scope() { return S.scope; } };
 
 const scopeStatic = () => { if (!SERVER && S.model) $('#scopeStatic').textContent = tr('Saved {0}', String(S.model.meta.generatedAt).slice(0, 16)) + (S.model.meta.label ? ' · ' + said(S.model.meta.label) : ''); };

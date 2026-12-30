@@ -24,6 +24,13 @@ def test_only_what_was_chosen_is_kept(file):
     assert settings.save({"look": "grafit"}) == {"lang": "pl", "look": "grafit"} == json.loads(file.read_text(encoding="utf-8"))
 
 
+def test_light_or_dark_is_one_choice_for_both_apps(file):
+    assert settings.save({"theme": "dark"}) == {"theme": "dark"} == settings.load()
+    assert settings.save({"theme": "auto", "look": "kolaz"}) == {"theme": "auto", "look": "kolaz"}
+    with pytest.raises(ValueError):
+        settings.save({"theme": "black"})  # what AR glasses need goes with their look
+
+
 def test_a_wrong_setting_changes_nothing(file):
     settings.save({"quality": "best"})
     for wrong in ({"quality": "cheapest"}, {}, {"key": "value"}, None, ["lang"], {"lang": ["pl"]}):

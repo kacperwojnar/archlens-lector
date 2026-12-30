@@ -317,7 +317,7 @@ async function understand() {
 const typed = () => { A.box.classList.add('old'); clearTimeout(A.timer); A.timer = setTimeout(understand, 130); };
 function hint() {
   const box = A.box, input = H.ask(), on = !H.embed && !!H.S.model && A.on; if (!on) { box.hidden = true; input.setAttribute('aria-expanded', 'false'); return; }
-  const q = input.value.trim(), g = A.got, row = (r, i, first) => `<button type="button" class="hn${i === A.at ? ' at' : ''}" role="option" id="hn${i}" aria-selected="${i === A.at}" data-i="${i}">${picture(r.figure, 44, ['orange', 'sky', 'rose', 'mint'][i % 4])}<span><b>${H.esc(r.title)}</b><small>${H.esc(r.say)}</small>${r.only || r.withinName ? `<small class="hn-more">${[r.only ? tr('Only what changed') : '', r.withinName ? tr('Only in {0}', r.withinName) : ''].filter(Boolean).map(H.esc).join(' · ')}</small>` : ''}</span>${first ? '<kbd>Enter</kbd>' : ''}</button>`;
+  const q = input.value.trim(), g = A.got, row = (r, i, first) => `<button type="button" class="hn${i === A.at ? ' at' : ''}" role="option" id="hn${i}" aria-selected="${i === A.at}" data-i="${i}"><i class="hn-f shown">${picture(r.figure, 44, ['orange', 'sky', 'rose', 'mint'][i % 4])}</i><span><b>${H.esc(r.title)}</b><small>${H.esc(r.say)}</small>${r.only || r.withinName ? `<small class="hn-more">${[r.only ? tr('Only what changed') : '', r.withinName ? tr('Only in {0}', r.withinName) : ''].filter(Boolean).map(H.esc).join(' · ')}</small>` : ''}</span>${first ? '<kbd>Enter</kbd>' : ''}</button>`;
   let html = '';
   if (g && (q || g.readings.length)) {
     A.rows = g.readings; if (!g.enter && A.at === 0 && !A.moved) A.at = -1;
@@ -355,7 +355,7 @@ function wireAsk() {
 
 // ---------------------------------------------------------------------------------------------------------
 function mount(host) {
-  H = host; C.el = { stage: $('#stage'), panel: $('#scene'), strip: document.createElement('div') }; C.el.strip.id = 'strip'; C.el.strip.hidden = true; $('#center').append(C.el.strip); A.box = $('#hint');
+  H = host; C.el = { stage: $('#stage'), panel: $('#scene'), strip: document.createElement('div') }; C.el.strip.id = 'strip'; C.el.strip.className = 'shown'; C.el.strip.hidden = true; $('#center').append(C.el.strip); A.box = $('#hint');
   C.el.panel.addEventListener('click', click);
   C.el.strip.addEventListener('click', ev => { const m = ev.target.closest('[data-move]'); if (!m) return; const i = C.d.steps.findIndex(s => s.move === m.dataset.move); if (i >= 0) go(i); });
   wireAsk();

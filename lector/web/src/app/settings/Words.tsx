@@ -18,7 +18,7 @@ const MORE = {
   cards: { is: 'the form of a longer explanation', of: { true: 'cards, one after another', false: 'one page' } },
   long: { is: 'what "explain" makes of a large matter', of: { page: 'one page', lesson: 'a lesson in chapters' } },
   quiz: { is: 'questions that check whether they remember', of: { true: 'on', false: 'off' } },
-  sound: { is: 'the voice that reads', of: { true: 'on', false: 'off' } }, theme: { is: 'light or dark', of: { auto: 'as the system', light: 'light', dark: 'dark' } },
+  sound: { is: 'the voice that reads', of: { true: 'on', false: 'off' } },
 }
 const set = (all: Record<string, unknown>) => { for (const [k, v] of Object.entries(all)) choose(k, v as Settings[string]) }
 

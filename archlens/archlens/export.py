@@ -66,6 +66,7 @@ def render_html(model: dict, board: dict | None = None) -> str:
     # the file is meant to be shared: keep the repository's name, not where it lives on this disk
     model = {**model, "meta": {k: v for k, v in (model.get("meta") or {}).items() if k != "root"}}
     replacements = {
+        '<link rel="stylesheet" href="program.css">': "<style>" + _read("program.css") + "</style>",
         '<link rel="stylesheet" href="app.css">': "<style>" + _read("app.css") + "</style>",
         '<link rel="stylesheet" href="looks.css">': "<style>" + _read("looks.css") + "</style>",
         '<link rel="stylesheet" href="shot.css">': "<style>" + _read("shot.css") + "</style>",
