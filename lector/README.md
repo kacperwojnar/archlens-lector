@@ -492,7 +492,7 @@ still there when you come back from another conversation, until the page is clos
 | key | action | key | action |
 | --- | --- | --- | --- |
 | `E` | explain the selected words, the paragraph under the mouse, or the last reply | `T` | the map of thoughts, and back |
-| `Z` | everything as one [fractal](#how-to-explain) | `Esc` | close what is open |
+| `Z` | everything as one [fractal](#how-to-explain) | `↑` `↓` | in the fractal: out of a part, and into the first one |
 | `Space` | play / pause | `←` `→` | previous / next scene |
 | `Q` | ask a question | `F` | full screen |
 | `M` | voice on / off | `V` | dictate a question |

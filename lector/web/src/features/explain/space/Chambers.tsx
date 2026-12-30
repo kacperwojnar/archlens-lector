@@ -20,7 +20,7 @@ export function Chambers({ s, things, at, go }: Shown) {
   return (
     <div className="frac" ref={box} onWheel={turned}>
       <div className="fr-text" key={at}>
-        <Full s={s} x={thingAt(things, at)} on most={22} />
+        <Full s={s} x={thingAt(things, at)} on most={innerWidth < 700 ? 18 : 22} />
         {kids.length > 0 && (
           <div className="fr-in" role="group" aria-label={ways.madeOf}>
             {kids.map((x) => (

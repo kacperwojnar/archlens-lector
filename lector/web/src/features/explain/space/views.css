@@ -13,9 +13,10 @@
 .zm-c,.zm-n{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;overflow:hidden;box-sizing:border-box}
 .zm-c{padding:12px 14px;display:flex;flex-direction:column;justify-content:center;gap:5px}
 .zm-c .sp-n{color:var(--ink);font:400 17px/1.2 var(--td)}
-.zm-c>p:last-child{margin:0;font:500 14.5px/1.36 var(--tr);color:var(--mute);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+.zm-c>p:not(.sp-n){margin:0;font:500 14.5px/1.36 var(--tr);color:var(--mute);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lines,3);overflow:hidden}
 .zm-n{display:grid;place-items:center}.zm-n .sp-no{min-width:20px;height:20px;padding:0 5px;font-size:12px}
-.zm.narrow .zm-c{padding:7px;justify-content:start}.zm.narrow .zm-c .sp-n{font-size:14.5px}.zm.narrow .zm-c>p:last-child{font-size:12.5px}
+.zm-c,.fo-f,.gd-few{hyphens:auto;overflow-wrap:anywhere}
+.zm.narrow .zm-c{padding:6px;justify-content:start}.zm.narrow .zm-c .sp-n{font-size:14.5px}.zm.narrow .zm-c.few{padding:5px 2px 0 4px}.zm.narrow .few .sp-n{font-size:12px;letter-spacing:-.01em}.zm.narrow .zm-c>p:not(.sp-n){font-size:12.5px}
 /* the golden spiral */
 .gd{touch-action:none}
 .gd-q,.gd-w{position:absolute;left:0;top:0;transform-origin:50% 50%}
@@ -40,6 +41,7 @@
 .as-main .fo-f,.as-gone .fo-f{display:none}
 .as-strip .fo-f{display:flex;align-items:center;gap:9px;height:var(--strip);padding:0 12px;white-space:nowrap}.as-strip .fo-f b{flex:none}.as-strip .fo-f span{min-width:0;text-overflow:ellipsis}
 .as-side .fo-f{position:absolute;inset:11px;display:flex;flex-direction:column;align-items:flex-start;gap:5px;overflow:hidden}
+.as-low .fo-f{position:absolute;inset:0 12px;display:grid;grid-template-columns:24px minmax(0,1fr);gap:1px 10px;align-content:center}.as-low .fo-f i{grid-row:span 2}.as-low .fo-f span{grid-column:2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lines,2)}
 .as-tiny .fo-f{position:absolute;inset:0;display:grid;place-items:center}.as-tiny .fo-f>:not(i){display:none}
 .fo-t{position:absolute;left:0;top:0;box-sizing:border-box;padding:16px clamp(14px,2vw,34px);animation:frcome .5s .16s both}
 .fo-t>.sp-full{width:100%;height:100%}

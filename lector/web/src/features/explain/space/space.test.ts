@@ -66,8 +66,15 @@ test('a page lies whole inside the one it belongs to, and beside its words', () 
       const p = plane.pages.get(x.at)!, q = plane.pages.get(up(x.at))!
       expect(p.x >= q.x && p.y >= q.y && p.x + p.a * plane.pw <= q.x + q.a * plane.pw && p.y + p.a * plane.ph <= q.y + q.a * plane.ph, x.at).toBe(true)
     }
-    const { at: slots, text } = slotsOf(8, plane.narrow)
-    for (const [l, t] of slots) expect(l >= text[0] + text[2] || t >= text[1] + text[3]).toBe(true)
+    for (let many = 1; many <= 8; many++) {
+      const { at: slots, text, size } = slotsOf(many, plane.narrow)
+      for (const [l, t] of slots) {
+        expect(l >= text[0] + text[2] || t >= text[1] + text[3], `${many}`).toBe(true)
+        expect(l >= 0 && t >= 0 && l + size <= 1 && t + size <= 1, `${many}`).toBe(true)
+        for (const [a, b] of slots) if (a !== l || b !== t) expect(Math.max(Math.abs(a - l), Math.abs(b - t)), `${many}`).toBeGreaterThan(size)
+      }
+      expect(size * plane.pw, `${many}`).toBeGreaterThan(plane.narrow ? 70 : 240) // a name can be read in it
+    }
   }
 })
 test('the way from one page to another begins and ends where it should', () => {

@@ -20,7 +20,7 @@ export function Fold({ s, things, at, go }: Shown) {
       {boxes && things.filter((x) => boxes.has(x.at)).map((x) => {
         const { l, t: top, w: wide, h: high, as, text } = boxes.get(x.at)!, on = x.at === at
         return (
-          <div key={x.at || 'all'} className={`fo-b as-${as}`} data-at={x.at} style={{ left: l, top, width: wide, height: high, zIndex: x.at ? x.at.split('.').length : 0, '--k': x.at ? inkOf(inks, x.at) : 'var(--ink)' } as object}>
+          <div key={x.at || 'all'} className={`fo-b as-${as}`} data-at={x.at} style={{ left: l, top, width: wide, height: high, '--lines': high < 76 ? 1 : 2, zIndex: x.at ? x.at.split('.').length : 0, '--k': x.at ? inkOf(inks, x.at) : 'var(--ink)' } as object}>
             {!on && as !== 'gone' && <button type="button" className="fo-go" aria-label={t.goIn(`${last(x.at) || ''} ${x.n}`.trim())} title={x.h} onClick={() => go(x.at)} />}
             <div className="fo-f">{face(x)}</div>
             {on && text && <div className="fo-t" style={{ width: text.w, height: text.h }}><Full s={s} x={x} on most={w > 700 ? 24 : 19} /></div>}

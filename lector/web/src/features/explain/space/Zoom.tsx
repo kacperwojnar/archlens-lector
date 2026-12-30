@@ -43,13 +43,14 @@ export function Zoom({ s, things, at, go }: Shown) {
           near = x.at === at || up(x.at) === at || up(at) === x.at || up(x.at) === up(at)
         const kid = !!x.at && up(x.at) === at, [left, top, wide, high] = text, cw = plane.pw * page.slot, ch = plane.ph * page.slot,
           free = plane.narrow ? [1, size ? 1 - size - 0.05 : 1] : [size ? left + wide : 1, 1]
+        const few = plane.narrow && kidsOf(things, up(x.at)).length > 3, lines = Math.max(1, Math.floor((ch * free[1] - (plane.narrow ? 72 : 92)) / (plane.narrow ? 17 : 19.7)))
         return (
           <div key={x.at || 'all'} className="zm-p" data-at={x.at} style={{ zIndex: page.a < 1 ? x.at.split('.').length + 1 : 0, '--k': x.at ? inkOf(inks, x.at) : 'var(--ink)' } as object}>
             <button type="button" className={x.at === at ? 'zm-b on' : 'zm-b'} tabIndex={kid ? 0 : -1} aria-hidden={!kid} aria-label={t.goIn(`${last(x.at)} ${x.n}`)}
               onClick={() => { if (x.at !== at) go(x.at) }} />
             <div className="zm-f" style={{ left: left * plane.pw, top: top * plane.ph, width: wide * plane.pw, height: high * plane.ph, transformOrigin: `${-left * plane.pw}px ${-top * plane.ph}px`, pointerEvents: x.at === at ? 'auto' : 'none' }}>
               {near && <Full s={s} x={x} on={x.at === at} most={plane.narrow ? 19 : 24} />}</div>
-            <div className="zm-c" style={{ width: cw * free[0], height: ch * free[1] }}><Name x={x} /><p>{coded(x.h)}</p></div>
+            <div className={few ? 'zm-c few' : 'zm-c'} style={{ width: cw * free[0], height: ch * free[1], '--lines': lines } as object}><Name x={x} />{!few && <p>{coded(x.h)}</p>}</div>
             <div className="zm-n" style={{ width: (cw * page.outer), height: (ch * page.outer) }}><i className="sp-no">{last(x.at)}</i></div>
           </div>
         )

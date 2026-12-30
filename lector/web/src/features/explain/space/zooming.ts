@@ -8,14 +8,18 @@ export interface Page { x: number; y: number; a: number; slot: number; outer: nu
 export interface Plane { w: number; h: number; /** the page, without the rim around it */ pw: number; ph: number; m: number; narrow: boolean; pages: Map<string, Page> }
 const GAP = 0.035
 
-/** The places of the parts on their page: [left, top] in its own measure, their size, and the room that is left for its words. */
+/** The places of the parts on their page: [left, top] in its own measure, their size, and the room that is left for its words. They stand beside the words, or
+ *  under them on a narrow screen; many of them in two lines. */
 export function slotsOf(many: number, narrow: boolean): { size: number; at: [number, number][]; text: [number, number, number, number] } {
   if (!many) return { size: 0, at: [], text: [0.06, 0.05, 0.88, 0.9] }
-  const most = narrow ? Math.max(many, 3) : many, size = Math.min(many === 1 && !narrow ? 0.4 : 0.32, (1 - GAP * (most + 1)) / most),
-    first = (1 - many * size - (many - 1) * GAP) / 2
-  const row = Array.from({ length: many }, (_, i) => first + i * (size + GAP))
-  return narrow ? { size, at: row.map((x) => [x, 1 - GAP * 0.6 - size]), text: [0.05, 0.03, 0.9, 1 - size - 0.075] }
-    : { size, at: row.map((y) => [1 - GAP * 0.7 - size, y]), text: [0.045, 0.04, 1 - size - 0.045 - GAP * 2, 0.92] }
+  const lines = many > 4 ? 2 : 1, line = Math.ceil(many / lines), most = narrow ? Math.max(line, 3) : line
+  const size = Math.min(many === 1 && !narrow ? 0.4 : 0.32, (1 - GAP * (most + 1)) / most), all = lines * (size + GAP) - GAP
+  const at = Array.from({ length: many }, (_, i): [number, number] => {
+    const own = Math.floor(i / line), here = own < lines - 1 ? line : many - line * own, first = (1 - here * (size + GAP) + GAP) / 2 + (i % line) * (size + GAP),
+      deep = 1 - GAP * 0.65 - all + own * (size + GAP)
+    return narrow ? [first, deep] : [deep, first]
+  })
+  return { size, at, text: narrow ? [0.05, 0.03, 0.9, 1 - all - 0.075] : [0.045, 0.04, 1 - all - 0.045 - GAP * 2, 0.92] }
 }
 export function planeOf(things: Thing[], w: number, h: number): Plane {
   const narrow = w < 700, m = narrow ? 9 : 16, plane: Plane = { w, h, pw: w - 2 * m, ph: h - 2 * m, m, narrow, pages: new Map() }
@@ -62,8 +66,10 @@ export function camera(host: HTMLElement, go: (at: string) => void): Camera {
       page.style.width = `${(pw * z).toFixed(1)}px`
       page.style.height = `${(ph * z).toFixed(1)}px`
       put(full, 1, Math.min(clamp((z - 0.5) / 0.28), clamp((2.4 - z) / 0.9)))
-      put(card, q.slot, one ? Math.min(clamp((z - 0.15) / 0.07), clamp((0.62 - z) / 0.16)) : 0)
-      put(no, q.slot * q.outer, one ? Math.min(clamp((z - 0.03) / 0.02), clamp((0.19 - z) / 0.05)) : 0)
+      /* its name can be read when the page around it is open, and its number from one page further out */
+      const near = z / q.slot, far = near / q.outer
+      put(card, q.slot, one ? Math.min(clamp((near - 0.55) / 0.3), clamp((0.62 - z) / 0.16)) : 0)
+      put(no, q.slot * q.outer, one ? Math.min(clamp((far - 0.55) / 0.3), clamp((0.8 - near) / 0.25)) : 0)
     }
   }
   const fly = () => {

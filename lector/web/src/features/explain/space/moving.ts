@@ -20,7 +20,7 @@ export function moveOn(host: HTMLElement, canvas: HTMLCanvasElement, rested: () 
   const c = canvas.getContext('2d')!, still = reduceMo()
   let scene: Scene | null = null, from = new Map<string, Spot>(), to = new Map<string, Spot>(), now = new Map<string, Spot>(), t = 1, long = 1, started = 0, phase = 0,
     phase0 = 0, push = 0
-  let time = 0, before = 0, id = 0, hot = '', els: Floats[] = [], slow = 0, odd = false, spun = 0, named = new Set<string>(), colour: Paint['colour'] = () => '#888'
+  let time = 0, before = 0, id = 0, hot = '', els: Floats[] = [], slow = 0, odd = false, spun = 0, named = new Map<string, number>(), colour: Paint['colour'] = () => '#888'
 
   const colours = () => { if (scene) colour = coloursOf([...now].filter(([one, s]) => one !== scene!.at && one !== SLIP && s.o > 0.3
     && s.r > 2.6).map(([one, s]) => ({ x: along(s), ink: scene!.ink(one) })), scene.at ? scene.ink(scene.at) : mix(scene.line, scene.paper, 0.55)) }
@@ -38,22 +38,29 @@ export function moveOn(host: HTMLElement, canvas: HTMLCanvasElement, rested: () 
       e.style.opacity = s.o.toFixed(3)
       e.style.transform = `translate(${x.toFixed(2)}px,${y.toFixed(2)}px)`
       if (disc) { disc.style.setProperty('--fig', small.toFixed(3)); disc.style.setProperty('--line', `${((2 * SMALL) / size).toFixed(2)}px`); disc.style.transform = `translate(-50%,-50%) scale(${(size / SMALL).toFixed(4)})` }
-      if (name) { name.style.transform = `translate(-50%,${(size - 4).toFixed(1)}px)`; name.style.opacity = (named.has(one) ? clamp((r - 10) / 6) * small : 0).toFixed(3) }
+      if (name) { name.style.transform = named.get(one) === -1 ? `translate(-50%,-100%) translateY(${(-2 - size).toFixed(1)}px)` : `translate(-50%,${(size - 4).toFixed(1)}px)`; name.style.opacity = (named.has(one) ? clamp((r - 10) / 6) * small : 0).toFixed(3) }
       if (no) { no.style.transform = `translate(-50%,-50%)${e.classList.contains('dot') ? '' : ` translate(${rim.toFixed(1)}px,${rim.toFixed(1)}px)`}`; no.style.opacity = (clamp((r - 9) / 2) * small).toFixed(3) }
       if (full) { full.style.transform = `translate(-50%,-50%) scale(${large.toFixed(4)}) translate(0,${room.text.dy.toFixed(1)}px)`; full.style.opacity = clamp((large - 0.5) / 0.35).toFixed(3) }
     })
   }
-  /** Whose names can stand there: the largest first, and none over another name or over somebody else's picture. */
-  const names = ({ room, at }: Scene): Set<string> => {
-    const out = new Set<string>(), all = els.flatMap(({ one, name }) => { const s = to.get(one); return s && s.o > 0.9 && one !== at ? [{ one, name, at: xyOf(room.shell, s) }]
-      : [] }).sort((a, b) => b.at[2] - a.at[2])
-    const taken = all.map(({ one, at: [x, y, r] }) => ({ one, l: x - r * 0.85, t: y - r * 0.95, w: r * 1.7, h: r * 1.8 }))
+  /** Whose names can stand there, under their pictures (1) or over them (-1): the largest first, and none over another name or over somebody else's picture. */
+  const names = ({ room, at }: Scene): Map<string, number> => {
+    const out = new Map<string, number>()
+    const all = els.flatMap(({ one, name }) => { const s = to.get(one); return s && s.o > 0.9 && one !== at ? [{ one, name, at: xyOf(room.shell, s) }] : [] }).sort((a,
+      b) => b.at[2] - a.at[2])
+    const taken = all.map(({ one, at: [x, y, r] }) => ({ one, l: x - r * 0.85, t: y - r * 0.9, w: r * 1.7, h: r * 1.7 })),
+      [bx, by, br] = [room.big.x, room.big.y, room.big.r * 1.03]
     for (const { one, name, at: [x, y, r] } of all) {
       if (!name || r < 17) continue
-      const w = name.offsetWidth, h = name.offsetHeight, l = x - w / 2, t = y + r - 4
-      if (l < 2 || l + w > room.w - 2 || t + h > room.h || taken.some((q) => q.one !== one && l < q.l + q.w && q.l < l + w && t < q.t + q.h && q.t < t + h)) continue
-      out.add(one)
-      taken.push({ one: '', l, t, w, h })
+      const w = name.offsetWidth, h = name.offsetHeight, l = x - w / 2
+      for (const side of [1, -1]) {
+        const t = side > 0 ? y + r - 4 : y - r - 2 - h, words = Math.hypot(Math.max(l - bx, 0, bx - l - w), Math.max(t - by, 0, by - t - h)) < br
+        if (words || l < 2 || l + w > room.w - 2 || t < 2 || t + h > room.h - 1 || taken.some((q) => q.one !== one && l < q.l + q.w && q.l < l + w && t < q.t + q.h
+          && q.t < t + h)) continue
+        out.set(one, side)
+        taken.push({ one: '', l, t, w, h })
+        break
+      }
     }
     return out
   }

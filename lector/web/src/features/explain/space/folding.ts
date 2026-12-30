@@ -1,13 +1,15 @@
 import { depth, isIn, kidsOf, up, type Thing } from './things'
 
 /* Where the boxes of the unfolding view lie: the open one and all around it, and its neighbours beside it. */
-/** main: it is read. strip: its name stands over what is open in it. side: a neighbour, or a part; tiny when only its number fits. gone: it waits inside the one it belongs to. */
-export interface Box { l: number; t: number; w: number; h: number; as: 'main' | 'strip' | 'side' | 'tiny' | 'gone'; text?: { w: number; h: number } }
+/** main: it is read. strip: its name stands over what is open in it. side: a neighbour, or a part; low when it is wide and flat; tiny when only its number fits.
+ *  gone: it waits inside the one it belongs to. */
+export interface Box { l: number; t: number; w: number; h: number; as: 'main' | 'strip' | 'side' | 'low' | 'tiny' | 'gone'; text?: { w: number; h: number } }
 type Room = [number, number, number, number]
 
 /** One beside the other along the longer side. open: this one gets most of the room. */
 function split(kids: Thing[], [l, t, w, h]: Room, gap: number, open: string, share: number, thin: number): Room[] {
-  const wide = w > h * 1.15, rest = (wide ? w : h) - gap * (kids.length - 1), least = Math.min(thin, rest / kids.length),
+  const wide = w > h * 1.15 && (!!open || w / kids.length > 118 || h / kids.length < 34), rest = (wide ? w : h) - gap * (kids.length - 1),
+    least = Math.min(thin, rest / kids.length),
     one = open ? Math.max(least, (rest * (1 - share)) / Math.max(1, kids.length - 1)) : rest / kids.length
   let p = 0
   return kids.map((k) => {
@@ -16,11 +18,12 @@ function split(kids: Thing[], [l, t, w, h]: Room, gap: number, open: string, sha
     return box
   })
 }
+const sideOf = (w: number, h: number): Box['as'] => (h < 58 && w > 140 ? 'strip' : w < 80 || h < 58 ? 'tiny' : h < 104 && w > h * 1.6 ? 'low' : 'side')
 /** How high the line is on which a name stands over what is open in it. */
 export const stripOf = (w: number): number => (w > 700 ? 40 : 34)
 export function folded(things: Thing[], at: string, w: number, h: number): Map<string, Box> {
   const large = w > 700, strip = stripOf(w), gap = large ? 9 : 6, thin = large ? 58 : strip, out = new Map<string, Box>()
-  const put = (id: string, [l, t, wide, high]: Room, as: Box['as'], text?: Box['text']) => { out.set(id, { l, t, w: wide, h: high, as: as !== 'side' ? as : high < 58 && wide > 140 ? 'strip' : wide < 80 || high < 58 ? 'tiny' : as, ...(text ? { text } : {}) }) }
+  const put = (id: string, [l, t, wide, high]: Room, as: Box['as'], text?: Box['text']) => { out.set(id, { l, t, w: wide, h: high, as: as === 'side' ? sideOf(wide, high) : as, ...(text ? { text } : {}) }) }
   const lay = (id: string, room: Room) => {
     const kids = kidsOf(things, id), [l, t, wide, high] = room
     if (id === at) {
