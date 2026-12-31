@@ -9,7 +9,7 @@ export const SPACE = texts(
     writes: 'Powstaje…', none: 'Tu zbierze się wszystko, co wyjaśnisz w tej rozmowie.',
     exact: 'Jak dokładnie',
     v_flow: 'Żywa spirala', v_zoom: 'Przybliżanie', v_golden: 'Złota spirala', v_fold: 'Rozwijanie', v_shell: 'Muszla',
-    vD_flow: 'Części płyną na poruszającej się spirali. Wybierz jedną, a wciągnie cię do środka', vD_zoom: 'Każda część leży w środku większej. Przybliżasz, aż wypełni ekran',
+    vD_flow: 'Części płyną na poruszającej się spirali. Wybierz jedną, a spokojnie podpłynie do ciebie', vD_zoom: 'Każda część leży w środku większej. Przybliżasz, aż wypełni ekran',
     vD_golden: 'Wszystko po kolei na polach złotej spirali', vD_fold: 'Całość zostaje na ekranie, a część rozwija się na swoim miejscu', vD_shell: 'Tekst obok muszli z rycinami',
   },
   {
@@ -19,7 +19,7 @@ export const SPACE = texts(
     writes: 'Being made…', none: 'Everything you have explained in this conversation will gather here.',
     exact: 'How exactly',
     v_flow: 'Living spiral', v_zoom: 'Zooming', v_golden: 'Golden spiral', v_fold: 'Unfolding', v_shell: 'Shell',
-    vD_flow: 'The parts float on a moving spiral. Choose one, and it draws you in', vD_zoom: 'Each part lies in a larger one. Go closer until it fills the screen',
+    vD_flow: 'The parts float on a moving spiral. Choose one, and it comes over to you calmly', vD_zoom: 'Each part lies in a larger one. Go closer until it fills the screen',
     vD_golden: 'Everything in its order on the squares of a golden spiral', vD_fold: 'The whole stays on the screen, and a part unfolds in its place', vD_shell: 'The words beside a shell with engravings',
   },
 )

@@ -5,6 +5,10 @@ import type { Thing } from './things'
 /** What every view is given: the things, where somebody stands, and how to go somewhere else. */
 export interface Shown { s: Session; things: Thing[]; at: string; go: (at: string) => void }
 
+export const clamp = (x: number, a = 0, b = 1): number => Math.max(a, Math.min(b, x))
+/** How every movement here begins and ends. It is never faster than one and a half times its middle speed, so the eye can go along. */
+export const calm = (t: number): number => (1 - Math.cos(Math.PI * t)) / 2
+
 /** The lines of the wheel, however the browser counts them. */
 export const wheelBy = (e: WheelEvent | globalThis.WheelEvent): number => (e.deltaMode ? e.deltaY * 18 : e.deltaY)
 /** Words that do not fit into their place are scrolled first. */
@@ -23,7 +27,7 @@ export function useSteps(step: (inwards: boolean, on: Element) => void, each?: (
     now.at = e.timeStamp
     now.sum += by
     if (Math.abs(now.sum) < 90 || e.timeStamp < now.free) return
-    now.free = e.timeStamp + 650
+    now.free = e.timeStamp + 900
     const inwards = now.sum < 0
     now.sum = 0
     step(inwards, on)

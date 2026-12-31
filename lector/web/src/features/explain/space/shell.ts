@@ -75,12 +75,13 @@ export function layout(parts: { at: string }[], open: string): Map<string, Span>
   const all = spans(parts), [a, b] = all.get(open) ?? [0, 1], at = deep(open), into = (v: number) => Math.max(0, Math.min(1, (v - a) / (b - a)))
   return new Map([...all].map(([id, [p, q]]) => [id, [deep(id) - 1 - at + into(p), deep(id) - 1 - at + into(q)] as const]))
 }
-/** Between two such pictures. A part that is only in one of them opens or closes like a fan at its far end. */
-export function between(from: Map<string, Span>, to: Map<string, Span>, t: number): Map<string, Span> {
-  return new Map([...new Set([...from.keys(), ...to.keys()])].map((id) => {
-    const b = to.get(id), a = from.get(id) ?? [b![1], b![1]], c = b ?? [a[1], a[1]]
-    return [id, [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t] as const]
-  }))
+/** How far the shell turns when somebody goes on, in levels: a whole one would be more than a turn, and nobody finds their place again after that. The ribs lie
+ *  that far apart, so they flow on from one picture to the next without a jump. */
+export const NUDGE = 1 / 16
+/** Between two such pictures. turn: -1, 0 or 1. The first one turns a little and fades, then the next one comes from just beside its place. much: how well it is seen. */
+export function between(from: Map<string, Span>, to: Map<string, Span>, turn: number, t: number): { spans: Map<string, Span>; much: number } {
+  const first = t < 0.4, by = turn * NUDGE * (first ? -t : 1 - t), much = t >= 1 ? 1 : first ? 1 - t / 0.4 : (t - 0.4) / 0.6
+  return { spans: by ? new Map([...(first ? from : to)].map(([id, [a, b]]) => [id, [a + by, b + by] as const])) : first ? from : to, much }
 }
 /** Which way it turns: inwards, outwards, or on along the row. */
 export function wayTo(parts: { at: string }[], from: string, to: string): number {

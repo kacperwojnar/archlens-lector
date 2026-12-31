@@ -14,6 +14,8 @@ export function Golden({ s, things, at, go }: Shown) {
     most = Math.max(...things.map((x) => depth(x.at)))
   const [far, setFar] = useState(3), deep = Math.min(most, Math.max(far, depth(at))), list = useMemo(() => things.filter((x) => depth(x.at) <= deep), [things, deep]),
     i = Math.max(0, list.findIndex((x) => x.at === at))
+  const [turn, setTurn] = useState({ at, was: at })
+  if (turn.at !== at) setTurn({ at, was: turn.at })
   const goes = useRef<(k: number) => void>(() => {})
   useEffect(() => { goes.current = (k) => go(list[k].at) })
   useEffect(() => {
@@ -37,7 +39,7 @@ export function Golden({ s, things, at, go }: Shown) {
         data-at={x.at} onClick={() => go(x.at)}><i /></button>)}
       {squares && list.map((x, k) => (
         <div key={x.at || 'all'} className={x.at === at ? 'gd-w on' : 'gd-w'} style={size}>
-          <div className="gd-full">{Math.abs(k - i) < 2 && <Full s={s} x={x} on={x.at === at} most={Math.max(16, Math.min(25, squares.side / 25))} />}</div>
+          <div className="gd-full">{(Math.abs(k - i) < 2 || x.at === turn.was) && <Full s={s} x={x} on={x.at === at} most={Math.max(16, Math.min(25, squares.side / 25))} />}</div>
           <div className="gd-few" style={{ fontSize: squares.side * 0.075 }}><span>{x.at && last(x.at)}</span><b>{x.n}</b></div>
         </div>
       ))}

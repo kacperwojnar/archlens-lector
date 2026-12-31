@@ -63,6 +63,7 @@ the second part of the first explanation), whichever way each was told in; `plac
 questions go by it. `Space.tsx` is the frame, `Full.tsx` the words of one thing, the same in every view. A view gets a `Shown` and only shows: `Flow.tsx` (the living spiral; `flow.ts` places and
 ribs, `moving.ts` the movement, which writes to the page without React), `Zoom.tsx` (`zooming.ts`), `Golden.tsx` (`golden.ts`), `Fold.tsx` (`folding.ts`) and `Chambers.tsx` with `Shell.tsx`
 (`shell.ts`). Another view is one more name in `VIEWS`, its texts and its component. A moving one sets `data-rests` and stands still when somebody wants less movement.
+Only what was chosen moves on the way from one thing to another, by `calm` of `view.ts`, about a second long; the rest fades. Nothing turns, and the place where one reads stays.
 
 `features/explain/map` is the map of thoughts: `thoughts.ts` turns the tree and the short answers into what `mind.js` draws, `change.ts` marks, moves and deletes
 branches (with undo), `ask.ts` holds the questions that start there, `notes.ts` the export. It lies over the conversation, which stays on the page under it.

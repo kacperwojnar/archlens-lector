@@ -2,9 +2,9 @@ import { frOf, type Part } from 'lector:fractal'
 import { expect, test } from 'vitest'
 import type { DeckNode } from '../cards/types'
 import type { Grown } from '../map/thoughts'
-import { along, between, roomOf, rowOf, SLIP, spotsOf, xyOf } from './flow'
-import { folded } from './folding'
-import { squaresIn } from './golden'
+import { breath, passing, roomOf, rowOf, SLIP, spotsOf, traveller, wordsAt, type Spot } from './flow'
+import { folded, glides, sameBox } from './folding'
+import { mover, squaresIn, steppingAt } from './golden'
 import { depth, isIn, keyOf, kidsOf, thingsOf, up, type Thing } from './things'
 import { flight, planeOf, restAt, slotsOf } from './zooming'
 
@@ -24,6 +24,12 @@ test('the conversation holds its explanations, and a question lies in what it wa
   expect([up('1.2'), up('1'), depth(''), depth('1.2.2')]).toEqual(['1', '', 0, 3])
   expect([isIn('1.2', '1'), isIn('1.2', ''), isIn('1', '1.2'), isIn('1.20', '1.2')]).toEqual([true, true, false, false])
 })
+test('what lies in each other never has the same picture', () => {
+  const parts = ['cart', 'gateway', 'temple'].map((f, i) => ({ at: `${i + 1}`, h: `Zdanie ${i}`, n: `Część ${i}`, f }) as Part)
+  const [, one, ...inside] = thingsOf(grown(node('a', { title: 'Bramka banku', world: world({ kick: 'Sklep prosi bramkę', frac: frOf({ rule: '', parts }) }) })))
+  expect(inside.map((x) => x.f)).toEqual(['cart', 'gateway', 'temple'])
+  expect(inside.map((x) => x.f)).not.toContain(one.f)
+})
 test('a typed topic has no conversation around it', () => {
   const alone = thingsOf(grown(told), undefined, true)
   expect(alone[0]).toMatchObject({ at: '', node: 'a', h: 'Całość w jednym zdaniu' })
@@ -36,27 +42,67 @@ test('more than eight beside each other are put together first, evenly, and noth
   expect(new Set(many.map(keyOf)).size).toBe(many.length)
 })
 
+const SIZES = [[1384, 790], [390, 700], [820, 1000], [1900, 900]] as const
 test('on the living spiral nothing lies on anything else, and all of it in sight', () => {
-  for (const [w, h] of [[1384, 790], [390, 700], [820, 1000], [1900, 900]] as const) {
-    const room = roomOf(w, h), spots = [...spotsOf(things, '1', room)].map(([id, s]) => ({ id, at: xyOf(room.shell, s) }))
-    expect(spots.map((x) => x.id).filter((x) => up(x) === '1')).toHaveLength(4)
-    for (const { id, at: [x, y, r] } of spots) {
-      if (id === '1') continue
+  for (const [w, h] of SIZES) {
+    const room = roomOf(w, h), spots = [...spotsOf(things, '1', room)]
+    expect(spots.map(([id]) => id).filter((x) => up(x) === '1')).toHaveLength(4)
+    for (const [id, { x, y, r }] of spots) {
       expect(x - r > 0 && x + r < w && y + r < h, `${id} ${w}`).toBe(true)
-      for (const { id: other, at: [a, b, q] } of spots) if (other !== id && other !== '1') expect(Math.hypot(x - a, y - b), `${id} ${other} ${w}`).toBeGreaterThan((r + q) * 0.98)
+      for (const [other, q] of spots) if (other !== id) expect(Math.hypot(x - q.x, y - q.y), `${id} ${other} ${w}`).toBeGreaterThan((r + q.r) * 0.98)
     }
+  }
+})
+test('the picture of what is read lies on the rim, and not on the words or on the line above them', () => {
+  for (const [w, h] of SIZES) {
+    const { big, text, from, seat } = roomOf(w, h), right = big.x + text.w / 2, low = big.y + text.dy + text.h / 2, top = low - text.h
+    expect(Math.hypot(seat.x - big.x, seat.y - big.y)).toBeCloseTo(big.r)
+    const off = (l: number, t: number, r: number, b: number) => Math.hypot(Math.max(l - seat.x, 0, seat.x - r), Math.max(t - seat.y, 0, seat.y - b))
+    expect(off(big.x - from.w / 2, from.y - 38, big.x + from.w / 2, from.y), `${w}`).toBeGreaterThan(seat.r)
+    expect(off(big.x - text.w / 2, top, right, low), `${w}`).toBeGreaterThan(seat.r * 0.9)
+    expect(from.y, `${w}`).toBeLessThanOrEqual(top)
   }
 })
 test('the slip that asks for more lies first, and the neighbours stay in sight beside it', () => {
   const room = roomOf(1384, 790), spots = spotsOf(things, '1.1', room, true)
   expect(at(rowOf(things, '1.1'))).toEqual(['1.2', '1.3', '1.4'])
-  expect(along(spots.get(SLIP)!)).toBeLessThan(along(spots.get('1.2')!))
+  expect(spots.get(SLIP)!.u).toBeLessThan(spots.get('1.2')!.u)
 })
-test('half way between two places is a place on the spiral, not on the straight line', () => {
-  const a = { a: 0, l: Math.log(100), r: 0, o: 1 }, b = { a: 0.5, l: Math.log(400), r: 2, o: 0 }
-  const [x, y] = xyOf({ cx: 0, cy: 0, r: 1 }, between(a, b, 0.5))
-  expect(x).toBeCloseTo(0)
-  expect(y).toBeCloseTo(200)
+
+/** Everything that can be seen on the way from one thing to another, a hundred pictures of it. */
+function way(was: string, to: string, w = 1384, h = 790) {
+  const room = roomOf(w, h), a = spotsOf(things, was, room), b = spotsOf(things, to, room), goes = traveller(a, b, was, to)
+  const steps = Array.from({ length: 101 }, (_, i) => new Map([...new Set([...a.keys(), ...b.keys()])].flatMap((id) => { const s = passing(a.get(id), b.get(id), i / 100,
+    id === goes); return s ? [[id, s] as const] : [] })))
+  return { a, b, goes, steps }
+}
+const far = (p: Spot, q: Spot) => Math.hypot(p.x - q.x, p.y - q.y)
+test('from one thing to the next only the chosen one travels: on a short way, never fast, and all of it in sight', () => {
+  for (const [w, h] of SIZES) for (const [was, to, who] of [['', '1', '1'], ['1', '1.2', '1.2'], ['1.2', '1', '1.2'], ['1', '1.4', '1.4'], ['1', '', '1']]) {
+    const { a, b, goes, steps } = way(was, to, w, h), name = `${was} to ${to} at ${w}`, on = steps.map((x) => x.get(who)!)
+    expect(goes, name).toBe(who)
+    const direct = far(on[0], on[100]), walked = on.slice(1).reduce((sum, s, i) => sum + far(s, on[i]), 0)
+    expect(far(on[0], a.get(who)!) + far(on[100], b.get(who)!), name).toBe(0)
+    expect(walked, name).toBeLessThan(direct * 1.08)
+    on.slice(1).forEach((s, i) => expect(far(s, on[i]), name).toBeLessThan((direct / 100) * 2.1))
+    on.forEach((s) => expect(s.o > 0.99 && s.x > 0 && s.y > 0 && s.x < w && s.y < h, name).toBe(true))
+    for (const step of steps) for (const [id, s] of step) if (id !== who) expect(Math.min(...[a.get(id), b.get(id)].map((x) => (x ? far(x, s) : Infinity))), `${name}: ${id}`).toBeLessThan(40)
+  }
+})
+test('nobody travels when what was chosen was not in sight, and beside each other only the new one does', () => {
+  expect(way('1.2', '').goes).toBe('')
+  expect(way('1.1', '1.3').goes).toBe('1.3')
+  expect(way('1', '1').goes).toBe('')
+})
+test('the old words have gone before the new ones come, and a line that belongs to both stays', () => {
+  for (let t = 0; t <= 1; t += 0.01) {
+    expect(Math.min(wordsAt(1, 0, t), wordsAt(0, 1, t))).toBe(0)
+    expect(Math.max(wordsAt(1, 0, t), wordsAt(0, 1, t), wordsAt(0, 1, t, true)), `${t}`).toBeGreaterThan(0.5) // the disc is never empty
+  }
+  expect([wordsAt(1, 1, 0.4), wordsAt(1, 0, 1), wordsAt(0, 1, 1)]).toEqual([1, 0, 1])
+})
+test('the ribs only breathe when somebody goes on: a level would be more than a turn', () => {
+  expect([breath('1', '1.2'), breath('1.2', '1'), breath('', '1')].every((x) => Math.abs(x) * 360 * 1.25 < 25)).toBe(true)
 })
 
 test('a page lies whole inside the one it belongs to, and beside its words', () => {
@@ -97,4 +143,24 @@ test('what unfolds keeps its place: the open one gets the most room, and nothing
       expect(p.l >= q.l && p.t >= q.t && p.l + p.w <= q.l + q.w + 0.01 && p.t + p.h <= q.t + q.h + 0.01, x.at).toBe(true)
     }
   }
+})
+test('from one square to another only one moves, on a straight line, and none of them is ever tilted', () => {
+  const it = squaresIn(1384, 790)
+  for (const [from, to] of [[1, 2], [2, 1], [1, 5], [5, 0]]) {
+    const all = Array.from({ length: 101 }, (_, k) => Array.from({ length: 9 }, (_, i) => steppingAt(it, i, from, to, k / 100))), one = mover(from, to)
+    for (const step of all) for (const [i, s] of step.entries()) {
+      if (!s) continue
+      expect(((s.a * 2) / Math.PI) % 1, `${from} to ${to}`).toBeCloseTo(0)
+      if (i !== one && s.o > 0) expect([all[0][i], all[100][i]].some((x) => x && x.x === s.x && x.y === s.y && x.z === s.z), `${from} to ${to}: ${i}`).toBe(true)
+    }
+    const way = all.map((step) => step[one]!), long = (p: typeof way[0], q: typeof way[0]) => Math.hypot(p.x - q.x, p.y - q.y)
+    expect(way.slice(1).reduce((sum, s, k) => sum + long(s, way[k]), 0)).toBeCloseTo(long(way[0], way[100]))
+  }
+})
+test('when a part unfolds only that part glides, and what lies around it', () => {
+  const plan = (at: string) => folded(things, at, 1384, 790)
+  const move = (was: string, at: string) => things.map((x) => x.at).filter((id) => glides(id, was, at, plan(was), plan(at)) && !sameBox(plan(was).get(id), plan(at).get(id)))
+  expect(move('1', '1.2').filter((id) => id !== '1')).toEqual(['1.2'])
+  expect(move('1.2', '1').filter((id) => id !== '1')).toEqual(['1.2'])
+  expect(move('1.1', '1.3').filter((id) => id !== '1')).toEqual(['1.3'])
 })

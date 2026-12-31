@@ -76,11 +76,16 @@ function partsOf(n: DeckNode): Nest[] {
   if (isEach(n)) return n.world!.every!.items.map((x, i) => one({ n: x.n, h: x.does || x.n, f: x.f || Press.pick(x.n, null, Press.hash(x.n)), stop: `e${i}`, say: x.owns ? behind('', x.owns) : [] }))
   return scenesOf(n).map((x, i) => one({ n: x.spot || `${i + 1}`, h: x.title, f: spotFigure(n, x), stop: String(isMap(n) ? i : i + 1), say: x.lines.map((l) => l.t), by: x.by }))
 }
+/** A picture that none of its parts has, or two things that lie in each other would look like one. */
+function ownFigure(f: string, words: string, parts: Nest[]): string {
+  const not = parts.map((x) => x.f)
+  return not.includes(f) ? Press.fig(words, { not }) : f
+}
 function nest(g: Grown, n: Any, kids: Nest[]): Nest {
   const f = figureOf(n)
   if (isSmall(n)) return { ...EMPTY, kind: 'near', n: n.title, h: n.kick, say: behind(n.kick, n.c.say ?? ''), f, node: n.id, stop: '', kids }
-  const w = n.world, h = w?.kick || w?.gist || String(n.kick ?? '') || n.title
-  return { ...EMPTY, kind: 'told', n: n.title, h, say: w && w.gist !== h ? behind(h, w.gist) : [], f, node: homeOf(n.id), stop: '', todo: w?.todo ?? '', same: w?.frac?.rule ?? '', gen: g.making.has(n.id), kids: [...partsOf(n), ...kids] }
+  const w = n.world, h = w?.kick || w?.gist || String(n.kick ?? '') || n.title, parts = partsOf(n)
+  return { ...EMPTY, kind: 'told', n: n.title, h, say: w && w.gist !== h ? behind(h, w.gist) : [], f: ownFigure(f, `${n.title} ${h}`, parts), node: homeOf(n.id), stop: '', todo: w?.todo ?? '', same: w?.frac?.rule ?? '', gen: g.making.has(n.id), kids: [...parts, ...kids] }
 }
 
 /** More than this many beside each other cannot be told apart, so they are put together first. */

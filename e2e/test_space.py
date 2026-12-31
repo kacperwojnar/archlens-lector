@@ -28,7 +28,8 @@ def go(page, view, at):
 
 
 def calm(page):
-    page.wait_for_function("() => { const s = document.querySelector('#woStage'); return !s.querySelector('[data-rests=false]') && s.getAnimations({subtree: true}).every(a => a.playState !== 'running') }")
+    """The view is drawn, its words can be seen, and nothing moves any more."""
+    page.wait_for_function("() => { const s = document.querySelector('#woStage'), read = s.querySelector('.sp-now'); return read?.checkVisibility({opacityProperty: true, visibilityProperty: true}) && !s.querySelector('[data-rests=false]') && s.getAnimations({subtree: true}).every(a => a.playState !== 'running') }")
 
 
 def at(page):
@@ -97,7 +98,7 @@ def moving(apps, visit, view):
 INK = "() => { const c = document.querySelector('.fl canvas'), d = c.getContext('2d').getImageData(c.width * .55, c.height * .1, 240, 240).data; let h = 0; for (let i = 0; i < d.length; i += 4) h = (h * 31 + d[i] + d[i + 1] + d[i + 2] + d[i + 3]) | 0; return h }"
 
 
-def test_the_living_spiral_never_stands_still_and_draws_in_whoever_chooses(apps, visit):
+def test_the_living_spiral_never_stands_still_and_the_place_to_read_never_moves(apps, visit):
     page = moving(apps, visit, "flow")
     host = page.locator(".fl")
     expect(host).to_have_attribute("data-rests", "true")
@@ -106,14 +107,35 @@ def test_the_living_spiral_never_stands_still_and_draws_in_whoever_chooses(apps,
         seen.add(page.evaluate(INK))
         page.wait_for_timeout(200)
     assert len(seen) == 4  # the ribs flow while nobody does anything
-    path = page.evaluate("""() => new Promise(done => { const disc = document.querySelector('.fl-d[data-at="1.2"]'), all = []
-        const look = () => { const b = disc.querySelector('.fl-b').getBoundingClientRect(); all.push([b.left + b.width / 2, b.top + b.height / 2, b.width]); if (all.length > 5 && document.querySelector('.fl').dataset.rests === 'true') done(all); else requestAnimationFrame(look) }
-        disc.querySelector('.fl-b').click(); requestAnimationFrame(look) })""")
-    assert len(path) > 8 and path[0][2] < 200 and path[-1][2] > 600  # from a small disc on the shell to the one with the words
-    (x0, y0, _), (x1, y1, _) = path[0], path[-1]
-    off = max(abs((x1 - x0) * (y0 - y) - (x0 - x) * (y1 - y0)) / ((x1 - x0) ** 2 + (y1 - y0) ** 2) ** .5 for x, y, _ in path)
-    assert off > 60  # it comes along the spiral, not straight
+    way = page.evaluate("""() => new Promise(done => { const box = q => { const b = document.querySelector(q).getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, b.width] }, all = []
+        const words = () => Math.max(...[...document.querySelectorAll('[data-words]')].map(e => Number(e.style.opacity)))
+        const look = () => { all.push({ at: performance.now(), one: box('.fl-d[data-at="1.2"] .fl-b'), big: box('.fl-big'), words: words() }); if (all.length > 5 && document.querySelector('.fl').dataset.rests === 'true') done(all); else requestAnimationFrame(look) }
+        document.querySelector('.fl-d[data-at="1.2"] .fl-b').click(); requestAnimationFrame(look) })""")
+    one, far = [x["one"] for x in way], lambda a, b: ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** .5
+    assert {tuple(x["big"]) for x in way} == {tuple(way[0]["big"])}  # the disc with the words stands where it stood
+    assert way[-1]["at"] - way[0]["at"] > 900 and far(one[0], one[-1]) > 200  # the picture of what was chosen comes over to it, without a hurry
+    assert sum(far(a, b) for a, b in zip(one, one[1:])) < far(one[0], one[-1]) * 1.12  # on a short way, not round the shell
+    assert min(x["words"] for x in way) > 0.4  # there is always something to read
     expect(page.locator(HERE).locator("h2")).to_have_text("Bramka poznaje numer 1042 i nie wysyła go znowu")
+    expect(page.locator(".fl-from")).to_have_text("Powtórka szła drugi raz, bo bramka nie poznawała żądania.")  # and what it belongs to stays over it
+    page.locator(".fl-from").click()
+    expect(page.locator(HERE).locator("h2")).to_have_text("Powtórka szła drugi raz, bo bramka nie poznawała żądania.")
+
+
+@pytest.mark.parametrize("view, things", [("flow", ".fl-d"), ("golden", ".gd-q"), ("fold", ".fo-b")])
+def test_only_what_was_chosen_moves_on_the_way(apps, visit, view, things):
+    page = moving(apps, visit, view)
+    calm(page)
+    for door, one in (("1.2", "1.2"), ("1", "1.2")):  # in, and out again
+        moved = page.evaluate("""([door, things]) => new Promise(done => { const was = new Map(), moved = new Set(); let count = 0
+            const look = () => { count++
+              for (const e of document.querySelectorAll(things)) { const b = (e.querySelector('.fl-b') || e).getBoundingClientRect(), o = Number(getComputedStyle(e).opacity), a = was.get(e.dataset.at), now = o > .05 && e.checkVisibility({visibilityProperty: true}) ? [b.left + b.width / 2, b.top + b.height / 2] : null
+                if (a && now && Math.hypot(a[0] - now[0], a[1] - now[1]) > 2) moved.add(e.dataset.at)
+                was.set(e.dataset.at, now) }
+              if (count > 90) done([...moved]); else requestAnimationFrame(look) }
+            const e = document.querySelector(door); if (e) e.click(); requestAnimationFrame(look) })""", [DOOR[view].format(door) if door == "1.2" else "#spOut", things])
+        assert set(moved) == {one}, door
+        calm(page)
 
 
 def test_who_wants_no_movement_gets_the_same_spiral_standing_still(apps, visit):
@@ -199,7 +221,7 @@ def test_the_words_can_be_read_in_every_look(apps, visit, name):
         read, low = page.evaluate("""() => { const c = document.createElement('canvas').getContext('2d', {willReadFrequently: true}), rgb = v => { c.clearRect(0, 0, 1, 1); c.fillStyle = v; c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data] }
             const lum = v => { const [r, g, b] = v.map(x => (x /= 255) <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b }
             const paper = e => { const p = e.closest('.zm-p,.gd-w'), at = p && (p.dataset.at ?? null); if (p?.matches('.gd-w')) return document.querySelectorAll('.gd-q')[[...document.querySelectorAll('.gd-w')].indexOf(p)]; return at === null ? null : p.querySelector('.zm-b') }
-            const ground = e => { for (let x = e; x; x = x.parentElement) { const v = rgb(getComputedStyle(x).backgroundColor); if (v[3] > 250) return v; if (x.matches('.zm-p,.gd-w')) return rgb(getComputedStyle(paper(e)).backgroundColor); if (x.matches('.fl-full,.fl-d.dot')) return rgb(getComputedStyle(x.closest('.fl-d').querySelector('.fl-b')).backgroundColor) } return [255, 255, 255, 255] }
+            const ground = e => { for (let x = e; x; x = x.parentElement) { const v = rgb(getComputedStyle(x).backgroundColor); if (v[3] > 250) return v; if (x.matches('.zm-p,.gd-w')) return rgb(getComputedStyle(paper(e)).backgroundColor); if (x.matches('.fl-full,.fl-from')) return rgb(getComputedStyle(document.querySelector('.fl-big')).backgroundColor); if (x.matches('.fl-d[data-dot=true]')) return rgb(getComputedStyle(x.querySelector('.fl-b')).backgroundColor) } return [255, 255, 255, 255] }
             const all = [...document.querySelectorAll('#woStage *')].filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()) && e.checkVisibility({opacityProperty: true, visibilityProperty: true}))
             return [all.length, all.map(e => { const a = lum(rgb(getComputedStyle(e).color)), b = lum(ground(e)); return [e.className || e.tagName, e.textContent.slice(0, 20), Math.round((Math.max(a, b) + .05) / (Math.min(a, b) + .05) * 10) / 10] })
               .filter(x => x[2] < 4.5)] }""")

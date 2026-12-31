@@ -44,3 +44,12 @@ export function folded(things: Thing[], at: string, w: number, h: number): Map<s
   }
   return out
 }
+/** The one that opens or closes when somebody goes on; none when they go out past several. */
+export const opened = (was: string, at: string): string | null => (was === at ? null : !isIn(was, at) ? at : up(was) === at ? was : null)
+/** Which boxes glide when somebody goes on: the one that is opened or closed, and what it lies in. Everything else would only push past the others, so it goes
+ *  where it lies and comes where it will lie. */
+export function glides(id: string, was: string, at: string, before: Map<string, Box>, now: Map<string, Box>): boolean {
+  const one = opened(was, at), a = before.get(id), b = now.get(id)
+  return one != null && !!a && !!b && a.as !== 'gone' && b.as !== 'gone' && isIn(one, id)
+}
+export const sameBox = (a?: Box, b?: Box): boolean => !!a && !!b && a.as === b.as && (['l', 't', 'w', 'h'] as const).every((k) => Math.abs(a[k] - b[k]) < 1)

@@ -415,7 +415,7 @@ There are five ways to move through it. They show the same, and the one you choo
 
 | way | what you see |
 | --- | --- |
-| **Living spiral** | the parts float at different places on a shell that never stands still. Choose one, and it comes along the spiral towards you until its words can be read |
+| **Living spiral** | the parts float at different places on a shell that never stands still. Choose one, and its picture comes over to the place where you read, and that place never moves |
 | **Zooming** | each part is a small page inside the page it belongs to. Go closer with the wheel, two fingers or a click until it fills the screen |
 | **Golden spiral** | everything in its order on the squares of a golden spiral. *How exactly* says how far in it goes |
 | **Unfolding** | the whole stays on the screen; a part unfolds in its place, and its neighbours get narrower |
@@ -423,6 +423,8 @@ There are five ways to move through it. They show the same, and the one you choo
 
 ![Zooming, the golden spiral, unfolding and the shell, each at the same part](../docs/images/lector-fractal-views.jpg)
 
+- **One matter, one line of thought.** On the way from one part to the next only that part moves, slowly and straight. In the living spiral the sentence you have just read
+  stays above the new one, so you see what it belongs to; a click on it leads back.
 - **What returns**: often the same move comes back at every size, for example *first ask, then act*. When it is really there, it is named once, and each part says how it does it.
 - **Go deeper** writes what a part is made of, when nothing lies inside it yet, up to six sizes. When there is nothing smaller worth knowing, it says why it ends there.
 - `←` `→` walk through all of it, `↓` or a digit goes in, `↑` goes out, `Home` leads to the outside, and the line above says where you are. It is read aloud only when you

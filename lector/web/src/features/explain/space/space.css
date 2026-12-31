@@ -33,28 +33,31 @@
 /* the living spiral */
 .fl{position:absolute;inset:0;overflow:hidden;overflow:clip}
 .fl canvas{position:absolute;inset:0;width:100%;height:100%}
+.fl-big{position:absolute;z-index:3;box-sizing:border-box;border-radius:50%;background:var(--wp);box-shadow:0 0 0 2px var(--ink),0 0 0 9px var(--bg),0 0 0 13px var(--k);transition:box-shadow 1s}
+.fl-full{position:absolute;z-index:4;opacity:0;pointer-events:none}.fl-full.on{pointer-events:auto}
+.fl-full .sp-full{width:100%;height:100%}
+.fl-from{position:absolute;z-index:4;opacity:0;border:0;padding:0;background:none;color:var(--mute);font:500 14.5px/1.32 var(--tr);text-align:center;text-wrap:balance;cursor:pointer}
+.fl-from>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.fl-from:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.fl.tall .fl-from{font-size:13.5px;text-align:left}.fl.tall .fl-from>span{-webkit-line-clamp:1}
 .fl-d{position:absolute;left:0;top:0;width:0;height:0;z-index:2;will-change:transform}
 .fl-d>*{position:absolute;left:0;top:0;margin:0}
-.fl-d.dot{z-index:1}.fl-d.on{z-index:3}
+.fl-d[data-dot=true]{z-index:1}.fl-d:is(.on,.was){z-index:5}
 .fl-b{width:100px;height:100px;border-radius:50%;border:0;padding:14px;background:var(--wp);box-shadow:0 0 0 var(--line,2px) var(--ink);cursor:pointer;color:inherit;transform-origin:50% 50%}
-.fl-d.on .fl-b{cursor:default}
-.fl-b .fr-disc{width:100%;height:100%;padding:0;box-shadow:none;background:none;opacity:var(--fig,1)}
+.fl-b .fr-disc{width:100%;height:100%;padding:0;box-shadow:none;background:none}
 .fl-b .i{width:34px;height:34px}
 .fl-b:is(:hover,:focus-visible){outline:0;box-shadow:0 0 0 var(--line,2px) var(--ink),0 0 0 calc(var(--line,2px)*4) var(--k)}
-.fl-d.on .fl-b,.fl-d.on .fl-b:hover{box-shadow:0 0 0 var(--line,2px) var(--ink),0 0 0 calc(var(--line,2px)*4.5) var(--bg),0 0 0 calc(var(--line,2px)*6.5) var(--k)}
-.fl-d.dot .fl-b{background:var(--k);padding:0}
+.fl-d.on .fl-b,.fl-d.on .fl-b:hover{cursor:default;box-shadow:0 0 0 var(--line,2px) var(--ink),0 0 0 calc(var(--line,2px)*3.5) var(--bg)}
+.fl-d[data-dot=true] .fl-b{background:var(--k)}.fl-d[data-dot=true] .fr-disc{visibility:hidden}
 .fl-no{pointer-events:none}
-.fl-d.dot .fl-no{background:none;color:var(--on);font-size:12px;padding:0;min-width:0}
+.fl-d[data-dot=true] .fl-no{background:none;color:var(--on);font-size:12px;padding:0;min-width:0}
 .fl-n{pointer-events:none;width:max-content;max-width:min(176px,40vw);background:var(--wp);color:var(--ink);font:400 16px/1.16 var(--td);padding:3px 9px 4px;text-align:center;overflow-wrap:break-word;box-shadow:0 0 0 1.5px var(--ink)}
 html:not([data-look="kolaz"]) .fl-n{border-radius:7px}
 .fl.tall .fl-n{font-size:14.5px;max-width:min(132px,36vw);padding:2px 7px 3px}
-.fl-full{width:var(--fw);height:var(--fh);pointer-events:none}
-.fl-d.on .fl-full{pointer-events:auto}
-.fl-full .sp-full{width:100%;height:100%}
 .fl-d.gen:not(.on) .fl-b{animation:tkblink 1.4s steps(2) infinite}
 .fl-d.slip .fl-b{background:var(--wp);box-shadow:none;border:calc(var(--line,2px)*1.2) dashed var(--ink)}
 @media(max-width:1240px){.sp-views button span{display:none}}
 @media(max-width:900px){
 .wo.space>.wo-top{flex-wrap:wrap;gap:2px 6px;padding:6px 10px}.sp-trail{order:9;flex-basis:100%;height:30px}.sp-views{margin-right:auto}.sp-foot{padding:0 8px;gap:2px}
 }
-@media(prefers-reduced-motion:reduce){.fl-d.gen .fl-b{animation:none}}
+@media(prefers-reduced-motion:reduce){.fl-d.gen .fl-b{animation:none}.fl-big{transition:none}}

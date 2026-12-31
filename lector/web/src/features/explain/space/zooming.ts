@@ -1,5 +1,6 @@
 import { reduceMo } from '../cards/bridge'
 import { isIn, kidsOf, thingAt, up, type Thing } from './things'
+import { calm, clamp } from './view'
 
 /* The plane on which every part lies inside the one it belongs to, and the camera over it. Zoom.tsx puts the words in. */
 
@@ -47,7 +48,6 @@ export function flight(a: Eye, b: Eye): { long: number; at: (t: number) => Eye }
 
 interface Faces { e: HTMLElement; at: string; page: HTMLElement; full: HTMLElement; card: HTMLElement; no: HTMLElement }
 export interface Camera { show: (things: Thing[], plane: Plane, at: string) => void; closer: (by: number, x: number, y: number) => void; end: () => void }
-const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x))
 
 /** go: somebody has zoomed so far that another page fills the screen. */
 export function camera(host: HTMLElement, go: (at: string) => void): Camera {
@@ -75,13 +75,13 @@ export function camera(host: HTMLElement, go: (at: string) => void): Camera {
   const fly = () => {
     cancelAnimationFrame(id)
     if (!plane) return
-    const to = restAt(plane, at), way = flight(eye, to), long = clamp(260 + 430 * way.long, 300, 1500)
+    const to = restAt(plane, at), way = flight(eye, to), long = clamp(500 + 650 * way.long, 700, 2000)
     host.dataset.rests = 'false'
     let start = 0
     const frame = (ms: number) => {
       start ||= ms
       const t = clamp((ms - start) / long)
-      eye = t < 1 ? way.at(t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2) : to
+      eye = t < 1 ? way.at(calm(t)) : to
       draw()
       if (t < 1) id = requestAnimationFrame(frame); else host.dataset.rests = 'true'
     }

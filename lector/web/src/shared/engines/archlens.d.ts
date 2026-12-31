@@ -4,7 +4,7 @@ declare module 'archlens:press' {
     INK: Record<string, string>
     SETS: [string, string][]
     has(name: string): boolean
-    fig(words: string, o?: { strict?: boolean }): string
+    fig(words: string, o?: { strict?: boolean; not?: string[] }): string
     hash(s: string): number
     named(words: string): string
     pick(words: string, not?: null, seed?: number): string
