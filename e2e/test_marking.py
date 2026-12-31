@@ -104,7 +104,7 @@ def test_a_word_with_an_explanation_can_be_marked_like_any_other(apps, visit):
         expect(page.locator("#explain")).to_be_hidden()
     term.click()  # a plain click still says what it means
     expect(page.locator(".sh-tip")).to_be_visible()
-    assert term.get_attribute("tabindex") == "0"  # and the keyboard still finds it
+    expect(term).to_have_attribute("tabindex", "0")  # and the keyboard still finds it
 
 
 def test_deeper_and_more_grow_a_branch_of_the_explanation(apps, visit):
