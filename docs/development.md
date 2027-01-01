@@ -62,16 +62,14 @@ python evals/run.py d5 d6 --chat
 
 `python evals/look.py` asks something else: can somebody who has never seen the conversation tell what it is about from the pictures alone, and with how many words to read? About four questions for each of its eight replies.
 
-`python evals/draw.py` is the trial that `free.js` comes from: a model draws with no list of forms to choose from, sees a photograph of its own drawing and puts it right. Its steps are
+`python evals/draw.py git panel` presses "Show me" of the app itself with `freehand` on, waits until the picture has been marked, and keeps both.
 
-| step | what it does |
+| option | what it does |
 | --- | --- |
-| `show` | the button "Show me" of the app itself, in its two ways, as pictures in `evals/out` |
-| `today`, `free` | the eight matters of `look.py` as the app shows them now, and drawn freely. `free.js` of both apps prints a drawing in Collage and measures what is cut off, covered or too small |
-| `rate` | a judge who is not told which is which marks them; every mark is a row in `evals/ratings.jsonl` |
-| `learn` | the table becomes at most seven rules in `evals/rules.json`. A rule needs rows of two conversations, or the word of a person |
-| `free --learned` | drawn with these rules. Draw other conversations than those the rules come from, otherwise it proves nothing |
-| `page <folder>`, `you votes.json` | a page on which a person chooses without knowing which is which (the key is `evals/vote-key.json`), and their choices as rows of the same table, which count more than those of the judge |
+| `--ready` | from the ready forms, to compare with |
+| `--marks table.json` | drawn with what such a table has taught (`~/.archlens/marks.json` of an earlier run). Draw other conversations than those the table comes from, otherwise it proves nothing |
+| `--name` | the name under which the run is kept |
+| `--judge a b` | which of two kept runs is better, asked of a model that does not know which is which |
 
 It stops at a quarter of the five hours of the plan (`EVAL_LIMIT`).
 

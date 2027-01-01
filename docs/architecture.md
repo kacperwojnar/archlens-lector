@@ -193,6 +193,7 @@ The models are listed in [Configuration](configuration.md#accounts-and-models).
 | through | direction | what for |
 | --- | --- | --- |
 | `~/.archlens/settings.json` | both | language, look, whose plan, quality, standing wishes |
+| `~/.archlens/marks.json` | both | marks of the pictures drawn from nothing, a sentence about the idea of each, and the rules they became |
 | `~/.archlens/outbox/*.json` | archlens → Lector | the speech bubble, *Take this to Lector*. An open Lector takes the file at once and moves it to `outbox/sent`, so only one Lector gets it |
 | `/map/<key>/…` on Lector's server | Lector → archlens | the whole archlens app beside a conversation. `maps.py` loads the archlens package into Lector's process; when its parsers are missing, one click installs them into `~/.archlens/lib` |
 | `.git/archlens/drawings` | both | a drawing made in one is shown by the other |
@@ -208,7 +209,7 @@ the page of archlens themselves (`lector/web/build/shared-files.ts` gives each o
 
 | kind | files | how Lector gets them |
 | --- | --- | --- |
-| server | `shared/`: `signin.py`, `models.py`, `settings.py`, `hosts.py`, `version.py`, `brief.py`, `seek.py` | imports them: `from archlens.shared import …` |
+| server | `shared/`: `signin.py`, `models.py`, `settings.py`, `marks.py`, `hosts.py`, `version.py`, `brief.py`, `seek.py` | imports them: `from archlens.shared import …` |
 | page | `web/`: `press.js`, `prints.js`, `mind.js`, `stage.js`, `fresh.js`, `aim.js`, `guide.js`, `kit.js`, `strip.js`, `plate.js`, `real.js`, `free.js`, `shot.js`, `shot.css`, `program.css` | imports them: `import { Mind } from 'archlens:mind'` |
 
 The built page, `lector/web/dist/index.html`, is in the repository, so that a clone runs without Node. **Never edit it**: change the sources and run `npm run build` in `lector/web`.
@@ -244,6 +245,7 @@ The built page, `lector/web/dist/index.html`, is in the repository, so that a cl
 | `shared/models.py` | the way to a model: Claude Code, Cursor or the API, with limits and one more try |
 | `shared/seek.py`, `shared/brief.py` | what a model may look up; a whole project in a few pages |
 | `shared/signin.py`, `settings.py`, `hosts.py`, `version.py` | accounts, common settings, who may ask, versions and updates |
+| `shared/marks.py` | what has been learned about drawing: the marks of earlier pictures and the rules they became |
 | `projects.py`, `open_lector.py` | the list of projects; starting Lector when it is closed |
 | `lector.py` | the atlas and the lesson for Lector |
 | `server.py`, `export.py` | the local server; one HTML file |
@@ -264,7 +266,7 @@ The built page, `lector/web/dist/index.html`, is in the repository, so that a cl
 | `kit.js`, `shot.js`, `shot.css` | the tools an answer is shown with, and the short answer |
 | `strip.js` | the answer in small pictures, and the marks at the words that they are about |
 | `plate.js`, `real.js` | any other picture in an answer; concrete things by name |
-| `free.js` | "Show me" drawn from nothing, for who has turned `freehand` on. The model gets no list of forms; it writes the shapes, the page prints them in Collage, measures what is cut off, covered or too small, and sends that back with a photograph. What the model then corrects is shown. At most three questions, and the first drawing stays when the looking fails |
+| `free.js` | "Show me" drawn from nothing, for who has turned `freehand` on. The model gets no list of forms; it writes the shapes, the page prints them in Collage, measures what is cut off, covered or too small, and sends that back with a photograph. What the model then corrects is shown. At most three questions, and the first drawing stays when the looking fails. Then another question, to a model that has not drawn it, marks the picture; nobody waits for that or has to press anything. After every four pictures the marks become at most five rules that go with the next drawing. How soon a picture is clear counts twice, and rules after which the pictures got worse or less true are thrown out |
 | `press.js`, `prints.js` | the printing press of Collage and its 358 figures |
 | `mind.js`, `stage.js` | the map of thoughts; the working model of a case |
 | `fresh.js`, `words.js`, `looks.css` | version and update; the Polish texts; the looks of what is shown |

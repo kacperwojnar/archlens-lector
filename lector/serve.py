@@ -22,7 +22,7 @@ import conversations.routes
 import days.routes
 import explain.routes
 import projects.routes
-from archlens.shared import settings, version
+from archlens.shared import marks, settings, version
 from archlens.shared.hosts import OwnNames, Server, read_json
 from archlens.shared.signin import NAMES, cursor_label, providers
 from conversations import cloud, exports
@@ -65,6 +65,20 @@ def save_settings(page) -> None:
     page.send_json(200, {"ok": True, "settings": now})
 
 
+def show_marks(page) -> None:
+    """What has been learned about drawing, by both apps."""
+    page.send_json(200, {"ok": True, "marks": marks.load()})
+
+
+def save_marks(page) -> None:
+    try:
+        now = marks.save(page.read_json(100_000))
+    except (ValueError, OSError) as exc:
+        page.send_json(400, {"error": str(exc)})
+        return
+    page.send_json(200, {"ok": True, "marks": now})
+
+
 def show_version(page) -> None:
     page.send_json(200, version.view("lector"))
 
@@ -78,7 +92,7 @@ def update(page) -> None:
     page.send_json(200, {"ok": True})
 
 
-OWN = ({"/": the_page, "/index.html": the_page, "/next": moved, "/api/settings": show_settings, "/api/version": show_version}, {"/api/settings": save_settings, "/api/update": update})
+OWN = ({"/": the_page, "/index.html": the_page, "/next": moved, "/api/settings": show_settings, "/api/marks": show_marks, "/api/version": show_version}, {"/api/settings": save_settings, "/api/marks": save_marks, "/api/update": update})
 PARTS = (conversations.routes, days.routes, projects.routes, explain.routes)
 
 

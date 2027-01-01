@@ -150,7 +150,13 @@ declare module 'archlens:shot' {
     kind?: string; signal: AbortSignal; pictures?: string[]; web?: boolean; asked?: string; look?: boolean
     onText?: (text: string) => void; onWait?: (said: string) => void; onSee?: (what: string) => void; onLook?: (words: string) => void; onRead?: (files?: string[]) => void
   }
+  /** What was learned about drawing: a row for each picture, and the rules that the rows have become. */
+  export interface Marks {
+    rows: { id: string; at: number; by: number; shows: number; quick: number; true: number; looks: number; idea: string; good: string; bad: string; faults: string[] }[]
+    rules: { rule: string; say: string; rows: string[] }[]; at: number; dropped: string[]
+  }
   export interface Page {
+    marks?: { get(): Promise<Marks>; put(item: object): Promise<Marks> }
     lang: string; more: object; off: string[]; how: unknown; draws: boolean; freehand: boolean; sees: boolean; web: boolean; wish: unknown; memo: unknown; adapt: boolean
     always(q: string): (() => void) | null
     /** each of several things by itself, and the same as slides with a voice */

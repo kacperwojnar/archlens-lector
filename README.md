@@ -264,6 +264,7 @@ archlens/                 the map: Python backend (tree-sitter, git) + vanilla J
     shared/               what both servers use; Lector imports it from here, and it needs nothing but Python
       brief.py, seek.py     what a whole project is in a few pages, and what a model may search and read while it answers
       signin.py, settings.py    signing in from the page, and the common settings
+      marks.py                  what was learned from the pictures that the model has drawn
       models.py             the one way to Claude Code, Cursor and the API
       hosts.py              the server of both apps, and which requests it answers
       version.py            which version runs and whether there is a newer one

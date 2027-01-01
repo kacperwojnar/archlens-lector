@@ -221,7 +221,7 @@ A change is chosen with `scope`, `pr`, `base` and `head`, the language of texts 
 | `/api/brief?q=&short=` | the whole project in a few pages |
 | `/api/projects` | the projects on the list. Only for this computer |
 | `/api/outbox?id=` | whether a pack still waits |
-| `/api/config`, `/api/login`, `/api/usage?provider=`, `/api/settings`, `/api/version` | accounts, the state of a sign-in, tokens used, the shared settings, the version |
+| `/api/config`, `/api/login`, `/api/usage?provider=`, `/api/settings`, `/api/marks`, `/api/version` | accounts, the state of a sign-in, tokens used, the shared settings, what was learned about drawing, the version |
 
 **POST**, a JSON object of at most 2 MB
 
@@ -237,6 +237,7 @@ A change is chosen with `scope`, `pr`, `base` and `head`, the language of texts 
 | `/api/outbox`, `/api/lector` | leave a [pack](#packs); start Lector when it is closed |
 | `/api/projects` | `{"open": "<folder>"}` puts a project on the list, `{"default": true}` makes this one the default |
 | `/api/settings`, `/api/login`, `/api/update` | change shared settings, begin a sign-in, fetch the newest version and start again |
+| `/api/marks` | `{"row"}` adds the marks of a picture, `{"rules", "at", "dropped"}` sets the rules, `{"forget": true}` empties the table |
 
 ## HTTP: Lector
 
@@ -259,7 +260,7 @@ A change is chosen with `scope`, `pr`, `base` and `head`, the language of texts 
 | `/map/<key>/…` | the whole archlens of that repository, with the addresses above |
 | `/api/packs`, `/api/packs/live` | whether a page is open; server-sent events with the packs that wait |
 | `/api/claude/cloud` | what the add-on has brought |
-| `/api/config`, `/api/login`, `/api/usage?provider=`, `/api/settings`, `/api/version` | as in archlens |
+| `/api/config`, `/api/login`, `/api/usage?provider=`, `/api/settings`, `/api/marks`, `/api/version` | as in archlens |
 
 **POST**
 
@@ -270,7 +271,7 @@ A change is chosen with `scope`, `pr`, `base` and `head`, the language of texts 
 | `/api/packs/take`, `/api/packs/back` | take a pack, put it back |
 | `/api/map/setup` | install the parsers for the map |
 | `/api/claude/addon`, `/api/claude/export?name=`, `/api/claude/sync` | show the folder of the add-on; load a file of *Export data*; what the add-on hands over, from the add-on alone |
-| `/api/settings`, `/api/login`, `/api/update` | as in archlens |
+| `/api/settings`, `/api/marks`, `/api/login`, `/api/update` | as in archlens |
 
 `/api/generate` answers with plain text as it is written. Lines that begin with `@@` are not part of the answer:
 

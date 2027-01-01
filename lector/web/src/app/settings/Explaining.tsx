@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react'
-import { Kit, Press } from '../../shared/engines'
+import { useEffect, useRef, useState } from 'react'
+import { Kit, Press, type Marks } from '../../shared/engines'
 import { useHost } from '../../shared/api'
 import { useLook } from '../../shared/settings/look'
 import { choose, useSettings, type Settings } from '../../shared/settings/settings'
@@ -8,7 +8,7 @@ import { Choice, Switch } from '../../shared/ui/controls'
 import { Figure } from '../../shared/ui/FigureBox'
 import { Row } from '../../shared/ui/Row'
 import { note } from '../../shared/ui/toast'
-import { LessonSettings, moreTools, onePage, WayPick } from '../../features/explain'
+import { LessonSettings, marksOf, moreTools, onePage, WayPick } from '../../features/explain'
 import { SETS } from './texts'
 
 type Name = keyof Settings & string
@@ -50,6 +50,25 @@ export function Explaining() {
     </section>
   )
 }
+/** What the model has learned from its own pictures. It marks them by itself; here one can read that, and have it forgotten. */
+function Learned() {
+  const t = useTexts(SETS), on = useSettings().freehand === true, here = useHost(), [now, setNow] = useState<Marks | null>(null)
+  useEffect(() => {
+    let there = true
+    if (on) void marksOf(here ?? undefined)?.get().then((m) => { if (there) setNow(m) }).catch(() => {})
+    return () => { there = false }
+  }, [on, here])
+  const forget = () => void marksOf(here ?? undefined)?.put({ forget: true }).then(setNow).catch(() => note(t.sForgetNo))
+  if (!on || !now?.rows.length) return null
+  return (
+    <Row title={t.sLearned} about={t.sLearnedD(now.rows.length)} wide>
+      <div className="dk-pick">
+        {now.rules.length > 0 && <ul id="stLearned">{now.rules.map((r) => <li key={r.rule}>{r.say || r.rule}</li>)}</ul>}
+        <button type="button" className="tk-link" onClick={forget}>{t.sForget}</button>
+      </div>
+    </Row>
+  )
+}
 /** The answers right under a message, and what they are drawn with. */
 export function ShortAnswers() {
   const t = useTexts(SETS), { answer, memo } = useSettings(), here = useHost(), short = String(answer || 'auto'), named = (k: string) => t[k as 'answer_auto']
@@ -58,7 +77,7 @@ export function ShortAnswers() {
       <Row title={t.sAnswer} about={named(`sAnswer_${short}`)} wide><Choice label={t.sAnswer} now={short} options={['auto', 'text', 'tools'].map((k): [string, string] => [k,
         named(`answer_${k}`)])} onChoose={(v) => choose('answer', v)} /></Row>
       <Tools />
-      <Turn name="draw" title={t.sPic} about={t.sPicD} /><Turn name="freehand" title={t.sFree} about={t.sFreeD} /><Turn name="web" title={t.sWeb} about={t.sWebD} />
+      <Turn name="draw" title={t.sPic} about={t.sPicD} /><Turn name="freehand" title={t.sFree} about={t.sFreeD} /><Learned /><Turn name="web" title={t.sWeb} about={t.sWebD} />
       <Row title={t.sMemo} about={t.sMemoD} wide>
         <Choice label={t.sMemo} now={String(memo)} options={['auto', 'scene', 'places', 'word', 'story', 'groups'].map((k): [string, string] => [k,
           named(`memo_${k}`)])} onChoose={(v) => choose('memo', v)} />

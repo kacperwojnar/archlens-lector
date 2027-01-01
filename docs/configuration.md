@@ -48,7 +48,7 @@ Shared by both apps, in `~/.archlens/settings.json`. A setting that nobody touch
 | `saved` | up to 12 sets of `n` (a name), `wish` and `guides` | these texts, kept under a name to be taken back at once |
 | `answer` | `auto`, `text`, `tools` | whether a short answer is words, a ready tool, or the model's choice |
 | `draw` | `true`, `false` | whether an answer gets a picture |
-| `freehand` | `true`, `false` | whether "Show me" is drawn from nothing (about a minute, two or three questions to the best model) or from the ready forms |
+| `freehand` | `true`, `false` | whether "Show me" is drawn from nothing (a minute or two, two or three questions to the best model and a short one that marks the picture) or from the ready forms |
 | `web` | `true`, `false` | whether the web may be searched |
 | `memo` | `auto`, `scene`, `places`, `word`, `story`, `groups` | how the picture to remember hangs together |
 | `toolsOff` | list of names | tools of an answer that you have switched off |
@@ -86,6 +86,7 @@ Nothing is ever written into the working tree of a project that you open, and no
 | path | what is in it | when you delete it |
 | --- | --- | --- |
 | `settings.json` | the shared settings | they are back to what the apps choose |
+| `marks.json` | what the model has learned from its own pictures (also in the settings: "Forget it") | it begins to learn anew |
 | `projects.json` | the folders of the 20 projects opened last, and the default one | the list starts again |
 | `outbox/`, `outbox/sent/` | packs for Lector: waiting, and taken | a waiting pack is lost |
 | `usage.json` | tokens used by archlens | the count starts again |

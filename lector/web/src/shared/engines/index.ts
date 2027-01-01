@@ -15,7 +15,7 @@ import 'archlens:shot.css'
 export { Aim, Guide, Kit, Mind, Plate, Press, Real, Shot, Stage, Strip }
 export type { GuideTopic, Kept, Own } from 'archlens:guide'
 export type { Lights, StripData } from 'archlens:strip'
-export type { Api, Card, Note, Page, Place as ShotPlace, Request, RunOptions } from 'archlens:shot'
+export type { Api, Card, Marks, Note, Page, Place as ShotPlace, Request, RunOptions } from 'archlens:shot'
 export type { Box, Frame, Step, Term } from 'archlens:stage'
 export type { MindMap, Point, Thought, Thread, Tool } from 'archlens:mind'
 

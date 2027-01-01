@@ -1,6 +1,6 @@
 import { connected, host, providerFor, type AskOptions, type Host } from '../../shared/api'
 import { spent } from '../../shared/api/usage'
-import { Real, type RunOptions } from '../../shared/engines'
+import { Real, type Marks, type RunOptions } from '../../shared/engines'
 import { settings } from '../../shared/settings/settings'
 import { textsNow } from '../../shared/texts'
 import { why } from '../../shared/texts/errors'
@@ -15,6 +15,12 @@ export const canSearch = (s: Session, it: Host | undefined = host.get()): boolea
 
 /** Whether the model can be shown a picture. Cursor takes words only, and so does claude.ai. */
 export const canSee = (s: Session, it: Host | undefined = host.get()): boolean => !!it?.local && providerFor(s.chat.source, settings.get().plan, it.ready) === 'claude'
+
+/** What was learned about drawing lies on this computer, and archlens uses it too. */
+export const marksOf = (it: Host | undefined = host.get()) => it?.local ? {
+  get: () => it.local!.get<{ marks: Marks }>('api/marks').then((r) => r.marks),
+  put: (item: object) => it.local!.post<{ marks: Marks }>('api/marks', item).then((r) => r.marks),
+} : undefined
 
 /** Asks the model for an explanation in this conversation, and counts what it has used. */
 export async function askModel(s: Session, prompt: string, o: Omit<RunOptions, 'kind'> & { kind: AskOptions['kind'] }): Promise<string> {

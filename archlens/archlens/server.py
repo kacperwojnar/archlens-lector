@@ -16,7 +16,7 @@ from .agent_tools import Tools
 from .artist import Cancelled, Run
 from .gitscope import GitError, list_branches, list_prs, repo_info
 from .notes import outbox_add, outbox_pending
-from .shared import seek, settings, version
+from .shared import marks, seek, settings, version
 from .shared.brief import brief
 from .shared.hosts import OwnNames, Server
 from .usage import UsageError
@@ -89,6 +89,8 @@ class App:
             return as_json(200, config())
         if path == "/api/settings":
             return as_json(200, {"settings": settings.load()})
+        if path == "/api/marks":
+            return as_json(200, {"marks": marks.load()})
         if path == "/api/version":
             return as_json(200, version.view("archlens"))
         if path == "/api/login":
@@ -152,6 +154,8 @@ class App:
             return as_json(200, {"ok": True, "login": state})
         if path == "/api/settings":
             return as_json(200, {"settings": settings.save(item)})
+        if path == "/api/marks":
+            return as_json(200, {"marks": marks.save(item)})
         if path == "/api/update":
             version.update()
             return as_json(200, {"ok": True})

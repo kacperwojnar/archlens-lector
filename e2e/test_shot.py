@@ -445,7 +445,7 @@ def test_show_me_can_be_drawn_from_nothing_and_the_model_sees_it_before_the_pers
     """Chosen in the settings. The first drawing has faults that can be measured; they go back with a photograph, and what stands at the end has none."""
     page = talk(apps, visit, freehand=True)
     sent = []
-    page.on("request", lambda r: r.url.endswith("/api/generate") and sent.append(r.post_data_json))
+    page.on("request", lambda r: r.url.endswith("/api/generate") and not r.post_data_json["prompt"].startswith("MARKS") and sent.append(r.post_data_json))
     shot = explain(page)
     expect(shot.locator("h3")).to_have_text("Bramka pamięta numer, więc drugi zwrot nie wychodzi.")
     expect(shot.locator(".sx-pic figcaption")).to_have_text("Numer 1042 zatrzymuje drugą prośbę.")
@@ -474,3 +474,44 @@ def test_show_me_stays_as_it_was_for_who_has_chosen_nothing(apps, visit):
     shot.get_by_role("button", name="Pokaż", exact=True).click()
     expect(shot.locator("h3")).to_have_text("Numer 1042 zatrzymuje drugą prośbę.")
     assert len(drawn) == 2 and not any("THERE IS NO LIST" in x for x in drawn) and "viewBox=\"0 0 760 H\"" in drawn[1]
+
+
+def test_the_model_marks_its_pictures_by_itself_and_learns_from_them(apps, visit):
+    """Nobody presses anything. After a few pictures there are rules; they go with the next drawing, stand in the settings, and can be forgotten."""
+    page = talk(apps, visit, freehand=True)
+    marks = lambda: page.evaluate("fetch('api/marks').then(r => r.json()).then(r => r.marks)")  # noqa: E731
+
+    def until(there):
+        for _ in range(60):
+            if there(marks()):
+                return
+            page.wait_for_timeout(200)
+        raise AssertionError(marks())
+
+    page.evaluate("fetch('api/marks', { method: 'POST', body: JSON.stringify({ forget: true }) })")
+    old = {"at": 5, "by": 0, "shows": 3, "quick": 4, "true": 4, "looks": 3, "idea": "An old idea.", "good": "scale", "bad": "small", "faults": []}
+    for n in range(3):
+        page.evaluate("row => fetch('api/marks', { method: 'POST', body: JSON.stringify({ row }) })", {**old, "id": f"p{n}"})
+    sent = []
+    page.on("request", lambda r: r.url.endswith("/api/generate") and sent.append(r.post_data_json))
+    shot = explain(page)
+    expect(shot.locator("h3")).to_have_text("Bramka pamięta numer, więc drugi zwrot nie wychodzi.")
+    shot.get_by_role("button", name="Pokaż", exact=True).click()
+    until(lambda now: now["rules"])
+    now = marks()
+    judged = next(x for x in sent if x["prompt"].startswith("MARKS"))
+    assert len(judged["pictures"]) == 1 and "You have not drawn it" in judged["prompt"]
+    row = now["rows"][-1]
+    assert (row["shows"], row["quick"], row["by"]) == (4, 3, 0) and row["idea"].startswith("The second request") and len(row["faults"]) == 1
+    assert [r["rule"] for r in now["rules"]] == ["Draw what stops the thing as the largest shape."]  # the other one came from a single picture
+    sent.clear()
+    shot.get_by_role("button", name="Inaczej").click()
+    until(lambda now: len(now["rows"]) == 5)
+    assert "WHAT EARLIER PICTURES HAVE TAUGHT" in sent[0]["prompt"] and "- Draw what stops the thing as the largest shape." in sent[0]["prompt"]
+    assert marks()["rows"][-1]["by"] == now["at"]
+    page.locator("#setsB").click()
+    part(page, "Krótkie odpowiedzi")
+    expect(page.locator("#stLearned li")).to_have_text(["To, co zatrzymuje, rysuj największe."])
+    page.get_by_role("button", name="Zapomnij to").click()
+    expect(page.locator("#stLearned")).to_have_count(0)
+    assert marks()["rows"] == []

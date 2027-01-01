@@ -571,6 +571,11 @@ def main() -> None:
         text = tour(asked)
     elif "\nLESSON\n" in asked and "HOW YOU TEACH" in asked:
         text = lesson(asked)
+    elif "MARKS\nAbove is a picture" in asked:
+        text = '{"reads": "a shop asks twice", "shows": 4, "quick": 3, "true": 5, "looks": 4, "good": "the number stands where it stops", "bad": "too many words"}'
+    elif "RULES\nA table of pictures" in asked:
+        ids = re.findall(r'{"id":"(p[a-z0-9]+)"', asked)
+        text = json.dumps([{"rule": "Draw what stops the thing as the largest shape.", "say": "To, co zatrzymuje, rysuj największe.", "rows": ids[:2]}, {"rule": "From one picture only.", "say": "x", "rows": ids[:1]}], ensure_ascii=False)
     elif "THERE IS NO LIST TO CHOOSE FROM" in asked:
         text = FREE
     elif "SKETCH\n" in asked and "This is what you wrote:" in asked:
