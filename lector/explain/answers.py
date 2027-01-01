@@ -111,19 +111,19 @@ def claude_model(tier: str) -> str:
     return CLAUDE_STANDARD
 
 
-def run_claude(prompt: str, tier: str, write, cancelled: threading.Event, tell=no_tell, web: bool = False, eyes: seek.Look | None = None, here: str = "") -> dict:
-    """here: the address of this server, where eyes can be reached."""
+def run_claude(prompt: str, tier: str, write, cancelled: threading.Event, tell=no_tell, web: bool = False, eyes: seek.Look | None = None, here: str = "", shown: list[str] | None = None, calm: bool = False) -> dict:
+    """here: the address of this server, where eyes can be reached. shown: pictures that go with the question. calm: it may think first, a quick answer is not better."""
     model = claude_model(tier)
     if not claude_status().get("signedIn"):
         if eyes:
             return seek.rounds(eyes, prompt, lambda asked, to: run_claude(asked, tier, to, cancelled, tell), write, tell)
-        spent = models.api(prompt, model, 16000, 300, write, cancelled)[1]
+        spent = models.api(prompt, model, 16000, 300, write, cancelled, shown)[1]
         inp, out = CLAUDE_RATES.get(model, (0.0, 0.0))
         return {**spent, "cost": (spent["inputTokens"] * inp + spent["outputTokens"] * out) / 1_000_000}
     may = ("Look things up with the tools that you have, as the request says. " if eyes else "You may search the web, and use no other tool. Do not read or change files. " if web
            else "Do not use tools. Do not read or change files. ")
     wrapped = ("Answer the Lector request below. " + may + "Do not run commands. Reply with only the answer the request asks for, with no preamble.\n\n"
-               "<<<LECTOR\n" + prompt + "\nLECTOR>>>" + (seek.ONLY if eyes else "" if web else AT_ONCE))
+               "<<<LECTOR\n" + prompt + "\nLECTOR>>>" + (seek.ONLY if eyes else "" if web or calm else AT_ONCE))
 
     def looked(stage: str, query: str, spoken: bool) -> None:
         if spoken:  # what it says before it looks something up is no part of the answer; from the first word on the page reads only this line
@@ -132,5 +132,5 @@ def run_claude(prompt: str, tier: str, write, cancelled: threading.Event, tell=n
             tell(stage, q=query)
 
     spent = models.claude(wrapped, model, "lector", write, tell, looked, effort="medium" if tier == "best" else "low", web=web,
-                          tools=(lambda work: seek.options(f"{here}/look/{eyes.token}", work, web)) if eyes else None, limits=models.Limits(silence=SILENCE), cancelled=cancelled)[1]
+                          tools=(lambda work: seek.options(f"{here}/look/{eyes.token}", work, web)) if eyes else None, limits=models.Limits(silence=SILENCE), cancelled=cancelled, shown=shown)[1]
     return {**spent, "cost": 0.0}

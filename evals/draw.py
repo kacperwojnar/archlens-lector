@@ -1,6 +1,7 @@
 """Does a picture get better when a model draws it with no list to choose from, looks at it, and learns from what was said about earlier ones?
 
     python evals/draw.py today               the answer of the app as it is now, for each of the eight conversations of look.py
+    python evals/draw.py show                the button "Show me" of the app itself, from the ready forms and drawn from nothing
     python evals/draw.py free                the same matter drawn freely; the model sees a photograph of its drawing and puts it right
     python evals/draw.py rate                a judge who does not know which is which marks them; each mark is a row of the table
     python evals/draw.py learn               the table becomes a few rules, and each one names the rows that it comes from
@@ -129,7 +130,7 @@ class Press:
 
     def __enter__(self):
         from playwright.sync_api import sync_playwright
-        tags = "".join(f"<script src='{p.as_uri()}'></script>" for p in [*(WEB / f"{n}.js" for n in "press prints aim kit strip plate real shot".split()), run.HERE / "free.js"])
+        tags = "".join(f"<script src='{p.as_uri()}'></script>" for p in (WEB / f"{n}.js" for n in "press prints aim kit strip plate real free shot".split()))
         self.file = Path(tempfile.mkdtemp(prefix="draw-")) / "press.html"
         self.file.write_text(f"""<!doctype html><meta charset=utf-8><style>body{{margin:0;background:#fffdf7;color:#1a1917;width:1121px}}#all{{padding:26px 32px 24px}}h1{{font:400 33px/1.16 Gloock;margin:0 0 20px;max-width:960px}}
           #art{{background:#f7f4ed;border:1.5px solid #1a1917;padding:14px 26px}}#art svg{{display:block;width:100%;height:auto}}p{{font:400 19px/1.5 'Schibsted Grotesk';margin:18px 0 0;max-width:900px}}</style><div id=all><h1></h1><div id=art></div><p></p></div>{tags}""", encoding="utf-8")
@@ -147,12 +148,12 @@ class Press:
         try:
             page.goto(self.file.as_uri())
             page.evaluate("([h, t]) => { document.querySelector('h1').textContent = h; document.querySelector('p').textContent = t; }", [got["h"], got["say"]])
-            if not got["svg"] or not page.evaluate("s => Free.show(s)", got["svg"]):
+            if not got["svg"] or not page.evaluate("s => !!Shot.picture(document.querySelector('#art'), s, '')", got["svg"]):
                 return None
             page.evaluate("() => document.fonts.ready")
             page.wait_for_timeout(250)
             page.locator("#all").screenshot(path=str(to))
-            return page.evaluate("() => Free.faults()")
+            return page.evaluate("() => Free.faults(document.querySelector('#art svg'))")
         finally:
             page.close()
 
@@ -198,6 +199,25 @@ def today(url: str, talk: str) -> None:
         shot = p.page.locator("#tkTurns .sx").last.locator(".sx-body")
         shot.screenshot(path=str(OUT / f"draw-today-{talk}.png"))
         print(talk, seconds, "s", p.errors or "")
+    finally:
+        p.close()
+
+
+def show_me(url: str, talk: str, freehand: bool) -> None:
+    """The button "Show me" of the app itself, in one of its two ways."""
+    name = f"app-{'free' if freehand else 'ready'}-{talk}"
+    p = run.Page(url, talk, wide=1440, high=1500, scale=2, auto=False, freehand=freehand)
+    try:
+        p.page.locator("#tkTurns .tk-a").last.get_by_role("button", name="Wytłumacz to").click()
+        p.settle(0)
+        asked = len(p.said)
+        p.page.locator("#tkTurns .sx").last.get_by_role("button", name="Pokaż", exact=True).click()
+        seconds = p.settle(asked, 400)
+        p.page.wait_for_timeout(700)
+        p.page.locator("#tkTurns .sx").last.locator(".sx-body").screenshot(path=str(OUT / f"{name}.png"))
+        with ASKED.open("a") as f:
+            f.write("x" * len(p.said))
+        print(name, seconds, "s", len(p.said) - asked, "questions", [s["tier"] for s in p.said[asked:]], p.errors or "")
     finally:
         p.close()
 
@@ -328,7 +348,7 @@ def learned() -> str:
 
 def main():
     say = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    say.add_argument("step", choices=["today", "free", "rate", "learn", "page", "you"])
+    say.add_argument("step", choices=["today", "show", "free", "rate", "learn", "page", "you"])
     say.add_argument("only", nargs="*")
     say.add_argument("--learned", action="store_true")
     say.add_argument("-j", type=int, default=4)
@@ -348,11 +368,11 @@ def main():
     elif o.step == "learn":
         for r in learn(o.only):
             print("-", r["rule"], r["rows"])
-    elif o.step == "today":
+    elif o.step in ("today", "show"):
         apps = run.computer(Path(tempfile.mkdtemp(prefix="lector-draw-")))
         try:
             with ThreadPoolExecutor(o.j) as pool:
-                list(pool.map(lambda t: today(apps.lector + "/", t), which))
+                list(pool.map(lambda t: today(apps.lector + "/", t), which) if o.step == "today" else pool.map(lambda x: show_me(apps.lector + "/", *x), [(t, f) for t in which for f in (False, True)]))
         finally:
             apps.stop()
     else:

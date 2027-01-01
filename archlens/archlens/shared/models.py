@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -24,6 +25,7 @@ from . import seek, signin
 
 API = "https://api.anthropic.com/v1/messages"
 NAMES = {"lector": "Lector", "archlens": "archlens"}
+PICTURES, PICTURE = 3, 2_000_000  # how many pictures may go with a question, and the letters of one in base64
 
 
 class ModelError(Exception):
@@ -67,6 +69,17 @@ def used(usage: object) -> dict:
     """Tokens, under whichever of the two names a program gives them."""
     raw = usage if isinstance(usage, dict) else {}
     return {"inputTokens": int(raw.get("inputTokens") or raw.get("input_tokens") or 0), "outputTokens": int(raw.get("outputTokens") or raw.get("output_tokens") or 0)}
+
+
+def pictures(item: object) -> list[str]:
+    """The pictures that a page sends with its question: JPEG or PNG in base64. Whatever is none is left out."""
+    return [x for x in item if isinstance(x, str) and len(x) <= PICTURE and x.startswith(("/9j/", "iVBOR")) and re.fullmatch(r"[A-Za-z0-9+/]+={0,2}", x)][:PICTURES] if isinstance(item, list) else []
+
+
+def content(prompt: str, shown: list[str]) -> list[dict]:
+    """A question with its pictures before it, in the form of the API. Claude Code takes the same one."""
+    kinds = {"/": "image/jpeg", "i": "image/png"}
+    return [*({"type": "image", "source": {"type": "base64", "media_type": kinds[x[0]], "data": x}} for x in shown), {"type": "text", "text": prompt}]
 
 
 def text_of(message: object) -> str:
@@ -178,19 +191,22 @@ def _over(ended: Ended, name: str, app: str, limits: Limits) -> None:
 
 # ---------- Claude Code ----------
 def claude_events(prompt: str, model: str, app: str, hear: Callable[[dict], None], *, effort: str = "low", web: bool = False, tools: Callable[[str], list[str]] | None = None, partial: bool = True,
-                  limits: Limits | None = None, cancelled: threading.Event | None = None, started: Callable[[], None] = _nothing) -> Ended:
-    """Every line that Claude Code says while it answers. tools(folder): the options that hand it tools of ours; without them it has none, or with web the search of the web."""
+                  limits: Limits | None = None, cancelled: threading.Event | None = None, started: Callable[[], None] = _nothing, shown: list[str] | None = None) -> Ended:
+    """Every line that Claude Code says while it answers. tools(folder): the options that hand it tools of ours; without them it has none, or with web the search of the web.
+    shown: pictures that it sees with the question."""
     program = signin.find_claude()
     if not program:
         raise ModelError("Claude Code is not installed. Use Sign in to Claude.")
 
     def arguments(work: str) -> list[str]:
-        return ["-p", "--output-format", "stream-json", "--verbose", *(["--include-partial-messages"] if partial else []),
+        return ["-p", *(["--input-format", "stream-json"] if shown else []), "--output-format", "stream-json", "--verbose", *(["--include-partial-messages"] if partial else []),
                 *(tools(work) if tools else [*signin.web_tools(web), "--disallowedTools", "mcp__*"]),
                 "--permission-mode", "dontAsk", "--model", model, *signin.lean(effort, bool(tools))]
 
     env = {name: value for name, value in os.environ.items() if name != "CLAUDE_CODE_EFFORT_LEVEL"}  # it would win over --effort
     env = seek.around_proxy(env) if tools else env
+    if shown:
+        prompt = json.dumps({"type": "user", "message": {"role": "user", "content": content(prompt, shown)}}) + "\n"
     while True:
         ended = run(program, "Claude Code", app, arguments, prompt, hear, limits, cancelled, env, started)
         if not (ended.code and not ended.lines and not ended.why and signin.refused(ended.errors)):  # refused() names each option once, so this comes to an end
@@ -198,7 +214,8 @@ def claude_events(prompt: str, model: str, app: str, hear: Callable[[dict], None
 
 
 def claude(prompt: str, model: str, app: str, write: Callable[[str], None] = _nothing, tell: Callable[..., None] = _nothing, looked: Callable[[str, str, bool], None] = _nothing, *, effort: str = "low",
-           web: bool = False, tools: Callable[[str], list[str]] | None = None, partial: bool = True, limits: Limits | None = None, cancelled: threading.Event | None = None) -> tuple[str, dict]:
+           web: bool = False, tools: Callable[[str], list[str]] | None = None, partial: bool = True, limits: Limits | None = None, cancelled: threading.Event | None = None,
+           shown: list[str] | None = None) -> tuple[str, dict]:
     """The answer of Claude Code and what it used. write(piece): each new piece of the answer. tell(stage): what happens before the first word.
     looked("search" or "look", what, whether it had spoken): what it said before that is no part of the answer."""
     text, spoken = "", False
@@ -240,7 +257,7 @@ def claude(prompt: str, model: str, app: str, write: Callable[[str], None] = _no
             if isinstance(final, str) and final.startswith(text) and final != text:
                 say(final[len(text):])
 
-    ended = claude_events(prompt, model, app, hear, effort=effort, web=web, tools=tools, partial=partial, limits=limits, cancelled=cancelled, started=lambda: tell("start"))
+    ended = claude_events(prompt, model, app, hear, effort=effort, web=web, tools=tools, partial=partial, limits=limits, cancelled=cancelled, started=lambda: tell("start"), shown=shown)
     _over(ended, "Claude", app, limits)
     answer = ended.answer or text
     if ended.code and not answer:
@@ -300,12 +317,12 @@ def _cursor(model: str, prompt: str, app: str, write: Callable[[str], None], tel
 
 
 # ---------- the Anthropic API ----------
-def api(prompt: str, model: str, most: int, seconds: float, write: Callable[[str], None] | None = None, cancelled: threading.Event | None = None) -> tuple[str, dict]:
+def api(prompt: str, model: str, most: int, seconds: float, write: Callable[[str], None] | None = None, cancelled: threading.Event | None = None, shown: list[str] | None = None) -> tuple[str, dict]:
     """The answer of the Anthropic API and what it used. With write it comes piece by piece, and seconds is the longest silence; without, all at once."""
     key = os.environ.get("ANTHROPIC_API_KEY")
     if not key:
         raise ModelError(signin.claude_status().get("reason") or "Claude is not signed in. Use Sign in to Claude.")
-    body = {"model": model, "max_tokens": most, **({"stream": True} if write else {}), "messages": [{"role": "user", "content": prompt}]}
+    body = {"model": model, "max_tokens": most, **({"stream": True} if write else {}), "messages": [{"role": "user", "content": content(prompt, shown) if shown else prompt}]}
     request = urllib.request.Request(API, data=json.dumps(body).encode("utf-8"), headers={"content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01"}, method="POST")
     try:
         with urllib.request.urlopen(request, timeout=seconds) as res:

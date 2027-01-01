@@ -209,7 +209,7 @@ the page of archlens themselves (`lector/web/build/shared-files.ts` gives each o
 | kind | files | how Lector gets them |
 | --- | --- | --- |
 | server | `shared/`: `signin.py`, `models.py`, `settings.py`, `hosts.py`, `version.py`, `brief.py`, `seek.py` | imports them: `from archlens.shared import …` |
-| page | `web/`: `press.js`, `prints.js`, `mind.js`, `stage.js`, `fresh.js`, `aim.js`, `guide.js`, `kit.js`, `strip.js`, `plate.js`, `real.js`, `shot.js`, `shot.css`, `program.css` | imports them: `import { Mind } from 'archlens:mind'` |
+| page | `web/`: `press.js`, `prints.js`, `mind.js`, `stage.js`, `fresh.js`, `aim.js`, `guide.js`, `kit.js`, `strip.js`, `plate.js`, `real.js`, `free.js`, `shot.js`, `shot.css`, `program.css` | imports them: `import { Mind } from 'archlens:mind'` |
 
 The built page, `lector/web/dist/index.html`, is in the repository, so that a clone runs without Node. **Never edit it**: change the sources and run `npm run build` in `lector/web`.
 
@@ -264,6 +264,7 @@ The built page, `lector/web/dist/index.html`, is in the repository, so that a cl
 | `kit.js`, `shot.js`, `shot.css` | the tools an answer is shown with, and the short answer |
 | `strip.js` | the answer in small pictures, and the marks at the words that they are about |
 | `plate.js`, `real.js` | any other picture in an answer; concrete things by name |
+| `free.js` | "Show me" drawn from nothing, for who has turned `freehand` on. The model gets no list of forms; it writes the shapes, the page prints them in Collage, measures what is cut off, covered or too small, and sends that back with a photograph. What the model then corrects is shown. At most three questions, and the first drawing stays when the looking fails |
 | `press.js`, `prints.js` | the printing press of Collage and its 358 figures |
 | `mind.js`, `stage.js` | the map of thoughts; the working model of a case |
 | `fresh.js`, `words.js`, `looks.css` | version and update; the Polish texts; the looks of what is shown |

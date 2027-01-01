@@ -311,6 +311,13 @@ SKETCH = """Numer 1042 zatrzymuje drugą prośbę.
 <rect x="20" y="70" width="150" height="80" fill="#e9e6dc" stroke="#1a1917" stroke-width="2" onclick="document.title='x'"/><text x="40" y="115" font-size="16">sklep: 1042</text>
 <line x1="176" y1="110" x2="330" y2="110" stroke="#1a1917" stroke-width="2" marker-end="url(#a)"/><rect x="336" y="70" width="170" height="80" fill="#2fa84f"/><text x="356" y="115" font-size="16">1042 już był</text>
 <text x="600" y="115" font-size="16" fill="#c8331f">bank: cisza</text></svg>"""
+FREE = """Druga prośba o zwrot 1042 odbija się od zapisanego numeru.
+IDEA: The second request hits a written number and falls back.
+<svg viewBox='0 0 1000 420' xmlns='http://www.w3.org/2000/svg'><script>document.title = 'x'</script>
+<rect x='80' y='120' width='260' height='120' fill='#f3c93f' stroke='#1a1917' stroke-width='3'/><text x='110' y='190' font-family='Schibsted Grotesk' font-size='20'>sklep: 1042</text>
+<figure name='printer' x='620' y='180' size='120' fill='#5b8fd6'/><figure name='zeppelin' x='800' y='180' size='80'/>
+<text x='930' y='380' font-family='Schibsted Grotesk' font-size='20'>bank nic nie dostaje</text></svg>
+Sklep prosi drugi raz. Numer już jest zapisany."""
 SHOTS = {  # one answer in place: by the wish that stands in what is asked
     "": told("""Bramka pamięta numer, więc drugi zwrot nie wychodzi.
 
@@ -516,6 +523,9 @@ def main() -> None:
     if hasattr(sys.stdin, "reconfigure"):
         sys.stdin.reconfigure(encoding="utf-8")
     asked = sys.stdin.read()
+    if "--input-format" in sys.argv:  # a question with pictures
+        said = json.loads(asked)["message"]["content"]
+        asked = f"{sum(x['type'] == 'image' for x in said)} PICTURES SEEN\n{said[-1]['text']}"
     if any(x in asked for x in ("into slides with a narrator", "and write down what matters in it, for a colleague", "You check it against the code, so that the slides", "You are the editor of a set of")):
         text = slides(asked)
     elif asked.startswith("SETTINGS\n") or "\nSETTINGS\nSomebody uses a program" in asked:
@@ -536,6 +546,10 @@ def main() -> None:
         text = tour(asked)
     elif "\nLESSON\n" in asked and "HOW YOU TEACH" in asked:
         text = lesson(asked)
+    elif "THERE IS NO LIST TO CHOOSE FROM" in asked:
+        text = FREE
+    elif "SKETCH\n" in asked and "This is what you wrote:" in asked:
+        text = '{"reads": "a shop asks twice", "shows": 3, "quick": 4, "true": 5, "looks": 3, "faults": [{"k": "cut", "t": "the last words are cut off"}]}\n' + FREE.replace("x='930'", "x='700'").replace("<figure name='zeppelin' x='800' y='180' size='80'/>", "")
     elif asked.startswith("SKETCH\n") or "\nSKETCH\n" in asked:
         text = SKETCH if "Write ONLY the line of the tool again" not in asked else AGAIN
     elif asked.startswith("TOOL\n") or "\nTOOL\nSomebody has just read an answer" in asked:

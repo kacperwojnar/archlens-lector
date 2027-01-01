@@ -75,6 +75,7 @@ def render_html(model: dict, board: dict | None = None) -> str:
         '<script src="prints.js"></script>': _script(_read("prints.js")),
         '<script src="strip.js"></script>': _script(_read("strip.js")),
         '<script src="plate.js"></script>': _script(_read("plate.js")),
+        '<script src="free.js"></script>': _script(_read("free.js")),
         '<script src="real.js"></script>': _script(_read("real.js")),
         '<script src="mind.js"></script>': _script(_read("mind.js")),
         '<script src="fresh.js"></script>': _script(_read("fresh.js")),

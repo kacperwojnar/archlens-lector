@@ -58,7 +58,7 @@ export function ShortAnswers() {
       <Row title={t.sAnswer} about={named(`sAnswer_${short}`)} wide><Choice label={t.sAnswer} now={short} options={['auto', 'text', 'tools'].map((k): [string, string] => [k,
         named(`answer_${k}`)])} onChoose={(v) => choose('answer', v)} /></Row>
       <Tools />
-      <Turn name="draw" title={t.sPic} about={t.sPicD} /><Turn name="web" title={t.sWeb} about={t.sWebD} />
+      <Turn name="draw" title={t.sPic} about={t.sPicD} /><Turn name="freehand" title={t.sFree} about={t.sFreeD} /><Turn name="web" title={t.sWeb} about={t.sWebD} />
       <Row title={t.sMemo} about={t.sMemoD} wide>
         <Choice label={t.sMemo} now={String(memo)} options={['auto', 'scene', 'places', 'word', 'story', 'groups'].map((k): [string, string] => [k,
           named(`memo_${k}`)])} onChoose={(v) => choose('memo', v)} />

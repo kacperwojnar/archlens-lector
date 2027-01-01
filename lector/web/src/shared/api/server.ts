@@ -59,7 +59,7 @@ export function serverHost(config: Config): Host {
       if (state?.providers) now = { ...now, providers: state.providers }
       if (!ready(by)) throw new AskError(t.notSignedIn(NAMES[by]), 'signed_out')
     }
-    const body = { prompt, provider: by, tier: tierFor(o.kind, quality), ...(o.web ? { web: true } : {}), ...(o.look ? { look: o.look } : {}) }
+    const body = { prompt, provider: by, tier: tierFor(o.kind, quality), ...(o.web ? { web: true } : {}), ...(o.look ? { look: o.look } : {}), ...(o.kind === 'free' ? { free: true } : {}), ...(o.pictures ? { pictures: o.pictures } : {}) }
     const res = await fetch('api/generate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: o.signal })
     if (!res.ok || !res.body) throw await told(res)
     const stream = new AnswerStream(o.onWait), reader = res.body.getReader(), decoder = new TextDecoder()

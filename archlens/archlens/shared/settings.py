@@ -17,7 +17,7 @@ import threading
 from pathlib import Path
 
 VALUES = {"lang": ("pl", "en"), "look": ("kolaz", "grafit", "current", "porcelana", "tusze"), "theme": ("auto", "light", "dark"), "plan": ("talk", "claude", "cursor"), "quality": ("fast", "auto", "best"),
-          "memo": ("auto", "scene", "places", "word", "story", "groups"), "answer": ("auto", "text", "tools"), "draw": (True, False), "web": (True, False)}
+          "memo": ("auto", "scene", "places", "word", "story", "groups"), "answer": ("auto", "text", "tools"), "draw": (True, False), "freehand": (True, False), "web": (True, False)}
 WISH = 600  # letters of what somebody always wants; it goes with every question
 TOPICS = {"pictures": "which pictures and drawings to choose, and how they should look", "slides": "how presentations are planned, laid out and told",
           "map": "how the map of the code is explained and drawn on", "cases": "how the use cases of a product are described"}  # what a guide can be about

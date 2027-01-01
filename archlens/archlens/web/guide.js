@@ -24,7 +24,7 @@ const SWITCHES = {
   theme: { is: 'whether the program around that is light or dark', of: { auto: 'as the system', light: 'light', dark: 'dark' } },
   quality: { is: 'how carefully the model works', of: { fast: 'quick and cheap', auto: 'as the question needs', best: 'the best model, slower' } }, answer: { is: 'the short answers', of: { auto: 'the model decides', text: 'words only', tools: 'mostly diagrams' } },
   memo: { is: 'the picture that helps to remember', of: { auto: 'the model decides', scene: 'one absurd scene', places: 'a walk through a place', word: 'letters', story: 'a story', groups: 'groups' } },
-  draw: { is: 'pictures drawn by the model beside an answer', of: { true: 'on', false: 'off' } }, web: { is: 'looking things up on the web', of: { true: 'on', false: 'off' } },
+  draw: { is: 'pictures drawn by the model beside an answer', of: { true: 'on', false: 'off' } }, freehand: { is: 'how "Show me" makes its picture', of: { true: 'the model invents and draws it from nothing, slower', false: 'from the ready forms, quick' } }, web: { is: 'looking things up on the web', of: { true: 'on', false: 'off' } },
 };
 const UI = {
   en: { h: 'In your own words', about: 'You need no switches for what a model can work out. Say how you want it, and it goes with every question. Empty means: the model decides.', say: 'How should it be?', sayP: 'e.g. More diagrams, less text. In presentations always real numbers.', go: 'Set it', busy: 'Putting it in its place…',

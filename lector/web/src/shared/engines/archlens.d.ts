@@ -147,11 +147,11 @@ declare module 'archlens:shot' {
   export interface Request { want?: string; q?: string; of?: string; key?: string; bare?: boolean; card?: Card; as?: string }
   export interface Note { goal?: string; now?: string; todo?: string; wrong: string[]; missing: string[]; key?: string }
   export interface RunOptions {
-    kind?: string; signal: AbortSignal; web?: boolean; asked?: string; look?: boolean
+    kind?: string; signal: AbortSignal; pictures?: string[]; web?: boolean; asked?: string; look?: boolean
     onText?: (text: string) => void; onWait?: (said: string) => void; onSee?: (what: string) => void; onLook?: (words: string) => void; onRead?: (files?: string[]) => void
   }
   export interface Page {
-    lang: string; more: object; off: string[]; how: unknown; draws: boolean; web: boolean; wish: unknown; memo: unknown; adapt: boolean
+    lang: string; more: object; off: string[]; how: unknown; draws: boolean; freehand: boolean; sees: boolean; web: boolean; wish: unknown; memo: unknown; adapt: boolean
     always(q: string): (() => void) | null
     /** each of several things by itself, and the same as slides with a voice */
     each?(r: Request): void

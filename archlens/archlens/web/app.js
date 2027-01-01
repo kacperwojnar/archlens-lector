@@ -2717,7 +2717,7 @@ async function relang() {
 
 // ---------------------------------------------------------------------------------------------------------
 // settings: the ones both apps share lie in one file on this computer, so what is chosen here holds in Lector too
-const Sets = { plan: 'talk', quality: 'auto', memo: 'auto', wish: '', toolsOff: [], answer: 'auto', draw: true, web: true, theme: 'auto', cfg: null };
+const Sets = { plan: 'talk', quality: 'auto', memo: 'auto', wish: '', toolsOff: [], answer: 'auto', draw: true, freehand: false, web: true, theme: 'auto', cfg: null };
 const LOOKS = [['kolaz', 'Collage'], ['grafit', 'Night'], ['current', 'AR glasses']], THEMES = [['auto', 'As the system'], ['light', 'Light'], ['dark', 'Dark']];
 const PLANS = { talk: 'Claude explains the map. If only Cursor is connected, Cursor does.', claude: 'Claude explains everything.', cursor: 'Cursor explains everything.' };
 const QUALITY = { fast: 'Drawings come sooner and are simpler.', auto: 'The model fits the question: a stronger one draws the map, a quick one answers short questions in Lector.', best: 'The strongest model every time. It takes longer.' };
@@ -2727,7 +2727,7 @@ const provider = () => (Sets.plan !== 'talk' ? Sets.plan : !planReady('claude') 
 async function useSets(got) {
   if (['talk', 'claude', 'cursor'].includes(got.plan)) Sets.plan = got.plan;
   if (['fast', 'auto', 'best'].includes(got.quality)) Sets.quality = got.quality;
-  for (const k of ['memo', 'wish', 'toolsOff', 'answer', 'draw', 'web', 'guides', 'saved']) if (k in got) Sets[k] = got[k];
+  for (const k of ['memo', 'wish', 'toolsOff', 'answer', 'draw', 'freehand', 'web', 'guides', 'saved']) if (k in got) Sets[k] = got[k];
   if ('theme' in got) applyTheme(got.theme);
   if (got.look && got.look !== lookNow()) await chooseLook(got.look);
   if (got.lang && got.lang !== Words.lang) await Board.setLang(got.lang);
@@ -2766,6 +2766,7 @@ function renderSets() {
       + row('Quality', provider() === 'cursor' ? tr('Cursor answers with its own model: {0}.', ((Sets.cfg && Sets.cfg.providers && Sets.cfg.providers.cursor) || {}).label || 'Cursor') : tr(QUALITY[Sets.quality]), segment('quality', 'Quality', [['fast', 'Faster'], ['auto', 'Choose for me'], ['best', 'More precise']], Sets.quality))
       + row('A short answer', tr(ANSWERS[Sets.answer] || ANSWERS.auto), segment('answer', 'A short answer', [['auto', 'Choose for me'], ['text', 'Words only'], ['tools', 'Diagrams']], Sets.answer))
       + row('Pictures of the matter', tr('They are drawn by themselves beside an answer. Each one costs as much as a short question.'), `<button type="button" class="switch" role="switch" aria-checked="${Sets.draw !== false}" aria-label="${esc(tr('Pictures of the matter'))}" data-act="draw"></button>`)
+      + row('"Show me" drawn from nothing', tr('The model invents the picture for this very matter, looks at it and puts it right. It takes about 2 minutes. Off: from the ready forms, as before.'), `<button type="button" class="switch" role="switch" aria-checked="${Sets.freehand === true}" aria-label="${esc(tr('"Show me" drawn from nothing'))}" data-act="freehand"></button>`)
       + guideBox()
       + row('Accounts', '', `<div class="accs">${account('claude')}${account('cursor')}</div>`) + signBox(typed)
       + (Fresh.state() ? row('Version', Fresh.text(), Fresh.button() ? `<button type="button" class="pill sm k" data-act="fresh">${esc(Fresh.button())}</button>` : '') : '')
@@ -2805,6 +2806,7 @@ function wireSets() {
     const { seg, v, act, p } = b.dataset;
     if (seg) { Sets.note = ''; putSet(seg, v); }
     else if (act === 'close') box.close();
+    else if (act === 'freehand') { Sets.note = ''; putSet('freehand', Sets.freehand !== true); }
     else if (act === 'draw') { Sets.note = ''; putSet('draw', Sets.draw === false); }
     else if (act === 'lector') { box.close(); openLector('#settings'); }
     else if (act === 'sign') startSignIn(p);

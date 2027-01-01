@@ -228,7 +228,7 @@ A change is chosen with `scope`, `pr`, `base` and `head`, the language of texts 
 | address | what it does |
 | --- | --- |
 | `/mcp` | [the tools](#the-tools-of-the-map), one call or a list of them |
-| `/api/shot` | a short answer: `prompt`, `provider`, `tier` (`standard`, `best`), `look`, `web`. A stream of JSON lines: `text`, `see` and `look` (what it looks at and searches for), then `done` with `read`, or `error` |
+| `/api/shot` | a short answer: `prompt`, `provider`, `tier` (`standard`, `best`), `look`, `web`, `free` (a drawing: it may think first) and `pictures` (up to 3, JPEG or PNG in base64; only Claude sees them). A stream of JSON lines: `text`, `see` and `look` (what it looks at and searches for), then `done` with `read`, or `error` |
 | `/api/draw` | an agent draws: `question`, `scope`, `lang`, `provider`, `tier`, `picks`, `context`, `start`. A stream of JSON lines: `step`, `draft`, `drawing`, `retry`, then `done`, or `error` |
 | `/api/business` | a model writes the use cases: `lang`, `scope`, `provider`, `tier`, `remark` (what should be different), `again` (from the beginning). A stream of JSON lines: `see` (what it looks at), `add` with `item` for each thing as it is written, then `done`, `stopped` or `error` |
 | `/api/business/stop`, `/api/business/back` | stop writing; take back the version before, and with the next call the newer one again |
@@ -265,7 +265,7 @@ A change is chosen with `scope`, `pr`, `base` and `head`, the language of texts 
 
 | address | what it does |
 | --- | --- |
-| `/api/generate` | an answer: `prompt`, `provider`, `tier` (`quick`, `standard`, `best`, `clear`), `web`, `look` (`{"source", "id"}`: the conversation whose project may be read). 2 MB at most |
+| `/api/generate` | an answer: `prompt`, `provider`, `tier` (`quick`, `standard`, `best`, `clear`), `web`, `look` (`{"source", "id"}`: the conversation whose project may be read), `free` (a drawing: it may think first), `pictures` (up to 3, JPEG or PNG in base64; only Claude sees them). 4 MB at most |
 | `/api/tree`, `/api/day` | keep a tree (24 MB) or the map of a day (1 MB); with an empty one it is forgotten |
 | `/api/packs/take`, `/api/packs/back` | take a pack, put it back |
 | `/api/map/setup` | install the parsers for the map |

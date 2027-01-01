@@ -18,7 +18,7 @@ import { always, cardsFor, isBrief, onePage, wantsReal } from './ever'
 import { isTopic } from './facts'
 import { isLoose, material, stands, type Session } from './know'
 import { current, drop, forget, lead, leads, live, remove, see, show, type Live } from './live'
-import { askModel, canSearch, keepNote } from './model'
+import { askModel, canSearch, canSee, keepNote } from './model'
 import { keepWhile, session, whenRead } from './session'
 import { makeSlides, namesSlides, takesSlides } from './slides'
 import { EXPLAIN } from './texts'
@@ -63,6 +63,8 @@ function pageOf(x: Live): Page {
     get off() { return off() },
     get how() { return settings.get().answer },
     get draws() { return settings.get().draw !== false },
+    get freehand() { return settings.get().freehand === true },
+    get sees() { return canSee(s) },
     get web() { return canSearch(s) },
     get wish() { return Guide.words(settings.get(), ['pictures']) },
     get memo() { return settings.get().memo },
@@ -83,7 +85,7 @@ function pageOf(x: Live): Page {
       changed() // the map of thoughts shows it too
       saveTree(s.tree, at ? (doc) => ({ ...doc, ...at }) : undefined)
     },
-    run: (prompt, o) => askModel(s, prompt, { ...o, kind: o.kind === 'draw' ? 'draw' : 'shot' }),
+    run: (prompt, o) => askModel(s, prompt, { ...o, kind: o.kind === 'draw' || o.kind === 'free' ? o.kind : 'shot' }),
     wide: (r) => wide(x, r),
     each: (r) => { if (namesSlides(r.q ?? '')) makeSlides({ shot: d, card: r.card, q: r.q }); else wide(x, r) },
     slides: (r) => makeSlides({ shot: d, card: r.card }),

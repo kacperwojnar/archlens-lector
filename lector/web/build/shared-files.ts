@@ -22,7 +22,8 @@ export const SHARED: Record<string, { gives?: string; needs?: string[] }> = {
   strip: { gives: 'Strip', needs: ['press', 'prints'] },
   plate: { gives: 'Plate', needs: ['press', 'prints', 'strip'] },
   real: { gives: 'Real', needs: ['press', 'prints', 'plate'] },
-  shot: { gives: 'Shot', needs: ['aim', 'kit', 'strip', 'plate', 'real'] },
+  free: { gives: 'Free', needs: ['press', 'prints'] },
+  shot: { gives: 'Shot', needs: ['aim', 'kit', 'strip', 'plate', 'real', 'free'] },
 }
 
 export function asModule(name: string, code: string): string {

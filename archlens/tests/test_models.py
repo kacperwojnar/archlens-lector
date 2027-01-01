@@ -115,3 +115,19 @@ def test_nobody_else_starts_a_model():
     root = Path(models.__file__).resolve().parents[3]
     files = [*(root / "archlens" / "archlens").rglob("*.py"), *(file for file in (root / "lector").rglob("*.py") if not {"tests", "vendor", "web"} & set(file.relative_to(root).parts))]
     assert [file.name for file in files if any(sign in file.read_text(encoding="utf-8") for sign in ("stream-json", "api.anthropic.com"))] == ["models.py"]
+
+
+def test_a_picture_goes_to_claude_code_in_front_of_the_words(log, tmp_path, monkeypatch):
+    """Only what is a picture is handed on, and a question without one is sent as it always was."""
+    fake = Path(os.environ["ARCHLENS_CLAUDE"])
+    fake.write_text(FAKE.replace('"inside": os.listdir()', '"inside": os.listdir(), "asked": asked'), encoding="utf-8")
+    photo = "/9j/" + "A" * 40
+    shown = models.pictures([photo, "https://example.invalid/x.jpg", 7, "/9j/ <svg>", "iVBOR" + "A" * models.PICTURE])
+    assert shown == [photo] and models.pictures("x") == []
+    assert models.claude("look at it", "m", "lector", shown=shown)[0] == "Hello"
+    models.claude("only words", "m", "lector")
+    seen, plain = log()[-2:]
+    said = json.loads(seen["asked"])["message"]["content"]
+    assert seen["args"][seen["args"].index("--input-format") + 1] == "stream-json" and [x["type"] for x in said] == ["image", "text"]
+    assert said[0]["source"] == {"type": "base64", "media_type": "image/jpeg", "data": photo} and said[1]["text"] == "look at it"
+    assert "--input-format" not in plain["args"] and plain["asked"] == "only words"

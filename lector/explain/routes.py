@@ -9,7 +9,7 @@ from collections.abc import Callable
 
 from archlens.shared import seek
 from archlens.shared.hosts import TooLarge
-from archlens.shared.models import ModelError
+from archlens.shared.models import ModelError, pictures
 from archlens.shared.signin import cursor_label, sign_in_state, start_login, submit_login_code
 from explain import answers, packs, trees
 
@@ -120,7 +120,7 @@ def look(page) -> None:
 def generate(page) -> None:
     """An answer, sent as it is written. Lines that begin with @@ are not part of it (docs/api.md)."""
     try:
-        item = page.read_json(2_000_000)
+        item = page.read_json(4_000_000)  # with the photograph of a drawing
     except TooLarge:
         page.send_json(413, {"error": "prompt too large"})
         return
@@ -176,7 +176,7 @@ def generate(page) -> None:
 
     try:
         def ask() -> dict:
-            return answers.run_cursor(prompt, write, cancelled, tell, eyes) if provider == "cursor" else answers.run_claude(prompt, tier, write, cancelled, tell, item.get("web") is True, eyes, f"http://127.0.0.1:{page.server.server_address[1]}")
+            return answers.run_cursor(prompt, write, cancelled, tell, eyes) if provider == "cursor" else answers.run_claude(prompt, tier, write, cancelled, tell, item.get("web") is True, eyes, f"http://127.0.0.1:{page.server.server_address[1]}", pictures(item.get("pictures")), item.get("free") is True)
 
         with eyes or contextlib.nullcontext():
             try:

@@ -13,6 +13,9 @@ import { saveTree } from './tree'
 export const canSearch = (s: Session, it: Host | undefined = host.get()): boolean =>
   settings.get().web !== false && !!it?.local && providerFor(s.chat.source, settings.get().plan, it.ready) === 'claude'
 
+/** Whether the model can be shown a picture. Cursor takes words only, and so does claude.ai. */
+export const canSee = (s: Session, it: Host | undefined = host.get()): boolean => !!it?.local && providerFor(s.chat.source, settings.get().plan, it.ready) === 'claude'
+
 /** Asks the model for an explanation in this conversation, and counts what it has used. */
 export async function askModel(s: Session, prompt: string, o: Omit<RunOptions, 'kind'> & { kind: AskOptions['kind'] }): Promise<string> {
   const it = await connected()
@@ -21,7 +24,7 @@ export async function askModel(s: Session, prompt: string, o: Omit<RunOptions, '
   if (o.asked && !web && canSearch(s, it)) { web = true; text += Real.lookup({ asked: o.asked, lang: settings.get().lang }) }
   try {
     const got = await it.ask(text, {
-      signal: o.signal, src: s.chat.source, kind: o.kind, web, look: (o.look && projectOf(s.chat)) || undefined, onText: o.onText,
+      signal: o.signal, src: s.chat.source, kind: o.kind, web, pictures: o.pictures, look: (o.look && projectOf(s.chat)) || undefined, onText: o.onText,
       onWait(w) {
         if (w.on === 'look') { saw = true; o.onSee?.(w.q ?? '') }
         else if (w.on === 'search') o.onLook?.(w.q ?? '')

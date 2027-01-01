@@ -14,5 +14,5 @@ export function tierFor(kind: Kind, quality: Settings['quality']): Tier {
   if (kind === 'best' || quality === 'best') return 'best'
   if (kind === 'ask') return 'quick'
   if (quality !== 'auto') return 'standard'
-  return kind === 'shot' || kind === 'whole' ? 'best' : kind === 'clear' ? 'clear' : 'standard'
+  return kind === 'shot' || kind === 'whole' || kind === 'free' ? 'best' : kind === 'clear' ? 'clear' : 'standard'
 }

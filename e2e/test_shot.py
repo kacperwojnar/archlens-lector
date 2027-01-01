@@ -439,3 +439,38 @@ def test_a_failed_answer_says_why_and_can_be_asked_for_again(apps, visit):
     expect(say).to_contain_text("Plan doszedł do limitu. Ruszy znowu: 3pm.")
     say.get_by_role("button", name="Spróbuj jeszcze raz").click()
     expect(say.locator("h3")).to_have_text("Drugi raz się udało.")
+
+
+def test_show_me_can_be_drawn_from_nothing_and_the_model_sees_it_before_the_person_does(apps, visit):
+    """Chosen in the settings. The first drawing has faults that can be measured; they go back with a photograph, and what stands at the end has none."""
+    page = talk(apps, visit, freehand=True)
+    sent = []
+    page.on("request", lambda r: r.url.endswith("/api/generate") and sent.append(r.post_data_json))
+    shot = explain(page)
+    expect(shot.locator("h3")).to_have_text("Bramka pamięta numer, więc drugi zwrot nie wychodzi.")
+    expect(shot.locator(".sx-pic figcaption")).to_have_text("Numer 1042 zatrzymuje drugą prośbę.")
+    sent.clear()
+    shot.get_by_role("button", name="Pokaż", exact=True).click()
+    expect(shot.locator("h3")).to_have_text("Druga prośba o zwrot 1042 odbija się od zapisanego numeru.")
+    expect(shot.locator(".sx-wait")).to_have_count(0)
+    first, second = sent
+    assert first["free"] and first["tier"] == "best" and "pictures" not in first and "Dlaczego zwrot" in first["prompt"]
+    assert len(second["pictures"]) == 1 and second["pictures"][0].startswith("/9j/") and len(second["pictures"][0]) > 5000
+    assert '"bank nic nie dostaje" is cut off by the edge' in second["prompt"] and 'there is no engraving "zeppelin"' in second["prompt"]
+    picture = shot.locator(".sx-pic svg")
+    assert picture.locator("g[data-fig=printer] image").count() and not picture.locator("g[data-fig=zeppelin], script").count() and page.title() != "x"
+    assert picture.locator("text", has_text="bank nic nie dostaje").get_attribute("x") == "700"  # it was moved into the picture
+    # another way is another idea, and it knows the one that they have seen
+    shot.get_by_role("button", name="Inaczej").click()
+    expect(shot.locator(".sx-wait")).to_have_count(0)
+    assert "THEY HAVE SEEN THESE ALREADY" in sent[2]["prompt"] and "hits a written number" in sent[2]["prompt"]
+
+
+def test_show_me_stays_as_it_was_for_who_has_chosen_nothing(apps, visit):
+    page = talk(apps, visit)
+    drawn = told(page, sketches=True)
+    shot = explain(page)
+    expect(shot.locator(".sx-pic figcaption")).to_have_text("Numer 1042 zatrzymuje drugą prośbę.")
+    shot.get_by_role("button", name="Pokaż", exact=True).click()
+    expect(shot.locator("h3")).to_have_text("Numer 1042 zatrzymuje drugą prośbę.")
+    assert len(drawn) == 2 and not any("THERE IS NO LIST" in x for x in drawn) and "viewBox=\"0 0 760 H\"" in drawn[1]

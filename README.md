@@ -278,6 +278,7 @@ archlens/                 the map: Python backend (tree-sitter, git) + vanilla J
     here.js               that answer beside the map
     guide.js              what somebody wants, kept as text for a model, in both apps
     press.js, prints.js   the printing press of Collage: 358 figures, 12 inks, printed diagrams
+    free.js               a picture that the model invents for one matter, sees and puts right
     plate.js, real.js     the picture that stands in an answer, and the answer with concrete things and where they were found
     mind.js               the map of thoughts, for a change in archlens and for a conversation in Lector
     stage.js              the working model: real parts on a stage, one case step by step, in Lector

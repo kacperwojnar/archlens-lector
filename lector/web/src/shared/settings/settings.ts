@@ -25,7 +25,7 @@ export interface Settings {
 }
 
 export const DEFAULTS: Settings = {
-  lang: 'pl', tell: 'aim', aim: 1, selfShot: false, toolsOff: [], answer: 'auto', draw: true, web: true, near: true, gist: true, wide: 'learn',
+  lang: 'pl', tell: 'aim', aim: 1, selfShot: false, toolsOff: [], answer: 'auto', draw: true, freehand: false, web: true, near: true, gist: true, wide: 'learn',
   memo: 'auto', wish: '', bar: false, view: 'auto', cards: false, long: 'page', mix: null, place: 'talk', worlds: [], real: 'names', sound: true, cc: true, capk: 1,
   voice: { pl: '', en: '' }, rate: 1, auto: true, follow: true, bell: false, claude: true, cursor: true, quiz: false, plan: 'talk',
   guides: {}, saved: [], quality: 'auto', level: 'beginner', alone: false, amount: 'mid', theme: 'auto', library: 'list',

@@ -2,7 +2,7 @@ import type { Provider } from '../settings/settings'
 
 /* What the page can do with the place it runs in. There are two places, the server of this computer (server.ts) and claude.ai
    (claude.ts). The rest of the page knows only this interface, so a feature asks a question or saves a file the same way in both. */
-export type Kind = 'ask' | 'shot' | 'clear' | 'each' | 'draw' | 'whole' | 'best'
+export type Kind = 'ask' | 'shot' | 'clear' | 'each' | 'draw' | 'free' | 'whole' | 'best'
 export type Tier = 'quick' | 'standard' | 'clear' | 'best'
 
 /** What the program does before its first word. */
@@ -16,6 +16,8 @@ export interface AskOptions {
   signal?: AbortSignal
   web?: boolean
   look?: { source: string; id: string }
+  /** what the model sees with the question: JPEG in base64. Only the server of this computer can hand it over */
+  pictures?: string[]
   /** all that was written so far, each time some more has come */
   onText?: (text: string) => void
   onWait?: (wait: Wait) => void
