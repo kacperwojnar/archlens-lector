@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8"><title>Który obraz lepiej tłumaczy</title>
+<meta name="claude:search" content="Strona do głosowania nad obrazami, które tłumaczą osiem wymyślonych rozmów z agentem. Przy każdej rozmowie stoją dwie lub trzy wersje obok siebie, wybiera się lepszą, zaznacza powód i dopisuje uwagę. Porównanie A/B, ankieta, ocena grafik.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#161614);--ink:light-dark(#1a1917,#f3f0e8);--soft:light-dark(#67625a,#aaa496);--line:light-dark(#d9d5cb,#3b3a35);--go:light-dark(#1f7a55,#58c795);--on:light-dark(#ffffff,#10120f);--band:light-dark(#f3c93f,#4a3d10)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 'Schibsted Grotesk',system-ui,sans-serif;overflow-x:clip}
+header{background:var(--band);padding:34px max(18px,calc(50vw - 660px)) 28px}
+h1{font:400 clamp(32px,5vw,50px)/1.05 Gloock,Georgia,serif;margin:0 0 12px}
+header p{margin:0;max-width:66ch}
+#bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(18px,calc(50vw - 660px));display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+#count{font-weight:700}#state{color:var(--soft);font-size:15px}
+main{padding:0 max(18px,calc(50vw - 660px)) 60px}
+section{padding:44px 0 36px;border-bottom:1px solid var(--line)}
+h2{font:400 30px/1.15 Gloock,Georgia,serif;margin:0 0 6px}
+.q{color:var(--soft);margin:0 0 20px;max-width:70ch}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;align-items:start}
+@media(max-width:820px){.pair{grid-template-columns:minmax(0,1fr)}}
+figure{margin:0}
+figure button.img{display:block;width:100%;padding:0;border:2px solid var(--line);background:#fffdf7;cursor:zoom-in;border-radius:6px;overflow:hidden}
+figure img{display:block;width:100%;height:auto}
+figure.on button.img{border-color:var(--go);box-shadow:0 0 0 2px var(--go)}
+button{font:500 16px/1.2 'Schibsted Grotesk',system-ui,sans-serif;color:inherit}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+.pick,.chip{min-height:44px;padding:0 18px;border:1.5px solid var(--ink);background:none;border-radius:8px;cursor:pointer}
+.pick{width:100%;margin-top:10px}
+.pick[aria-pressed=true]{background:var(--go);border-color:var(--go);color:var(--on)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chip{border:1px solid var(--line);border-radius:22px;padding:0 16px;font-size:15px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.why{margin:20px 0 0;font-weight:500}
+textarea{width:100%;max-width:760px;margin-top:14px;padding:12px;font:16px/1.5 'Schibsted Grotesk',system-ui,sans-serif;color:inherit;background:none;border:1px solid var(--line);border-radius:8px;min-height:76px;resize:vertical;display:block}
+dialog{border:0;padding:0;max-width:none;max-height:none;width:100vw;height:100dvh;background:#fffdf7;overflow:auto}
+dialog img{display:block;width:min(1300px,100%);height:auto;margin:0 auto}
+dialog button{position:fixed;top:12px;right:12px;min-height:44px;padding:0 18px;background:#1a1917;color:#fff;border:0;border-radius:8px;cursor:pointer}
+#end{padding-top:36px}#copy{margin-top:12px}
+</style></head><body>
+<header><h1>Który obraz lepiej tłumaczy?</h1><p>Osiem wymyślonych rozmów z agentem. Wybierz wersję, po której szybciej wiesz, co się stało i co dalej. Kolejność wersji jest losowa. Twoje uwagi trafią do tabeli, z której powstają zasady dla następnych rysunków.</p></header>
+<div id="bar"><span id="count">0 z 8</span><span id="state">Łączę z zapisem…</span></div>
+<main id="list"></main>
+<dialog id="big" aria-label="Obraz w dużym rozmiarze"><img id="bigImg" alt=""><button id="bigX">Zamknij</button></dialog>
+<script>{
+const DATA = /*DATA*/[];
+const WHY = ['widać, jak to działa','szybciej zrozumiałe','ładniejsze','mniej czytania','pokazuje, co dalej'], BAD = ['za gęsto','trzeba zgadywać','brzydkie','za dużo żargonu'];
+const $ = id => document.getElementById(id), votes = {}, KEY = 'votes.v1'; let db = null;
+const el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; };
+try { Object.assign(votes, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch {}
+const names = 'ABC', busy = {}, again = {};
+async function save(id) {
+  try { localStorage.setItem(KEY, JSON.stringify(votes)); } catch {}
+  show(id); count(); if (!db) { $('state').textContent = 'Zapis tylko w tej przeglądarce. Na końcu skopiuj odpowiedzi.'; return; }
+  if (busy[id]) { again[id] = 1; return; } busy[id] = 1; $('state').textContent = 'Zapisuję…';
+  try { await db.doc('votes/' + id).set({ ...votes[id], at: new Date().toISOString() }); $('state').textContent = 'Zapisane'; } catch { $('state').textContent = 'Nie udało się zapisać. Kliknij jeszcze raz albo skopiuj odpowiedzi na końcu.'; }
+  busy[id] = 0; if (again[id]) { again[id] = 0; save(id); }
+}
+const of = id => votes[id] ??= { pick: null, why: [], note: '' };
+function count() { const n = DATA.filter(d => votes[d.id]?.pick != null).length; $('count').textContent = `${n} z ${DATA.length}`; }
+function show(id) {
+  const s = $('s-' + id), v = of(id); s.querySelectorAll('[data-pick]').forEach(b => { const on = String(v.pick) === b.dataset.pick; b.setAttribute('aria-pressed', on); b.closest('figure')?.classList.toggle('on', on); });
+  s.querySelectorAll('[data-why]').forEach(b => b.setAttribute('aria-pressed', v.why.includes(b.dataset.why))); const t = $('n-' + id); if (document.activeElement !== t && t.value !== v.note) t.value = v.note;
+}
+for (const d of DATA) {
+  const s = el('section'); s.id = 's-' + d.id; s.append(el('h2', '', d.h), el('p', 'q', d.q));
+  const p = el('div', 'pair'); d.img.forEach((src, i) => { const f = el('figure'), b = el('button', 'img'), im = el('img'), k = el('button', 'pick', 'Wybieram ' + names[i]); im.src = src; im.alt = `Wersja ${names[i]}: ${d.h}`; im.loading = 'lazy'; im.width = d.size[i][0]; im.height = d.size[i][1]; b.setAttribute('aria-label', `Powiększ wersję ${names[i]}`); b.append(im); b.onclick = () => { $('bigImg').src = src; $('bigImg').alt = im.alt; $('big').showModal(); }; k.dataset.pick = i + 1; k.onclick = () => { const v = of(d.id); v.pick = v.pick === i + 1 ? null : i + 1; save(d.id); }; f.append(b, k); p.append(f); });
+  const r = el('div', 'row'), none = el('button', 'chip', 'Żadna nie jest dobra'); none.dataset.pick = 0; none.onclick = () => { const v = of(d.id); v.pick = v.pick === 0 ? null : 0; save(d.id); }; r.append(none);
+  const w = el('div', 'row'); for (const x of [...WHY, ...BAD.map(b => 'w innej: ' + b)]) { const c = el('button', 'chip', x); c.dataset.why = x; c.onclick = () => { const v = of(d.id); v.why = v.why.includes(x) ? v.why.filter(y => y !== x) : [...v.why, x]; save(d.id); }; w.append(c); }
+  const t = el('textarea'); t.id = 'n-' + d.id; t.placeholder = 'Uwaga własnymi słowami, jeśli chcesz'; t.setAttribute('aria-label', 'Uwaga: ' + d.h); let wait; t.oninput = () => { of(d.id).note = t.value.slice(0, 600); clearTimeout(wait); wait = setTimeout(() => save(d.id), 900); };
+  s.append(p, r, el('p', 'why', 'Dlaczego? (można kilka)'), w, t); $('list').append(s); show(d.id);
+}
+const end = el('div'); end.id = 'end'; end.append(el('h2', '', 'Gotowe?'), el('p', 'q', 'Napisz w rozmowie „gotowe”. Odczytam wybory, powiem, która wersja była która, i dopiszę je do tabeli.'));
+const c = el('button', 'pick', 'Kopiuj odpowiedzi'); c.id = 'copy'; c.style.width = 'auto'; c.onclick = async () => { try { await navigator.clipboard.writeText(JSON.stringify(votes)); c.textContent = 'Skopiowane'; } catch { c.textContent = 'Nie udało się skopiować'; } }; end.append(c); $('list').append(end);
+$('bigX').onclick = () => $('big').close(); $('big').onclick = e => { if (e.target.id !== 'bigX') $('big').close(); }; count();
+(async () => {
+  const late = setTimeout(() => { if (!db) $('state').textContent = 'Zapis tylko w tej przeglądarce. Na końcu skopiuj odpowiedzi.'; }, 10000);
+  try { db = await window.claude?.use?.('db') ?? null; } catch { db = null; } clearTimeout(late);
+  if (!db) { $('state').textContent = 'Zapis tylko w tej przeglądarce. Na końcu skopiuj odpowiedzi.'; return; }
+  try { const got = await db.collection('votes').get(); for (const s of got.docs) if (DATA.some(d => d.id === s.id)) { const v = s.data(); votes[s.id] = { pick: v.pick ?? null, why: [...(v.why || [])], note: v.note || '' }; show(s.id); } count(); $('state').textContent = 'Wybory zapisują się same'; } catch { $('state').textContent = 'Nie udało się wczytać zapisu, wybory nadal można zaznaczać.'; }
+})();
+}</script></body></html>

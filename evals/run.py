@@ -53,11 +53,11 @@ def computer(base: Path) -> Real:
 class Page:
     """Lector in a browser of its own, with one conversation open."""
 
-    def __init__(self, url: str, talk: str, wide=1440, high=1600, **cfg):
+    def __init__(self, url: str, talk: str, wide=1440, high=1600, scale=1, **cfg):
         from playwright.sync_api import sync_playwright
         self.play = sync_playwright().start()
         self.browser = self.play.chromium.launch(executable_path=os.environ.get("E2E_CHROMIUM") or None)
-        self.context = self.browser.new_context(viewport={"width": wide, "height": high}, locale="pl-PL", reduced_motion="reduce")
+        self.context = self.browser.new_context(viewport={"width": wide, "height": high}, device_scale_factor=scale, locale="pl-PL", reduced_motion="reduce")
         self.context.route(lambda u: "127.0.0.1" not in u and not u.startswith("file:"), lambda r: r.abort())
         self.context.route("**/api/settings*", lambda r: r.abort())
         self.context.add_init_script("localStorage.getItem('lector.v1.cfg') || localStorage.setItem('lector.v1.cfg', %s)" % json.dumps(json.dumps({**json.loads(KEEP), **cfg})))

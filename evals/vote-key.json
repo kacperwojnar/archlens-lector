@@ -1,0 +1,38 @@
+{
+ "faktury": [
+  "today",
+  "free"
+ ],
+ "panel": [
+  "free",
+  "today"
+ ],
+ "raport": [
+  "free",
+  "today"
+ ],
+ "deploy": [
+  "free",
+  "today"
+ ],
+ "tokeny": [
+  "free",
+  "today",
+  "learned"
+ ],
+ "zakleszczenie": [
+  "learned",
+  "free",
+  "today"
+ ],
+ "git": [
+  "today",
+  "learned",
+  "free"
+ ],
+ "korutyny": [
+  "today",
+  "free",
+  "learned"
+ ]
+}

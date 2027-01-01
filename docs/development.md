@@ -62,6 +62,18 @@ python evals/run.py d5 d6 --chat
 
 `python evals/look.py` asks something else: can somebody who has never seen the conversation tell what it is about from the pictures alone, and with how many words to read? About four questions for each of its eight replies.
 
+`python evals/draw.py` is a trial that no app uses yet: a model draws with no list of forms to choose from, sees a photograph of its own drawing and puts it right. Its steps are
+
+| step | what it does |
+| --- | --- |
+| `today`, `free` | the eight matters of `look.py` as the app shows them now, and drawn freely. `evals/free.js` prints a drawing in Collage and measures what is cut off, covered or too small |
+| `rate` | a judge who is not told which is which marks them; every mark is a row in `evals/ratings.jsonl` |
+| `learn` | the table becomes at most seven rules in `evals/rules.json`. A rule needs rows of two conversations, or the word of a person |
+| `free --learned` | drawn with these rules. Draw other conversations than those the rules come from, otherwise it proves nothing |
+| `page <folder>`, `you votes.json` | a page on which a person chooses without knowing which is which (the key is `evals/vote-key.json`), and their choices as rows of the same table, which count more than those of the judge |
+
+It stops at a quarter of the five hours of the plan (`EVAL_LIMIT`).
+
 `EVAL_MOST` (60) limits the number of questions. The results go to `evals/out`, which git ignores.
 
 ## The shared files
