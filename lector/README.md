@@ -122,7 +122,7 @@ There are no bars of settings around the content. The left side has your convers
 | **Library** (`P`) | [everything that was explained](#the-library-patterns-and-notes): a list to sort and keep in order, the covers of each project, or one map; also lessons, maps and places to come back to |
 | **Settings** (`,`) | [every setting](#settings), on nine short pages |
 
-A short answer stands in the conversation itself. A whole explanation opens beside it and can be told in several ways, always in the same corner: **Straight**, **One by one**, **World** and **Slides**. Beside them are the **Map**
+A short answer stands in the conversation itself. A whole explanation opens beside it and can be told in several ways, always in the same corner: **Straight**, **One by one**, **World**, **Fractal** and **Slides**. Beside them are the **Map**
 of the code and the **Map of thoughts**. Changing the way takes nothing away: each one that was made is kept. Under them is one
 field to ask further, and a player where something is told aloud. Everything rare (another world, more depth, notes, delete) is under **⋯**. On a phone the left side
 is a drawer, and the explanation takes the whole screen.
@@ -328,14 +328,16 @@ It is one choice, shown in three places.
 | **From the beginning** | a lesson in a few chapters: from the trouble, through one example and pictures, to your own case |
 | **Slides with a voice** | a [narrator](#lessons) tells it, with a large drawing on every slide |
 | **World** | the imagined place |
+| **Fractal** | everything as one space that you go into, as deep as you like |
 
-The whole matter is told in one of three ways:
+The whole matter is told in one of four ways:
 
 | way | what it is | good for |
 | --- | --- | --- |
 | **Straight** | the real things, in the form that is missing | understanding, deciding, doing |
 | **One by one** | every single thing of a kind, none left out | "explain all 15 consumers", "what does each endpoint do" |
 | **World** | the same events in an imagined place | remembering |
+| **Fractal** | the whole in one sentence, which falls into a few parts, each of which falls into a few parts again | seeing what a thing is made of, and stopping where it is enough |
 
 A question about every thing of a kind always gets **One by one**. Explaining the same message in another way adds a second explanation and keeps the first.
 
@@ -400,6 +402,36 @@ rule for reasons of their own.
   fit gets a place of its own.
 - When the conversation goes on after you visualised it, **Draw what came next** adds only the new part, again on a click.
 
+**Fractal.** One sentence holds the whole. It falls into a few parts, each part is again one sentence that falls into a few parts, and so on inwards.
+Whoever stops at the first size has a right answer, only a coarse one.
+
+It is a mode of its own over the whole page, as slides are. The conversation is the outermost thing; in it lie its explanations, in an explanation its parts, and a
+question lies in what it was asked about. **Fractal** (`Z`) beside the name of a conversation opens it, and so does **Fractal** over an explanation. What was explained in
+another way can be walked through too, at once and without asking a model; **Take it apart further** has it divided so that one can go deeper.
+
+![The answer in one sentence on a large disc, and beside it a shell of thin flowing lines on which its three parts float](../docs/images/lector-fractal.jpg)
+
+There are five ways to move through it. They show the same, and the one you choose is kept:
+
+| way | what you see |
+| --- | --- |
+| **Living spiral** | the parts float at different places on a shell that never stands still. Choose one, and its picture comes over to the place where you read, and that place never moves |
+| **Zooming** | each part is a small page inside the page it belongs to. Go closer with the wheel, two fingers or a click until it fills the screen |
+| **Golden spiral** | everything in its order on the squares of a golden spiral. *How exactly* says how far in it goes |
+| **Unfolding** | the whole stays on the screen; a part unfolds in its place, and its neighbours get narrower |
+| **Shell** | the words and a list beside a shell with an engraving in every chamber |
+
+![Zooming, the golden spiral, unfolding and the shell, each at the same part](../docs/images/lector-fractal-views.jpg)
+
+- **One matter, one line of thought.** On the way from one part to the next only that part moves, slowly and straight. In the living spiral the sentence you have just read
+  stays above the new one, so you see what it belongs to; a click on it leads back.
+- **What returns**: often the same move comes back at every size, for example *first ask, then act*. When it is really there, it is named once, and each part says how it does it.
+- **Go deeper** writes what a part is made of, when nothing lies inside it yet, up to six sizes. When there is nothing smaller worth knowing, it says why it ends there.
+- `←` `→` walk through all of it, `↓` or a digit goes in, `↑` goes out, `Home` leads to the outside, and the line above says where you are. It is read aloud only when you
+  start it. **Ask further** (`Q`) asks about the place where you are, or corrects it; the others stay.
+- **Divide it differently** (under ⋯) cuts the same matter along another line.
+- Who has asked the computer for less movement gets the same views, and everything in them stands still.
+
 The changed code is a short git diff of the files the agent edited in that message, at most 12 files and about 14,000 characters. It
 goes to the model that explains, with the conversation. Files that usually hold secrets (`.env`, `.npmrc`, keys, settings with
 *secret*, *credential*, *password* or *token* in their name, and code such as `secrets.py`) and files outside the repository are left out.
@@ -462,6 +494,7 @@ still there when you come back from another conversation, until the page is clos
 | key | action | key | action |
 | --- | --- | --- | --- |
 | `E` | explain the selected words, the paragraph under the mouse, or the last reply | `T` | the map of thoughts, and back |
+| `Z` | everything as one [fractal](#how-to-explain) | `↑` `↓` | in the fractal: out of a part, and into the first one |
 | `Space` | play / pause | `←` `→` | previous / next scene |
 | `Q` | ask a question | `F` | full screen |
 | `M` | voice on / off | `V` | dictate a question |

@@ -80,6 +80,17 @@ They are there to be understood in seconds and not to be looked at, so they foll
 - **Drawn for its width.** A picture is laid out again for the room that there is and never made smaller to fit; no letter in it is under 12 px.
 - **Nothing moves.** What is read aloud, or gone into, stays bright, and the others step back.
 
+## The shell
+
+A fractal explanation is drawn on a shell cut open (`lector/web/src/features/explain/space/shell.ts`). It is one spiral that gets smaller by the golden ratio with every half turn, so each level of it is the whole again, only smaller.
+
+- **Every line has a job.** The thin ribs carry the ink of the part that they lie at and go over into the ink of the next one. A dark line comes back at even distances, so the eye sees them flow.
+- **It flows, and never jumps** (`flow.ts`, `moving.ts`). A rib that has moved on by one place looks as the next one did, so the flow has no end.
+- **Only one thing travels.** What is explained is one matter, and whoever goes on must not lose the line. So on the way from one part to the next only the chosen part moves, for about a second, straight and never fast; everything else fades where it lies and comes where it will lie. The shell takes a breath and no more: one level of it would be more than a whole turn, and after that nobody finds their place again. It holds for all five views, and `space.test.ts` and `e2e/test_space.py` measure it.
+- **What is read stands still.** The words lie on a disc of plain paper that never moves. The picture of what is read lies on its rim, and above the words stands the sentence that they belong to: it is there before the old words have gone, so the disc is never empty. What is under the mouse stops too. With `prefers-reduced-motion` everything stands still, and a choice shows only its end.
+- **A name stands only where there is room for it.** The largest part gets its name first; one that would lie on another name or on a picture is left out, and the number stays.
+- **In the view with the list** a thick wall parts two chambers, and a chamber is one part. The words, the keyboard and a screen reader use the list; the shell is for the eye and the mouse.
+
 ## How a slide diagram is printed
 
 The model draws a plain SVG of boxes and arrows. Its colours are codes for a role, and `Press.diagram` prints them:

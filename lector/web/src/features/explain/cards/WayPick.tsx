@@ -15,9 +15,9 @@ import type { Depth } from './types'
 /* How things are explained: chosen once, in the settings or where somebody is about to ask. An answer in its place comes first; the ways that always open cards, slides or a story
    stand
    behind it, each under its name. */
-const WAYS = ['aim', 'real', 'learn', 'quick', 'show', 'easy', 'see', 'facts', 'recall', 'deep', 'own', 'slides', 'world'] as const
+const WAYS = ['aim', 'real', 'learn', 'quick', 'show', 'easy', 'see', 'facts', 'recall', 'deep', 'own', 'slides', 'world', 'fractal'] as const
 /* on one page: what comes right under the text, what opens a page of its own, and what is told in another way altogether */
-const GROUPS = [['', ['aim']], ['wayShort', ['quick', 'real']], ['wayPage', ['show', 'easy', 'see', 'facts', 'recall', 'deep', 'own']], ['wayOther', ['learn', 'slides', 'world']]] as const
+const GROUPS = [['', ['aim']], ['wayShort', ['quick', 'real']], ['wayPage', ['show', 'easy', 'see', 'facts', 'recall', 'deep', 'own']], ['wayOther', ['learn', 'slides', 'world', 'fractal']]] as const
 type Way = (typeof WAYS)[number]
 const DEPTH: Partial<Record<string, Depth>> = { easy: 'easy', deep: 'deep' }
 
@@ -88,7 +88,7 @@ export function WayPick({ all = false, label }: { all?: boolean; label: string }
         {!more && <button type="button" className="tk-link" aria-expanded={false} onClick={() => setEvery(true)}>{or.replace(':', '…')}</button>}
       </div>
       <p>{t[`wayD_${now}` as 'wayD_aim']}</p>
-      {now === 'slides' ? <Crew /> : !brief && <><button type="button" className="tk-link" title={dw('tuneT')} aria-expanded={tune} onClick={() => setTune(!tune)}>{dw('tune')} {tune ? '▴' : '▾'}</button>{tune && now !== 'world' && <Mixer way={now} />}</>}
+      {now === 'slides' ? <Crew /> : !brief && <><button type="button" className="tk-link" title={dw('tuneT')} aria-expanded={tune} onClick={() => setTune(!tune)}>{dw('tune')} {tune ? '▴' : '▾'}</button>{tune && now !== 'world' && now !== 'fractal' && <Mixer way={now} />}</>}
     </div>
   )
 }

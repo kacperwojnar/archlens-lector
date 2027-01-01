@@ -1,3 +1,4 @@
+import { frAgain, frMendPrompt } from 'lector:fractal'
 import { brOf, md, mdCard, mdCome, mdNotes } from 'lector:texts'
 import { woAllPrompt, woPrompt, woTaught } from 'lector:ways'
 import { Aim, Shot } from '../../../shared/engines'
@@ -9,7 +10,7 @@ import { stopReading } from '../cards/aloud'
 import { during } from '../cards/begin'
 import { objectsIn } from '../cards/lines'
 import { factsOf, looks, origin, typed, viewOfTree } from '../cards/make'
-import { changed, isEach, keepNodes, newId, setJobs } from '../cards/nodes'
+import { changed, isEach, isFractal, keepNodes, newId, setJobs } from '../cards/nodes'
 import { readNotes } from '../cards/notes'
 import { speakOf } from '../cards/player'
 import { CARDS } from '../cards/texts'
@@ -19,13 +20,15 @@ import type { Session } from '../know'
 import { askModel } from '../model'
 import { rawScene, replaceScene, sceneFrom, scenesOf } from './scenes'
 
-/* One scene of a story, or one thing on a list, is put right by itself; all the others stay as they are. */
+/* One scene of a story, one thing on a list, or one part of a fractal is put right by itself; all the others stay as they are. */
 type Loose = Record<string, unknown>
-export interface Spot { k: 'item' | 'scene'; i: number; t: string }
-export const hasPlace = (n: DeckNode, at: CardStop | undefined): boolean => (isEach(n) ? n.world!.every!.items.length > 0 : at?.k === 'scene')
+export interface Spot { k: 'item' | 'scene' | 'part'; i: number; t: string }
+export const hasPlace = (n: DeckNode, at: CardStop | undefined): boolean => (isEach(n) ? n.world!.every!.items.length > 0 : at?.k === 'scene' || at?.k === 'part')
 
+const partsOf = (n: DeckNode) => n.world!.frac!.parts
 /** What a remark is about: the thing that it names, else the one before the eyes. */
 export function placeOf(n: DeckNode, at: CardStop | undefined, q: string): Spot | null {
+  if (isFractal(n)) { const i = partsOf(n).findIndex((x) => x.at === at?.id); return i < 0 ? null : { k: 'part', i, t: `${partsOf(n)[i].at} ${partsOf(n)[i].n}` } }
   if (!isEach(n)) { const i = at?.k === 'scene' ? Number(at.id) - 1 : -1, s = scenesOf(n).at(i); return i >= 0 && s ? { k: 'scene', i, t: s.title } : null }
   const { items } = n.world!.every!, said = Aim.norm(q), named = items.findIndex((x) => x.n.length > 2 && said.includes(Aim.norm(x.n)))
   const stage = document.getElementById('woStage'), top = stage?.getBoundingClientRect().top ?? 0
@@ -34,6 +37,7 @@ export function placeOf(n: DeckNode, at: CardStop | undefined, q: string): Spot 
 }
 
 function promptFor(t: TreeView, n: DeckNode, o: Want, { k, i, t: name }: Spot, q: string): string {
+  if (k === 'part') return frMendPrompt(t, n, o, partsOf(n)[i], readNotes(n), withoutSecrets(q))
   const item = k === 'item', each = item ? null : Aim.each(q), scene = scenesOf(n).at(i), before = mdNotes(n)
   const was = item ? (({ n: called, does, owns, care, facts }) => ({ n: called, does, owns, care, facts }))(n.world!.every!.items[i]) : { h: scene!.title, say: scene!.points.join(' ') }
   const whole = each ? `${each.n || 'as many'} lines, one for each thing: each a line for one scene, with its picture`
@@ -55,6 +59,12 @@ function put(n: DeckNode, { k, i }: Spot, lines: Loose[]): void {
     if (!x) throw new Error(md('none'))
     const got = woTaught(x)
     Object.assign(old, { ...got, f: got.f || old.f, facts: got.facts.length ? got.facts : old.facts })
+    return
+  }
+  if (k === 'part') {
+    const made = frAgain(n.world!.frac!, partsOf(n)[i].at, lines)
+    if (!made) throw new Error(md('none'))
+    n.world!.frac = made
     return
   }
   const old = rawScene(n, i)!, made = mdCome(lines.flatMap((x): Loose[] => { const one = sceneFrom(x); return one ? [one] : [] }), n.slides as Loose[], old)

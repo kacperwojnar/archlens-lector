@@ -3,12 +3,13 @@ import type { Frame, Term } from '../../../shared/engines'
 import type { Brief, Deal, Source, Topic } from 'lector:texts'
 import type { Turn } from '../../conversations'
 import type { Actor, Every } from 'lector:ways'
+import type { Frac } from 'lector:fractal'
 
 /* An explanation made of cards, as it lies in the tree: a node whose world has a stage. The names are those of the saved trees. */
 export type { Block, DeckCard, Depth, Offer }
 export type Way = 'on' | 'deeper' | 'side'
-/** How it is told: with cards, one by one, or in an imagined place. */
-export type Tell = 'show' | 'all' | 'world'
+/** How it is told: with cards, one by one, in an imagined place, or as a fractal that is gone into. */
+export type Tell = 'show' | 'all' | 'world' | 'fractal'
 export interface Deck {
   /** the way of explaining it was made in: '' for the usual one, 'learn' for a lesson */
   lean: string
@@ -40,6 +41,8 @@ export interface World { kick: string; title: string; gist: string; todo: string
   links: { to: string; how: string }[]; next: string[]; stage?: Deck
   /** told one by one */
   every?: Every
+  /** told as a fractal: its parts, each under its address */
+  frac?: Frac
   /** told in an imagined place: who stands there for whom, its question, and where the picture stops being true */
   cast?: Actor[]; pull?: string; open?: string; limit?: string
   [more: string]: unknown }

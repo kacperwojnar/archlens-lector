@@ -130,7 +130,7 @@ export function Panel() {
   useStore(look)
   useSettings()
   const n = p ? nodeOf(p.s, p.id) : undefined, deck = isDeck(n) ? n : undefined, list = n ? stopsOf(n) : [], s = list[p?.i ?? 0] as CardStop | undefined, card = s?.c
-  const quote = s?.f?.s.q || card?.q || (n && isMap(n) ? n.frag : n && s?.k === 'scene' ? scenesOf(n)[p!.i - 1]?.q || n.frag : ''), turn = p && n ? turnOfNode(p.s,
+  const quote = s?.f?.s.q || card?.q || (n && isMap(n) ? n.frag : n && s?.k === 'scene' ? scenesOf(n)[p!.i - 1]?.q || n.frag : n && s?.k === 'part' ? n.world!.frac?.parts.find((x) => x.at === s.id)?.q || n.frag : ''), turn = p && n ? turnOfNode(p.s,
     n)?.id : undefined, page = !!deck && viewOf(deck) === 'page', read = onePage() && !!n && !isMap(n) && tellOf(n) === 'show'
 
   useEffect(() => { lightUp(turn, quote, true); return () => lightUp(undefined, '', false) }, [turn, quote])

@@ -82,6 +82,7 @@ One of the pictures gone into, right under all of them:
 - **One by one**: ask about all 15 consumers and you get all 15, found in the code, each with what it does, receives, sends and answers for.
 - **A world with a turn**: the same events in an imagined place. Each scene has its own landmark, joined to the last one by *but* or *so*. The scene that settles the
   question stays covered until the clues are told.
+- **A fractal**: the whole in one sentence, which falls into a few parts, each of which falls into a few parts again. Move through it on a living spiral, by zooming, or in three other ways.
 - **A map of thoughts**: everything explained keeps its own place on one map. Walk it, find a thought by a word, see the way
   that leads from one thought to another, connect two of them and ask what joins them, or keep the whole map as a picture.
 

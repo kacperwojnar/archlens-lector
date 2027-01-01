@@ -10,7 +10,7 @@ import { note as say } from '../../shared/ui/toast'
 import { hush, narrate } from '../../shared/voice'
 import { answerOf, reading, type Turn } from '../conversations'
 import { explainCards } from './cards/make'
-import { changed, isEach, isPlace, nodeOf, turnOfNode } from './cards/nodes'
+import { changed, isEach, isFractal, isPlace, nodeOf, sameWay, turnOfNode } from './cards/nodes'
 import { here } from './cards/player'
 import { digs } from './cards/dig'
 import type { Want } from './cards/types'
@@ -50,7 +50,7 @@ function connect(s: Session): HTMLElement | null {
 function wide(x: Live, r: Request & { learn?: boolean }): void {
   const { s, d } = x, c = r.card, q = Shot.subject(r.q, c?.q, d.q), parent = nodeOf(s, d.node ?? ''), at = parent ? turnOfNode(s, parent) : s.turns.find((t) => t.id === d.turn)
   const topic = isTopic(s.turns), pic = c?.pic as { panels?: unknown } | undefined, strip = c && pic?.panels ? { h: c.h, pic } : undefined, turn = topic || (q && isLoose(d, at, s.turns)) ? undefined : at, short = Shot.said(c), as = r.as === 'world' || (isPlace(parent) && !r.learn) ? 'world' : ''
-  const way = cardsFor(r.q ?? '', { ...Aim.read(r.q || q), as }, r.learn)
+  const way = isFractal(parent) && !r.learn ? { tell: 'fractal' as const } : cardsFor(r.q ?? '', { ...Aim.read(r.q || q), as }, r.learn)
   x.api.shut()
   if (parent) { explainAs({ q: q || r.q || d.q, parent: parent.id, turn, short, strip, ...way }); return }
   explainAs({ short, strip, ...way, ...(d.whole && !q ? { whole: true } : { turn, frag: d.frag, ...(q || topic ? { q: q || (at ? answerOf(at) : '') } : {}) }) })
@@ -227,7 +227,7 @@ export function askOver(id: string, q: string): void {
   const every = asksAll(q)
   if (brief && !every && a.as !== 'world' && a.size !== 'wide') { explain({ q, node: id }); return }
   const x = live.get(overCards(id)?.id ?? ''), short = brief && x && !x.d.shut ? Shot.said(x.api.card) : ''
-  const way: Pick<Want, 'tell' | 'lean' | 'plain'> = every ? { tell: 'all' } : isPlace(n) ? { tell: 'world' } : brief ? cardsFor(q, a) : isEach(n) ? usual(s, {}) : { lean: n.world?.stage?.lean ?? '' }
+  const way: Pick<Want, 'tell' | 'lean' | 'plain'> = every ? { tell: 'all' } : sameWay(n) ?? (brief ? cardsFor(q, a) : isEach(n) ? usual(s, {}) : { lean: n.world?.stage?.lean ?? '' })
   explainAs({ q, parent: id, turn: turnOfNode(s, n), ...way, ...(short ? { short } : {}) })
 }
 /** The short answer that stands over the open explanation. */

@@ -3,7 +3,7 @@ import { note } from '../../../shared/ui/toast'
 import { answerOf, showTurn } from '../../conversations'
 import { dig, topicsOf } from '../cards/dig'
 import { explainCards } from '../cards/make'
-import { allNodes, isDeck, isMap, isPlace, turnOfNode } from '../cards/nodes'
+import { allNodes, isDeck, isMap, sameWay, turnOfNode } from '../cards/nodes'
 import { closePanel, openNode } from '../cards/player'
 import type { DeckNode } from '../cards/types'
 import { asksAll } from '../kinds'
@@ -27,7 +27,7 @@ export function askFromMap(s: Session, q: string): void {
   mapState.set((was) => ({ ...was, from: '' }))
   if (n && !isSmall(n) && isMap(n)) { drawOnMap({ q, parent: n.id, start: n.d ? n.id : '', turn: turnOfNode(s, n) }); return }
   if (n && !isSmall(n) && n.id !== rootId) { explainAs({ q, parent: n.id, turn: turnOfNode(s, n),
-    ...(asksAll(q) ? { tell: 'all' } : isPlace(n) ? { tell: 'world' } : isDeck(n) ? { lean: n.world.stage.lean } : usual(s, {})) }); return }
+    ...(asksAll(q) ? { tell: 'all' } : sameWay(n) ?? (isDeck(n) ? { lean: n.world.stage.lean } : usual(s, {}))) }); return }
   if (n || i < 0) { explainAs({ q, parent: rootId, tree: true, ...usual(s, { q }) }); return }
   /* a question about what the person wrote is about the reply to it */
   const after = s.turns.slice(i + 1), end = after.findIndex((x) => x.role === 'user'), reply = (end < 0 ? after : after.slice(0,

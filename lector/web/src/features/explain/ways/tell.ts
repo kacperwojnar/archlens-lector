@@ -7,7 +7,7 @@ import { here, nodeNow, openNode, panel } from '../cards/player'
 import { CARDS } from '../cards/texts'
 import type { DeckNode, Tell } from '../cards/types'
 
-/* One thing can be told in three ways, and no way takes anything away from another: the one that is read lies in the thought itself, the
+/* One thing can be told in four ways, and no way takes anything away from another: the one that is read lies in the thought itself, the
    others behind it (alts). A way that nobody has made yet is a page with a button, so looking costs nothing. */
 
 /** The same thought in another way, while it is only looked for or being made. */

@@ -17,9 +17,9 @@ import { WAYS } from './texts'
 /* An imagined place: where somebody arrives, and the whole way at the end. The scenes between them are in Scene.tsx. */
 
 /** Sentences that can be read aloud one by one: the one that is being read stands out, and so do those before it. */
-export function Said({ tag: Tag = 'p', look, list, children, long }: { tag?: 'p' | 'h1' | 'span'; look?: string; list: string[]; children?: ReactNode; long?: number }) {
+export function Said({ tag: Tag = 'p', look, list, children, long }: { tag?: 'p' | 'h1' | 'h2' | 'span'; look?: string; list: string[]; children?: ReactNode; long?: number }) {
   const aloud = useStore(reading)
-  return <Tag className={[look, !aloud && 'all'].filter(Boolean).join(' ')} data-say="1" style={long ? { '--n': long } as object : undefined}>{children}{list.map((t, i) => <span key={i}>{t} </span>)}</Tag>
+  return <Tag className={[look, !aloud && 'all'].filter(Boolean).join(' ')} data-say="1" style={long ? { '--n': long } as object : undefined}>{children}{list.map((t, i) => <span key={i}>{coded(t)} </span>)}</Tag>
 }
 /** Who stands for whom. */
 export function Actors({ cast, who, size, flip }: { cast: Actor[]; who?: number[]; size: number; flip: boolean }) {

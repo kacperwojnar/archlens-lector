@@ -43,6 +43,8 @@ export function openBubble(at: DOMRect, words: string, spot: Spot, held = false)
   const text = words.replace(/\s+/g, ' ').trim().slice(0, 300)
   bubble.set(text ? { at, words: text, spot, thread: [], now: null, held } : null)
 }
+/** Somebody marks an answer to copy it: the words that it is about are not marked any more, and it stays. */
+export const holdBubble = (): void => bubble.set((it) => it && { ...it, held: true })
 export function closeBubble(): void {
   going?.abort()
   going = null

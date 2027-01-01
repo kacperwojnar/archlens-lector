@@ -19,16 +19,12 @@ import type { Session } from '../know'
 import { askModel, keepNote } from '../model'
 import { session } from '../session'
 import { saveTree } from '../tree'
+import { kindOf, linksOf, lookSaid, named, questions, S, tellEarly, type Loose } from './common'
+import { fractal } from './grow'
 import { sceneFrom, scenesOf } from './scenes'
-import { CARDS } from '../cards/texts'
 import { WAYS } from './texts'
 
-/* A list of all of them, one after another, and a story in an imagined place: asked for, and put into the thought line by line. */
-type Loose = Record<string, unknown>
-const S = (x: unknown, n: number): string => (typeof x === 'string' ? x.trim().slice(0, n) : '')
-const questions = (x: unknown): string[] => (Array.isArray(x) ? x : []).map((q) => S(q, 120)).filter(Boolean).slice(0, 3)
-const kindOf = (o: Want) => (o.deep ? 'best' : o.whole || o.tree || o.joins ? 'whole' : o.tell === 'all' ? 'each' : settings.get().quality !== 'fast' ? 'clear' : o.q && o.q.length <= 140 ? 'ask' : 'each')
-
+/* A list of all of them, one after another, and a story in an imagined place: asked for, and put into the thought line by line. A fractal is in grow.ts. */
 /** Explains in the way that is named in `tell`; without one, with cards. */
 export function explainAs(o: Want): void {
   if (!o.tell || o.tell === 'show') { explainCards(o); return }
@@ -40,7 +36,7 @@ export function explainAs(o: Want): void {
   if (!n) return
   speakOf(s, n)
   early.set((was) => ({ ...was, [n.id]: {} }))
-  const write = o.tell === 'all' ? list(s, t, n, o) : story(s, t, n, o)
+  const write = o.tell === 'all' ? list(s, t, n, o) : o.tell === 'fractal' ? fractal(s, t, n, o, () => explainAs(o)) : story(s, t, n, o)
   openNode(n.id)
   if (o.tell === 'world') tellStory()
   void during(s, n, () => write)
@@ -56,22 +52,13 @@ export function make(s: Session, own: DeckNode, tell: Tell, lean: string): void 
   explainAs({ ...origin(s, own), swap: own, tell, lean, brief: undefined })
 }
 
-const cardsText = () => textsNow(CARDS)
-const tellEarly = (n: DeckNode, x: { kick?: string; eye?: string }) => early.set((was) => ({ ...was, [n.id]: { ...was[n.id], ...x } }))
-const lookSaid = (n: DeckNode) => ({ onSee: (q: string) => tellEarly(n, { eye: cardsText().codeLook(q) }), onLook: (q: string) => tellEarly(n, { eye: cardsText().webLook(q) }) })
-function named(s: Session, n: DeckNode): void {
-  if (n.id !== s.tree.doc.rootId && n.world?.title && (n.kind !== 'question' || n.joins)) { n.title = n.world.title; n.named = 1 }
-}
-
 /* ---- in an imagined place ---- */
 async function story(s: Session, t: TreeView, n: DeckNode, o: Want): Promise<void> {
   if (o.refine && !o.brow) { await meant(s, t, n, o, await factsOf(s, o), new AbortController().signal); speakOf(s, n) }
   const prompt = woPrompt(t, n, o) + mdEnd(o, mdPart(o)) + graspAsk(s.tree.doc, o), seen = seenTo(s, o)
   let at = 0, first: Loose = {}, failed = ''
   const head = (x: Loose) => {
-    const from = o.past ?? [], known = Object.values(t.nodes)
-    const links = (Array.isArray(x.links) ? (x.links as (Loose | null)[]) : []).map((l) => ({ to: from[Number(l?.to) - 1] ?? known.find((y) => y !== n && y.title === l?.to)?.id ?? '', how: l?.how }))
-    const w = worldOf({ ...first, ...x, links: links.filter((l) => l.to && l.to !== n.id && l.to !== n.of) })
+    const w = worldOf({ ...first, ...x, links: linksOf(t, n, o, x.links) })
     if (!w) return
     n.world = w
     named(s, n)

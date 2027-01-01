@@ -13,7 +13,7 @@ DECK = LECTOR / "web" / "deck"
 SHARED = LECTOR.parent / "archlens" / "archlens" / "web"
 BUILT = LECTOR / "web" / "dist" / "index.html"
 SCRIPTS = [*(SHARED / f"{name}.js" for name in ("press", "prints", "mind", "stage", "fresh", "guide", "aim", "kit", "strip", "plate", "real", "shot")),
-           *(DECK / f"{name}.js" for name in ("walk", "engine", "forms", "prompt", "near", "ways", "slidekit", "board", "slides", "mend", "brief", "dig"))]
+           *(DECK / f"{name}.js" for name in ("walk", "engine", "forms", "prompt", "near", "ways", "slidekit", "board", "slides", "mend", "brief", "dig", "fractal"))]
 
 
 def plain(file: Path) -> str:

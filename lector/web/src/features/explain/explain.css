@@ -36,7 +36,8 @@ html:not([data-look="kolaz"]) .sx :is(.kt-sets,.kt-win,.kt-two){overflow:hidden}
 #exAns .xq{display:block;font-weight:700;font-size:15px;margin-top:10px}
 #exAns>:first-child .xq{margin-top:0}
 #exAns .xa{display:block}
-#exAns .xmore{margin-top:8px}
+#exAns .xdo{display:flex;gap:6px;align-items:center;margin-top:8px}
+#exAns :is(.xq,.xa){cursor:text}
 #explain{border-radius:14px}
 .tk-pop{border-radius:12px;border-width:1px}
 

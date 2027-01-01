@@ -8,10 +8,11 @@ import { note } from '../../../shared/ui/toast'
 import type { Session } from '../know'
 import { openSlides } from '../slides'
 import { closeMap, mapState } from '../map/state'
+import { closeSpace, space } from '../space/state'
 import { session } from '../session'
 import { answerFirst } from './aloud'
 import { now } from './context'
-import { allNodes, cardsOf, changed, depthOf, isDeck, isLesson, isMap, jobsOf, keepNodes, making, news, nodeOf, stopsOf } from './nodes'
+import { allNodes, cardsOf, changed, depthOf, isDeck, isFractal, isLesson, isMap, jobsOf, keepNodes, making, news, nodeOf, stopsOf } from './nodes'
 import { hideTerm } from './term'
 import { CARDS } from './texts'
 import type { CardStop, DeckNode, Depth } from './types'
@@ -55,9 +56,9 @@ export function openNode(id: string): void {
   const list = stopsOf(n), i = backTo(n, list, !!here())
   panel.set((was) => ({ s, id, i, spot: spotAt(list, i), move: '', full: was?.full ?? false }))
 }
-export const closePanel = (): void => { hideTerm(); closeMap(); panel.set(null) }
+export const closePanel = (): void => { hideTerm(); closeMap(); closeSpace(); panel.set(null) }
 /** Whether something of this feature lies beside the conversation or over it. */
-export const isOpen = (): boolean => !!panel.get() || mapState.get().on
+export const isOpen = (): boolean => !!panel.get() || mapState.get().on || space.get().on
 export const setFull = (full: boolean): void => panel.set((p) => p && { ...p, full })
 
 export function goTo(i: number, move?: Move): void {
@@ -96,7 +97,7 @@ function hold(): void {
 }
 /** Listens as long as the page is open. */
 export function followPanel(): () => void {
-  const ends = [news.subscribe(hold), session.subscribe(() => { const p = panel.get(); if (p ? p.s !== session.get() : mapState.get().on) closePanel() })]
+  const ends = [news.subscribe(hold), session.subscribe(() => { const p = panel.get(); if (p ? p.s !== session.get() : mapState.get().on || space.get().on) closePanel() })]
   return () => ends.forEach((end) => end())
 }
 
@@ -106,7 +107,7 @@ const spots = (): Spots => { const x = kept<Spots | null>('spots', {}); return x
 function stood(n: DeckNode, spot: Spot): void {
   const all = spots()
   if (n.of || String(all[n.id]?.[0]) === spot.id) return
-  const list = Object.entries({ ...all, [n.id]: [isDeck(n) ? spot.id : Number(spot.id), Date.now()] as [string | number, number] })
+  const list = Object.entries({ ...all, [n.id]: [isDeck(n) || isFractal(n) ? spot.id : Number(spot.id), Date.now()] as [string | number, number] })
   keep('spots', Object.fromEntries(list.length > 240 ? list.sort((a, b) => b[1][1] - a[1][1]).slice(0, 160) : list))
 }
 /** The card at which somebody was in it last. */

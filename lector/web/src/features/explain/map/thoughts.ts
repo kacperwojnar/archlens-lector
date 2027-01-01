@@ -1,4 +1,5 @@
 import { Deck } from 'lector:engine'
+import { frKids } from 'lector:fractal'
 import { figureFor, Mind, Press, type Card, type Point, type ShotPlace, type Thought, type Thread } from '../../../shared/engines'
 import { short } from '../../../shared/words'
 import { cardsOf, isDeck, thingsIn } from '../cards/nodes'
@@ -52,6 +53,8 @@ const cast = (n: DeckNode) => list(n.world?.cast)
 /** The figures on the stages of its cards. */
 const parts = (n: DeckNode) => cardsOf(n).cards.map((c) => c.lv[c.base]?.b).flatMap((b) => (b?.block === 'run' ? list(b.parts) : []))
 const every = (n: DeckNode) => n.world?.every as { kind: string; items: { n: string }[] } | undefined
+/** The parts of a fractal that can be seen from outside. */
+const inside = (n: DeckNode) => frKids(n.world?.frac?.parts ?? [], '')
 /** Whether there is something to open in it. */
 export const isTold = (n: Any): boolean => isSmall(n) || !!(n.world || n.d || n.lesson)
 
@@ -59,7 +62,7 @@ export function figureOf(n: Any): string {
   if (isSmall(n)) return figureFor(n.title)
   const all = every(n)
   if (all) return Press.pick(`${all.kind} ${n.title}`, null, Press.hash(n.title))
-  const some = isDeck(n) ? parts(n) : cast(n), one = some.find((x) => !/^(person|crowd|gateway|eye)$/.test(String(x.f))) ?? some[0]
+  const some = isDeck(n) ? parts(n) : n.world?.frac ? list(inside(n)) : cast(n), one = some.find((x) => !/^(person|crowd|gateway|eye)$/.test(String(x.f))) ?? some[0]
   return one ? String(one.f) : Press.pick(n.title, null, Press.hash(n.id))
 }
 /** The picture of one scene of an imagined world. */
@@ -71,7 +74,7 @@ function sceneFigure(n: DeckNode, s: Loose): string {
 /** The real things a thought is about: they join branches that nobody has joined yet. */
 function thingsOf(n: Any): string[] {
   if (isSmall(n)) return [...`${n.c.h} ${n.c.say ?? ''}`.matchAll(/`([^`]{3,40})`/g)].map((m) => m[1])
-  const places = [...list(n.slides).map((s) => s.at), ...list((n.d as Loose | undefined)?.nodes).map((x) => x.label)]
+  const places = [...(n.world?.frac?.parts.map((x) => x.c) ?? []), ...list(n.slides).map((s) => s.at), ...list((n.d as Loose | undefined)?.nodes).map((x) => x.label)]
   return [...cast(n).map((c) => c.r), ...(isDeck(n) ? thingsIn(n) : []), ...(every(n)?.items.map((x) => x.n) ?? []), ...places].filter(Boolean).map((s) => String(s).split(/[\\/]/).pop()!.replace(/^(the|a|an) /i, '').trim())
 }
 
@@ -80,7 +83,7 @@ export const nameOfTalk = (topic: string): string => short(firstSentence(topic) 
 
 const stopsIn = (n: DeckNode): Thought['stops'] => (isDeck(n)
   ? cardsOf(n).cards.filter((c) => !c.re).map((c) => ({ t: Deck.at(c, c.base).h, f: Deck.ANGLES[c.a] }))
-  : n.world ? list(n.slides).map((s) => ({ t: String(s.title ?? ''), f: sceneFigure(n, s) })) : [])
+  : n.world?.frac ? inside(n).map((x) => ({ t: x.h, f: x.f })) : n.world ? list(n.slides).map((s) => ({ t: String(s.title ?? ''), f: sceneFigure(n, s) })) : [])
 
 /** The thoughts with their threads, parents before children, and the questions nobody has followed yet. */
 export function thoughtsOf(g: Grown, only: boolean): { nodes: Thought[]; links: Thread[]; on: string } {
@@ -111,7 +114,10 @@ export function thoughtsOf(g: Grown, only: boolean): { nodes: Thought[]; links: 
     const n = by.get(t.id)
     if (!n || isSmall(n) || !n.world) return []
     const scenes = list(n.slides), aha = scenes.find((s) => s.aha)
-    return [aha && sceneFigure(n, aha), ...scenes.map((s) => sceneFigure(n, s)), ...cast(n).map((c) => String(c.f)), ...(isDeck(n) ? parts(n).map((p) => String(p.f)) : [])]
+    return [
+      aha && sceneFigure(n, aha), ...scenes.map((s) => sceneFigure(n, s)), ...cast(n).map((c) => String(c.f)),
+      ...inside(n).map((x) => x.f), ...(isDeck(n) ? parts(n).map((p) => String(p.f)) : []),
+    ]
   })
   const joined = [...told, ...(root.world ? [root] : [])].flatMap((n): Thread[] => (isSmall(n) ? [] : [...(n.world?.links ?? []).map((l) => ({ a: l.to, b: n.id, how: l.how })), ...(n.joins ?? []).map((j) => ({ a: j, b: n.id, how: '' }))]))
     .filter((l) => done.has(l.a) && done.has(l.b) && by.get(l.b)?.parent !== l.a && l.a !== root.id && l.b !== root.id)
