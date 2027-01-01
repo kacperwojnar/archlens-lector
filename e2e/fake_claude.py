@@ -21,6 +21,31 @@ WORLD = lines(
     {"by": "but", "spot": "wieszak", "f": "key", "h": "Ten sam kwit wraca", "k": "Powtórka", "q": "", "say": "Kwit wraca drugi raz. Garderobiana pokazuje pusty wieszak.", "r": "Drugie wywołanie znajduje numer w `self.done`.", "c": "", "who": [0], "aha": True, "v": {"gate": {"item": "kwit", "rule": "nowy?", "ok": False}}},
     {"next": ["Co po restarcie?", "Kto czyści numery?", "A dwa serwery?"]})
 
+_PART = {"by": "", "same": "", "q": "", "c": ""}
+FRACTAL = lines(
+    {"kick": "Powtórka szła drugi raz, bo bramka nie poznawała żądania."},
+    {"whole": {"title": "Zwrot tylko raz", "gist": "Teraz numer zamówienia jest zapamiętany, więc ten sam zwrot wychodzi do banku jeden raz.", "todo": "Sprawdź, czy numery przetrwają restart.", "rule": "Najpierw pytanie, czy to już było, dopiero potem działanie.", "links": [], "goal": "Zwrot ma iść raz.", "now": "Kod jest poprawiony."}},
+    {**_PART, "at": "1", "n": "Powtórka", "f": "letter", "h": "Sklep prosi o ten sam zwrot drugi raz", "say": "Sieć zawiodła i sklep nie dostał odpowiedzi. Nie wie, czy zwrot 1042 wyszedł, więc pyta jeszcze raz."},
+    {**_PART, "at": "2", "by": "but", "n": "Pamięć bramki", "f": "gateway", "h": "Bramka poznaje numer 1042 i nie wysyła go znowu", "say": "Przed wysłaniem zagląda do `self.done`. To zbiór numerów, które już obsłużyła. Znany numer kończy sprawę na miejscu.", "same": "Bramka pyta swoją pamięć, zanim zapyta bank.", "q": "sprawdza teraz self.done, zanim wyśle zwrot", "c": "shop/payments.py, refund"},
+    {**_PART, "at": "3", "by": "so", "n": "Bank", "f": "bank", "h": "Bank oddaje 77 zł jeden raz", "say": "Do banku dochodzi tylko pierwsze żądanie. Drugie zatrzymuje się wcześniej."},
+    {**_PART, "at": "1.1", "n": "Zerwane połączenie", "f": "bolt", "h": "Odpowiedź banku ginie w drodze", "say": "Bank oddał pieniądze. Sklep o tym nie wie."},
+    {**_PART, "at": "1.2", "by": "so", "n": "Ponowienie", "f": "wheel", "h": "Sklep wysyła żądanie 1042 jeszcze raz", "say": "Żądanie jest takie samo co do znaku."},
+    {**_PART, "at": "2.1", "n": "Pytanie", "f": "lens", "h": "`refund` szuka numeru w `self.done`", "say": "Szukanie w zbiorze trwa tyle samo przy dziesięciu numerach i przy milionie.", "same": "Pytanie stoi w pierwszej linii funkcji.", "c": "shop/payments.py, refund"},
+    {**_PART, "at": "2.2", "by": "so", "n": "Zapis", "f": "stamp", "h": "Nowy numer trafia do zbioru przed wysłaniem", "say": "Gdyby zapis stał po wysłaniu, powtórka mogłaby go wyprzedzić."},
+    {**_PART, "at": "2.3", "by": "but", "n": "Restart", "f": "hourglass", "h": "Po restarcie zbiór jest pusty", "say": "`self.done` to pamięć programu, więc znika razem z nim."},
+    {**_PART, "at": "9.1", "n": "Sierota", "f": "moon", "h": "Ta część nie ma do czego należeć", "say": "Nie widać jej nigdzie."},
+    {"next": ["Co po restarcie?", "Kto czyści numery?", "A dwa serwery?"]})
+
+
+def further(asked: str) -> str:
+    """What lies inside one part that somebody goes into. In the part about the bank there is nothing smaller."""
+    at = re.search(r"THEY GO INTO part ([\d.]+)", asked)[1]
+    if at.startswith("3"):
+        return lines({"end": "Bank jest poza tą rozmową, więc nic więcej o nim nie wiadomo."})
+    return lines({**_PART, "at": f"{at}.1", "n": "Zbiór", "f": "drawers", "h": "Zbiór trzyma każdy numer jeden raz", "say": "Drugi zapis tego samego numeru niczego nie zmienia."},
+                 {**_PART, "at": f"{at}.2", "by": "so", "n": "Odpowiedź", "f": "key", "h": "Znany numer daje odpowiedź tak", "say": "Funkcja kończy się przed wysłaniem."})
+
+
 MODEL = lines(
     {"kick": "Bramka zapamiętuje numer, więc powtórzony zwrot już nie wychodzi."},
     {"title": "Zwrot tylko raz", "gist": "Numer trafia do `self.done`, zanim zwrot wyjdzie do banku.", "came": [
@@ -586,6 +611,9 @@ def main() -> None:
         text = next((t for sign, t in (("ASKS: Gdzie trzymać", CHOICE), ("ASKS: Z czego", PARTS), ("ASKS: Pokaż na kodzie", WALKED), ("has chosen REMIND ME", RECALL), ("has chosen HARD DATA", HARD), ("has chosen SIMPLE", GAIN), ("There is no reply", GAIN)) if sign in asked), MODEL)
     else:
         text = WORLD if "taken to an imagined place" in asked else "Invented answer."
+    if "How to explain here: as a fractal." in asked:
+        at = re.search(r"They have stopped at part ([\d.]+)", asked)
+        text = further(asked) if "THEY GO INTO part" in asked else FRACTAL if not at else next(x for x in FRACTAL.splitlines() if json.loads(x).get("at") == at[1]) + "\n"
     if asked.startswith("CONCRETES\n") or "\nCONCRETES\n" in asked:
         text = concretes(asked)
     if "Nieznajka" in asked and "LOOKING THINGS UP" in asked:

@@ -3,7 +3,7 @@ import { ClaudePage, ConversationPage } from '../features/conversations'
 import { DaysPage } from '../features/days'
 import { LessonPage, ReviewPage } from '../features/lessons'
 import { ProjectsPage } from '../features/projects'
-import { AskBar, BeforeLesson, Beside, CodeMapButton, EXPLAINS, followTalk, MapButton, MarkedWords, SlidesButton, Star, useOpen, WhereNow } from '../features/explain'
+import { AskBar, BeforeLesson, Beside, CodeMapButton, EXPLAINS, followTalk, MapButton, MarkedWords, SlidesButton, SpaceButton, Star, useOpen, WhereNow } from '../features/explain'
 import { connected, useHost } from '../shared/api'
 import { go, place, usePlace, type Place } from '../shared/navigation'
 import { useSettings } from '../shared/settings/settings'
@@ -26,7 +26,7 @@ import { SettingsPage } from './settings/SettingsPage'
 function Page({ at }: { at: Place }) {
   const here = useHost(), beside = useOpen()
   if (at.v === 'sets') return <SettingsPage part={at.d ?? ''} />
-  if (at.v === 'chats') return <ConversationPage where={<WhereNow />} tools={<><SlidesButton /><CodeMapButton /><MapButton /></>} turnTools={EXPLAINS} over={<Star />} footer={<AskBar />} instead={<AskProject />} beside={beside && <Beside />} />
+  if (at.v === 'chats') return <ConversationPage where={<WhereNow />} tools={<><SlidesButton /><CodeMapButton /><MapButton /><SpaceButton /></>} turnTools={EXPLAINS} over={<Star />} footer={<AskBar />} instead={<AskProject />} beside={beside && <Beside />} />
   if (at.v === 'atlas') return here ? <ProjectsPage id={at.d ?? ''} beside={<ArchCard />} /> : null
   if (at.v === 'slides') return <LessonPage id={at.d ?? ''} />
   if (at.v === 'review') return <ReviewPage />

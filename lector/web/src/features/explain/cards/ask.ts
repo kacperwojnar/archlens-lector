@@ -30,7 +30,7 @@ export function answered(doc: TreeDoc): string[] {
 }
 const toldIn = (par: DeckNode): string[] => (isDeck(par)
   ? par.world.stage.cards.map((c) => { const x = Deck.at(c, c.base); return `${x.h}: ${x.say}` })
-  : ((par.slides ?? []) as { title: string; points?: string[] }[]).map((s) => `${s.title}: ${woSaid(s)}`))
+  : par.world?.frac ? par.world.frac.parts.map((x) => `${x.at} ${x.n}: ${x.h} ${x.say}`) : ((par.slides ?? []) as { title: string; points?: string[] }[]).map((s) => `${s.title}: ${woSaid(s)}`))
 function read(par: DeckNode): string {
   const parts = toldIn(par)
   return withoutSecrets(clip(`${par.title}: ${par.world!.kick || ''} ${par.world!.gist}\n${parts.join('\n')}`, 5000))

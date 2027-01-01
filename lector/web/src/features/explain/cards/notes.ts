@@ -1,9 +1,11 @@
 import type { Block } from 'lector:engine'
 import { dw } from 'lector:forms'
+import { frWalk, type Part } from 'lector:fractal'
 import { Walk } from 'lector:walk'
 import { Plate, Stage, type Step } from '../../../shared/engines'
 import { textsNow } from '../../../shared/texts'
 import { MAP } from '../map/texts'
+import { WAYS } from '../ways/texts'
 import { woSaid } from './bridge'
 import { cardsOf, faceOf, isDeck } from './nodes'
 import { CARDS } from './texts'
@@ -85,6 +87,13 @@ function everyNotes(n: DeckNode): string[] {
 
 export const markNotes = (m: unknown): string[] => (m ? [`*${m === 'ok' ? textsNow(MAP).clear : textsNow(MAP).again}*`, ''] : [])
 export const headline = (d: number, text: string): string => `${'#'.repeat(Math.min(6, d + 1))} ${text}`
+/** The parts of a fractal, each inside the one it belongs to. */
+function partNotes(n: DeckNode): string[] {
+  const frac = n.world?.frac
+  if (!frac) return []
+  const line = (x: Part) => `${'  '.repeat(x.at.split('.').length - 1)}- **${x.at} ${x.n}**: ${[x.h, x.say, x.same && `*${x.same}*`, x.c && `(\`${x.c}\`)`, x.end].filter(Boolean).join(' ')}`
+  return [...(frac.rule ? [`*${textsNow(WAYS).ruleK}* ${frac.rule}`, ''] : []), ...frWalk(frac.parts).map(line), '']
+}
 /** One explanation, without what has grown from it. */
 export function ownNotes(n: DeckNode, name: string, d: number): string[] {
   const t = textsNow(MAP), cards = textsNow(CARDS), w = n.world, kick = w?.kick || n.kick, cast = items(w?.cast)
@@ -92,7 +101,7 @@ export function ownNotes(n: DeckNode, name: string, d: number): string[] {
   return [
     headline(d, `${name}${n.kind === 'question' && n.label ? ` — ${n.label}` : ''}`), '', ...markNotes(n.mark), ...(kick ? [`**${String(kick)}**`, ''] : []), ...(w?.gist ? [w.gist, ''] : []),
     ...(cast.length ? [...cast.map((c) => `- ${c.a} = ${c.r}`), ''] : []), ...(w?.limit ? [`*${t.limit}:* ${String(w.limit)}`, ''] : []), ...(map?.answer ? [map.answer, ''] : []),
-    ...(st ? [...st.came.map((c) => `- ${cards[`came_${c.k}` as 'came_done']}: ${c.t}`), '', ...cardsOf(n).cards.flatMap((c) => cardNotes(n, c))] : []), ...sceneNotes(n), ...everyNotes(n),
+    ...(st ? [...st.came.map((c) => `- ${cards[`came_${c.k}` as 'came_done']}: ${c.t}`), '', ...cardsOf(n).cards.flatMap((c) => cardNotes(n, c))] : []), ...sceneNotes(n), ...everyNotes(n), ...partNotes(n),
     ...(st?.rule ? [`*${t.rule}:* ${st.rule}`, ''] : []), ...(st?.not ? [`*${t.not}:* ${st.not}`, ''] : []),
     ...(st?.hook ? [`*${dw('hookK')}:* ${st.hook.t}`, ''] : []),
   ]

@@ -18,12 +18,14 @@ import { CARDS } from '../cards/texts'
 import { isTopic } from '../facts'
 import type { DeckNode } from '../cards/types'
 import { readMenu } from './menu'
+import { enterSpace } from '../space/place'
+import { SPACE } from '../space/texts'
 import { skim } from './state'
 import { READ } from './texts'
 
 /** The only bar over an explanation: where one is, how exactly it is told, all of it at a glance, and the voice. The rest waits behind the dots. */
 export function Top({ p, n, name }: { p: Panel; n: DeckNode | undefined; name: string }) {
-  const t = useTexts(READ), cards = useTexts(CARDS), map = useTexts(MAP), common = useTexts(COMMON)
+  const t = useTexts(READ), cards = useTexts(CARDS), space = useTexts(SPACE), map = useTexts(MAP), common = useTexts(COMMON)
   const { rate, sound, lang } = useSettings(), aloud = useStore(reading), brief = useStore(skim)
   const deck = isDeck(n) ? n : null, now = deck && depthOf(deck), [spoke, setSpoke] = useState(false), menu = n ? readMenu(p, n) : []
   /* a typed topic with nothing above it has no way back to show */
@@ -34,6 +36,7 @@ export function Top({ p, n, name }: { p: Panel; n: DeckNode | undefined; name: s
       {deck && !isLesson(deck) && now && <DropMenu look="rd-b lvl" button="rdLevel" title={t.level} label={`${t.level}: ${dw(now)}`} name={<><span>{dw(now)}</span> <i>▾</i></>}
         items={Deck.DEPTHS.map((d) => ({ title: dw(d), about: dw(`${d}T`), on: d === now, run: () => deepen(d) }))} />}
       {deck && <button type="button" className="rd-b" id="rdSkim" aria-pressed={brief} title={t.skimD} onClick={() => skim.set(!brief)}><Icon name="filter" /><span>{t.skim}</span></button>}
+      {deck && !isLesson(deck) && <button type="button" className="rd-b" id="rdSpace" title={space.nameD} onClick={enterSpace}><Icon name="shell" /><span>{space.name}</span></button>}
       {deck && <button type="button" className="rd-b play" id="woPlay" title={`${aloud ? cards.pause : cards.play} (${cards.space})`} aria-pressed={aloud} onClick={() => { setSpoke(true); toggleReading() }}><Icon name={aloud ? 'pause' : 'play'} /><span>{aloud ? cards.pause : t.listen}</span></button>}
       {deck && (aloud || spoke) && <>
         <button type="button" className="q rateB" title={cards.rate} aria-label={`${cards.rate}: ${rate}×`} onClick={() => choose('rate', RATES[(RATES.indexOf(rate) + 1) % RATES.length])}>{String(rate).replace('.', lang === 'pl' ? ',' : '.')}×</button>

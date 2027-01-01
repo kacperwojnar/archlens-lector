@@ -13,6 +13,7 @@ import { mapState } from '../map/state'
 import { MAP } from '../map/texts'
 import { makeSlides } from '../slides'
 import { SLIDES } from '../slides-texts'
+import { enterSpace } from '../space/place'
 import { turnTo } from '../ways/tell'
 import { WAYS } from '../ways/texts'
 import { another } from '../cards/make'
@@ -39,6 +40,7 @@ export function readMenu(p: Panel, n: DeckNode): MenuItem[] {
     ...(made ? LEANS.filter((w) => w !== lean).map((w) => ({ title: cards[`way_${w}`], about: cards[`wayD_${w}`], group: t.tellAnew, run: () => another(n, w) })) : []),
     ...(made ? [
       { title: ways.allK, about: t.allD, group: t.elsewhere, run: () => turnTo('all') }, { title: ways.worldK, about: cards.wayD_world, group: t.elsewhere, run: () => turnTo('world') },
+      { title: ways.fracK, about: cards.wayD_fractal, group: t.elsewhere, run: enterSpace },
       { title: slides.slides, about: cards.wayD_slides, group: t.elsewhere, run: () => makeSlides({ node: n }) },
       ...(hasMap() ? [{ title: code.map, about: code.on, group: t.elsewhere, run: () => toMap(s, n) }] : []),
       { title: t.oneByOne, about: t.oneByOneD, group: t.elsewhere, run: () => choose('cards', true) },

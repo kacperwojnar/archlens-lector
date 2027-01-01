@@ -20,7 +20,7 @@ import { Clear } from './Clear'
 import { Controls } from './Controls'
 import { want } from './make'
 import { useMarker } from './marker'
-import { homeOf, isDeck, isEach, isPlace, jobsOf, making } from './nodes'
+import { homeOf, isDeck, isEach, isFractal, isPlace, jobsOf, making } from './nodes'
 import { kidsOf, openNode, type Panel as Open } from './player'
 import { CARDS } from './texts'
 import { hasPlace } from '../ways/piece'
@@ -52,7 +52,7 @@ function simpler(s: Session): [string, string][] {
 export function Foot({ p, n, list, wish, setWish }: { p: Open; n: DeckNode; list: CardStop[]; wish: boolean; setWish: (on: boolean) => void }) {
   const shot = useTexts(EXPLAIN), t = useTexts(CARDS), field = useRef<HTMLTextAreaElement>(null), [typed, setTyped] = useState(''), held = useStore(aimed)
   const s = list[p.i] as CardStop | undefined, home = homeOf(n.id), kids = kidsOf(p.s, home), { next } = n.world!, spot = !!spotOf(s)
-  const piece = spot || hasPlace(n, s), busy = isDeck(n) ? undefined : jobsOf(n).at(0)
+  const piece = spot || hasPlace(n, s), busy = isDeck(n) ? undefined : jobsOf(n).find((j) => j.how === 'mend')
   const { button, bar, marker } = useMarker((q) => askOver(home, q))
   useStore(places)
   const over = overCards(home), aim = (q: string): Aimed => (held && (held !== 'piece' || piece) ? held : mdGuess(q, piece, 'wo')), now = aim(typed)
@@ -84,7 +84,8 @@ export function Foot({ p, n, list, wish, setWish }: { p: Open; n: DeckNode; list
     aimed.set('')
   }
   const concretes = () => { const q = take(); explain({ q: marker.current?.take(q) ?? q, node: home, want: 'real' }) }
-  const plain = !isDeck(n) || s?.k === 'cover' || s?.k === 'end', each = isEach(n), clear = !making.has(n.id) && !n.of && (s?.k === 'end' || each || !!n.mark),
+  const inmost = isFractal(n) && p.i === list.length - 1 // the last part of a fractal has no end behind it
+  const plain = (!isDeck(n) && !isFractal(n)) || s?.k === 'cover' || s?.k === 'end' || inmost, each = isEach(n), clear = !making.has(n.id) && !n.of && (s?.k === 'end' || each || inmost || !!n.mark),
     stale = isStale(p.s, n)
   const holder = wish ? dw('wish') : now === 'ask' ? (innerWidth < 700 ? t.askHereS : t.askHereQ) : md(`${now}P`)
   return (

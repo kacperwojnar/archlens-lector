@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
-import { inBubble } from '../../shared/bubble/marked'
 import { leaves, stand, useTyping } from '../../shared/bubble/place'
 import { Quick } from '../../shared/bubble/QuickBox'
 import { askQuick, bubble, closeBubble, openBubble, type Spot } from '../../shared/bubble/quick'
@@ -48,7 +47,7 @@ function dayIn(s: Selection): Spot | null {
 function cardIn(s: Selection): Spot | null {
   const e = elementOf(s.getRangeAt(0).startContainer), box = e?.closest<HTMLElement>('#woNear,#woStage,#woTale')
   if (!e || !box || e.closest('textarea,input,button:not(.dk-toc button)') || document.querySelector('#woStage.marking')) return null
-  return atCard((e.closest<HTMLElement>('.sx,.ev-i,.dk-sec,.dk') ?? box).innerText.slice(0, 4000), s.getRangeAt(0).cloneRange())
+  return atCard((e.closest<HTMLElement>('.sx,.ev-i,.dk-sec,.dk,.sp-full') ?? box).innerText.slice(0, 4000), s.getRangeAt(0).cloneRange())
 }
 
 /** At words of a conversation. */
@@ -89,7 +88,7 @@ export function MarkedWords({ view }: { view: string | undefined }) {
     let timer: ReturnType<typeof setTimeout> | undefined
     const look = () => {
       /* somebody writes in the bubble: the words are not marked any more, and it stays */
-      if (document.querySelector('#tkPop,#explain')?.contains(document.activeElement) || inBubble()) return
+      if (document.querySelector('#tkPop,#explain')?.contains(document.activeElement)) return
       const s = getSelection(), some = s && !s.isCollapsed && s.rangeCount > 0
       setMark(some && view === 'chats' ? markIn(s) : null)
       const spot = !some || !s.toString().trim() ? null : view === 'days' ? dayIn(s) : cardIn(s)

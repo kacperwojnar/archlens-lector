@@ -1,4 +1,5 @@
 import { Deck } from 'lector:engine'
+import { frKids, frWalk } from 'lector:fractal'
 import { dgKept } from 'lector:texts'
 import { mapKeep } from 'lector:codemap'
 import { Stage } from '../../../shared/engines'
@@ -24,11 +25,14 @@ export const setJobs = (n: DeckNode, list: Job[]): void => { jobs.set(n.id, list
 export const newId = (letter: string): string => letter + Math.random().toString(36).slice(2, 10)
 export const isDeck = (n: DeckNode | null | undefined): n is DeckNode & { world: { stage: Cards } } => !!n?.world?.stage
 export const isEach = (n: DeckNode | null | undefined): boolean => !!n?.world?.every
+export const isFractal = (n: DeckNode | null | undefined): boolean => !!n?.world?.frac
 /** A drawing on the map of the code, or that map itself. */
 export const isMap = (n: DeckNode | null | undefined): boolean => n?.kind === 'map'
-export const isPlace = (n: DeckNode | null | undefined): boolean => !!n?.world && !isMap(n) && !isDeck(n) && !isEach(n)
+export const isPlace = (n: DeckNode | null | undefined): boolean => !!n?.world && !isMap(n) && !isDeck(n) && !isEach(n) && !isFractal(n)
+/** What is asked about a story or a fractal is answered in the same way. */
+export const sameWay = (n: DeckNode | null | undefined): { tell: Tell } | null => (isPlace(n) ? { tell: 'world' } : isFractal(n) ? { tell: 'fractal' } : null)
 /** The way in which it is told, or in which it is being made. */
-export const tellOf = (n: DeckNode): Tell => (n.world ? (isDeck(n) ? 'show' : isEach(n) ? 'all' : 'world') : n.tell ?? 'show')
+export const tellOf = (n: DeckNode): Tell => (n.world ? (isDeck(n) ? 'show' : isEach(n) ? 'all' : isFractal(n) ? 'fractal' : 'world') : n.tell ?? 'show')
 export const cardsOf = (n: DeckNode): Cards => n.world!.stage!
 export const isLesson = (n: DeckNode): boolean => (n.world?.stage?.lean ?? n.lean) === 'learn'
 
@@ -107,6 +111,7 @@ function placeStops(n: DeckNode): CardStop[] {
 export const stopsOf = (n: DeckNode): CardStop[] => {
   if (isEach(n)) return [{ k: 'cover', id: '0', j: 0 }]
   if (isMap(n)) return scenesOf(n).map((_, i) => ({ k: 'scene', id: String(i), j: 0 }))
+  if (n.world?.frac) return [{ k: 'cover', id: '0', j: 0 }, ...frWalk(n.world.frac.parts).map((x): CardStop => ({ k: 'part', id: x.at, j: 0 }))]
   if (isPlace(n)) return placeStops(n)
   if (!isDeck(n)) return []
   const st = cardsOf(n)
@@ -124,6 +129,10 @@ export function cardText(n: DeckNode, at: CardStop | undefined): string {
   if (n.world?.every) {
     const e = n.world.every, items = e.items.map((x, i) => `${i + 1}. ${x.n}${x.s ? ` (${x.s})` : ''}${x.does ? `: ${x.does}` : ''}`).join('\n')
     return `${n.world.kick} ${n.world.gist}\n${items}`.slice(0, 6000)
+  }
+  if (n.world?.frac) {
+    const { parts } = n.world.frac, one = parts.find((x) => x.at === at?.id), inside = frKids(parts, one?.at ?? '').map((x) => `${x.at} ${x.n}: ${x.h}`).join('\n')
+    return `${one ? `${one.at} ${one.n}: ${one.h}\n${one.say}` : `${n.world.kick} ${n.world.gist}`}${inside ? `\nIt is made of:\n${inside}` : ''}`.slice(0, 6000)
   }
   if (isPlace(n)) {
     const scene = at?.k === 'scene' ? scenesOf(n)[Number(at.id) - 1] : null

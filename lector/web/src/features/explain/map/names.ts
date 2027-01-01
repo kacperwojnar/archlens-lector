@@ -13,6 +13,7 @@ export const nameOf = {
     if (isLesson(n)) return t.lesK
     if (n.kind === 'map') return n.label ? t.qMap : t.mapK
     if (n.world?.every) return t.eachK
+    if (n.world?.frac) return t.fracK
     const asked = n.kind === 'question', whole = n.kind === 'root'
     if (isDeck(n)) return asked ? t.qShow : whole ? t.wholeS : n.frag ? t.fragS : t.showK
     return asked ? t.qWorld : whole ? t.wholeW : n.frag ? t.fragW : t.world

@@ -27,7 +27,7 @@ export function always(q: string): (() => void) | null {
 export const isBrief = (): boolean => ['aim', 'quick', 'real'].includes(String(settings.get().tell))
 
 /** The way of explaining that was chosen for everything, as cards know it: '' is the usual one. */
-export const leanNow = (): string => { const way = String(settings.get().tell); return ['aim', 'show', 'world', 'slides'].includes(way) ? '' : way }
+export const leanNow = (): string => { const way = String(settings.get().tell); return ['aim', 'show', 'world', 'fractal', 'slides'].includes(way) ? '' : way }
 
 /** Concretes: asked for by name in the question, or chosen for every question that does not say what else it wants. */
 export function wantsReal(q: string): boolean {

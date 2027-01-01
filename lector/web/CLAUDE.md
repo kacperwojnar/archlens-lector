@@ -52,10 +52,18 @@ them there, so nothing has to be written twice; `readFrom` begins at marked word
 pictures (`live`) are drawn by `deck/live.js`, `plates.js` and `presets.js`. `menu.ts` is what stands behind the three dots. `begin.ts` is how every
 explanation begins and ends, whichever way it is told.
 
-`features/explain/ways` holds the two other ways of telling: an imagined place (`Place.tsx`, `Scene.tsx`) and all of them one after another (`Each.tsx`,
+`features/explain/ways` holds the other ways of telling: an imagined place (`Place.tsx`, `Scene.tsx`) and all of them one after another (`Each.tsx`,
 `EachMap.tsx`). `write.ts` asks for them (`explainAs` takes any way), `piece.ts` puts one scene or one thing right, `tell.ts` goes from one way to another. A way
 that is only looked for or being made is a node of its own, `id*world`, until it joins the others in `alts` of the thought. The words for the model are in
-`deck/ways.js`.
+`deck/ways.js` and `deck/fractal.js`. `grow.ts` asks for a fractal and for what lies inside one part of it. Its parts are one flat list under addresses (`2.1`), and a stop
+has that address as its `id`.
+
+`features/explain/space` shows everything of one conversation as one fractal, over the whole page. `things.ts` makes one nested list of the tree (a `Thing` lies under an address, `1.2` is
+the second part of the first explanation), whichever way each was told in; `place.ts` says where somebody stands and goes elsewhere: the panel stays open under it, because reading aloud and
+questions go by it. `Space.tsx` is the frame, `Full.tsx` the words of one thing, the same in every view. A view gets a `Shown` and only shows: `Flow.tsx` (the living spiral; `flow.ts` places and
+ribs, `moving.ts` the movement, which writes to the page without React), `Zoom.tsx` (`zooming.ts`), `Golden.tsx` (`golden.ts`), `Fold.tsx` (`folding.ts`) and `Chambers.tsx` with `Shell.tsx`
+(`shell.ts`). Another view is one more name in `VIEWS`, its texts and its component. A moving one sets `data-rests` and stands still when somebody wants less movement.
+Only what was chosen moves on the way from one thing to another, by `calm` of `view.ts`, about a second long; the rest fades. Nothing turns, and the place where one reads stays.
 
 `features/explain/map` is the map of thoughts: `thoughts.ts` turns the tree and the short answers into what `mind.js` draws, `change.ts` marks, moves and deletes
 branches (with undo), `ask.ts` holds the questions that start there, `notes.ts` the export. It lies over the conversation, which stays on the page under it.

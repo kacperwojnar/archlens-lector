@@ -118,3 +118,30 @@ def test_only_a_question_about_a_whole_field_is_a_broad_one():
              "Jak zacząć biegać po czterdziestce?", "Przegląd frameworków frontendowych", "Tell me about vector databases", "What should I know about pensions?", "best practices for API design"]
     small = ["Czym jest idempotencja?", "Jak zacząć transakcję w psycopg?", "najlepszy sposób na sortowanie listy", "Opowiedz mi o różnicy między async a wątkami", "opowiedz mi o CAP w jednym zdaniu", "best way to sort a list in python", "indeksy w Postgresie", "Raft"]
     assert deck("console.log(JSON.stringify([broad.filter(q => !dgWide(q)), small.filter(q => dgWide(q))]))", broad=broad, small=small) == [[], []]
+
+
+PARTS = [{"at": "1", "n": "Powtórka", "h": "Sklep pyta drugi raz", "by": "Zmyślone"}, {"at": "2", "n": "Pamięć", "h": "Bramka poznaje numer", "by": "but"}, {"at": "2.1", "n": "Pytanie", "h": "Szuka numeru w zbiorze"}]
+
+
+def test_a_fractal_keeps_only_parts_that_have_a_place():
+    """A part stands under the address of the one it belongs to. What belongs to nothing, comes twice or has no sentence is left out."""
+    given = [*reversed(PARTS), {"at": "3.1", "h": "Bez części 3"}, {"at": "2", "h": "Drugi raz"}, {"at": "1.1"}, {"at": "0", "h": "Zero"}, {"at": "2.x", "h": "Zły adres"}, {"at": "10", "h": "Dziesiąta"}, None, 7]
+    frac = in_node(f"console.log(JSON.stringify(frOf({json.dumps({'rule': ' Najpierw pytanie. ', 'parts': given}, ensure_ascii=False)})))")
+    assert [(p["at"], p["h"], p["by"]) for p in frac["parts"]] == [("1", "Sklep pyta drugi raz", ""), ("2", "Bramka poznaje numer", "but"), ("2.1", "Szuka numeru w zbiorze", "")]
+    assert frac["rule"] == "Najpierw pytanie." and all(p["f"] for p in frac["parts"])  # each has an engraving, whatever the model called it
+    for broken in (None, 7, {}, {"parts": "nie"}, {"parts": [[]]}):
+        assert in_node(f"console.log(JSON.stringify(frOf({json.dumps(broken)})))") == {"rule": "", "parts": []}
+
+
+def test_what_lies_inside_a_part_goes_there_whatever_number_it_came_with():
+    run = f"const frac = frOf({{parts: {json.dumps(PARTS, ensure_ascii=False)}}}), all = f => frWalk(f.parts).map(p => p.at + ' ' + p.h);\n"
+    grown = in_node(run + "console.log(JSON.stringify([all(frInside(frac, '1', [{at: '7', h: 'Sieć zawodzi'}, {h: 'Sklep ponawia'}])), all(frac), frInside(frac, '1', [{end: 'Nic więcej nie wiadomo.'}]).parts[0].end]))")
+    assert grown == [["1 Sklep pyta drugi raz", "1.1 Sieć zawodzi", "1.2 Sklep ponawia", "2 Bramka poznaje numer", "2.1 Szuka numeru w zbiorze"],
+                     ["1 Sklep pyta drugi raz", "2 Bramka poznaje numer", "2.1 Szuka numeru w zbiorze"], "Nic więcej nie wiadomo."]
+
+
+def test_a_part_that_is_put_right_keeps_what_lies_inside_unless_that_came_too():
+    run = f"const frac = frOf({{parts: {json.dumps(PARTS, ensure_ascii=False)}}}), all = f => f && f.parts.map(p => p.at + ' ' + p.h);\n"
+    alone, both, none = in_node(run + "console.log(JSON.stringify([all(frAgain(frac, '2', [{at: '2', h: 'Prościej'}])), all(frAgain(frac, '2', [{at: '2', h: 'Prościej'}, {at: '2.1', h: 'Też prościej'}, {at: '2.2', h: 'I to'}])), frAgain(frac, '2', [])]))")
+    assert alone == ["1 Sklep pyta drugi raz", "2 Prościej", "2.1 Szuka numeru w zbiorze"] and none is None
+    assert both == ["1 Sklep pyta drugi raz", "2 Prościej", "2.1 Też prościej", "2.2 I to"]
