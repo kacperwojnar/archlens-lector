@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { inBubble } from '../../shared/bubble/marked'
 import { leaves, stand, useTyping } from '../../shared/bubble/place'
 import { Quick } from '../../shared/bubble/QuickBox'
 import { askQuick, bubble, closeBubble, openBubble, type Spot } from '../../shared/bubble/quick'
@@ -88,7 +89,7 @@ export function MarkedWords({ view }: { view: string | undefined }) {
     let timer: ReturnType<typeof setTimeout> | undefined
     const look = () => {
       /* somebody writes in the bubble: the words are not marked any more, and it stays */
-      if (document.querySelector('#tkPop,#explain')?.contains(document.activeElement)) return
+      if (document.querySelector('#tkPop,#explain')?.contains(document.activeElement) || inBubble()) return
       const s = getSelection(), some = s && !s.isCollapsed && s.rangeCount > 0
       setMark(some && view === 'chats' ? markIn(s) : null)
       const spot = !some || !s.toString().trim() ? null : view === 'days' ? dayIn(s) : cardIn(s)

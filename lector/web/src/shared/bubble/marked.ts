@@ -1,6 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { bubble, closeBubble, openBubble, type Spot } from './quick'
 
+/** Somebody marks words of the answer in the bubble, to copy them. */
+export const inBubble = (): boolean => !!document.getElementById('explain')?.contains(getSelection()?.anchorNode ?? null)
+
 /** Marked words get the bubble. inside: where on the page. spot: what stands around them; null when nothing can be said there. */
 export function useMarkedWords(inside: string, spot: (words: string, at: Element) => Spot | null): void {
   const now = useRef(spot)
@@ -10,6 +13,7 @@ export function useMarkedWords(inside: string, spot: (words: string, at: Element
     const look = () => {
       /* somebody writes in the bubble: the words are not marked any more, and it stays */
       if (document.getElementById('explain')?.contains(document.activeElement)) return
+      if (inBubble()) return
       const s = getSelection(), at = s && !s.isCollapsed && s.rangeCount ? s.getRangeAt(0) : null, words = String(s ?? '')
       const e = at && (at.startContainer instanceof Element ? at.startContainer : at.startContainer.parentElement)
       const it = e?.closest(inside) && words.trim() ? now.current(words, e) : null
